@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:05"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:08"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -10890,7 +10890,7 @@ html.atlas-glass #atlasQobuzApp{color:#fff!important;border-color:rgba(255,255,2
   const key=shownKey(), d=data(), mine=!!cur&&cur.key===key, playing=!!cur&&!audio.paused;
   if(roonMode()){const r=roonState(); if(r.mine)return [[r.playing?'내 Roon · '+(r.n.zone||'')+'에서 전곡 재생 중':'멈춤 · ▶ 로 이어 듣기','']]; return [['▶ 를 누르면 내 Roon에서 이 음반 전곡 재생',''],['점이 있는 앱은 이 음반과 바로 연결돼요','']]}
   let aid=d.AID&&d.AID[key]; if(aid&&String(aid).startsWith('us:'))aid=null;
-  const roon=['Roon · Qobuz/TIDAL 사용자는 확장을 설치하면 여기서 바로 전곡 재생',HELP];
+  const roon=['Roon 사용자는 연결 프로그램을 켜면 ▶로 내 Roon에서 바로 전곡 재생',HELP];
   const copy=['전곡은 앱에서 · 복사 후 앱 검색창에 붙여넣기',''];
   const dot=['점이 있는 앱은 이 음반과 바로 연결돼요',''];
   if(mine&&playing)return [['미리듣기 중 · 전곡은 아래 앱 아이콘에서 들으세요',''],['Apple Music 구독자는 로그인하면 여기서 전곡',LOGIN],dot,roon];

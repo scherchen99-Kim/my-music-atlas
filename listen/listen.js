@@ -175,9 +175,17 @@ async function playAt(r) { endSeen = 0;
   else { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/api/play', { id: album.id, index: idx > 0 ? idx : null, zone, fraction: frac }); } // 음반 번호로 정확히 · 서버가 무음+위치 처리
 }
 // 바늘을 드는 순간 소리가 끊김 (형 2026-11-28: 최대한 아날로그처럼)
-function needNote() { const n = $('need'); if (n) n.hidden = false; }
+// 안 될 때는 원인별로 바로 할 일 한 줄만 (형 2026-11-29)
+let needWhy = 'off';
+function needNote() { const n = $('need'); if (!n) return;
+  const M = { off: ['연결 프로그램이 꺼져 있어요', "응용 프로그램 폴더에서 'The Classical Atlas Roon'을 열어 주세요. 아직 없다면 받아서 설치해 주세요.", true],
+    roon: ['Roon에서 허용이 필요해요', "Roon → 설정 → 확장에서 'The Classical Atlas' 옆 '허용(Enable)'을 눌러 주세요.", false],
+    old: ['연결 프로그램을 새 버전으로', '받아서 한 번만 다시 설치해 주세요. 다음부터는 알아서 바뀌어요.', true] }[needWhy] || [];
+  $('need-t').textContent = M[0] || 'Roon 사용자용'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
-  pubOk = !!(h && h.connected && (h.features || []).includes('listen')); if (!pubOk && !MINI) needNote(); })();
+  pubOk = !!(h && h.connected && (h.features || []).includes('listen'));
+  needWhy = !h || !h.app ? 'off' : !(h.features || []).includes('listen') ? 'old' : !h.connected ? 'roon' : '';
+  if (!pubOk && !MINI) needNote(); })();
 // ---------- 공개용: 곡 목록·곡 이동은 연결 프로그램의 재생 목록(queue)으로 ----------
 const LTK = (t) => 'alLT:' + norm(t);
 async function pubQueue() { try { const d = await fetch(RL + '/queue', { cache: 'no-store' }).then((r) => r.json()); return (d && d.ok && d.items) || []; } catch (e) { return []; } }
