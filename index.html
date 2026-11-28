@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:01"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:05"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -13674,7 +13674,7 @@ html:not(.atlas-m-sidefull) body #sidebar :is(#atlas-side-guide-heading,#atlas-s
    +row('Song Title','지금 나오는 곡 이름 표시',sw('song',LS('atlas-set-song')!=='0'));
  }
  const TABS=[['screen','Display'],['play','Playback'],['conn','Connect'],['main','Main Page']];
- const HELPER_LATEST='0.7.1'; // 연결 프로그램 새 버전을 올리면 이 숫자도 (roon-helper.html의 LATEST와 같이)
+ const HELPER_LATEST='0.7.2'; // 연결 프로그램 새 버전을 올리면 이 숫자도 (roon-helper.html의 LATEST와 같이)
  let tab='screen', box=null, bg=null;
  function body(){
   if(tab==='play'){
