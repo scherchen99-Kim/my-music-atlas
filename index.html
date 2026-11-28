@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 00:00"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 00:45"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -14758,7 +14758,7 @@ html.atlas-glass input::placeholder,html.atlas-glass textarea::placeholder{color
 // 모든 글자를 바탕 밝기에 따라 흰색/검정 + 투명도로 (형 2026-11-24 절대원칙). 다른 칠하기 장치보다 나중에 돌아서 마지막 색을 정함
 (function(){
  const R=document.documentElement;
- const SKIP='#albumModal .at-3d,script,style,svg,svg *,canvas,img,video,audio,input,select,option,textarea,iframe,noscript,.atlas-skin,.atlas-skin *,.st-skins,.st-skins *,#home section.atlas-radio .atlas-radio-name';
+ const SKIP='#albumModal .at-3d,#atlasListenHome .lh-lb,script,style,svg,svg *,canvas,img,video,audio,input,select,option,textarea,iframe,noscript,.atlas-skin,.atlas-skin *,.st-skins,.st-skins *,#home section.atlas-radio .atlas-radio-name';
  const P=v=>{const m=String(v).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); return m?[+m[1]/255,+m[2]/255,+m[3]/255,m[4]===undefined?1:+m[4]]:null;};
  const L=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
  let inv=new WeakMap(), bgm=new WeakMap();
@@ -15048,8 +15048,70 @@ html.atlas-is-local.atlas-show-guide:not(.atlas-hide-features) #atlasFootGrid{di
  let n=0; const iv=setInterval(()=>{if(place())n+=5; if(++n>150)clearInterval(iv);},800);
 })();
 </script>
-
-
+<style id="atlas-listen3d-css">
+#albumModal .atlas-top-tools .at-3d{font:800 12px/1 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:.04em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;opacity:1!important}
+html.atlas-dark #albumModal .atlas-top-tools .at-3d{filter:invert(1) hue-rotate(180deg) saturate(6)!important}
+html.atlas-dark.atlas-navy #albumModal .atlas-top-tools .at-3d{filter:invert(1) saturate(3)!important}
+#atlasListenHome{margin:clamp(26px,3.4vw,44px) 0 0}
+#atlasListenHome .qr-head{display:flex;justify-content:center;align-items:center;margin-bottom:14px}
+#atlasListenHome .lh-stage{position:relative;height:clamp(180px,19vw,276px);overflow:hidden;border-radius:14px;cursor:pointer;outline:none}
+#atlasListenHome .lh-stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;pointer-events:none;background:#010102}
+#atlasListenHome .lh-lb{position:absolute;left:clamp(18px,3vw,34px);top:clamp(14px,2.2vw,24px);font:700 12px/1 Pretendard,-apple-system,sans-serif;letter-spacing:.2em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;pointer-events:none}
+html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
+#atlasListenLb{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none}
+#atlasListen3d{position:fixed;inset:0;z-index:2147483000;border:0;width:100vw;height:100vh;background:#010102}
+</style>
+<script id="atlas-listen3d">
+/* 3D 리스닝룸 (형 2026-11-28, Album Library에서 옮김): 상세창 왼쪽 위 노란 3D 버튼 → 턴테이블 방. 코부즈(6개 카테고리)=Roon, NAS=파일 재생기/Roon. 휴대폰에서는 버튼 없음 */
+(()=>{
+ const PHONE=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);
+ if(PHONE)return;
+ // 로컬용(8792)은 집 서버 8794, 공개용은 방문자의 Roon 연결 프로그램(ATLAS_HB, 0.6.0+) (형 2026-11-29)
+ const LOCAL=location.port==='8792', SRC=LOCAL?'atlas':'pub';
+ const $=id=>document.getElementById(id), API=()=>LOCAL?'http://'+(location.hostname||'127.0.0.1')+':8794':String(window.ATLAS_HB||'http://127.0.0.1:8795');
+ const nasMode=()=>!!document.querySelector('#albumModal .detail.atlas-nas-mode')&&window.atlasNasCurrent;
+ window.atlasListenInfo=function(){
+  if(nasMode()){const a=window.atlasNasCurrent; let cover=''; try{cover=(window.atlasNasCoverFor&&atlasNasCoverFor(a))||a.cover||'';}catch(e){}
+   return {kind:'nas', id:a.id, title:a.album||'', artist:a.artist||a.albumArtist||'', cover:cover?new URL(cover,location.href).href:'', year:a.year||'', tracks:(a.tracks||[]).map(t=>({title:t.title||'', secs:Number(t.duration)||0}))};}
+  const nm=$('albumName'), g=c=>{const x=nm&&nm.querySelector('.'+c); return x?x.textContent.trim():'';};
+  const work=g('label-work'), comp=g('label-composer'), perf=g('label-performer'); const art=$('modalArt');
+  let key=''; try{key=(typeof atlasSharedCurrentKey==='function'&&atlasSharedCurrentKey())||'';}catch(e){}
+  return {kind:'site', key, title:(comp?comp+': ':'')+work || (nm?nm.textContent.trim():''), artist:perf, cover:art&&art.src?art.src:'', query:(($('queryValue')&&$('queryValue').value)||'').trim(), tracks:[]};
+ };
+ window.atlasListenStart=function(idx){ if(nasMode()){ if(window.atlasNasPlay)atlasNasPlay(idx||0); } else if(!LOCAL){ const b=document.querySelector('#albumModal #roon'); if(b)b.click(); } else if(typeof atlasRoonPlay==='function') atlasRoonPlay(); };
+ function open3d(q){ if($('atlasListen3d'))return; const f=document.createElement('iframe'); f.id='atlasListen3d'; f.title='Listening room'; f.allow='autoplay';
+  f.src='/listen/index.html?src='+SRC+(q||'')+'&t='+Date.now(); miniMsg('pause'); document.body.append(f); document.body.style.overflow='hidden'; }
+ addEventListener('message',e=>{ const d=e.data; if(!d||!d.alListenClose)return; const f=$('atlasListen3d'); if(f)f.remove();
+  if(d.pause)fetch(API()+'/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pause',zone:d.zone||''})}).catch(()=>{}); // 방을 닫으면 무조건 멈춤 (아날로그처럼)
+  if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; miniMsg(miniVis?'resume':'pause'); });
+ function addBtn(){ const t=document.querySelector('#albumModal .atlas-top-tools'); if(!t||t.querySelector('.at-3d'))return;
+  const b=document.createElement('button'); b.type='button'; b.className='at-3d'; b.textContent='3D'; b.title='3D 리스닝룸 — 턴테이블로 듣기'; b.setAttribute('aria-label',b.title);
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d();}); t.prepend(b); }
+ addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
+ // ── 메인 화면 'Listening Room' 칸 (형 2026-11-29): Discovery Atlas 아래, 지금 Roon에서 나오는 음반이 작은 턴테이블 위에서 돎 → 누르면 3D 방 ──
+ let miniVis=false; function miniMsg(m){ const f=document.querySelector('#atlasListenHome iframe'); try{f&&f.contentWindow.postMessage({alMini:m},location.origin);}catch(e){} }
+ function mountHome(){ if(document.getElementById('atlasListenHome'))return true;
+  // 로컬용: Discovery Atlas 아래 · 공개용: Recommended Albums 바로 위 (공개용은 Discovery 줄이 숨겨져 있음)
+  const before=!LOCAL&&document.querySelector('#home .atlas-home-genres-title'); const after=LOCAL&&(document.getElementById('atlasDiscRow')||document.getElementById('atlasQobuzRecent')); if(!(before&&before.isConnected)&&!(after&&after.isConnected))return false;
+  const box=document.createElement('div'); box.id='atlasListenHome';
+  box.innerHTML='<div class="qr-head"><div class="atlas-archive-heading atlas-nas-home-title">Listening Room</div></div><div class="lh-stage" role="button" tabindex="0" title="지금 나오는 음반을 턴테이블로 듣기"><iframe src="/listen/index.html?src='+SRC+'&mini=1&lb=0&t='+Date.now()+'" tabindex="-1" title="Listening room preview" loading="lazy"></iframe><div class="lh-lb">NOW PLAYING</div></div>';
+  if(before)before.before(box); else after.after(box);
+  const st=box.querySelector('.lh-stage'), go=async()=>{ let n=null; try{n=await fetch(API()+'/now',{cache:'no-store'}).then(r=>r.json());}catch(e){} if((n&&n.ok&&n.line3)||!LOCAL)open3d('&now=1'); }; // 공개용: 연결 프로그램이 없으면 방 안에서 안내
+  st.onclick=go; st.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}};
+  new IntersectionObserver(es=>{ miniVis=es.some(x=>x.isIntersecting); if(!$('atlasListen3d'))miniMsg(miniVis?'resume':'pause'); },{threshold:0.05}).observe(st);
+  st.querySelector('iframe').addEventListener('load',()=>miniMsg(miniVis&&!$('atlasListen3d')?'resume':'pause'));
+  // 어두운 스킨은 화면 전체를 뒤집어서 노랑이 주황·베이지로 바뀜 → 노란 글자만 맨 위 층(popover)에 따로 그림 (뒤집기 영향 없음) (형 2026-11-29)
+  const lb=document.createElement('div'); lb.id='atlasListenLb'; lb.setAttribute('popover','manual');
+  lb.innerHTML='<svg width="150" height="16" aria-hidden="true"><text x="0" y="12" fill="#ffd21f" font-size="12" font-weight="700" letter-spacing="2.4" font-family="Pretendard,-apple-system,sans-serif">NOW PLAYING</text></svg>';
+  document.body.append(lb); let shown=false;
+  const place=()=>{ const dark=document.documentElement.classList.contains('atlas-dark'), r=st.getBoundingClientRect(), x=box.querySelector('.lh-lb').getBoundingClientRect();
+   const ok=dark&&box.isConnected&&r.bottom>0&&r.top<innerHeight&&x.top>0&&!document.querySelector('#albumModal.open')&&!$('atlasListen3d')&&!document.body.classList.contains('menu-open')&&getComputedStyle(box).display!=='none'&&box.offsetParent!==null;
+   if(ok){ lb.style.left=x.left+'px'; lb.style.top=x.top+'px'; if(!shown){try{lb.showPopover();shown=true;}catch(e){}} } else if(shown){ try{lb.hidePopover();}catch(e){} shown=false; } };
+  addEventListener('scroll',place,{passive:true,capture:true}); addEventListener('resize',place); setInterval(place,250); place();
+  return true; }
+ if(!mountHome()){ const t=setInterval(()=>{ if(mountHome())clearInterval(t); },700); setTimeout(()=>clearInterval(t),60000); }
+})();
+</script>
 <style id="atlas-public-roon-soon">#sidebar #roonNav button.atlas-roon-off::after{content:none!important;display:none!important}#sidebar .atlas-roon-side-title .atlas-soon{margin-left:2px;padding:1px 6px;border:1px solid currentColor;border-radius:8px;font-size:10px;line-height:15px;letter-spacing:0}</style>
 <style id="atlas-public-locked-v2">
 /* 공개용: 둘러보기만. 편집·NAS·재생 제어·관리자 기능은 화면에 없음 */

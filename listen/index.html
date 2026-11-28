@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Album Library — Listening Room</title>
+<style>
+@font-face{font-family:'Pretendard';font-weight:45 920;font-display:swap;src:local('Pretendard Variable'),url(./PretendardVariable.woff2) format('woff2')}
+html,body{margin:0;height:100%;background:#010102;color:#fff;font-family:Pretendard,-apple-system,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
+.info{position:fixed;left:28px;top:24px;bottom:96px;width:min(280px,24vw);display:flex;flex-direction:column;gap:6px;pointer-events:none;overflow:hidden}
+.info .cv{width:100%;aspect-ratio:1;object-fit:cover;border-radius:0;box-shadow:0 14px 34px rgba(0,0,0,.55);margin-bottom:14px;background:#111}
+.info .cv[src=""]{visibility:hidden}
+.info .ar{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.55}
+.info .tt{font-size:21px;font-weight:600;line-height:1.3}
+.info .meta{font-size:12px;opacity:.5;line-height:1.7;margin-top:4px}
+.info .np{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}
+.info .lb{font-size:11px;letter-spacing:.18em;opacity:.5}
+.info .nt{font-size:14px;font-weight:500;line-height:1.4;margin-top:6px}
+.info .bar{height:2px;background:rgba(255,255,255,.14);margin-top:12px;border-radius:2px;overflow:hidden}
+.info .bar i{display:block;height:100%;width:0;background:rgba(255,255,255,.85)}
+.info .tm{font-size:12px;opacity:.55;margin-top:8px;font-variant-numeric:tabular-nums;letter-spacing:.06em;display:flex;justify-content:space-between}
+.close{position:fixed;right:22px;top:20px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.04);color:#fff;font-size:20px;line-height:38px;text-align:center;cursor:pointer}
+.close:hover{background:rgba(255,255,255,.12)}
+.list{position:fixed;right:26px;top:76px;bottom:96px;width:min(300px,26vw);overflow:auto;padding:0;scrollbar-width:none;text-shadow:0 1px 6px rgba(0,0,0,.7)}
+.list::-webkit-scrollbar{display:none}
+.list button{all:unset;box-sizing:border-box;display:flex;gap:10px;width:100%;padding:7px 2px;cursor:pointer;font-size:13px;line-height:1.35;opacity:.32;transition:opacity .25s}
+.list button:hover{opacity:.7}
+.list button.cur{opacity:1;font-weight:600}
+.list i{font-style:normal;opacity:.6;min-width:20px;font-variant-numeric:tabular-nums}
+.help{position:fixed;left:28px;bottom:22px;font-size:12px;opacity:.4;pointer-events:none;line-height:1.6}
+.credit{position:fixed;right:22px;bottom:22px;font-size:11px;opacity:.3}
+.credit a{color:inherit}
+.views{position:fixed;left:50%;bottom:52px;translate:-50% 0;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.views button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.08em;opacity:.55}
+.views button:hover{opacity:.85}
+.views button.on{opacity:1;background:rgba(255,255,255,.14)}
+.views .sep{width:1px;align-self:stretch;margin:4px 4px;background:rgba(255,255,255,.18)}
+.views{white-space:nowrap;flex-wrap:nowrap}.views button{white-space:nowrap;flex:none}
+.snd{display:flex;gap:4px}
+.skins{display:flex;align-items:center;gap:8px;padding:0 8px 0 4px}
+.views .skins button{padding:0;width:14px;height:14px;border-radius:50%;background:var(--c);opacity:1;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)}
+.views .skins button.on{background:var(--c);box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 0 3.5px rgba(255,255,255,.9)}
+html.mini .info,html.mini .list,html.mini .close,html.mini .views,html.mini .help,html.mini .credit{display:none!important}
+html.mini canvas{pointer-events:none;cursor:default}
+.mini-cap,.mini-go,.mini-lb{display:none}
+html.mini.nolb .mini-lb{display:none!important}
+html.mini .mini-lb{display:block;position:fixed;left:clamp(18px,3vw,34px);top:clamp(14px,2.2vw,24px);font-size:12px;font-weight:700;letter-spacing:.2em;color:#ffd21f;pointer-events:none}
+html.mini .mini-cap{display:block;position:fixed;left:clamp(18px,3vw,34px);bottom:clamp(16px,2.6vw,28px);max-width:42vw;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.6)}
+html.mini .mini-cap .lb{font-size:11px;letter-spacing:.18em;opacity:.55}
+html.mini .mini-cap .tt{font-size:clamp(15px,1.5vw,20px);font-weight:600;line-height:1.3;margin-top:6px}
+html.mini .mini-cap .ar{font-size:12px;opacity:.6;margin-top:4px;letter-spacing:.06em}
+html.mini .mini-go{display:inline-block;margin-top:12px;padding:7px 16px;border:1px solid rgba(255,255,255,.55);border-radius:8px;font-size:12px;font-weight:700;letter-spacing:.06em;pointer-events:none}
+.need{position:fixed;left:50%;top:50%;translate:-50% -50%;width:min(420px,86vw);display:flex;flex-direction:column;gap:12px;padding:22px 24px;border-radius:14px;background:rgba(20,20,22,.92);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 20px 60px rgba(0,0,0,.6);font-size:14px;line-height:1.6;z-index:5}
+.need[hidden]{display:none}
+.need>b{font-size:16px}
+.need span{opacity:.75}
+.need a{color:#fff;font-weight:600}
+.need button{all:unset;cursor:pointer;align-self:flex-end;font-size:13px;opacity:.6;padding:4px 2px}
+.need button:hover{opacity:1}
+.err{position:fixed;inset:0;display:none;place-items:center;font-size:15px;opacity:.7}
+@media (max-width:760px){.list{display:none}.info{width:46vw;bottom:auto}.info .np{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<aside class="info" id="info">
+ <img class="cv" id="i-cv" alt="">
+ <div class="ar" id="h-al"></div>
+ <div class="tt" id="h-tt"></div>
+ <div class="meta" id="i-meta"></div>
+ <div class="np"><div class="lb" id="i-st">NOW PLAYING</div><div class="nt" id="i-nt"></div>
+  <div class="bar"><i id="i-bar"></i></div><div class="tm" id="h-tm"></div></div>
+</aside>
+<button class="close" id="close" aria-label="Close">×</button>
+<div class="views" id="views"><button data-v="front">FRONT</button><button data-v="top">TOP</button><button data-v="r45">R 45°</button><button data-v="l45">L 45°</button><button data-v="free" title="끌어서 자유롭게 돌려 보기">FREE</button><span class="sep"></span><span id="skins" class="skins"><button data-s="black" title="검정" style="--c:#1a1a1c"></button><button data-s="white" title="흰색" style="--c:#e8e8e4"></button><button data-s="burgundy" title="버건디" style="--c:#6a1222"></button><button data-s="navy" title="남색" style="--c:#1c2a5a"></button><button data-s="orange" title="주황" style="--c:#e0621a"></button></span><span class="sep"></span><span id="snd" class="snd"><button data-m="orig" title="음악만">ORIGINAL</button><button data-m="vinyl" title="바늘 소리와 판 잡음을 섞어서 (이 컴퓨터 스피커로 나와요)">VINYL</button></span></div>
+<div class="list" id="list"></div>
+<div class="help">바늘을 놓으면 재생 · 들면 멈춤 · START 버튼은 판 돌리기/멈추기 · 오른쪽 슬라이더는 볼륨 · VINYL을 고르면 바늘이 닿고 떨어지는 소리가 이 컴퓨터 스피커로 나와요 · FREE에서는 휠로 확대, 오른쪽 버튼으로 끌면 이동</div>
+<div class="credit">3D deck: <a href="https://github.com/rauchg/vinyl" target="_blank" rel="noopener">vinyl</a> © Guillermo Rauch (MIT)</div>
+<div class="mini-lb" id="m-lb">NOW PLAYING</div><div class="mini-cap" id="mini-cap"><div class="tt" id="m-tt"></div><div class="ar" id="m-ar"></div><div class="mini-go">Listen on Vinyl ›</div></div>
+<div class="need" id="need" hidden><b>Roon으로 듣기</b><span>이 턴테이블로 들으려면 Roon 연결 프로그램 <b>0.6.0</b> 이상이 켜져 있어야 해요. 예전 버전을 쓰고 있다면 새 버전으로 다시 설치해 주세요.</span><a href="/roon-helper.html" target="_top">연결 프로그램 받기 ↗</a><button type="button" onclick="this.parentElement.hidden=true">닫기</button></div>
+<div class="err" id="err"></div>
+<script type="module" src="./listen.js?v=1795880503"></script>
+</body>
+</html>
