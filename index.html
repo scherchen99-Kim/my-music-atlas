@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:13"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:15"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -15110,10 +15110,11 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
   // 어두운 스킨은 화면 전체를 뒤집어서 노랑이 주황·베이지로 바뀜 → 노란 글자만 맨 위 층(popover)에 따로 그림 (뒤집기 영향 없음) (형 2026-11-29)
   const lb=document.createElement('div'); lb.id='atlasListenLb'; lb.setAttribute('popover','manual');
   lb.innerHTML='<svg width="150" height="16" aria-hidden="true"><text x="0" y="12" fill="#ffd21f" font-size="12" font-weight="700" letter-spacing="2.4" font-family="Pretendard,-apple-system,sans-serif">NOW PLAYING</text></svg>';
-  document.body.append(lb); let shown=false;
+  document.body.append(lb);
   const place=()=>{ const dark=document.documentElement.classList.contains('atlas-dark'), r=st.getBoundingClientRect(), x=box.querySelector('.lh-lb').getBoundingClientRect();
    const ok=dark&&box.isConnected&&r.bottom>0&&r.top<innerHeight&&x.top>0&&!document.querySelector('#albumModal.open')&&!$('atlasListen3d')&&!document.body.classList.contains('menu-open')&&getComputedStyle(box).display!=='none'&&box.offsetParent!==null;
-   if(ok){ lb.style.left=x.left+'px'; lb.style.top=x.top+'px'; if(!shown){try{lb.showPopover();shown=true;}catch(e){}} } else if(shown){ try{lb.hidePopover();}catch(e){} shown=false; } };
+   if(!lb.isConnected)document.body.append(lb); const isOn=lb.matches(':popover-open'); // 다른 스크립트가 숨기거나 떼어 내도 다시 (형 2026-11-29: 처음엔 보이다 사라짐)
+   if(ok){ lb.style.left=x.left+'px'; lb.style.top=x.top+'px'; if(!isOn){try{lb.showPopover();}catch(e){}} } else if(isOn){ try{lb.hidePopover();}catch(e){} } };
   addEventListener('scroll',place,{passive:true,capture:true}); addEventListener('resize',place); setInterval(place,250); place();
   return true; }
  if(!mountHome()){ const t=setInterval(()=>{ if(mountHome())clearInterval(t); },700); setTimeout(()=>clearInterval(t),60000); }
