@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:18"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:20"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -15051,6 +15051,7 @@ html.atlas-is-local.atlas-show-guide:not(.atlas-hide-features) #atlasFootGrid{di
 })();
 </script>
 <style id="atlas-listen3d-css">
+#albumModal .atlas-top-tools .at-3d svg{width:20px!important;height:20px!important;display:block}
 #albumModal .atlas-top-tools .at-3d{font:800 12px/1 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:.04em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;opacity:1!important}
 html.atlas-dark #albumModal .atlas-top-tools .at-3d{filter:invert(1) hue-rotate(180deg) saturate(6)!important}
 html.atlas-dark.atlas-navy #albumModal .atlas-top-tools .at-3d{filter:invert(1) saturate(3)!important}
@@ -15092,7 +15093,7 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
  function addBtn(){ let t=document.querySelector('#albumModal .atlas-top-tools');
   if(!t&&!LOCAL){ const det=document.querySelector('#albumModal .detail'); if(!det)return; t=det.querySelector('.atlas-3d-pub'); if(!t){ t=document.createElement('div'); t.className='atlas-3d-pub atlas-top-tools'; det.append(t); } } // 공개용 상세창엔 왼쪽 위 버튼 줄이 없어서 따로 (형 2026-11-29)
   if(!t||t.querySelector('.at-3d'))return;
-  const b=document.createElement('button'); b.type='button'; b.className='at-3d'; b.textContent='3D'; b.title='3D 리스닝룸 — 턴테이블로 듣기'; b.setAttribute('aria-label',b.title);
+  const b=document.createElement('button'); b.type='button'; b.className='at-3d'; b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><g fill="none" stroke="rgba(0,0,0,.42)" stroke-width=".7"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="5.5"/></g><circle cx="12" cy="12" r="3.6" fill="rgba(0,0,0,.55)"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>'; b.title='Listen on Vinyl — 턴테이블로 듣기'; // '3D' 대신 LP판 그림 (형 2026-11-29: 3D가 뭔지 모름) b.setAttribute('aria-label',b.title);
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d();}); t.prepend(b); }
  addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
  // ── 메인 화면 'Listening Room' 칸 (형 2026-11-29): Discovery Atlas 아래, 지금 Roon에서 나오는 음반이 작은 턴테이블 위에서 돎 → 누르면 3D 방 ──
