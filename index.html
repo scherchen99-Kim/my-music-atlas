@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 00:50"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 00:56"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -15054,6 +15054,9 @@ html.atlas-is-local.atlas-show-guide:not(.atlas-hide-features) #atlasFootGrid{di
 #albumModal .atlas-top-tools .at-3d{font:800 12px/1 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:.04em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;opacity:1!important}
 html.atlas-dark #albumModal .atlas-top-tools .at-3d{filter:invert(1) hue-rotate(180deg) saturate(6)!important}
 html.atlas-dark.atlas-navy #albumModal .atlas-top-tools .at-3d{filter:invert(1) saturate(3)!important}
+#albumModal .atlas-3d-pub{position:absolute;top:14px;left:14px;z-index:7;display:flex;flex-direction:column;gap:8px}
+#albumModal .atlas-3d-pub .at-3d{all:unset;box-sizing:border-box;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(128,128,140,.3);cursor:pointer}
+#albumModal .detail.atlas-editing .atlas-3d-pub{display:none!important}
 #atlasListenHome{margin:clamp(26px,3.4vw,44px) 0 0}
 #atlasListenHome .qr-head{display:flex;justify-content:center;align-items:center;margin-bottom:14px}
 #atlasListenHome .lh-stage{position:relative;height:clamp(180px,19vw,276px);overflow:hidden;border-radius:14px;cursor:pointer;outline:none}
@@ -15086,7 +15089,9 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
  addEventListener('message',e=>{ const d=e.data; if(!d||!d.alListenClose)return; const f=$('atlasListen3d'); if(f)f.remove();
   if(d.pause)fetch(API()+'/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pause',zone:d.zone||''})}).catch(()=>{}); // 방을 닫으면 무조건 멈춤 (아날로그처럼)
   if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; miniMsg(miniVis?'resume':'pause'); });
- function addBtn(){ const t=document.querySelector('#albumModal .atlas-top-tools'); if(!t||t.querySelector('.at-3d'))return;
+ function addBtn(){ let t=document.querySelector('#albumModal .atlas-top-tools');
+  if(!t&&!LOCAL){ const det=document.querySelector('#albumModal .detail'); if(!det)return; t=det.querySelector('.atlas-3d-pub'); if(!t){ t=document.createElement('div'); t.className='atlas-3d-pub atlas-top-tools'; det.append(t); } } // 공개용 상세창엔 왼쪽 위 버튼 줄이 없어서 따로 (형 2026-11-29)
+  if(!t||t.querySelector('.at-3d'))return;
   const b=document.createElement('button'); b.type='button'; b.className='at-3d'; b.textContent='3D'; b.title='3D 리스닝룸 — 턴테이블로 듣기'; b.setAttribute('aria-label',b.title);
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d();}); t.prepend(b); }
  addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
