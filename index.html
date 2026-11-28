@@ -15111,8 +15111,10 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
   const lb=document.createElement('div'); lb.id='atlasListenLb'; lb.setAttribute('popover','manual');
   lb.innerHTML='<svg width="150" height="16" aria-hidden="true"><text x="0" y="12" fill="#ffd21f" font-size="12" font-weight="700" letter-spacing="2.4" font-family="Pretendard,-apple-system,sans-serif">NOW PLAYING</text></svg>';
   document.body.append(lb);
+  // 상세창이 오른쪽에 붙은 패널이면 칸을 안 가리니 그대로 보임 — 실제로 글자 위를 덮을 때만 숨김 (형 2026-11-29)
+  const coveredByModal=x=>{ const m=document.querySelector('#albumModal.open'); if(!m)return false; if(!document.documentElement.classList.contains('atlas-panel-dock'))return true; const r=(m.querySelector('.detail')||m).getBoundingClientRect(); return x.right>r.left&&x.left<r.right&&x.bottom>r.top&&x.top<r.bottom; };
   const place=()=>{ const dark=document.documentElement.classList.contains('atlas-dark'), r=st.getBoundingClientRect(), x=box.querySelector('.lh-lb').getBoundingClientRect();
-   const ok=dark&&box.isConnected&&r.bottom>0&&r.top<innerHeight&&x.top>0&&!document.querySelector('#albumModal.open')&&!$('atlasListen3d')&&!document.body.classList.contains('menu-open')&&getComputedStyle(box).display!=='none'&&box.offsetParent!==null;
+   const ok=dark&&box.isConnected&&r.bottom>0&&r.top<innerHeight&&x.top>0&&!coveredByModal(x)&&!$('atlasListen3d')&&!document.body.classList.contains('menu-open')&&getComputedStyle(box).display!=='none'&&box.offsetParent!==null;
    if(!lb.isConnected)document.body.append(lb); const isOn=lb.matches(':popover-open'); // 다른 스크립트가 숨기거나 떼어 내도 다시 (형 2026-11-29: 처음엔 보이다 사라짐)
    if(ok){ lb.style.left=x.left+'px'; lb.style.top=x.top+'px'; if(!isOn){try{lb.showPopover();}catch(e){}} } else if(isOn){ try{lb.hidePopover();}catch(e){} } };
   addEventListener('scroll',place,{passive:true,capture:true}); addEventListener('resize',place); setInterval(place,250); place();
