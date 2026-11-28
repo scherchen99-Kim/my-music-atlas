@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:20"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:22"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -14787,7 +14787,7 @@ html.atlas-glass input::placeholder,html.atlas-glass textarea::placeholder{color
   const fl=flips(el), light=bgLight(el.parentElement||el), raw=((!light)!==!!fl)?'255,255,255':'0,0,0';
   el.style.setProperty('background','transparent','important'); el.style.setProperty('border','1px solid rgba('+raw+','+(light?.3:.4)+')','important'); el.style.setProperty('box-shadow','none','important'); el.style.setProperty('color','rgba('+raw+',.85)','important'); el.querySelectorAll('svg').forEach(v=>v.style.setProperty('color','rgba('+raw+',.85)','important')); bgm=new WeakMap(); [el,...el.querySelectorAll('*')].forEach(e=>{ if(!e.closest(SKIP))paint(e); }); } // 바탕을 비운 뒤 글자색 다시 (✓ 이게 맞아요 글자 안 보이던 것) // 아이콘도 글자와 같은 색 (형 2026-11-24)
  // 색 들어간 작은 아이콘(금색 보기 아이콘·음표 등) → 흰색/검정 (형 2026-11-24). 브랜드 로고·서비스 아이콘·그라데이션은 그대로
- const ICOSKIP='.service *,.atlas-svc-split,.atlas-radio-station *,.atlas-home-recommendation *,#atlasPanelRadio *,.rc-pp *,.pr-play *,.atlas-skin *,canvas,img,[class*=logo] *';
+ const ICOSKIP='.at-3d *,.service *,.atlas-svc-split,.atlas-radio-station *,.atlas-home-recommendation *,#atlasPanelRadio *,.rc-pp *,.pr-play *,.atlas-skin *,canvas,img,[class*=logo] *';
  const sat=v=>{const c=P(v); if(!c||c[3]<.2)return false; const mx=Math.max(c[0],c[1],c[2]),mn=Math.min(c[0],c[1],c[2]); return mx-mn>.18;};
  function icon(svg){ if(svg.closest(ICOSKIP))return; const r=svg.getBoundingClientRect(); if(!r.width||r.width>48)return;
   const parts=[svg,...svg.querySelectorAll('path,circle,rect,line,polyline,polygon,ellipse')]; if(parts.some(e=>/url\(/.test(getComputedStyle(e).fill+getComputedStyle(e).stroke)))return;
@@ -15052,6 +15052,14 @@ html.atlas-is-local.atlas-show-guide:not(.atlas-hide-features) #atlasFootGrid{di
 </script>
 <style id="atlas-listen3d-css">
 #albumModal .atlas-top-tools .at-3d svg{width:20px!important;height:20px!important;display:block}
+#albumModal .atlas-top-tools .at-3d svg .lpd{fill:#ffd21f!important;stroke:none!important}
+#albumModal .atlas-top-tools .at-3d svg .lpl{fill:rgba(0,0,0,.55)!important;stroke:none!important}
+#albumModal .atlas-top-tools .at-3d svg .lpg circle{fill:none!important;stroke:rgba(0,0,0,.42)!important;stroke-width:.7!important}
+/* 어두운 스킨(화면 전체 색 반전)에서는 반전된 뒤 금색·검은 홈으로 보이도록 미리 반대 색으로 (형 2026-11-29) */
+html.atlas-dark #albumModal .atlas-top-tools .at-3d{filter:none!important}
+html.atlas-dark #albumModal .atlas-top-tools .at-3d svg .lpd{fill:rgb(153,75,0)!important}
+html.atlas-dark #albumModal .atlas-top-tools .at-3d svg .lpl{fill:rgba(225,225,225,.9)!important}
+html.atlas-dark #albumModal .atlas-top-tools .at-3d svg .lpg circle{stroke:rgba(225,225,225,.7)!important}
 #albumModal .atlas-top-tools .at-3d{font:800 12px/1 Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:.04em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;opacity:1!important}
 html.atlas-dark #albumModal .atlas-top-tools .at-3d{filter:invert(1) hue-rotate(180deg) saturate(6)!important}
 html.atlas-dark.atlas-navy #albumModal .atlas-top-tools .at-3d{filter:invert(1) saturate(3)!important}
@@ -15093,7 +15101,7 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
  function addBtn(){ let t=document.querySelector('#albumModal .atlas-top-tools');
   if(!t&&!LOCAL){ const det=document.querySelector('#albumModal .detail'); if(!det)return; t=det.querySelector('.atlas-3d-pub'); if(!t){ t=document.createElement('div'); t.className='atlas-3d-pub atlas-top-tools'; det.append(t); } } // 공개용 상세창엔 왼쪽 위 버튼 줄이 없어서 따로 (형 2026-11-29)
   if(!t||t.querySelector('.at-3d'))return;
-  const b=document.createElement('button'); b.type='button'; b.className='at-3d'; b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="currentColor"/><g fill="none" stroke="rgba(0,0,0,.42)" stroke-width=".7"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="5.5"/></g><circle cx="12" cy="12" r="3.6" fill="rgba(0,0,0,.55)"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>'; b.title='Listen on Vinyl — 턴테이블로 듣기'; // '3D' 대신 LP판 그림 (형 2026-11-29: 3D가 뭔지 모름) b.setAttribute('aria-label',b.title);
+  const b=document.createElement('button'); b.type='button'; b.className='at-3d'; /* '3D' 대신 노란 LP판 그림 (형 2026-11-29: 3D가 뭔지 모름) */ b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle class="lpd" cx="12" cy="12" r="10.5"/><g class="lpg"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="5.5"/></g><circle class="lpl" cx="12" cy="12" r="3.6"/><circle class="lpd" cx="12" cy="12" r="1"/></svg>'; b.title='Listen on Vinyl — 턴테이블로 듣기'; b.setAttribute('aria-label',b.title);
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d();}); t.prepend(b); }
  addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
  // ── 메인 화면 'Listening Room' 칸 (형 2026-11-29): Discovery Atlas 아래, 지금 Roon에서 나오는 음반이 작은 턴테이블 위에서 돎 → 누르면 3D 방 ──
