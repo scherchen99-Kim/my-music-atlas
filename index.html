@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:12"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:13"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -10893,13 +10893,13 @@ html.atlas-glass #atlasQobuzApp{color:#fff!important;border-color:rgba(255,255,2
   const roon=['Roon 사용자는 연결 프로그램을 켜면 ▶로 내 Roon에서 바로 전곡 재생',HELP];
   const copy=['전곡은 앱에서 · 복사 후 앱 검색창에 붙여넣기',''];
   const dot=['점이 있는 앱은 이 음반과 바로 연결돼요',''];
-  if(mine&&playing)return [['미리듣기 중 · 전곡은 아래 앱 아이콘에서 들으세요',''],['Apple Music 구독자는 로그인하면 여기서 전곡',LOGIN],dot,roon];
-  if(mine&&!playing)return [['멈춤 · ▶ 로 이어 듣기',''],['Apple Music 구독자는 로그인하면 여기서 전곡',LOGIN],roon];
+  if(mine&&playing)return [['미리듣기 중 · 전곡은 아래 앱 아이콘에서 들으세요',''],roon,['Apple Music 구독자는 로그인하면 여기서 전곡',LOGIN],dot];
+  if(mine&&!playing)return [['멈춤 · ▶ 로 이어 듣기',''],roon,['Apple Music 구독자는 로그인하면 여기서 전곡',LOGIN]];
   if(cur&&playing)return [['▶ 로 이 녹음 미리 확인',''],['지금 듣는 곡은 상세창을 닫으면 아래에 보여요',''],dot];
-  if(aid)return [['▶ 로 녹음을 미리 확인 · 전곡은 아래 앱 아이콘에서',''],dot,copy,roon];
-  if(d.TID&&d.TID[key])return [['▶ 로 TIDAL에서 녹음 미리 확인 · 전곡은 앱에서',''],dot,copy,roon];
-  if(d.Q&&d.Q[key])return [['▶ 로 Qobuz에서 녹음 미리 확인 · 전곡은 앱에서',''],dot,copy,roon];
-  return [['전곡은 앱에서 · 복사 후 앱 검색창에 붙여넣기',''],roon];
+  if(aid)return [roon,['▶ 로 녹음을 미리 확인 · 전곡은 아래 앱 아이콘에서',''],dot,copy]; // 메인은 Roon → 맨 앞 (형 2026-11-29)
+  if(d.TID&&d.TID[key])return [roon,['▶ 로 TIDAL에서 녹음 미리 확인 · 전곡은 앱에서',''],dot,copy];
+  if(d.Q&&d.Q[key])return [roon,['▶ 로 Qobuz에서 녹음 미리 확인 · 전곡은 앱에서',''],dot,copy];
+  return [roon,['전곡은 앱에서 · 복사 후 앱 검색창에 붙여넣기','']];
  }
  let gSig='', gIdx=0, gUntil=0;
  function guide(force){
