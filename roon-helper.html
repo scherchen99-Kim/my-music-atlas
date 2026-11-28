@@ -12,7 +12,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,
 main{max-width:640px;margin:0 auto;padding:40px 16px 60px}
 .brand{font-size:12px;letter-spacing:.18em;color:var(--sub);text-transform:uppercase}
 h1{font-size:26px;line-height:1.25;margin:8px 0 10px;font-weight:700}
-.lead{color:var(--sub);margin:0 0 28px}
+.lead{color:var(--sub);margin:0 0 10px}
+.ver{margin:0 0 26px;font-size:13px;color:var(--sub)}
+.ver b{color:var(--ink,inherit)}
 ol{list-style:none;padding:0;margin:0;display:grid;gap:12px;counter-reset:s}
 li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px 16px 58px;position:relative;counter-increment:s}
 li::before{content:counter(s);position:absolute;left:16px;top:15px;width:28px;height:28px;border-radius:50%;background:var(--acc);color:var(--bg);font-weight:700;display:grid;place-items:center;font-size:14px}
@@ -119,6 +121,7 @@ html.embed li span.st{font-size:14.5px}
  <div class="brand">The Classical Atlas</div>
  <h1>내 Roon으로 전곡 듣기</h1>
  <p class="lead">확장파일을 켜 두면 ▶를 누를 때 내 Roon·DAC로 바로 재생돼요.</p>
+ <p class="ver" id="verLine">최신 버전 <b>0.6.0</b></p>
  <ol>
   <li><b>받기</b>
    <div class="dl"><a class="os" data-os="mac" href="https://github.com/scherchen99-Kim/my-music-atlas/releases/latest/download/ClassicalAtlas-Roon-Mac-AppleSilicon.dmg" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>Mac용<span class="lg"> Roon 확장파일 설치</span></a><a class="os" data-os="mac" href="https://github.com/scherchen99-Kim/my-music-atlas/releases/latest/download/ClassicalAtlas-Roon-Mac-Intel.dmg" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16.4 12.6c0-2.3 1.9-3.4 2-3.5-1.1-1.6-2.8-1.8-3.4-1.8-1.4-.1-2.8.9-3.5.9s-1.8-.9-3-.8c-1.5 0-3 .9-3.8 2.3-1.6 2.8-.4 7 1.2 9.3.8 1.1 1.7 2.4 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.3 0 2.1-1.1 2.8-2.3.9-1.3 1.3-2.6 1.3-2.6s-2.5-1-2.5-3.8zM14.2 5.8c.6-.8 1.1-1.8 1-2.8-.9 0-2 .6-2.7 1.4-.6.7-1.1 1.7-1 2.7 1 .1 2-.5 2.7-1.3z" fill="currentColor"/></svg>인텔 Mac용<span class="lg"> Roon 확장파일 설치</span></a><a class="os" data-os="win" href="https://github.com/scherchen99-Kim/my-music-atlas/releases/latest/download/ClassicalAtlas-Roon-Windows.exe" download><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5l7.4-1v7.1H3zM11.3 4.4 21 3v8.6h-9.7zM3 12.4h7.4v7.1L3 18.5zM11.3 12.4H21V21l-9.7-1.4z" fill="currentColor"/></svg>Windows용<span class="lg"> Roon 확장파일 설치</span></a></div><div class="soon os-mac">Mac: 받은 파일을 열고, 앱을 응용 프로그램 폴더로 끌어다 놓으세요</div><button type="button" class="have" id="haveHelper">이미 설치했어요</button></li>
@@ -138,6 +141,11 @@ html.embed li span.st{font-size:14.5px}
 /* 확장파일을 받은 사람만 사이트가 내 컴퓨터의 연결 프로그램을 찾게 함 (모든 방문자에게 '로컬 네트워크 허용' 창이 뜨지 않도록) — 형 2026-11-21 */
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href*="ClassicalAtlas-Roon-"]'); if(a){try{localStorage.setItem('atlasHelperPreview','1')}catch(x){}}},true);
 /* '이미 설치했어요': 다른 브라우저에서 받았거나 기록을 지운 사람도 연결되게 (형 2026-11-23) */
+/* 버전 표시 (형 2026-11-29: 설치할 때 헷갈림) — 받은 적 있는 브라우저에서만 이 컴퓨터의 버전을 확인 */
+(function(){var LATEST='0.6.0',el=document.getElementById('verLine'),on=false;try{on=localStorage.getItem('atlasHelperPreview')==='1'}catch(x){}
+ if(!on||!el)return;var c=new AbortController();setTimeout(function(){c.abort()},1500);
+ fetch('http://127.0.0.1:8795/hello',{cache:'no-store',signal:c.signal}).then(function(r){return r.json()}).then(function(d){if(!d||!d.v)return;
+  el.innerHTML=d.v===LATEST?'최신 버전 <b>'+LATEST+'</b> · 이 컴퓨터도 <b>'+d.v+'</b>, 최신이에요':'최신 버전 <b>'+LATEST+'</b> · 이 컴퓨터는 <b>'+d.v+'</b> → 아래에서 새로 받아 설치해 주세요';}).catch(function(){});})();
 document.getElementById('haveHelper').onclick=()=>{try{localStorage.setItem('atlasHelperPreview','1')}catch(x){} try{if(window.top!==window){window.top.location.reload();return}}catch(x){} location.href='./';};
 </script>
 </body>
