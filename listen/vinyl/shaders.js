@@ -178,7 +178,7 @@ void main() {
   vec3 c;
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
-    o = vec4(lab, 1.0); return; /* 라벨 = 앨범 그림 원본 색 그대로 (형 2026-11-29: 조명·인쇄·코팅 흉내로 색 바꾸지 말 것) */
+    gAmb = 0.9; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */
   } else {
     float revs = lut(r);
     float pitch = 2e-4 / max(1e-5, abs(lut(r - 1e-4) - lut(r + 1e-4)));   // metres between neighbouring grooves
