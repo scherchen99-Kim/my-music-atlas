@@ -4,22 +4,22 @@
 const Q = new URLSearchParams(location.search);
 if (Q.get('demo') === '1') {
   const D = '/demo/audio/';
-  const T = (dir, list) => list.map(([title, secs], i) => ({ title, secs, src: D + dir + String(i + 1).padStart(2, '0') + '.mp3' }));
+  const T = (dir, list) => list.map(([title, secs, n], i) => ({ title, secs, src: D + dir + String(n || i + 1).padStart(2, '0') + '.mp3' })); // n = 파일 번호 (중간 곡을 빼도 파일은 그대로)
   const ALBUMS = [ // 장르별 무료 음반 (형 2026-11-29) — 모두 Internet Archive, 권리는 lic에
     { id: 'demo', genre: 'Classical', title: 'Goldberg Variations, BWV 988', artist: 'Kimiko Ishizaka', cover: D + 'cover-full.jpg', year: 2012, lic: 'CC0', src: 'https://archive.org/details/OpenGoldbergVariations',
-      tracks: T('', [['Aria', 299], ['Variatio 1 a 1 Clav.', 115], ['Variatio 2 a 1 Clav.', 123], ['Variatio 3 a 1 Clav. Canone all’Unisono', 116]]) },
+      tracks: T('', [['J.S. Bach: Goldberg Variations, BWV 988 – Aria', 299], ['J.S. Bach: Goldberg Variations, BWV 988 – Variatio 1', 115], ['J.S. Bach: Goldberg Variations, BWV 988 – Variatio 2', 123], ['J.S. Bach: Goldberg Variations, BWV 988 – Variatio 3 · Canone all’Unisono', 116]]) }, /* 형 2026-11-30: 작곡가·작품명 붙임 (그리그·드보르자크와 같은 꼴) */
     { id: 'demo-jazz', genre: 'Jazz', title: 'Teh Jazzes', artist: 'Kevin MacLeod', cover: D + 'jazz2/cover.jpg', year: 2017, lic: 'CC BY 4.0', src: 'https://archive.org/details/KevinMacLeod_2019-04_Discography',
       photo: { by: 'William P. Gottlieb, 52nd Street 1948 (Library of Congress, Public Domain)', src: 'https://commons.wikimedia.org/wiki/File:52nd_Street,_New_York,_by_Gottlieb,_1948.jpg' }, /* 표지 = 퍼블릭 도메인 사진 (정식 표지가 없는 음반) */
       tracks: T('jazz2/', [['Backbay Lounge', 267], ['Bossa Antigua', 283], ['Apero Hour', 283]]) },
     { id: 'demo-blue', genre: 'Blues · Piano', title: 'Vienna Blue', artist: 'Doc & Lena Selyanina', cover: D + 'blue/cover.jpg', year: 2009, lic: 'CC BY 3.0', src: 'https://archive.org/details/mt021',
-      tracks: T('blue/', [['Vienna Blue', 352], ['Naughty Waltz', 322]]) }, /* 형 2026-11-30: 다시 살림 (피아노곡, 문제 아니었음) */
+      tracks: T('blue/', [['Vienna Blue', 352]]) }, /* 형 2026-11-30: 9·11·13·16번 삭제 */ /* 형 2026-11-30: 다시 살림 (피아노곡, 문제 아니었음) */
     { id: 'demo-grieg', genre: 'Orchestral', title: 'Peer Gynt Suite No.1', artist: 'Musopen', cover: D + 'grieg/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: '표지: 아리',
-      tracks: T('grieg/', [['Grieg: Peer Gynt Suite No.1 – Morning Mood', 229], ['Grieg: Peer Gynt Suite No.1 – In the Hall of the Mountain King', 154]]) },
+      tracks: T('grieg/', [['Grieg: Peer Gynt Suite No.1 – Morning Mood', 229]]) },
     { id: 'demo-strings', genre: 'Strings', title: 'String Quartets', artist: 'Musopen', cover: D + 'strings/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac',
       art: '표지: 아리(ChatGPT)가 그린 그림', /* 이 녹음 모음엔 정식 표지가 없어 새로 그림 (형 2026-11-29) */
-      tracks: T('strings/', [['Dvořák: String Quartet No.12 “American” – II. Lento', 471], ['Dvořák: String Quartet No.12 “American” – III. Molto vivace', 250]]) },
+      tracks: T('strings/', [['Dvořák: String Quartet No.12 “American” – II. Lento', 471]]) },
     { id: 'demo-folk', genre: 'Acoustic', title: 'To Anywhere', artist: 'Zak Whitefield', cover: D + 'folk/cover.jpg', year: 2014, lic: 'Public Domain', src: 'https://archive.org/details/Hfr040-ZakWhitefield-ToAnywhere..',
-      tracks: T('folk/', [['Companion', 205], ['Lullaby', 194], ['Moment', 184], ['Paradise', 188], ['Street Dreamers', 184]]) },
+      tracks: T('folk/', [['Companion', 205], ['Lullaby', 194], ['Paradise', 188, 4], ['Street Dreamers', 184, 5]]) },
     { id: 'demo-latin', genre: 'Latin', title: 'Roles y Oficios', artist: 'Orquesta de Perros', cover: D + 'latin/cover.jpg', year: '', lic: 'CC BY 3.0', src: 'https://archive.org/details/OrquestaDePerros-RolesYOficios',
       tracks: T('latin/', [['Los Polacos', 230], ['Las inéditas ventajas del puerta', 198], ['Fotocopias', 130]]) },
   ];
