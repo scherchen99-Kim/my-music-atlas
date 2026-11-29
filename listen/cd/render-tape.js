@@ -17,8 +17,8 @@ export const TAPE = {
   FKNOB: [0.1284, -0.0354], FKNOB_R: 0.0166, FKNOB_D: 0.0208, /* 1.3배 (형 2026-11-29) */ KY: -0.066,        // KY = 노브가 붙은 앞판 겉면
   BTN_X: [0.01164, 0.05031, 0.08899, 0.12766], BTN_Y: -0.040, BTN_W: 0.03468, /* 버튼 줄 양끝 = 카세트 문 양끝 (형 2026-11-29) */ BTN_HD: 0.009, BTN_Z: 0.122, // ◀◀ ▶❚❚ ■ ▶▶
   ANT: [0.132, 0.106], ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 뒤판에 붙은 안테나 (형 2026-11-29: 뒤에서 눕혀 왼쪽 위로) · 밑동 x,z · 뒤로/왼쪽으로 기운 각 · 마디 반지름 · 마디 길이
-  SLD: [0.016, 0.145, -0.037], SLD_H: 0.0035, CAP_W: 0.013, CAP_H: 0.016, CAP_D: 0.007, // 볼륨 밀대 (형 2026-11-29: 노브 대신 좌우로) · 홈 x0,x1,z · 홈 높이 · 손잡이 폭·높이·튀어나온 길이
-  LBL_VOL: [-0.0125, -0.0410, 0.0135, -0.0330], LBL_PLAY: [0.0003, -0.0260, 0.0203, -0.0180], LBL_TOP: [-0.0060, -0.0578, 0.1470, -0.0502], LBL_DOOR: [0.0064, 0.0870, 0.1329, 0.0960], // STEREO CASSETTE: 문 위 띠, 창 왼쪽 끝에 맞춤 // 인쇄 글자 자리 (형 2026-11-29): VOLUME(밀대 왼쪽)·PLAY(표시등 오른쪽)·윗면 버튼 앞 REW·PLAY·STOP·FF — 앞판은 x0,z0,x1,z1 / 윗면은 x0,y0,x1,y1
+  SLD: [0.0195, 0.145, -0.037], /* VOLUME 글자 왼쪽 정렬 자리 만큼 시작을 오른쪽으로 */ SLD_H: 0.0035, CAP_W: 0.013, CAP_H: 0.016, CAP_D: 0.007, // 볼륨 밀대 (형 2026-11-29: 노브 대신 좌우로) · 홈 x0,x1,z · 홈 높이 · 손잡이 폭·높이·튀어나온 길이
+  LBL_VOL: [-0.0057, -0.0410, 0.0190, -0.0330], /* 왼쪽 끝 = 표시등 왼쪽 끝 = 문 왼쪽 끝 (형 2026-11-29: 글자 정렬) */ LBL_PLAY: [0.0003, -0.0260, 0.0203, -0.0180], LBL_TOP: [-0.0060, -0.0578, 0.1470, -0.0502], LBL_DOOR: [0.0064, 0.0870, 0.1329, 0.0960], // STEREO CASSETTE: 문 위 띠, 창 왼쪽 끝에 맞춤 // 인쇄 글자 자리 (형 2026-11-29): VOLUME(밀대 왼쪽)·PLAY(표시등 오른쪽)·윗면 버튼 앞 REW·PLAY·STOP·FF — 앞판은 x0,z0,x1,z1 / 윗면은 x0,y0,x1,y1
   SCALE: [-0.0508, -0.0395], /* 홈 바로 아래 0.7mm (형 2026-11-29: 너무 떨어짐) */ // 볼륨 눈금·숫자를 찍은 띠 (z0, z1) — 밀대 아래 (형 2026-11-29)
   KNOB: [9, 9], KNOB_R: 0.03, KNOB_Z: 0.2, R: 0, D: [9, 9], DISC_Z: 0,
 };
@@ -175,7 +175,7 @@ export class TapeRenderer {
       const mk = (tex, r, items) => { const W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
         x.fillStyle = '#fff'; x.font = '500 ' + Math.round(cap * PPM * 1.38) + 'px Futura, "Futura PT", Pretendard, sans-serif'; /* 50~60년대 독일 기기 느낌 (형 2026-11-29) */ try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle';
         for (const [t, cx, al] of items) { x.textAlign = al || 'center'; x.fillText(t, (cx - r[0]) * PPM, H / 2); } this._upload(tex, c); };
-      mk(this.tex.lblVol, T.LBL_VOL, [['VOLUME', T.LBL_VOL[2], 'right']]);
+      mk(this.tex.lblVol, T.LBL_VOL, [['VOLUME', T.LBL_VOL[0], 'left']]);
       mk(this.tex.lblPlay, T.LBL_PLAY, [['PLAY', T.LBL_PLAY[0], 'left']]);
       mk(this.tex.lblDoor, T.LBL_DOOR, [['STEREO CASSETTE', T.LBL_DOOR[0], 'left']]);
       mk(this.tex.lblTop, T.LBL_TOP, [['REW', T.BTN_X[0]], ['PLAY', T.BTN_X[1]], ['STOP', T.BTN_X[2]], ['FF', T.BTN_X[3]]]);
