@@ -8,8 +8,9 @@ if (Q.get('demo') === '1') {
   const ALBUMS = [ // 장르별 무료 음반 (형 2026-11-29) — 모두 Internet Archive, 권리는 lic에
     { id: 'demo', genre: 'Classical', title: 'Goldberg Variations, BWV 988', artist: 'Kimiko Ishizaka', cover: D + 'cover-full.jpg', year: 2012, lic: 'CC0', src: 'https://archive.org/details/OpenGoldbergVariations',
       tracks: T('', [['Aria', 299], ['Variatio 1 a 1 Clav.', 115], ['Variatio 2 a 1 Clav.', 123], ['Variatio 3 a 1 Clav. Canone all’Unisono', 116]]) },
-    { id: 'demo-jazz', genre: 'Jazz', title: 'Nfamoudou-Boudougou', artist: 'Breuss Arrizabalaga Quintet', cover: D + 'jazz/cover.jpg', year: 2003, lic: 'Public Domain', src: 'https://archive.org/details/hr038',
-      tracks: T('jazz/', [['The Dark Side Of Frigiliana', 150], ['Tsurugi', 293], ['Zubaida', 361]]) },
+    { id: 'demo-jazz', genre: 'Jazz', title: 'Teh Jazzes', artist: 'Kevin MacLeod', cover: D + 'jazz2/cover.jpg', year: 2017, lic: 'CC BY 4.0', src: 'https://archive.org/details/KevinMacLeod_2019-04_Discography',
+      photo: { by: 'William P. Gottlieb, 52nd Street 1948 (Library of Congress, Public Domain)', src: 'https://commons.wikimedia.org/wiki/File:52nd_Street,_New_York,_by_Gottlieb,_1948.jpg' }, /* 표지 = 퍼블릭 도메인 사진 (정식 표지가 없는 음반) */
+      tracks: T('jazz2/', [['Backbay Lounge', 267], ['Bossa Antigua', 283], ['Apero Hour', 283]]) },
     { id: 'demo-blue', genre: 'Blues · Piano', title: 'Vienna Blue', artist: 'Doc & Lena Selyanina', cover: D + 'blue/cover.jpg', year: 2009, lic: 'CC BY 3.0', src: 'https://archive.org/details/mt021',
       tracks: T('blue/', [['Vienna Blue', 352], ['Naughty Waltz', 322]]) },
     { id: 'demo-folk', genre: 'Acoustic', title: 'To Anywhere', artist: 'Zak Whitefield', cover: D + 'folk/cover.jpg', year: 2014, lic: 'Public Domain', src: 'https://archive.org/details/Hfr040-ZakWhitefield-ToAnywhere..',
@@ -58,6 +59,6 @@ if (Q.get('demo') === '1') {
     return real(u, opt);
   };
   addEventListener('DOMContentLoaded', () => { // 출처: 다섯 음반 모두 (CC BY는 표기가 조건)
-    const c = document.querySelector('.credit'); if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', '));
+    const c = document.querySelector('.credit'); if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
   });
 }
