@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 11:27"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 12:10"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -15084,7 +15084,18 @@ html.atlas-dark #albumModal .service .atlas-svc-vinyl svg .lpg circle{stroke:rgb
 #atlasListenHome .lh-lb{position:absolute;left:clamp(18px,3vw,34px);top:clamp(14px,2.2vw,24px);font:700 12px/1 Pretendard,-apple-system,sans-serif;letter-spacing:.2em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;pointer-events:none}
 html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
 #atlasListenLb{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none}
-body:has(#atlasListen3d) #atlasNavyTint{display:none!important} /* 남색 스킨의 색 덧씌움이 턴테이블을 파랗게 물들이지 않게 */
+body:is(:has(#atlasListen3d),:has(#atlasCoverBig)) #atlasNavyTint{display:none!important} /* 남색 스킨의 색 덧씌움이 턴테이블을 파랗게 물들이지 않게 */
+#atlasCoverBig{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center}
+#atlasCoverBig img{max-width:calc(100vw - 120px);max-height:100dvh;width:auto;height:100dvh;object-fit:contain;display:block}
+#atlasCoverBig .cb-sw{all:unset;position:absolute;right:calc(env(safe-area-inset-right) + 14px);top:12px;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08);cursor:pointer}
+#atlasCoverBig .cb-x{display:none}
+#atlasCoverBig.rot90 .cb-sw{right:calc(env(safe-area-inset-right) + 60px)} /* × 는 늘 오른쪽 위, 전환은 그 옆 (형 2026-11-29) */
+#atlasCoverBig.rot90 .cb-x{all:unset;position:absolute;right:calc(env(safe-area-inset-right) + 14px);top:12px;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+:is(#atlasCoverBig,#atlasListen3d).rot90{inset:auto!important;top:0!important;left:100vw!important;width:100dvh!important;height:100vw!important;transform-origin:0 0;transform:rotate(90deg)}
+#atlasCoverBig.rot90 img{max-width:calc(100dvh - 120px);max-height:100vw;height:100vw}
+#atlasCoverBig .cb-sw svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+html.atlas-dark #atlasCoverBig{filter:invert(1) hue-rotate(180deg)} html.atlas-dark.atlas-navy #atlasCoverBig{filter:invert(1)}
+html.atlas-dark #atlasCoverBig img{filter:none!important} /* 어두운 스킨: 상자에서 이미 한 번 되돌렸으니 그림은 그대로 (전엔 두 번 뒤집혀 필름처럼 보였음) */
 #atlasListen3d{position:fixed;inset:0;z-index:2147483000;border:0;width:100vw;height:100vh;height:100dvh;background:#010102}
 </style>
 <script id="atlas-listen3d">
@@ -15121,21 +15132,35 @@ body:has(#atlasListen3d) #atlasNavyTint{display:none!important} /* 남색 스킨
   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d(PHONE?'&phone=1':'');}); t.prepend(b); }
  // ── 아이폰 (형 2026-11-29): 세로 = 상세창으로 듣기(버튼·메인 칸 없음) · 가로로 돌리면 화면 가득 3D 턴테이블(아날로그 조작만) · 다시 세로면 닫힘, 음악은 계속 ──
  if(PHONE){ const land=matchMedia('(orientation: landscape)'); let busy=false; document.documentElement.classList.add('atlas-phone3d');
-  const shut=()=>{ const f=$('atlasListen3d'); if(!f)return; f.remove(); if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; };
+  // 표지 모드에서 가로로 돌리면 앨범 그림을 화면 가득 (형 2026-11-29: 아이폰에선 표지를 크게 볼 수 없었음) · 오른쪽 위 순환 아이콘 = LP 3D로
+  const SW='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.8v3.6h-3.6"/><path d="M6.3 21.2v-3.6h3.6"/></svg>';
+  const openCover=()=>{ if($('atlasCoverBig'))return true; const art=document.querySelector('#albumModal.open #modalArt'), src=art&&(art.currentSrc||art.src); if(!src)return false;
+   const d=document.createElement('div'); d.id='atlasCoverBig'; d.innerHTML='<img alt=""><button type="button" class="cb-sw" title="기계로 바꾸기" aria-label="기계로 바꾸기">'+SW+'</button><button type="button" class="cb-x" aria-label="닫기">×</button>'; d.querySelector('.cb-x').addEventListener('click',e=>{ e.stopPropagation(); d.remove(); if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; }); d.querySelector('img').src=src;
+   d.querySelector('.cb-sw').addEventListener('click',e=>{ e.stopPropagation(); try{localStorage.setItem('atlasDeckMode','lp')}catch(x){} const r=d.classList.contains('rot90'); d.remove(); open3d('&phone=1'+(r?'&rot=1':'')); if(r&&$('atlasListen3d'))$('atlasListen3d').classList.add('rot90'); });
+   document.body.append(d); document.body.style.overflow='hidden'; return true; };
+  addEventListener('message',e=>{ if(!e.data||!e.data.alDeckCover)return; if(!document.querySelector('#albumModal.open #modalArt'))return; const f=$('atlasListen3d'), r=!!(f&&f.classList.contains('rot90')); if(f)f.remove(); openCover(); if(r&&$('atlasCoverBig'))$('atlasCoverBig').classList.add('rot90'); }); // 3D에서 순환 아이콘으로 '표지'를 고르면
+  const shut=()=>{ const c=$('atlasCoverBig'); if(c)c.remove(); const f=$('atlasListen3d'); if(f)f.remove(); if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; };
   let again=false;
-  const sync=async()=>{ if(!land.matches){ shut(); return; } if($('atlasListen3d'))return; if(busy){again=true;return;} busy=true; again=false;
+  const sync=async()=>{ if(!land.matches){ shut(); return; } if($('atlasListen3d')||$('atlasCoverBig'))return;
+   if(window.atlasDeckMode&&atlasDeckMode()==='album'&&openCover())return; // 표지 모드 + 상세창: 표지 크게 if(busy){again=true;return;} busy=true; again=false;
    let n=null; try{n=await fetch(API()+'/now',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(2500):undefined}).then(r=>r.json());}catch(e){} // 늦게 오면 기다리지 않음
    busy=false; if(again){ again=false; setTimeout(sync,0); return; } // 확인하는 사이에 또 돌렸으면 다시 (형 2026-11-29: 돌려도 안 열리던 것)
-   if(!land.matches||$('atlasListen3d'))return;
+   if(!land.matches||$('atlasListen3d')||$('atlasCoverBig'))return;
    if(n&&n.ok&&n.line3&&n.state==='playing')open3d('&phone=1&now=1'); // 지금 나오는 음반 (상세창에서 듣던 그 음반)
    else if(document.querySelector('#albumModal.open'))open3d('&phone=1'); // 멈춰 있으면 지금 보던 상세창 음반 — 바늘은 거치대
    else if(n&&n.ok&&n.line3)open3d('&phone=1&now=1'); };
-  land.addEventListener('change',()=>setTimeout(sync,250)); setTimeout(sync,800);
+  // 앨범 자리를 누르면 = 가로 화면 (형 2026-11-29: 세로 고정한 사람도 쓰게, 재생은 ▶ 버튼만)
+  //  지금 세로면 화면 안에서 눕혀서 띄움 → 폰을 옆으로 들면 바로 가로로 보임, 구석 × 로 닫기
+  const big=()=>{ if($('atlasListen3d')||$('atlasCoverBig'))return; const rot=!land.matches;
+   if(window.atlasDeckMode&&atlasDeckMode()==='album'){ if(!openCover())return; } else open3d('&phone=1'+(rot?'&rot=1':''));
+   const el=$('atlasCoverBig')||$('atlasListen3d'); if(el&&rot)el.classList.add('rot90'); };
+  window.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('#albumModal.open #modalArt,#albumModal.open .alm-stage'); /* window 단계: 표지 누르면 재생하던 기존 처리보다 먼저 */ if(!t||t.closest('.atlas-editing,.atlas-nas-editing'))return; e.preventDefault(); e.stopImmediatePropagation(); big(); },true);
+  land.addEventListener('change',()=>{ document.querySelectorAll('#atlasCoverBig.rot90,#atlasListen3d.rot90').forEach(el=>{ if(land.matches){ el.classList.remove('rot90'); el.classList.add('was-rot'); } }); setTimeout(sync,250); }); setTimeout(sync,800);
   if(LOCAL){ addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true}); setInterval(()=>{if(document.querySelector('#albumModal.open'))addBtn();},700); } // 로컬용은 아이폰 상세창에도 LP 아이콘 (형 2026-11-29: 누를 곳이 있어야 함)
   return; }
  addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
  // ── 메인 화면 'Listening Room' 칸 (형 2026-11-29): Discovery Atlas 아래, 지금 Roon에서 나오는 음반이 작은 턴테이블 위에서 돎 → 누르면 3D 방 ──
- let miniVis=false; function miniMsg(m){ const f=document.querySelector('#atlasListenHome iframe'); try{f&&f.contentWindow.postMessage({alMini:m},location.origin);}catch(e){} }
+ var miniVis=false; function miniMsg(m){ const f=document.querySelector('#atlasListenHome iframe'); try{f&&f.contentWindow.postMessage({alMini:m},location.origin);}catch(e){} }
  function mountHome(){ if(document.getElementById('atlasListenHome'))return true;
   // 로컬용: Discovery Atlas 아래 · 공개용: Recommended Albums 바로 위 (공개용은 Discovery 줄이 숨겨져 있음)
   const before=!LOCAL&&document.querySelector('#home .atlas-home-genres-title'); const after=LOCAL&&(document.getElementById('atlasDiscRow')||document.getElementById('atlasQobuzRecent')); if(!(before&&before.isConnected)&&!(after&&after.isConnected))return false;

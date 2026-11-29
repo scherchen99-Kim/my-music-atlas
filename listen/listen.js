@@ -21,6 +21,7 @@ const MINI = Q.get('mini') === '1', NOWM = MINI || Q.get('now') === '1';
 if (MINI) document.documentElement.classList.add('mini');
 // 아이폰 가로(phone=1, 형 2026-11-29): 화면 가득 턴테이블만 — 보기·색·소리 메뉴 없이 아날로그 조작만, 세로로 돌리면 부모 창이 닫음(음악은 계속)
 const PHONE = Q.get('phone') === '1'; if (PHONE) document.documentElement.classList.add('phone');
+if (PHONE && Q.get('rot') === '1') document.documentElement.classList.add('rot'); // 세로 고정 폰: 부모 창이 눕혀서 띄움 → 돌려서 닫을 수 없으니 × 보임
 if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb'); // 노란 NOW PLAYING은 부모 창이 그림 (어두운 스킨에서도 노랗게)
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };
 const post = (u, b) => fetch((u.startsWith('/rl/') ? RL + u.slice(3) : O + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({}));
@@ -31,7 +32,7 @@ try { renderer = new Renderer(canvas); } catch (e) { $('err').style.display = 'g
 
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
-const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
+const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
 let view = PHONE ? 'phone' : (() => { try { const v = localStorage.getItem('alListenView'); return v === 'free' ? '' : VIEWS[v] ? v : 'front'; } catch (e) { return 'front'; } })(), camT = null;
 const AZ0 = (VIEWS[view] || VIEWS.r45).az, EL0 = (VIEWS[view] || VIEWS.r45).el;
 const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false };
@@ -334,17 +335,22 @@ addEventListener('keydown', (e) => {
 function stopAll(keep) { if (now && now.ok && now.state === 'playing') { const zone = now.selected || now.zone || ''; const body = JSON.stringify({ action: 'pause', zone });
   if (keep && navigator.sendBeacon) navigator.sendBeacon(O + '/rl/control', new Blob([body], { type: 'application/json' })); else fetch(O + '/rl/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); now.state = 'paused'; } }
 function close() {
-  if (ATLAS && AP()) { const pl = !!(now && now.ok && now.state === 'playing'); try { AP().postMessage({ alListenClose: true, pause: pl, zone: (now && (now.selected || now.zone)) || '' }, O); } catch (e) {} return; } // Atlas: 멈춤은 부모 창이 보냄
+  if (ATLAS && AP()) { const pl = !PHONE && !!(now && now.ok && now.state === 'playing'); /* 아이폰은 닫아도 음악 그대로 */ try { AP().postMessage({ alListenClose: true, pause: pl, zone: (now && (now.selected || now.zone)) || '' }, O); } catch (e) {} return; } // Atlas: 멈춤은 부모 창이 보냄
   stopAll(true); if (parent !== window) parent.postMessage({ alListenClose: true }, O); else history.back();
 }
 addEventListener('pagehide', () => { if (!ATLAS) stopAll(true); });
 $('close').addEventListener('click', close);
 $('rot-x') && $('rot-x').addEventListener('click', () => { try { AP() && AP().postMessage({ alListenClose: true }, O); } catch (e) {} }); // 아이폰 세로 안내에서 닫기: 음악은 그대로
-function setView(v) { if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
+function setView(v) { if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
+  if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
   if (!VIEWS[v]) return; view = v; camT = VIEWS[v]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {}
   document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 $('views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
-document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === (view || 'free')));
+document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === (PHONE ? 'front' : (view || 'free'))));
+// 기계 전환 (아이폰 가로, 형 2026-11-29): 상세창 전환 아이콘과 같은 값(atlasDeckMode)을 돌림 · 3D는 아직 LP만 있어서 나머지는 한 줄 안내
+if (PHONE && $('dsw')) $('dsw').addEventListener('click', () => { const M = ['lp', 'cd', 'tape', 'cover'], N = { lp: 'LP', cd: 'CD', tape: '카세트' }; let m = 'lp'; try { m = localStorage.getItem('atlasDeckMode'); } catch (e) {} m = M[(M.indexOf(m) + 1) % M.length]; try { localStorage.setItem('atlasDeckMode', m); } catch (e) {}
+  if (m === 'cover') { try { AP() && AP().postMessage({ alDeckCover: true }, O); } catch (e) {} return; } // 표지: 부모 창이 3D를 닫고 표지를 크게
+  const n = $('dnote'); if (n) { n.textContent = m === 'lp' ? 'LP' : N[m] + ' 3D는 준비 중이에요 · 상세창 그림은 ' + N[m] + '로 바뀌어요'; n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 2600); } });
 
 // 몸체 색 (형 2026-11-28): 검정 · 흰색 · 버건디 · 주황 — 보기 버튼 옆 동그라미
 const SKINS = { black: null, white: { body: [0.50, 0.50, 0.49], plate: [0.60, 0.60, 0.585], metal: 0.0, rough: 0.5, coat: 0.35, amb: 0.4 },
