@@ -177,6 +177,34 @@ html.ui-off .uitog{opacity:.45;background:transparent;border-color:rgba(255,255,
 /* 아이폰: Credits는 왼쪽 줄 맨 아래 색 버튼 옆 (형 2026-11-30) */
 html.phone .credit{top:auto!important;right:auto!important;left:calc(env(safe-area-inset-left) + 100px)!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;text-align:left!important}
 html.phone.rot .credit{top:auto!important}
+
+/* 아이폰: LP 1 · LP 2 두 줄로 (형 2026-11-30: LP 아래 1·2는 헷갈림) */
+html.phone .views [data-d=lp]{display:none!important}
+html.phone .views .sub{display:flex!important;flex-direction:column!important;flex:2 1 0!important}
+html.phone .views .isl>.sub>button{width:100%;flex:1 1 0}
+
+/* 아이폰 왼쪽 줄: 네모 칸 없이 깨끗하게, 묶음 사이는 가는 선 하나 (형 2026-11-30) */
+html.phone .views>.isl{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border-radius:0!important;box-shadow:none!important;padding:4px 0!important}
+html.phone .views>.isl+.isl{border-top:1px solid rgba(255,255,255,.28)}
+html.phone .views{gap:4px!important}
+html.phone .views button{text-shadow:0 1px 6px rgba(0,0,0,.85)}
+html.phone .views .isl>button.on,html.phone .views .isl>.sub>button.on{background:none!important;opacity:1;font-weight:700}
+html.phone .views .isl>.sep,html.phone .views .dsw-sep{display:none!important}
+
+/* 묶음 사이 선은 짧게 가운데, 왼쪽 줄 전체 오른쪽에 세로선 하나 (형 2026-11-30) */
+html.phone .views>.isl+.isl{border-top:0!important;position:relative}
+html.phone .views>.isl+.isl::before{content:'';position:absolute;top:-3px;left:30%;right:30%;height:1px;background:rgba(255,255,255,.28)}
+html.phone .views::after{content:'';position:absolute;top:6px;bottom:6px;right:-8px;width:1px;background:rgba(255,255,255,.22)}
+
+/* 세로선을 왼쪽 줄 내용과 정보 글자 사이 한가운데로 (형 2026-11-30: 한쪽에 치우침) — 내용 끝 79 · 선 96 · 글자 113 */
+html.phone .views::after{right:-6px!important}
+html.phone .info{left:calc(env(safe-area-inset-left) + 113px)!important}
+html.phone .credit{left:calc(env(safe-area-inset-left) + 113px)!important}
+
+/* 색 점 간격 줄임 30 → 24 (형 2026-11-30), 세로선은 다시 가운데 */
+html.phone .views>#col>.skins{grid-template-columns:24px 24px!important;grid-template-rows:24px 24px!important}
+html.phone .views .skins button,html.phone .views .skins button.on{width:24px!important;height:24px!important}
+html.phone .views::after{right:-3px!important}
 </style>
 </head>
 <body>
@@ -199,6 +227,6 @@ html.phone.rot .credit{top:auto!important}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=ui4"></script>
+<script type="module" src="./listen.js?v=ph2"></script>
 </body>
 </html>

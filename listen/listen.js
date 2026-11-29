@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=vl1'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=ph2'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
@@ -461,6 +461,7 @@ function setView(v) { if (PHONE && v === 'free') { view = ''; camT = null; freeK
   if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
   if (!VIEWS[v]) return; view = v; camT = VIEWS[v]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; pinchK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {}
   document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
+if (PHONE) document.querySelectorAll('#lpm [data-m]').forEach((b) => { b.textContent = b.dataset.m === 'vintage' ? 'LP 2' : 'LP 1'; }); /* 아이폰: LP 1 · LP 2 (형 2026-11-30) */
 if ($('uitog')) $('uitog').addEventListener('click', () => document.documentElement.classList.toggle('ui-off')); /* 전체 숨김 (형 2026-11-30) */
 $('views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
 document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === (PHONE ? 'free' : (view || 'free'))));

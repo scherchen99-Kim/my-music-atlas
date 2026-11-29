@@ -37,8 +37,12 @@ if (Q.get('demo') === '1') {
   const glowOn = () => { if (TOUCH) return; if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); } catch (e) { ac = null; } };
   const play = () => { stopped = false; want = true; au.muted = false; if (vac && vac.state !== 'running') vac.resume(); glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
   load(0);
-  au.addEventListener('playing', () => { if (!want) au.pause(); }); /* 아무도 안 틀었는데 소리가 나기 시작하면 바로 멈춤 */
-  au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
+  let autoNext = false;
+  au.addEventListener('playing', () => { if (!want || (document.hidden && !autoNext)) { au.pause(); if (document.hidden) want = false; } autoNext = false; }); /* 화면이 뒤에 있을 때 아이폰이 저절로 다시 틀면 멈춤 (형 2026-11-30: 앱 닫았는데 재즈가 나옴) — 곡이 끝나 다음 곡으로 넘어가는 건 허용 */
+  const killAll = () => { want = false; stopped = true; try { au.pause(); au.removeAttribute('src'); au.load(); } catch (e) {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {} };
+  addEventListener('pagehide', killAll); document.addEventListener('freeze', killAll); /* 앱·탭을 닫으면 완전히 멈추고 아이폰 재생기 기억에서도 지움 */
+  try { if (navigator.mediaSession) navigator.mediaSession.setActionHandler('play', () => { if (document.hidden) return; play(); }); } catch (e) {} /* 아무도 안 틀었는데 소리가 나기 시작하면 바로 멈춤 */
+  au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { autoNext = true; load(idx + 1); play(); } else { stopped = true; load(0); } });
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
   const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.artist, line3: A.title,
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
