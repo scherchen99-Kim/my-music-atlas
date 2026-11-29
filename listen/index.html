@@ -125,6 +125,23 @@ html.phone .views .sub button{padding:5px 7px}
  .views button{padding:7px 10px;font-size:11.5px}
  .credit{bottom:calc(env(safe-area-inset-bottom) + 6px);right:12px;font-size:10px}
 }
+
+/* 아이폰 가로 (형 2026-11-30): 위아래가 좁으니 버튼은 왼쪽 세로줄, 맨 아래는 곡 번호 줄, 정보는 시간만 굵게 */
+html.phone .views{left:calc(env(safe-area-inset-left) + 8px)!important;right:auto!important;top:8px!important;bottom:auto!important;flex-direction:column!important;flex-wrap:nowrap!important;align-items:stretch!important;justify-content:flex-start!important;max-width:none!important;gap:6px!important}
+html.phone .views .isl{flex-direction:column;align-items:stretch;border-radius:12px;gap:0}
+html.phone .views .isl>button,html.phone .views .isl>.sub>button{padding:5px 6px;font-size:9.5px;text-align:center}
+html.phone .views .sub{flex-direction:row;justify-content:center;border-right:0!important;margin:0!important;padding:0!important}
+html.phone .views .isl>.sep,html.phone .views .dsw-sep{width:auto!important;height:1px!important;margin:3px 6px!important;align-self:stretch}
+html.phone .views .skins{display:grid!important;grid-template-columns:repeat(2,26px);justify-content:center}
+html.phone .views .skins button,html.phone .views .skins button.on{width:26px!important;height:24px!important}
+html.phone .info{left:calc(env(safe-area-inset-left) + 92px)!important;width:min(240px,30vw)!important}
+html.phone .info .tm{font-weight:600;font-size:12px;opacity:.85;margin-top:5px} html.phone .info .tm span:first-child{display:none}
+html.phone .credit{top:calc(env(safe-area-inset-top) + 10px)!important;bottom:auto!important;right:calc(env(safe-area-inset-right) + 12px)!important;left:auto!important}
+html.phone.rot .credit{top:52px!important}
+.tstrip{display:none} html.phone .tstrip{display:flex;flex-direction:column;align-items:flex-end;position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 34px);bottom:calc(env(safe-area-inset-bottom) + 6px);gap:0;overflow-y:auto;scrollbar-width:none;text-shadow:0 1px 6px rgba(0,0,0,.8);z-index:5} /* 형 2026-11-30: 곡 번호는 오른쪽 세로줄 */
+html.phone .tstrip::-webkit-scrollbar{display:none}
+html.phone .tstrip button{all:unset;flex:none;cursor:pointer;padding:3px 6px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.42;color:#fff}
+html.phone .tstrip button.cur{opacity:1;font-weight:700} html.phone .tstrip[data-k=radio] button{padding:6px 6px;font-size:12px} html.phone .tstrip[data-k=radio] button span{font-size:11px;margin-right:6px} /* 라디오: 방송국 이름 + 주파수, 버튼 넉넉히 (형 2026-11-30) */
 </style>
 </head>
 <body>
@@ -147,6 +164,6 @@ html.phone .views .sub button{padding:5px 7px}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=vl1"></script>
+<script type="module" src="./listen.js?v=pl4"></script>
 </body>
 </html>

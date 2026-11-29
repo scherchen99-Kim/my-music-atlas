@@ -131,6 +131,7 @@ async function useAlbum(a) {
   if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
   const tot = a.tracks.reduce((s, t) => s + (t.d || 0), 0);
   $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', a.format || ''].filter(Boolean).join('<br>');
+  buildStrip(a);
   $('list').innerHTML = a.tracks.map((t, i) => '<button data-i="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
 }
 
@@ -166,13 +167,19 @@ async function poll() {
   if (MINI && now && now.ok && album && norm(now.line3 || '') !== norm(album.title || '') && !miniBusy) { miniBusy = true; loadAlbum('', '').then(useAlbum).finally(() => { miniBusy = false; }); }
   setTimeout(poll, 1000);
 }
+// 아이폰 가로: 맨 아래 곡 번호 줄 (형 2026-11-30) — 누르면 그 곡, 라디오일 땐 주파수
+function buildStrip(a) { if (!PHONE) return; let el = $('tstrip'); if (!el) { el = document.createElement('div'); el.id = 'tstrip'; el.className = 'tstrip'; document.body.appendChild(el);
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r != null) { const t = $('rlist') && $('rlist').querySelector('[data-r="' + b.dataset.r + '"]'); if (t) t.click(); } else { const t = $('list').querySelector('[data-i="' + b.dataset.i + '"]'); if (t) t.click(); } }); }
+  el.dataset.k = deck === 'radio' ? 'radio' : 'tracks';
+  el.innerHTML = deck === 'radio' ? STATIONS.map((s, i) => '<button data-r="' + i + '">' + s.name + '</button>').join('') : (a || album || { tracks: [] }).tracks.map((t, i) => '<button data-i="' + i + '">' + String(i + 1).padStart(2, '0') + '</button>').join(''); }
+function stripCur(i) { const el = $('tstrip'); if (!el) return; el.querySelectorAll('button').forEach((b) => { const on = +(b.dataset.r ?? b.dataset.i) === i; if (on !== b.classList.contains('cur')) { b.classList.toggle('cur', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }); }
 function hud() {
   if (deck === 'radio' && radio) { radioHud(); return; }
   if (MINI) { const on = !!(album && album.title); $('m-lb').textContent = on ? 'NOW PLAYING' : 'LISTENING ROOM';
     $('m-tt').textContent = on ? album.title : '지금 나오는 음반이 없어요'; $('m-ar').textContent = on ? (album.artist || '') : '상세창의 3D 버튼으로 음반을 올려 보세요'; }
   const w = where();
   const ci = cue && cue.idx != null ? cue.idx : hold && hold.idx >= 0 ? hold.idx : w ? w.idx : -1; // 고른 곡으로 가는 동안엔 그 곡을 밝게
-  document.querySelectorAll('#list button').forEach((b) => b.classList.toggle('cur', +b.dataset.i === ci));
+  document.querySelectorAll('#list button').forEach((b) => b.classList.toggle('cur', +b.dataset.i === ci)); stripCur(ci);
   $('i-nt').textContent = w ? (album.tracks[w.idx] ? album.tracks[w.idx].title : now.line1) : (now && now.ok && now.line1 ? now.line1 : '');
   $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
   $('i-bar').style.width = w ? (Math.min(1, w.frac) * 100).toFixed(1) + '%' : '0%';
@@ -370,6 +377,7 @@ function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f
   $('i-nt').textContent = !tuner.on ? '볼륨 노브를 돌리면 켜져요' : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · 잡음' : '')) : '잡음 · 방송 찾는 중'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
   $('i-bar').style.width = (tuner.on ? Math.round(tuner.sig * 100) : 0) + '%';
   $('h-tm').innerHTML = '<span>SIGNAL</span><span>' + (tuner.on && tuner.hlsBypass() ? '볼륨은 아이폰 버튼으로' : 'VOL ' + (tuner.on ? Math.round(tuner.vol * 100) : 0)) + '</span>'; /* 아이폰 + 국내 방송(HLS): 웹에서 볼륨을 못 바꿈 — 문제 순간 한 줄 */
+  stripCur(s ? STATIONS.indexOf(s) : -1);
   const tt = tuner.on && s && tuner.sig >= 0.5 ? (tuner.title || '') : ''; /* 곡 정보: 기계엔 안 띄우고 목록의 그 방송 아래에 (형 2026-11-30) */
   document.querySelectorAll('#rlist button').forEach((b) => { const me = !!s && STATIONS[+b.dataset.r] === s; b.classList.toggle('cur', me); const sm = b.querySelector('small');
     if (sm) { const v = me ? tt : ''; if (sm.dataset.t !== v) { sm.dataset.t = v; sm.innerHTML = v ? '<span>\u266A ' + v.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span>' : ''; requestAnimationFrame(() => { const sp = sm.firstChild; sm.classList.toggle('run', !!sp && sp.scrollWidth > sm.clientWidth); }); } } }); }
@@ -557,7 +565,7 @@ function setSnd(m) { sndMode = m === 'vinyl' ? 'vinyl' : 'orig'; try { localStor
   document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
 function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' ? d : 'lp';
-  if (deck === 'radio' && (was !== 'radio' || !radioSaved)) { cdPause(); cdStop = true; radioInfo(true); } if (deck !== 'radio' && was === 'radio') { tuner.power(false); radioInfo(false); } document.documentElement.classList.toggle('deck-radio', deck === 'radio'); try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
+  if (deck === 'radio' && (was !== 'radio' || !radioSaved)) { cdPause(); cdStop = true; radioInfo(true); } if (deck !== 'radio' && was === 'radio') { tuner.power(false); radioInfo(false); } document.documentElement.classList.toggle('deck-radio', deck === 'radio'); if ($('tstrip') && $('tstrip').dataset.k !== (deck === 'radio' ? 'radio' : 'tracks')) buildStrip(); try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
   document.documentElement.classList.toggle('deck-cd', deck !== 'lp'); if (typeof skinDots === 'function') skinDots();
   document.querySelectorAll('#deck button').forEach((b) => b.classList.toggle('on', b.dataset.m ? deck === 'lp' && model === b.dataset.m : b.dataset.d === deck));
   document.documentElement.classList.toggle('deck-lp', deck === 'lp');
