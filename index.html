@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 12:16"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 12:20"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -15388,6 +15388,9 @@ html.atlas-dark #atlasCoverBig img{filter:none!important} /* 어두운 스킨: �
   @media (prefers-reduced-motion:reduce){.alm-stage *{animation:none!important;transition:none!important}}
 
   @keyframes alLpSpin{to{rotate:360deg}}
+  /* 카세트 릴은 SVG 안이라 아이폰 어두운 스킨(화면 뒤집기 필터)에서 rotate 속성 애니메이션이 깜박임 → SVG가 잘 받는 transform 회전으로 (형 2026-11-29) */
+  @keyframes almHubSpin{to{transform:rotate(360deg)}}
+  #albumModal .alm-stage .alm-hub{animation-name:almHubSpin!important;will-change:transform}
   #albumModal .alm-stage{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;transform:translateZ(0);isolation:isolate;-webkit-backface-visibility:hidden;backface-visibility:hidden} /* 아이폰: 따로 한 장으로 그려서 깜박임 막기 (형 2026-11-29) */
   #albumModal .alm-stage .alm-led2,#albumModal .alm-stage .alm-led{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
   #albumModal .alm-stage *{pointer-events:none!important;cursor:inherit!important}
