@@ -1,13 +1,13 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=ip2'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=vl1'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
 import { CdRenderer, CD } from './cd/render-cd.js?v=tt1';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=mt3';
-import { Tuner, STATIONS } from './radio/tuner.js?v=mt2';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=tn2';
+import { Tuner, STATIONS } from './radio/tuner.js?v=tn2';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -344,7 +344,10 @@ function cdHover(x, y) { if (deck === 'radio') return radioKnobAt(x, y) >= 0 ? '
 // ---------- 탁상 라디오 조작 (형 2026-11-30) ----------
 // 왼쪽 VOLUME 노브: 돌리면 켜지고 소리 크기 (왼쪽 끝 = 꺼짐), 누르면 켜고 끄기 · 오른쪽 TUNING 노브: 돌려서 주파수 · 오른쪽 목록 = 그 방송으로 바늘이 감
 function radioKnobAt(x, y) { if (!radio) return -1; for (let i = 0; i < 2; i++) { const P = radio.knobPos(i), c = cdToScreen(P), e = cdToScreen([P[0] + RADIO.KR, P[1], P[2]]); if (!c || !e) continue; if (Math.hypot(x - c[0], y - c[1]) < Math.max(16, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.35)) return i; } return -1; }
-function radioDown(e) { const k = radioKnobAt(e.clientX, e.clientY); if (k < 0) return false; tuneTo = null;
+function radioDial(x, y) { const D = RADIO.DIAL, zc = (D[1] + D[3]) / 2, yp = radio.FY + 0.009, a = cdToScreen([radioFx(87.5), yp, zc]), b = cdToScreen([radioFx(108), yp, zc]), h = cdToScreen([radioFx(87.5), yp, D[3]]); if (!a || !b || !h) return null;
+  const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = ((x - a[0]) * dx + (y - a[1]) * dy) / L2, d = Math.hypot(x - (a[0] + dx * t), y - (a[1] + dy * t));
+  return t > -0.03 && t < 1.03 && d < Math.max(14, Math.hypot(h[0] - a[0], h[1] - a[1]) * 1.3) ? 87.5 + Math.max(0, Math.min(1, t)) * 20.5 : null; } /* 눈금판 톡 = 그 주파수 (형 2026-11-30: 아이폰에서 노브로 맞추기 어려움) */
+function radioDown(e) { const k = radioKnobAt(e.clientX, e.clientY); if (k < 0) { const f = radioDial(e.clientX, e.clientY); if (f == null) return false; drag = { type: 'rdial', x0: e.clientX, y0: e.clientY, f, moved: false }; return true; } tuneTo = null;
   drag = k === 0 ? { type: 'rvol', x0: e.clientX, y0: e.clientY, v0: tuner.on ? tuner.vol : 0, moved: false } : { type: 'tune', x0: e.clientX, y0: e.clientY, f0: tuner.f }; canvas.style.cursor = 'grabbing'; return true; }
 function radioMove(e) { const d = (e.clientX - drag.x0) + (drag.y0 - e.clientY);
   if (drag.type === 'tune') { tuner.tune(drag.f0 + d * 0.012); radioHud(); return; } /* 조금 둔하게 (형 2026-11-30) */
@@ -366,7 +369,7 @@ function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f
   $('i-st').textContent = tuner.on ? 'ON AIR · FM ' + f + ' MHz' : 'RADIO OFF';
   $('i-nt').textContent = !tuner.on ? '볼륨 노브를 돌리면 켜져요' : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · 잡음' : '')) : '잡음 · 방송 찾는 중'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
   $('i-bar').style.width = (tuner.on ? Math.round(tuner.sig * 100) : 0) + '%';
-  $('h-tm').innerHTML = '<span>SIGNAL</span><span>VOL ' + (tuner.on ? Math.round(tuner.vol * 100) : 0) + '</span>';
+  $('h-tm').innerHTML = '<span>SIGNAL</span><span>' + (tuner.on && tuner.hlsBypass() ? '볼륨은 아이폰 버튼으로' : 'VOL ' + (tuner.on ? Math.round(tuner.vol * 100) : 0)) + '</span>'; /* 아이폰 + 국내 방송(HLS): 웹에서 볼륨을 못 바꿈 — 문제 순간 한 줄 */
   const tt = tuner.on && s && tuner.sig >= 0.5 ? (tuner.title || '') : ''; /* 곡 정보: 기계엔 안 띄우고 목록의 그 방송 아래에 (형 2026-11-30) */
   document.querySelectorAll('#rlist button').forEach((b) => { const me = !!s && STATIONS[+b.dataset.r] === s; b.classList.toggle('cur', me); const sm = b.querySelector('small');
     if (sm) { const v = me ? tt : ''; if (sm.dataset.t !== v) { sm.dataset.t = v; sm.innerHTML = v ? '<span>\u266A ' + v.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span>' : ''; requestAnimationFrame(() => { const sp = sm.firstChild; sm.classList.toggle('run', !!sp && sp.scrollWidth > sm.clientWidth); }); } } }); }
@@ -395,6 +398,7 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (!drag && deck !== 'lp') { canvas.style.cursor = cdHover(e.clientX, e.clientY); return; }
+  if (drag && drag.type === 'rdial') { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) { drag = { type: 'orbit', x: e.clientX, y: e.clientY }; } return; }
   if (drag && (drag.type === 'tune' || drag.type === 'rvol')) { radioMove(e); return; }
   if (drag && drag.type === 'slide') { const r = tapeSlide(e.clientX, e.clientY); if (r) setVol01(r.t); return; }
   if (drag && drag.type === 'knob') { drag.v = Math.max(0, Math.min(1, drag.v0 + ((e.clientX - drag.x0) + (drag.y0 - e.clientY)) / 180)); /* 오른쪽(또는 위)으로 끌면 크게 — 노브를 시계 방향으로 돌리듯 */ setVol01(drag.v); return; }
@@ -418,7 +422,8 @@ canvas.addEventListener('pointermove', (e) => {
 const release = () => {
   if (!drag) return;
   if (drag.type === 'rvol' && !drag.moved) { tuner.power(); radioHud(); }
-  if (drag.type === 'tune') { const a = tuner.afc(); if (a != null) tuneTo = a; } /* AFC: 놓으면 가까운 방송에 딱 맞춤 (형 2026-11-30: 잡음 속에서 맞추기 어려움) */
+  if (drag.type === 'tune') { const df = tuner.f - drag.f0; let a = null; if (Math.abs(df) > 0.02 && Math.abs(df) < 1.0) a = tuner.next(Math.sign(df), drag.f0); if (a == null) a = tuner.afc(); if (a != null) tuneTo = a; } /* 짧게 돌리면 그 방향 다음 방송, 크게 돌리면 놓은 자리 가까운 방송 (형 2026-11-30: AFC가 원래 방송으로 되끌어서 오른쪽으로 안 감) */
+  if (drag.type === 'rdial' && !drag.moved) { if (!tuner.on) tuner.power(true); const a = tuner.afc.call({ list: tuner.list, nearest: () => { let k = -1, d = 9; tuner.list.forEach((s, i) => { const e = Math.abs(s.f - drag.f); if (e < d) { d = e; k = i; } }); return { k, d }; } }, 0.6); tuneTo = a != null ? a : drag.f; radioHud(); }
   if (drag.type === 'cdtap') { if (album && album.tracks.length) cdPlayPause(); }
   else if (drag.type === 'arm') { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
   else if (drag.type === 'tap') { const r = Math.hypot(drag.p[0], drag.p[1]); if (r > R_LABEL + 0.002) { S.al = alphaForRadius(r); playAt(r); } }
@@ -558,7 +563,7 @@ function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 
   document.documentElement.classList.toggle('deck-lp', deck === 'lp');
   if (deck !== 'lp') { const w = where(); cdStop = !(w && now.state === 'playing'); }
   else { const w = where(); if (w && now.state === 'playing') { parked = false; power = true; } else { parked = true; power = false; } }
-  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '볼륨 노브를 오른쪽으로 돌리면 켜지고 소리 크게 · 왼쪽 끝까지 돌리거나 노브를 누르면 꺼짐 · 튜닝 노브를 돌려 방송 찾기 (방송 사이는 잡음, 근처에서 손을 놓으면 저절로 맞춤) · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
+  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '볼륨 노브를 오른쪽으로 돌리면 켜지고 소리 크게 · 왼쪽 끝까지 돌리거나 노브를 누르면 꺼짐 · 튜닝 노브를 살짝 돌리면 그 방향 다음 방송, 눈금판을 누르면 그 자리로 · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
 { const h = document.querySelector('.help'); if (h) { h.dataset.lp = h.textContent; h.dataset.cd = '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 판을 눌러도 재생/잠시 멈춤 · 앞면 오른쪽 노브를 오른쪽으로 끌면 소리 크게, 왼쪽으로 끌면 작게'; } }
 
 if ($('deck')) $('deck').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지

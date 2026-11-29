@@ -5,7 +5,7 @@
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
-import { STATIONS, BAND } from '../radio/tuner.js?v=mt2';
+import { STATIONS, BAND } from '../radio/tuner.js?v=tn2';
 
 export const RADIO = {
   X0: -0.205, X1: 0.205, Y0: -0.080, Y1: 0.080, BOTTOM: -0.072, TOP: 0.108, FLOOR: -0.080,

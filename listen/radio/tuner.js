@@ -47,6 +47,8 @@ export class Tuner {
   tune(f) { this.f = Math.max(BAND[0], Math.min(BAND[1], f)); this._apply(); }
   nearest() { let k = -1, d = 9; this.list.forEach((s, i) => { const e = Math.abs(s.f - this.f); if (e < d) { d = e; k = i; } }); return { k, d }; }
   station() { const { k, d } = this.nearest(); return d < 0.3 ? this.list[k] : null; }
+  next(dir, from) { const L = this.list.map((s) => s.f).sort((a, b) => a - b); return dir > 0 ? (L.find((f) => f > from + 0.05) ?? null) : ([...L].reverse().find((f) => f < from - 0.05) ?? null); } // 그 방향 다음 방송 (형 2026-11-30: 오른쪽으로 안 감)
+  hlsBypass() { const s = this.list[this.cur]; return !!(s && s.hls && SAFARI && /iPhone|iPad|iPod/.test(navigator.userAgent)); } // 아이폰은 HLS 방송 소리가 볼륨 장치를 안 거침
   afc(range = 0.6) { const { k, d } = this.nearest(); return k >= 0 && d < range ? this.list[k].f : null; }   // AFC: 근처 방송 주파수 (손을 놓으면 그리로)
   _apply(force) {
     if (!this.ac) return;
