@@ -71,6 +71,9 @@ void main() {
     vec3 wt = texture(uWood, wuv / 0.62 + 0.5).rgb; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol; /* uWoodSat: 나무 채도 (밝은 나무가 너무 노래서 0.6) */
     gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
   }
+  if (uKind == 8) {                                   // 뒤판 인쇄 (뒤에서 볼 때 왼쪽 = +x)
+    vec2 uv = vec2((uRect.z - vO.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return;
+  }
   if (uKind == 7) {                                   // 윗면 인쇄 (x, y)
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return;
   }
@@ -107,6 +110,12 @@ void main() {
   o = vec4(tone(c), 1.0);
 }`;
 
+// 뒤판 부품: 축(+z)으로 만든 모양을 뒤쪽(+y)을 보게 돌려 (x, y, z) 자리에 놓음
+function toBack(d, x, y, z) { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i] + x; o[i + 1] = d[i + 2] + y; o[i + 2] = -d[i + 1] + z; o[i + 3] = d[i + 3]; o[i + 4] = d[i + 5]; o[i + 5] = -d[i + 4]; } return o; }
+function backQuad(x0, z0, x1, z1, y) {                                           // vertical quad facing +y (뒤판 인쇄)
+  const n = [0, 1, 0], A = [x1, y, z0], B = [x0, y, z0], C = [x0, y, z1], D = [x1, y, z1];
+  return new Float32Array([...A, ...n, ...B, ...n, ...C, ...n, ...A, ...n, ...C, ...n, ...D, ...n]);
+}
 function frontQuad(x0, z0, x1, z1, y) {                                          // vertical quad facing -y
   const n = [0, -1, 0], A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], D = [x0, y, z1];
   return new Float32Array([...A, ...n, ...B, ...n, ...C, ...n, ...A, ...n, ...C, ...n, ...D, ...n]);
@@ -136,6 +145,26 @@ export class TapeRenderer {
       sleeve: m(sleeve(T.X0, T.X1, T.BOTTOM, T.TOP, T.Y0, T.Y1, T.RAD, T.WALL, T.RADI)),   // 원목 통
       slab: m(G.merge(G.box(IX0, FY, IZ0, DX0, FY + PT, IZ1), G.box(DX1, FY, IZ0, IX1, FY + PT, IZ1), G.box(DX0, FY, IZ0, DX1, FY + PT, DZ0), G.box(DX0, FY, DZ1, DX1, FY + PT, IZ1))), // 앞판: 문 자리만 뚫린 한 장
       backP: m(G.box(IX0, T.Y1 - T.INSET - PT, IZ0, IX1, T.Y1 - T.INSET, IZ1)),     // 뒤판 (안쪽에 끼움)
+      ...(() => { // 뒤판 꾸밈 (형 2026-11-29: FREE로 돌려 보면 뒤가 맨판 — 실제 라디오 뒷면처럼) — 뒤에서 볼 때 왼쪽 = +x
+        const BY = T.Y1 - T.INSET, ux = (u) => IX1 - u * (IX1 - IX0), JZ = -0.031;
+        const ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 40), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 32);
+        const screw = (u, z) => toBack(L([[0, 0.0011], [0.0022, 0.0010], [0.0033, 0.0005], [0.0035, 0], [0, 0]], 24), ux(u), BY, z);
+        const S = [[0.035, 0.098], [0.5, 0.098], [0.965, 0.098], [0.035, -0.052], [0.5, -0.052], [0.965, -0.052]];
+        return {
+          bScrews: m(G.merge(...S.map(([u, z]) => screw(u, z)))),
+          bBay: m(G.rbox(ux(0.56), BY - 0.0001, ux(0.07), BY + 0.0002, -0.050, -0.010, 0.004, 0.0005)),                 // 오목한 단자판 (조금 어둡게)
+          bJackMetal: m(G.merge(toBack(ring(0.0022, 0.0042, 0.0016), ux(0.27), BY, JZ), toBack(ring(0.0030, 0.0046, 0.0075), ux(0.14), BY, JZ),
+            toBack(ring(0.0016, 0.0040, 0.0065), ux(0.36), BY, JZ), toBack(ring(0.0016, 0.0040, 0.0065), ux(0.43), BY, JZ))),           // AUX 링 · FM 동축 · RCA 두 개
+          bRcaRed: m(toBack(ring(0.0040, 0.0056, 0.0018), ux(0.43), BY, JZ)), bRcaWhite: m(toBack(ring(0.0040, 0.0056, 0.0018), ux(0.36), BY, JZ)),
+          bJackDark: m(G.merge(toBack(disc(0.0022, 0.0004), ux(0.27), BY, JZ), toBack(disc(0.0016, 0.0062), ux(0.36), BY, JZ), toBack(disc(0.0016, 0.0062), ux(0.43), BY, JZ),
+            toBack(disc(0.0030, 0.0070), ux(0.14), BY, JZ), toBack(ring(0.0026, 0.0052, 0.0020), ux(0.51), BY, JZ), toBack(disc(0.0026, 0.0003), ux(0.51), BY, JZ))), // 구멍들 · DC 잭(검정)
+          bDcPin: m(toBack(disc(0.0009, 0.0016), ux(0.51), BY, JZ)),
+          bPortRim: m(toBack(L([[0.0150, 0.0012], [0.0185, 0.0006], [0.0190, 0], [0.0150, 0]], 64), ux(0.80), BY, 0.050)),                   // 저음 구멍 테
+          bPortHole: m(toBack(disc(0.0150, 0.0001), ux(0.80), BY - 0.012, 0.050)),                                                          // 구멍 속 (깊이 1.2cm)
+          bPortTube: m(toBack(L([[0.0150, 0], [0.0150, -0.012]], 64), ux(0.80), BY, 0.050)),
+          bPrint: m(backQuad(IX0, IZ0, IX1, IZ1, BY + 0.00025)),                                                                            // 인쇄 (글자·단자 이름·주의 문구)
+        };
+      })(),
       cavity: m(G.merge(G.box(DX0, CB, DZ0, DX1, CB + 0.001, DZ1), G.box(DX0 - 0.001, FY + PT, DZ0, DX0, CB, DZ1), G.box(DX1, FY + PT, DZ0, DX1 + 0.001, CB, DZ1),
         G.box(DX0, FY + PT, DZ0 - 0.001, DX1, CB, DZ0), G.box(DX0, FY + PT, DZ1, DX1, CB, DZ1 + 0.001))),  // 문 뒤 카세트 칸 (실제로 뚫린 공간)
       grille: m(frontQuad(T.GRILLE[0], T.GRILLE[1], T.GRILLE[2], T.GRILLE[3], FY - 0.0003)),
@@ -169,7 +198,31 @@ export class TapeRenderer {
       keyN: T.BTN_X.map((x) => m(key(x))),
       iconN: T.BTN_X.map((x, i) => m(icon[i](x))),
     };
-    this.tex = { art: gl.createTexture(), scale: gl.createTexture(), lblVol: gl.createTexture(), lblPlay: gl.createTexture(), lblTop: gl.createTexture(), lblDoor: gl.createTexture() };
+    this.tex = { back: gl.createTexture(), art: gl.createTexture(), scale: gl.createTexture(), lblVol: gl.createTexture(), lblPlay: gl.createTexture(), lblTop: gl.createTexture(), lblDoor: gl.createTexture() };
+    { // 뒤판 인쇄 (형 2026-11-29: 참고 사진처럼 그럴싸한 가짜) — 뒤에서 볼 때 기준 (왼쪽 u=0)
+      const IXa = T.X0 + T.WALL, IXb = T.X1 - T.WALL, IZa = T.BOTTOM + T.WALL, IZb = T.TOP - T.WALL, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZb - IZa) * PPM);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), U = (u) => u * W, Z = (z) => (IZb - z) * PPM, mm = PPM / 1000;
+      x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.textBaseline = 'middle'; const F = (w, s) => w + ' ' + Math.round(s * mm) + 'px Futura, "Helvetica Neue", Helvetica, sans-serif';
+      const rr = (x0, y0, x1, y1, r) => { x.beginPath(); x.moveTo(x0 + r, y0); x.arcTo(x1, y0, x1, y1, r); x.arcTo(x1, y1, x0, y1, r); x.arcTo(x0, y1, x0, y0, r); x.arcTo(x0, y0, x1, y0, r); x.closePath(); };
+      x.lineWidth = 0.35 * mm; rr(U(0.075), Z(-0.012), U(0.555), Z(-0.048), 3 * mm); x.stroke();                                   // 단자판 테두리선
+      x.font = F(500, 1.9); x.textAlign = 'center';
+      [['FM ANT 75\u03A9', 0.14], ['AUX IN', 0.27], ['R', 0.36], ['L', 0.43], ['DC 12V \u2393 1A', 0.51]].forEach(([t, u]) => x.fillText(t, U(u), Z(-0.0425)));
+      x.fillText('LINE OUT', U(0.395), Z(-0.0175)); x.lineWidth = 0.3 * mm; x.beginPath(); x.moveTo(U(0.36), Z(-0.0205)); x.lineTo(U(0.36), Z(-0.022)); x.lineTo(U(0.43), Z(-0.022)); x.lineTo(U(0.43), Z(-0.0205)); x.stroke();
+      // 이름표: 모델·규격 (그럴싸한 가짜, 상표 없음)
+      x.textAlign = 'left'; const L0 = U(0.60);
+      x.font = F(600, 3.4); x.fillText('STEREO CASSETTE RECEIVER', L0, Z(0.020));
+      x.font = F(500, 2.4); x.fillText('MODEL  CR-62', L0, Z(0.0145));
+      x.lineWidth = 0.3 * mm; x.beginPath(); x.moveTo(L0, Z(0.0115)); x.lineTo(U(0.955), Z(0.0115)); x.stroke();
+      x.font = F(400, 2.0); [['POWER INPUT', 'DC 12V \u2393 1A'], ['TAPE SPEED', '4.76 cm/s'], ['FREQUENCY', '40 Hz \u2013 14 kHz'], ['OUTPUT', '2 \u00D7 5 W'], ['SERIAL NO.', '1129-0062']].forEach(([a, b], i) => { const zz = 0.0075 - i * 0.0036; x.fillText(a, L0, Z(zz)); x.fillText(b, U(0.78), Z(zz)); });
+      // 주의 문구 상자
+      x.lineWidth = 0.35 * mm; x.strokeRect(L0, Z(-0.0135), U(0.955) - L0, Z(-0.046) - Z(-0.0135));
+      x.font = F(600, 2.4); x.textAlign = 'center'; x.fillText('CAUTION', (L0 + U(0.955)) / 2, Z(-0.0185));
+      x.font = F(400, 1.7); ['RISK OF ELECTRIC SHOCK \u00B7 DO NOT OPEN', 'NO USER-SERVICEABLE PARTS INSIDE', 'DO NOT EXPOSE TO RAIN OR MOISTURE'].forEach((t, i) => x.fillText(t, (L0 + U(0.955)) / 2, Z(-0.0245 - i * 0.0062)));
+      const tri = (cx, cy) => { const s = 2.6 * mm; x.beginPath(); x.moveTo(cx, cy - s); x.lineTo(cx + s * 1.05, cy + s * 0.8); x.lineTo(cx - s * 1.05, cy + s * 0.8); x.closePath(); x.stroke(); x.font = F(700, 2.2); x.fillText('!', cx, cy + 0.4 * mm); };
+      tri(L0 + 4 * mm, Z(-0.0185)); tri(U(0.955) - 4 * mm, Z(-0.0185));
+      x.font = F(400, 1.6); x.textAlign = 'left'; x.fillText('DESIGNED IN SEOUL', U(0.075), Z(-0.056)); x.textAlign = 'right'; x.fillText('ASSEMBLED BY HAND', U(0.955), Z(-0.056));
+      this._backCanvas = c;
+    }
     { // 인쇄 글자: 작은 대문자, 자간 넓게, 글자 높이 약 2mm
       const PPM = 60000, cap = 0.0031; /* 과감하게 (형 2026-11-29: 옛날 기기답게) — 글자 높이 약 3mm, 굵게 */
       const mk = (tex, r, items) => { const W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -279,7 +332,9 @@ export class TapeRenderer {
     // [mesh, model, albedo, roughness, metalness, mode, emissive, coat/amb]
     const items = [
       [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
-      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.door, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.back, 0.7, 0, 0, off, amb], /* 앞판·문은 같은 도장 */
+      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.door, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bBay, I, F.col.map((v) => v * 0.86), 0.7, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], /* 뒤판 = 앞판과 같은 도장 (참고 사진) */
+      [m.bJackMetal, I, [0.72, 0.72, 0.74], 0.25, 1, 0, off], [m.bRcaRed, I, [0.45, 0.04, 0.03], 0.5, 0, 0, off], [m.bRcaWhite, I, [0.75, 0.75, 0.73], 0.5, 0, 0, off], [m.bJackDark, I, [0.012, 0.012, 0.013], 0.6, 0, 0, off], [m.bDcPin, I, [0.7, 0.7, 0.72], 0.3, 1, 0, off],
+      [m.bPortRim, I, F.col.map((v) => v * 0.8), 0.6, 0, 0, off, amb], [m.bPortTube, I, [0.01, 0.01, 0.011], 0.9, 0, 0, off], [m.bPortHole, I, [0.004, 0.004, 0.004], 0.95, 0, 0, off], /* 앞판·문은 같은 도장 */
       [m.cavity, I, [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.shell, I, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face',
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, G.T(T.SLD[0] + T.CAP_W / 2 + Math.max(0, Math.min(1, st.vol == null ? 0.5 : st.vol)) * (T.SLD[1] - T.SLD[0] - T.CAP_W), 0, 0), F.key, 0.6, 0, 0, off, [0, 0.35]],
       [m.led, I, [0.05, 0.015, 0.012], 0.3, 0, 0, st.playing ? [2.2, 0.25, 0.15] : off],
@@ -336,6 +391,8 @@ export class TapeRenderer {
     { const dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.scale); gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uKind, 6);
       gl.uniform3f(u.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(u.uGlow, dark ? 0.8 : 0.88); gl.uniform4f(u.uRect, T.SLD[0], T.SCALE[0], T.SLD[1], T.SCALE[1]);
       gl.bindVertexArray(m.scale.vao); gl.drawArrays(gl.TRIANGLES, 0, m.scale.count);
+      if (this._backCanvas) { this._upload(this.tex.back, this._backCanvas); this._backCanvas = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.activeTexture(gl.TEXTURE0); }
+      gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform1i(u.uKind, 8); gl.uniform4f(u.uRect, T.X0 + T.WALL, T.BOTTOM + T.WALL, T.X1 - T.WALL, T.TOP - T.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count); gl.uniform1i(u.uKind, 6); /* 뒤판 인쇄 */
       for (const [k, r] of [['lblVol', T.LBL_VOL], ['lblPlay', T.LBL_PLAY], ['lblDoor', T.LBL_DOOR]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
       { const tdark = F.wood ? F.wood === 'walnut' : dark; gl.uniform1i(u.uKind, 7); gl.uniform3f(u.uBody, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02); gl.uniform1f(u.uGlow, tdark ? 0.85 : 0.88);
         gl.bindTexture(gl.TEXTURE_2D, this.tex.lblTop); gl.uniform4f(u.uRect, T.LBL_TOP[0], T.LBL_TOP[1], T.LBL_TOP[2], T.LBL_TOP[3]); gl.bindVertexArray(m.lblTop.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lblTop.count); } gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); }
