@@ -8,7 +8,7 @@ import {
   ARM_LE, ARM_BETA, PIVOT_X, PIVOT_Y, ALPHA_REST, R_DISC, R_LOCK, R_LEADIN, GROOVE_W, thetaForRadius, stylusXY,
 } from './geometry.js';
 
-const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, SHADOW = 2048;
+const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = PHONE_Q ? 1024 : 2048; // 아이폰: 그림자 지도·화면 해상도를 낮춰 가볍게 (형 2026-11-29)
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
 // arm tube: a J-shaped bend from the pivot to the headshell collar, in the arm frame (+x = pivot -> stylus)
 const P3 = [ARM_LE - 0.040 * CB, 0.040 * SB, -0.0125];
@@ -155,7 +155,7 @@ export class Renderer {
   // st: { thp, al, zt (stylus height above the disc), zoom, az, el, motor, rpm }
   draw(st) {
     const gl = this.gl, c = this.canvas, m = this.m, I = G.ident(), info = this.info, ecc = info ? info.ecc : [0, 0];
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = Math.min(PHONE_Q ? 1.5 : 2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const cam = this.camera(st);
     const spin = G.Rz(-st.thp), discM = G.chain(spin, G.T(ecc[0], ecc[1], 0));

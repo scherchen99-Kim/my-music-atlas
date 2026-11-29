@@ -59,6 +59,22 @@ html.mini .mini-go{display:inline-block;margin-top:12px;padding:7px 16px;border:
 .need a[hidden]{display:none}
 .need button{all:unset;cursor:pointer;align-self:flex-end;font-size:13px;opacity:.6;padding:4px 2px}
 .need button:hover{opacity:1}
+/* 아이폰 가로 (형 2026-11-29): 턴테이블만 화면 가득 · 왼쪽 위에 제목·곡·시간만 작게 · 보기/색/소리/설명/닫기 없음 (세로로 돌리면 닫힘) */
+html.phone .list,html.phone .views,html.phone .help,html.phone .close{display:none!important}
+html.phone .info{left:calc(env(safe-area-inset-left) + 14px);top:12px!important;bottom:auto!important;width:min(200px,22vw);gap:2px;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+html.phone .info .cv,html.phone .info .meta,html.phone .info .lb,html.phone .info .bar{display:none}
+html.phone .info .ar{font-size:9.5px;letter-spacing:.12em}
+html.phone .info .tt{font-size:13px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.phone .info .np{display:block!important;margin-top:6px;padding-top:6px}
+html.phone .info .nt{font-size:11.5px;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html.phone .info .tm{font-size:10.5px;margin-top:4px}
+html.phone .credit{right:calc(env(safe-area-inset-right) + 10px);bottom:6px;font-size:9px;opacity:.25}
+html.phone .rot{display:none}
+@media (orientation:portrait){html.phone .rot{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:#010102;text-align:center}
+ html.phone .rot svg{width:64px;height:64px;opacity:.85;animation:rot 2.4s ease-in-out infinite}
+ html.phone .rot b{font-size:17px}
+ html.phone .rot button{all:unset;cursor:pointer;font-size:14px;opacity:.55;padding:10px 18px;margin-top:10px}}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
 .err{position:fixed;inset:0;display:none;place-items:center;font-size:15px;opacity:.7}
 @media (max-width:760px){.list{display:none}.info{width:46vw;bottom:auto}.info .np{display:none}}
 </style>
@@ -80,7 +96,8 @@ html.mini .mini-go{display:inline-block;margin-top:12px;padding:7px 16px;border:
 <div class="credit">3D deck: <a href="https://github.com/rauchg/vinyl" target="_blank" rel="noopener">vinyl</a> © Guillermo Rauch (MIT)</div>
 <div class="mini-lb" id="m-lb">NOW PLAYING</div><div class="mini-cap" id="mini-cap"><div class="tt" id="m-tt"></div><div class="ar" id="m-ar"></div><div class="mini-go">Listen on Vinyl ›</div></div>
 <div class="need" id="need" hidden><b id="need-t">Roon 사용자용</b><span id="need-s"></span><a id="need-a" href="/roon-helper.html" target="_top">연결 프로그램 받기 ↗</a><button type="button" onclick="this.parentElement.hidden=true">닫기</button></div>
+<div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=1795882098"></script>
+<script type="module" src="./listen.js?v=1795915630"></script>
 </body>
 </html>

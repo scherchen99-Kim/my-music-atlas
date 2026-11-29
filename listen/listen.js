@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import { Renderer } from './vinyl/render.js?v=1795875090';
+import { Renderer } from './vinyl/render.js?v=1795915630';
 import { setCover } from './vinyl/label.js';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST,
@@ -19,6 +19,8 @@ let pubOk = !PUB; // 공개용: 연결 프로그램 0.6.0+가 켜져 있어야 �
 // 메인 화면 칸(mini=1): 지금 Roon에서 나오는 음반을 작은 턴테이블로만 보여 줌 — 조작·소리 없음. now=1: 지금 나오는 음반으로 방을 엶 (형 2026-11-29)
 const MINI = Q.get('mini') === '1', NOWM = MINI || Q.get('now') === '1';
 if (MINI) document.documentElement.classList.add('mini');
+// 아이폰 가로(phone=1, 형 2026-11-29): 화면 가득 턴테이블만 — 보기·색·소리 메뉴 없이 아날로그 조작만, 세로로 돌리면 부모 창이 닫음(음악은 계속)
+const PHONE = Q.get('phone') === '1'; if (PHONE) document.documentElement.classList.add('phone');
 if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb'); // 노란 NOW PLAYING은 부모 창이 그림 (어두운 스킨에서도 노랗게)
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };
 const post = (u, b) => fetch((u.startsWith('/rl/') ? RL + u.slice(3) : O + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({}));
@@ -29,8 +31,8 @@ try { renderer = new Renderer(canvas); } catch (e) { $('err').style.display = 'g
 
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
-const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
-let view = (() => { try { const v = localStorage.getItem('alListenView'); return v === 'free' ? '' : VIEWS[v] ? v : 'front'; } catch (e) { return 'front'; } })(), camT = null;
+const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
+let view = PHONE ? 'phone' : (() => { try { const v = localStorage.getItem('alListenView'); return v === 'free' ? '' : VIEWS[v] ? v : 'front'; } catch (e) { return 'front'; } })(), camT = null;
 const AZ0 = (VIEWS[view] || VIEWS.r45).az, EL0 = (VIEWS[view] || VIEWS.r45).el;
 const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false };
 let power = false; // START/STOP 버튼 = 모터 (형 2026-11-28): 켜면 판이 돌고, 끄면 천천히 멈춤 · 바늘이 판 위면 소리도 멈췄다가 다시 켜면 이어서
@@ -337,6 +339,7 @@ function close() {
 }
 addEventListener('pagehide', () => { if (!ATLAS) stopAll(true); });
 $('close').addEventListener('click', close);
+$('rot-x') && $('rot-x').addEventListener('click', () => { try { AP() && AP().postMessage({ alListenClose: true }, O); } catch (e) {} }); // 아이폰 세로 안내에서 닫기: 음악은 그대로
 function setView(v) { if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
   if (!VIEWS[v]) return; view = v; camT = VIEWS[v]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {}
   document.querySelectorAll('#views button').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
@@ -355,7 +358,7 @@ setSkin(skin);
 
 // TOP 보기 (형 2026-11-28): 왼쪽 정보와 오른쪽 곡목의 윗선 = 턴테이블 윗변, 재생 정보 아랫선 = 턴테이블 아랫변
 let alignKey = '';
-function alignPanels(L, Rr, W, H) { if (MINI) return; // 형 2026-11-28: 어느 보기든 TOP에서 맞춘 높이 그대로 고정
+function alignPanels(L, Rr, W, H) { if (MINI || PHONE) return; // 형 2026-11-28: 어느 보기든 TOP에서 맞춘 높이 그대로 고정
   const T = VIEWS.top, cam = innerWidth > 760 ? renderer.camera({ zoom: 0, az: T.az, el: T.el, pan: [0, 0], al: S.al, distK: T.k, shiftY: T.y, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }) : null, info = $('info'), list = $('list');
   let key = '';
   if (cam) {
@@ -437,9 +440,11 @@ function soundTick() { if (MINI) return;
 // ---------- frame loop ----------
 let last = performance.now(), frame = 0;
 let miniPaused = false; if (MINI) addEventListener('message', (e) => { if (e.data && e.data.alMini) miniPaused = e.data.alMini === 'pause'; }); // 메인 칸이 화면 밖이면 그리기 쉼
+let lastDraw = 0;
 function tick() {
   requestAnimationFrame(tick);
   if (miniPaused) { last = performance.now(); return; }
+  if (PHONE) { const n = performance.now(); if (n - lastDraw < 31) return; lastDraw = n; } // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
   const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t;
   S.zoom += (S.zoomT - S.zoom) * 0.12;
   { const v = volInfo(); if (v && !volLoop && Date.now() > volHoldTill && !(drag && drag.type === 'fader')) vol = (v.value - v.min) / (v.max - v.min);
@@ -460,7 +465,7 @@ function tick() {
     S.al += (target - S.al) * Math.min(1, dt * 3); S.zt += ((down ? 0 : 5e-3) - S.zt) * Math.min(1, dt * 4); }
   }
   // 메인 칸 각도는 고정 (형 2026-11-29: 돌면 정신 사나움)
-  const W = innerWidth, H = innerHeight, L = MINI ? innerWidth * 0.26 : innerWidth > 760 ? $('info').getBoundingClientRect().right + 20 : 0, Rr = MINI ? 0 : innerWidth > 760 ? W - $('list').getBoundingClientRect().left + 20 : 0;
+  const W = innerWidth, H = innerHeight, L = MINI ? innerWidth * 0.26 : !PHONE && innerWidth > 760 ? $('info').getBoundingClientRect().right + 20 : 0, Rr = MINI ? 0 : !PHONE && innerWidth > 760 ? W - $('list').getBoundingClientRect().left + 20 : 0;
   soundTick();
   alignPanels(L, Rr, W, H); // 그리기 전에: TOP 카메라로 잠깐 계산
   try { renderer.draw({ skin: SKINS[skin], faderY: S.faderY || 0, ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - ALPHA_REST) > 0.003), distK: S.distK || 1, shiftY: S.shiftY || 0, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
@@ -474,7 +479,8 @@ function tick() {
   await useAlbum(a);
   for (let i = 0; i < 30 && !now; i++) await new Promise((r) => setTimeout(r, 100)); // 첫 재생 정보 기다림
   if (MINI) { view = VIEWS[Q.get('mv')] ? Q.get('mv') : 'miniSide'; S.az = VIEWS[view].az; S.el = VIEWS[view].el; camT = null; }
-  if (!MINI && !NOWM && now && now.ok && now.state === 'playing' && !mine()) { stopAll(); parked = true; S.al = ALPHA_REST; S.zt = 5e-3; S.spd = 0; power = false; } // 다른 음반이 나오던 중이면 멈추고 바늘은 거치대
+  if (!MINI && !NOWM && now && now.ok && now.state === 'playing' && !mine()) { if (!PHONE) stopAll(); // 아이폰: 나오던 음악은 바늘을 놓을 때까지 그대로
+    parked = true; S.al = ALPHA_REST; S.zt = 5e-3; S.spd = 0; power = false; } // 다른 음반이 나오던 중이면 멈추고 바늘은 거치대
   if (MINI) { parked = !mine(); power = true; S.spd = 1; }
   else if (mine() && now.state === 'playing') power = true;
   else { parked = true; power = false; S.al = ALPHA_REST; S.zt = 5e-3; S.spd = 0; } // 형 2026-11-28: 열 때는 초기화 — 멈춰 있던 자리로 바늘이 저절로 가지 않고 거치대에서 시작

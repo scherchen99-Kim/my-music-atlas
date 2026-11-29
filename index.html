@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 01:22"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 11:27"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -14315,7 +14315,7 @@ html body #sidebar .atlas-skin button.l.l{background:radial-gradient(circle at 2
    g.fillStyle=gr;g.beginPath();g.arc(x,p.y,R,0,6.2832);g.fill();}}
  let off=0; const pin=()=>{ if(!cv)return; const r=cv.getBoundingClientRect(); if(Math.abs(r.top)>.5){ off-=r.top; cv.style.transform='translateY('+off+'px)'; } }; addEventListener('scroll',pin,{passive:true});
  function step(now){raf=0;if(!on()||document.hidden)return;pin();const dt=Math.min(.1,(now-(last||now))/1000);
-  if(now-last<(document.querySelector('#albumModal.open,#atlasFixSheet:not([hidden]),#atlasFitBox,#atlasSettings:not([hidden]),dialog[open]')?90:50)&&last){raf=requestAnimationFrame(step);return}last=now;
+  if(now-last<(document.getElementById('atlasListen3d')?1000:document.querySelector('#albumModal.open,#atlasFixSheet:not([hidden]),#atlasFitBox,#atlasSettings:not([hidden]),dialog[open]')?90:50)&&last){raf=requestAnimationFrame(step);return}last=now;
   for(let i=0;i<P.length;i++){const p=P[i];p.y+=p.vy*dt;if(p.y-p.r*3>Hh){P[i]=make(-p.r*3-rnd(0,60));}}
   draw(now/1000);raf=requestAnimationFrame(step);}
  const on=()=>H.classList.contains('atlas-lights');
@@ -14453,7 +14453,7 @@ html body #sidebar .atlas-skin button.nt.nt{background:linear-gradient(180deg,#0
   if(!met&&n>.75&&t>nextMet){ const d=rnd(320,620), ang=Math.PI-rnd(.45,.75); met={x:rnd(W*.45,W*.98), y:rnd(-10,Hh*.18), dx:Math.cos(ang)*d, dy:Math.sin(ang)*d, len:rnd(140,260), t0:t, dur:rnd(.9,1.4)}; nextMet=t+rnd(4,9); }
  }
  function pin(){ if(!cv)return; const r=cv.getBoundingClientRect(); if(Math.abs(r.top)>.5){ off-=r.top; cv.style.transform='translateY('+off+'px)'; } } // 사파리: 화면을 내려도 하늘이 따라오게
- function step(now){raf=0; if(!on()||document.hidden)return; pin(); if(last&&now-last<(document.querySelector('#albumModal.open,#atlasFixSheet:not([hidden]),#atlasFitBox,#atlasSettings:not([hidden]),dialog[open]')?90:50)){raf=requestAnimationFrame(step);return} last=now; draw(now/1000-t0+(window.__atlasSkyShift||0)); raf=requestAnimationFrame(step);}
+ function step(now){raf=0; if(!on()||document.hidden)return; pin(); if(last&&now-last<(document.getElementById('atlasListen3d')?1000:document.querySelector('#albumModal.open,#atlasFixSheet:not([hidden]),#atlasFitBox,#atlasSettings:not([hidden]),dialog[open]')?90:50)){raf=requestAnimationFrame(step);return} last=now; draw(now/1000-t0+(window.__atlasSkyShift||0)); raf=requestAnimationFrame(step);}
  function start(){ if(!on())return; if(!cv){cv=document.createElement('canvas'); cv.id='atlasNightCanvas'; cv.setAttribute('aria-hidden','true'); document.body.prepend(cv); g=cv.getContext('2d'); size(); t0=performance.now()/1000; nextMet=3; addEventListener('resize',()=>{if(cv){size(); if(reduce)draw(DAY*.25);}}); addEventListener('scroll',pin,{passive:true});}
   if(reduce){draw(DAY*.25);return} if(!raf){last=0;raf=requestAnimationFrame(step);} }
  new MutationObserver(()=>{on()?start():(raf&&cancelAnimationFrame(raf),raf=0)}).observe(H,{attributes:true,attributeFilter:['class']});
@@ -15066,6 +15066,17 @@ html.atlas-dark.atlas-navy #albumModal .atlas-top-tools .at-3d{filter:invert(1) 
 #albumModal .atlas-3d-pub{position:absolute;top:14px;left:14px;z-index:7;display:flex;flex-direction:column;gap:8px}
 #albumModal .atlas-3d-pub .at-3d{all:unset;box-sizing:border-box;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:1px solid rgba(128,128,140,.3);cursor:pointer}
 #albumModal .detail.atlas-editing .atlas-3d-pub{display:none!important}
+#albumModal .service .atlas-svc-vinyl{background:transparent!important;border-color:transparent!important;box-shadow:none!important;padding:6px 1px 4px!important;border-radius:9px!important}
+#albumModal .service .atlas-svc-vinyl small{color:rgba(0,0,0,.79)!important;-webkit-text-fill-color:rgba(0,0,0,.79)!important;font-weight:400!important;font-size:9px!important}
+#albumModal .service .atlas-svc-vinyl svg{width:24px!important;height:24px!important}
+#albumModal .service .atlas-svc-vinyl svg .lpd{fill:#ffd21f!important;stroke:none!important}
+#albumModal .service .atlas-svc-vinyl svg .lpl{fill:rgba(0,0,0,.55)!important;stroke:none!important}
+#albumModal .service .atlas-svc-vinyl svg .lpg circle{fill:none!important;stroke:rgba(0,0,0,.42)!important;stroke-width:.7!important}
+html.atlas-dark #albumModal .service .atlas-svc-vinyl svg{filter:none!important}
+html.atlas-dark #albumModal .service .atlas-svc-vinyl svg .lpd{fill:rgb(153,75,0)!important}
+html.atlas-dark #albumModal .service .atlas-svc-vinyl svg .lpl{fill:rgba(225,225,225,.9)!important}
+html.atlas-dark #albumModal .service .atlas-svc-vinyl svg .lpg circle{stroke:rgba(225,225,225,.7)!important}
+
 #atlasListenHome{margin:clamp(26px,3.4vw,44px) 0 0}
 #atlasListenHome .qr-head{display:flex;justify-content:center;align-items:center;margin-bottom:14px}
 #atlasListenHome .lh-stage{position:relative;height:clamp(180px,19vw,276px);overflow:hidden;border-radius:14px;cursor:pointer;outline:none}
@@ -15073,13 +15084,13 @@ html.atlas-dark.atlas-navy #albumModal .atlas-top-tools .at-3d{filter:invert(1) 
 #atlasListenHome .lh-lb{position:absolute;left:clamp(18px,3vw,34px);top:clamp(14px,2.2vw,24px);font:700 12px/1 Pretendard,-apple-system,sans-serif;letter-spacing:.2em;color:#ffd21f!important;-webkit-text-fill-color:#ffd21f!important;pointer-events:none}
 html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
 #atlasListenLb{position:fixed;inset:auto;margin:0;padding:0;border:0;background:transparent;overflow:visible;pointer-events:none}
-#atlasListen3d{position:fixed;inset:0;z-index:2147483000;border:0;width:100vw;height:100vh;background:#010102}
+body:has(#atlasListen3d) #atlasNavyTint{display:none!important} /* 남색 스킨의 색 덧씌움이 턴테이블을 파랗게 물들이지 않게 */
+#atlasListen3d{position:fixed;inset:0;z-index:2147483000;border:0;width:100vw;height:100vh;height:100dvh;background:#010102}
 </style>
 <script id="atlas-listen3d">
 /* 3D 리스닝룸 (형 2026-11-28, Album Library에서 옮김): 상세창 왼쪽 위 노란 3D 버튼 → 턴테이블 방. 코부즈(6개 카테고리)=Roon, NAS=파일 재생기/Roon. 휴대폰에서는 버튼 없음 */
 (()=>{
  const PHONE=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);
- if(PHONE)return;
  // 로컬용(8792)은 집 서버 8794, 공개용은 방문자의 Roon 연결 프로그램(ATLAS_HB, 0.6.0+) (형 2026-11-29)
  const LOCAL=location.port==='8792', SRC=LOCAL?'atlas':'pub';
  const $=id=>document.getElementById(id), API=()=>LOCAL?'http://'+(location.hostname||'127.0.0.1')+':8794':String(window.ATLAS_HB||'http://127.0.0.1:8795');
@@ -15093,16 +15104,35 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
   return {kind:'site', key, title:(comp?comp+': ':'')+work || (nm?nm.textContent.trim():''), artist:perf, cover:art&&art.src?art.src:'', query:(($('queryValue')&&$('queryValue').value)||'').trim(), tracks:[]};
  };
  window.atlasListenStart=function(idx){ if(nasMode()){ if(window.atlasNasPlay)atlasNasPlay(idx||0); } else if(!LOCAL){ const b=document.querySelector('#albumModal #roon'); if(b)b.click(); } else if(typeof atlasRoonPlay==='function') atlasRoonPlay(); };
- function open3d(q){ if($('atlasListen3d'))return; const f=document.createElement('iframe'); f.id='atlasListen3d'; f.title='Listening room'; f.allow='autoplay';
+ function open3d(q){ if($('atlasListen3d'))return; if(PHONE){ const m=window.atlasDeckMode?atlasDeckMode():'album'; q=(q||'')+'&deck='+(m==='album'?'lp':m); } /* 아이폰: 전환 아이콘으로 고른 기계 (앨범이면 LP) */ const f=document.createElement('iframe'); f.id='atlasListen3d'; f.title='Listening room'; f.allow='autoplay';
   f.src='/listen/index.html?src='+SRC+(q||'')+'&t='+Date.now(); miniMsg('pause'); document.body.append(f); document.body.style.overflow='hidden'; }
  addEventListener('message',e=>{ const d=e.data; if(!d||!d.alListenClose)return; const f=$('atlasListen3d'); if(f)f.remove();
   if(d.pause)fetch(API()+'/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pause',zone:d.zone||''})}).catch(()=>{}); // 방을 닫으면 무조건 멈춤 (아날로그처럼)
   if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; miniMsg(miniVis?'resume':'pause'); });
- function addBtn(){ let t=document.querySelector('#albumModal .atlas-top-tools');
+ function addBtn(){ let t=PHONE?null:document.querySelector('#albumModal .atlas-top-tools');
+  if(PHONE){ return; // 형 2026-11-29: 듣기 줄 자리 아님 — 자리 정할 때까지 아이폰 버튼은 뺌 (가로로 돌리면 열림)
+   const r=document.querySelector('#albumModal #roon'); if(!r||!r.parentNode||r.parentNode.querySelector('.atlas-svc-vinyl'))return; // 아이폰: 위 아이콘 줄은 앞뒤 버튼과 겹쳐서 아래 듣기 줄(Roon 옆)에 'Vinyl' (형 2026-11-29)
+   const v=document.createElement('button'); v.type='button'; v.className='at-3d atlas-svc-vinyl'; v.title='Listen on Vinyl — 턴테이블로 듣기'; v.setAttribute('aria-label',v.title);
+   v.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle class="lpd" cx="12" cy="12" r="10.5"/><g class="lpg"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="5.5"/></g><circle class="lpl" cx="12" cy="12" r="3.6"/><circle class="lpd" cx="12" cy="12" r="1"/></svg><small>Vinyl</small>';
+   v.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d('&phone=1');}); r.after(v); return; }
   if(!t&&!LOCAL){ const det=document.querySelector('#albumModal .detail'); if(!det)return; t=det.querySelector('.atlas-3d-pub'); if(!t){ t=document.createElement('div'); t.className='atlas-3d-pub atlas-top-tools'; det.append(t); } } // 공개용 상세창엔 왼쪽 위 버튼 줄이 없어서 따로 (형 2026-11-29)
   if(!t||t.querySelector('.at-3d'))return;
   const b=document.createElement('button'); b.type='button'; b.className='at-3d'; /* '3D' 대신 노란 LP판 그림 (형 2026-11-29: 3D가 뭔지 모름) */ b.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle class="lpd" cx="12" cy="12" r="10.5"/><g class="lpg"><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="5.5"/></g><circle class="lpl" cx="12" cy="12" r="3.6"/><circle class="lpd" cx="12" cy="12" r="1"/></svg>'; b.title='Listen on Vinyl — 턴테이블로 듣기'; b.setAttribute('aria-label',b.title);
-  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d();}); t.prepend(b); }
+  b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();open3d(PHONE?'&phone=1':'');}); t.prepend(b); }
+ // ── 아이폰 (형 2026-11-29): 세로 = 상세창으로 듣기(버튼·메인 칸 없음) · 가로로 돌리면 화면 가득 3D 턴테이블(아날로그 조작만) · 다시 세로면 닫힘, 음악은 계속 ──
+ if(PHONE){ const land=matchMedia('(orientation: landscape)'); let busy=false; document.documentElement.classList.add('atlas-phone3d');
+  const shut=()=>{ const f=$('atlasListen3d'); if(!f)return; f.remove(); if(!document.querySelector('#albumModal.open'))document.body.style.overflow=''; };
+  let again=false;
+  const sync=async()=>{ if(!land.matches){ shut(); return; } if($('atlasListen3d'))return; if(busy){again=true;return;} busy=true; again=false;
+   let n=null; try{n=await fetch(API()+'/now',{cache:'no-store',signal:AbortSignal.timeout?AbortSignal.timeout(2500):undefined}).then(r=>r.json());}catch(e){} // 늦게 오면 기다리지 않음
+   busy=false; if(again){ again=false; setTimeout(sync,0); return; } // 확인하는 사이에 또 돌렸으면 다시 (형 2026-11-29: 돌려도 안 열리던 것)
+   if(!land.matches||$('atlasListen3d'))return;
+   if(n&&n.ok&&n.line3&&n.state==='playing')open3d('&phone=1&now=1'); // 지금 나오는 음반 (상세창에서 듣던 그 음반)
+   else if(document.querySelector('#albumModal.open'))open3d('&phone=1'); // 멈춰 있으면 지금 보던 상세창 음반 — 바늘은 거치대
+   else if(n&&n.ok&&n.line3)open3d('&phone=1&now=1'); };
+  land.addEventListener('change',()=>setTimeout(sync,250)); setTimeout(sync,800);
+  if(LOCAL){ addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true}); setInterval(()=>{if(document.querySelector('#albumModal.open'))addBtn();},700); } // 로컬용은 아이폰 상세창에도 LP 아이콘 (형 2026-11-29: 누를 곳이 있어야 함)
+  return; }
  addBtn(); new MutationObserver(addBtn).observe(document.body,{childList:true,subtree:true});
  // ── 메인 화면 'Listening Room' 칸 (형 2026-11-29): Discovery Atlas 아래, 지금 Roon에서 나오는 음반이 작은 턴테이블 위에서 돎 → 누르면 3D 방 ──
  let miniVis=false; function miniMsg(m){ const f=document.querySelector('#atlasListenHome iframe'); try{f&&f.contentWindow.postMessage({alMini:m},location.origin);}catch(e){} }
@@ -15129,6 +15159,213 @@ html.atlas-dark #atlasListenHome .lh-lb{visibility:hidden}
   addEventListener('scroll',place,{passive:true,capture:true}); addEventListener('resize',place); setInterval(place,250); place();
   return true; }
  if(!mountHome()){ const t=setInterval(()=>{ if(mountHome())clearInterval(t); },700); setTimeout(()=>clearInterval(t),60000); }
+})();
+</script>
+<style id="atlas-deck-mode-css">
+#albumModal .detail.alm-on #modalArt{visibility:hidden!important}
+#albumModal .atlas-deck-sw{position:absolute;z-index:26;width:38px;height:38px;display:grid;place-items:center;border-radius:50%;border:1px solid transparent;background:transparent;padding:0;cursor:pointer}
+#albumModal .atlas-deck-sw svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#albumModal .detail:is(.atlas-editing,.atlas-nas-editing) :is(.atlas-deck-sw,.alm-stage){display:none!important}
+</style>
+<script id="atlas-deck-mode">
+/* 상세창 앨범 자리 = 기계 그림 (형 2026-11-29, Album Library 그림·움직임 그대로).
+   전환 아이콘 하나로 표지 → LP → CD → 카세트. 아이폰 자리: 로컬용 = 오른쪽 › 화살표 아래, 공개용 = 왼쪽 위.
+   보여 주기: 이 음반이 나오면 판·디스크가 돌고, 바늘이 진행만큼 가 있고, CD는 곡·시간, 테이프는 감긴 양이 시간 따라 바뀜.
+   조작 금지: 바늘 끌기·기계 버튼 누르기 없음 (조작은 3D에서만). 기계 그림을 누르면 표지를 누른 것과 같음 = 재생. */
+(()=>{
+ const PHONE=/iPhone|iPod|Android.+Mobile/i.test(navigator.userAgent)||(matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600);
+ if(!PHONE)return;
+ const LOCAL=location.port==='8792', MODES=['cover','lp','cd','tape'], NAME={cover:'표지',lp:'LP',cd:'CD',tape:'카세트'};
+ const get=()=>{try{const m=localStorage.getItem('atlasDeckMode');return MODES.includes(m)?m:'cover'}catch(e){return 'cover'}};
+ window.atlasDeckMode=()=>{const m=get();return m==='cover'?'album':m;};
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const norm=s=>String(s||'').toLowerCase().normalize('NFKD').replace(/[^a-z0-9가-힣]+/g,'');
+ const fmt=s=>{ s=Math.max(0,Math.floor(s||0)); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); };
+ const cover=a=>a&&a.cover?String(a.cover):'';
+ const DECK_GEOM={lp:{cx:.4944,cy:.5015,d:.703,half:.5},cd:{cx:.4952,cy:.4163,d:.60,half:.5},tape:{ar:1,cx:.4996,cy:.3824,d:.74,half:.33}};
+ function lpBelt(){ const G=DECK_GEOM.lp, C=[G.cx*100,G.cy*100], Rr=36.6; /* 벨트는 은색 플래터 둘레에 (형 2026-11-28) */
+  // 아리 실사 모터(lp_motor.png 1254px): 풀리 중심 (610,625), 벨트 홈 반지름 ≈95px, 몸체 반지름 ≈520px → 판 위 반지름 5.5
+  const k=7.2/520, P=[17.8,82.2], r=95*k, ix=P[0]-610*k, iy=P[1]-625*k, iw=1254*k, led=[ix+460*k,iy+474*k];
+  const dx=C[0]-P[0], dy=C[1]-P[1], d=Math.hypot(dx,dy), th=Math.atan2(dy,dx), a=Math.acos((Rr-r)/d); // 바깥 접선(열린 벨트)
+  const T=s=>{const ang=th+s*a, n=[Math.cos(ang),Math.sin(ang)]; return [[P[0]-r*n[0],P[1]-r*n[1]],[C[0]-Rr*n[0],C[1]-Rr*n[1]]];};
+  const [p1,c1]=T(1),[p2,c2]=T(-1), f=v=>v.toFixed(2);
+  const runs='M'+f(p1[0])+' '+f(p1[1])+' L'+f(c1[0])+' '+f(c1[1])+' M'+f(c2[0])+' '+f(c2[1])+' L'+f(p2[0])+' '+f(p2[1]), belt=runs+' M'+f(C[0]+Rr)+' '+f(C[1])+' a'+Rr+' '+Rr+' 0 1 0 '+f(-2*Rr)+' 0 a'+Rr+' '+Rr+' 0 1 0 '+f(2*Rr)+' 0 M'+f(P[0]+r)+' '+f(P[1])+' a'+r+' '+r+' 0 1 0 '+f(-2*r)+' 0 a'+r+' '+r+' 0 1 0 '+f(2*r)+' 0';
+  const img='<image href="/machines/lp_motor.png" x="'+f(ix)+'" y="'+f(iy)+'" width="'+f(iw)+'" height="'+f(iw)+'"/>';
+  return '<svg class="lp-belt" viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="lpPulleyClip"><circle cx="'+P[0]+'" cy="'+P[1]+'" r="'+f(115*k)+'"/></clipPath></defs>'
+   +'<circle cx="'+P[0]+'" cy="'+P[1]+'" r="7.4" fill="rgba(0,0,0,.3)" transform="translate(.5 .9)" filter="blur(.6px)"/>'+img
+   +'<circle cx="'+f(led[0])+'" cy="'+f(led[1])+'" r=".42" class="lp-led"/>'
+   +'<g clip-path="url(#lpPulleyClip)"><g class="lp-pulley" style="transform-box:view-box;transform-origin:'+P[0]+'px '+P[1]+'px">'+img+'</g></g>'
+   +'<path class="lp-beltline" d="'+belt+'" fill="none" stroke="#3b3b42" stroke-width=".55" stroke-linejoin="round"/>'
+   +'<path class="lp-beltshine" d="'+runs+'" fill="none" stroke="rgba(255,255,255,.16)" stroke-width=".16" stroke-linecap="round"/></svg>'; }
+ // CD 디스플레이: 7세그먼트 디지털 숫자 (흰색 + 투명도, 꺼진 칸은 희미하게)
+ function seg7(str){ const ON={'0':'abcdef','1':'bc','2':'abged','3':'abgcd','4':'fgbc','5':'afgcd','6':'afgedc','7':'abc','8':'abcdefg','9':'abcdfg','-':'g'};
+  const S={a:[1.6,0,6.8,1.6],d:[1.6,16.4,6.8,1.6],g:[1.6,8.2,6.8,1.6],f:[0,1.6,1.6,6.6],b:[8.4,1.6,1.6,6.6],e:[0,9.8,1.6,6.6],c:[8.4,9.8,1.6,6.6]};
+  let x=0, out=''; for(const ch of String(str)){ if(ch===':'){ out+='<rect class="on" x="'+(x+.6)+'" y="5" width="1.6" height="1.6"/><rect class="on" x="'+(x+.6)+'" y="11.4" width="1.6" height="1.6"/>'; x+=4; continue; } if(ch===' '){x+=6;continue;}
+   const on=ON[ch]||''; out+='<g transform="translate('+x+' 0) skewX(-6)">'+Object.entries(S).map(([k,[a,b,w,h]])=>'<rect class="'+(on.includes(k)?'on':'off')+'" x="'+a+'" y="'+b+'" width="'+w+'" height="'+h+'" rx=".5"/>').join('')+'</g>'; x+=12.5; }
+  return '<svg class="seg" viewBox="-1 -1 '+(x+1)+' 20" aria-hidden="true">'+out+'</svg>'; }
+
+  function lpHTML(a){ const G=DECK_GEOM.lp, D=G.d*100;
+   return '<div class="alm-m alm-lp">'+lpBelt()+'<div class="alm-disc" style="left:'+(G.cx*100-D/2)+'%;top:'+(G.cy*100-D/2)+'%;width:'+D+'%"><i class="alm-grooves"></i><i class="alm-lab" style="background-image:url(\''+esc(cover(a))+'\')"></i><i class="alm-shine"></i></div><i class="alm-spin"></i>'
+    +'<i class="alm-rest"></i><i class="alm-armbase"></i><i class="alm-arm"></i><button type="button" class="alm-start" data-k="pp" aria-label="Play / Pause"><i></i></button></div>'; }
+  function cdHTML(a){ const G=DECK_GEOM.cd, D=G.d*100;
+   return '<div class="alm-m alm-cd"><div class="alm-disc" style="left:'+(G.cx*100-D/2)+'%;top:'+(G.cy*100-D/2)+'%;width:'+D+'%"><i class="alm-cdart" style="background-image:url(\''+esc(cover(a))+'\')"></i></div>'
+    +'<i class="alm-clamp"><b></b></i><i class="alm-led"></i>'
+    +[['stop',14.2,'Stop'],['prev',24.7,'Previous'],['next',75,'Next'],['pp',85.5,'Play / Pause']].map(([k,x,t])=>'<button type="button" class="alm-cdkey" data-k="'+k+'" aria-label="'+t+'" style="left:'+x+'%"></button>').join('')+'</div>'; }
+  // 테이프: 1568×1003 그림 좌표. 창(알약) 안에 감긴 양(갈색 원) + 허브, 그 위에 표지 라벨
+  const PILL='M464.5 337 H1090.5 A138.5 138.5 0 0 1 1090.5 614 H464.5 A138.5 138.5 0 0 1 464.5 337 Z';
+  const LABOUT='M136 117 H1432 A33 33 0 0 1 1465 150 V671 A33 33 0 0 1 1432 704 H136 A33 33 0 0 1 103 671 V150 A33 33 0 0 1 136 117 Z';
+  function hubSVG(cx,cls){ let t=''; for(let k=0;k<6;k++)t+='<rect x="-6" y="-44" width="12" height="16" rx="3" transform="rotate('+(k*60)+')"/>';
+   return '<g class="alm-hub '+cls+'" style="transform-origin:'+cx+'px 476px"><g transform="translate('+cx+' 476)"><circle r="78" fill="#f2f0ea"/><circle r="78" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="3"/><circle r="50" fill="#0c0c0e"/><g fill="#f2f0ea">'+t+'</g><circle r="17" fill="#3a3a40"/><circle r="6" fill="#151518"/></g></g>'; }
+  function tapeHTML(a){ const G=DECK_GEOM.tape, D=G.d*100, img=esc(cover(a));
+   const svg='<svg class="alm-tsvg" viewBox="0 0 1568 1003" aria-hidden="true"><defs><clipPath id="almPill"><path d="'+PILL+'"/></clipPath>'
+    +'<radialGradient id="almPack"><stop offset="0" stop-color="#3a2618"/><stop offset=".92" stop-color="#5a3a26"/><stop offset="1" stop-color="#2e1d12"/></radialGradient><linearGradient id="almPaper" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".14"/></linearGradient><linearGradient id="almWin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".25"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient></defs>'
+    +'<g clip-path="url(#almWinR)"><image class="alm-arcL" href="/machines/tape_arcL.png?v=3" x="308" y="393" width="476" height="168"/><image class="alm-arcR" href="/machines/tape_arcR.png?v=3" x="784" y="393" width="472" height="168"/><rect x="600" y="385" width="365" height="185" fill="url(#almWin)" opacity=".6"/><rect x="600" y="385" width="365" height="16" fill="#0b0b0d"/><rect x="600" y="401" width="365" height="6" fill="#0b0b0d" opacity=".45"/><rect x="600" y="552" width="365" height="18" fill="#0b0b0d"/></g>'
+    +'<image href="/machines/tape_black_win3.png" width="1568" height="1003"/>'
+    +'<rect x="602.5" y="389.5" width="356" height="175" rx="7" fill="none" stroke="#0b0b0d" stroke-width="6"/><rect x="606" y="393" width="349" height="168" rx="5" fill="none" stroke="rgba(255,255,255,.32)" stroke-width="1.6"/>'
+    +'<defs><clipPath id="almWinR"><rect x="604" y="390" width="355" height="174" rx="6"/></clipPath><clipPath id="almHubL"><circle cx="455" cy="476" r="92"/></clipPath><clipPath id="almHubR"><circle cx="1103.5" cy="476" r="92"/></clipPath><radialGradient id="almRingL" gradientUnits="userSpaceOnUse" cx="455" cy="476" r="6" spreadMethod="repeat"><stop offset="0" stop-color="#7a5640"/><stop offset=".5" stop-color="#5e412f"/><stop offset="1" stop-color="#7a5640"/></radialGradient><radialGradient id="almRingR" gradientUnits="userSpaceOnUse" cx="1103.5" cy="476" r="6" spreadMethod="repeat"><stop offset="0" stop-color="#7a5640"/><stop offset=".5" stop-color="#5e412f"/><stop offset="1" stop-color="#7a5640"/></radialGradient></defs>'
+    +'<g clip-path="url(#almHubL)"><circle cx="455" cy="476" r="92" fill="#0f0e11"/><g class="alm-hub alm-hl" style="transform-origin:455px 476px"><g transform="translate(455 476)"><circle r="58" fill="#0b0b0d"/><circle r="9" fill="#1b1b1f"/></g><image href="/machines/tape_black_v2.png" width="1568" height="1003"/></g></g><g clip-path="url(#almHubR)"><circle cx="1103.5" cy="476" r="92" fill="#0f0e11"/><g class="alm-hub alm-hr" style="transform-origin:1103.5px 476px"><g transform="translate(1103.5 476)"><circle r="58" fill="#0b0b0d"/><circle r="9" fill="#1b1b1f"/></g><image href="/machines/tape_black_v2.png" width="1568" height="1003"/></g></g>'
+    +'<path class="alm-labbg" d="'+LABOUT+' '+PILL+'" fill-rule="evenodd" fill="#3d3a38"/>'
+    +'<defs><clipPath id="almThumb"><rect x="133" y="140" width="178" height="178" rx="6"/></clipPath></defs><image href="'+img+'" x="133" y="140" width="178" height="178" preserveAspectRatio="xMidYMid slice" clip-path="url(#almThumb)"/><rect x="133" y="140" width="178" height="178" rx="6" fill="none" stroke="rgba(0,0,0,.25)" stroke-width="2"/>'
+    +'<g class="alm-labtxt"><text class="alm-t1" x="345" y="212">'+esc(a.album||'')+'</text><text class="alm-t2" x="345" y="284">'+esc(a.artist||a.albumArtist||'')+'</text><rect x="133" y="636" width="50" height="50" rx="4" fill="none" class="alm-side" stroke-width="4"/><text class="alm-t3" x="158" y="673" text-anchor="middle">A</text><text class="alm-t4" x="1432" y="672" text-anchor="end">STEREO · C-60</text></g>'
+    +'<path d="'+LABOUT+' '+PILL+'" fill-rule="evenodd" fill="url(#almPaper)" stroke="rgba(255,255,255,.3)" stroke-width="3"/>'
+    +'<path d="'+PILL+'" fill="none" stroke="rgba(0,0,0,.55)" stroke-width="6"/></svg>';
+   return '<div class="alm-m alm-tape"><i class="alm-mech"></i><div class="alm-cass" style="left:'+(G.cx*100-D/2)+'%;top:'+(G.cy*100-D*.32)+'%;width:'+D+'%">'+svg+'</div><i class="alm-glass"></i>'
+    +'<i class="alm-led2"></i><span class="alm-tkeys">'+[['pp','▶ ❚❚','Play / Pause'],['prev','◀◀','Previous'],['next','▶▶','Next'],['stop','■','Stop']].map(([k,ic,t])=>'<button type="button" data-k="'+k+'" aria-label="'+t+'"><b>'+ic+'</b></button>').join('')+'</span></div>'; }
+  // 테이프 라벨: 표지 대표색을 바탕에, 글자는 밝은 바탕=검정·어두운 바탕=흰색, 길면 줄임 (형 2026-11-28)
+  function tapeLabel(st,a){ const fit=()=>{ [['.alm-t1',1090],['.alm-t2',1090]].forEach(([q,max])=>{ const t=st.querySelector(q); if(!t||!t.getComputedTextLength)return; let s=t.textContent; while(s.length>3&&t.getComputedTextLength()>max){ s=s.slice(0,-2); t.textContent=s.replace(/\s+$/,'')+'…'; } }); };
+   const im=new Image(); im.crossOrigin='anonymous'; im.onload=()=>{ try{ const c=document.createElement('canvas'); c.width=c.height=24; const x=c.getContext('2d'); x.drawImage(im,0,0,24,24); const d=x.getImageData(0,0,24,24).data; let r=0,g=0,b=0,n=0;
+     for(let i=0;i<d.length;i+=4){ const L=(d[i]+d[i+1]+d[i+2])/3; if(L<18||L>240)continue; const w=1+(Math.max(d[i],d[i+1],d[i+2])-Math.min(d[i],d[i+1],d[i+2]))/40; r+=d[i]*w; g+=d[i+1]*w; b+=d[i+2]*w; n+=w; }
+     if(n){ r/=n; g/=n; b/=n; const k=.82; r*=k; g*=k; b*=k; const bg=st.querySelector('.alm-labbg'); if(bg)bg.setAttribute('fill','rgb('+[r,g,b].map(Math.round)+')'); st.querySelector('.alm-labtxt').classList.toggle('alm-dark',(.299*r+.587*g+.114*b)<140); } }catch(e){} };
+   im.src=cover(a); st.querySelector('.alm-labtxt').classList.add('alm-dark'); requestAnimationFrame(fit); if(document.fonts)document.fonts.ready.then(fit); }
+
+ // ---- 지금 재생 정보 (Atlas: 로컬=8794, 공개=연결 프로그램) ----
+ const API=()=>LOCAL?'http://'+(location.hostname||'127.0.0.1')+':8794':String(window.ATLAS_HB||'http://127.0.0.1:8795');
+ let now=null, nowAt=0, raf=0, stage=null, lastKey='', mode=get(); const armDrag=null, armHold=0, armHoldIdx=-1;
+ const RT={}, DUR={}; let rtBusy='';
+ function roonTracks(album){ const k=norm(album); if(!k||RT[k]||rtBusy===k||!LOCAL)return; rtBusy=k; fetch(API()+'/tracks',{cache:'no-store'}).then(r=>r.json()).then(d=>{ if(d&&d.ok&&norm(d.album)===k)RT[k]=(d.tracks||[]).map(t=>String(t.title||'').replace(/^\s*(?:\d+-)?\d+\.\s*/,'')); }).catch(()=>{}).finally(()=>{ rtBusy=''; }); }
+ function cur(){ let i=null; try{i=window.atlasListenInfo&&atlasListenInfo()}catch(e){} const img=document.getElementById('modalArt'), nm=document.getElementById('albumName');
+  return {kind:i&&i.kind, id:i&&i.id, key:i&&i.key, album:(i&&i.title)||(nm?nm.textContent.trim():''), artist:(i&&i.artist)||'', cover:(img&&(img.currentSrc||img.src))||'', tracks:(i&&i.tracks)||[]}; }
+ function isMine(a,d){ if(a.kind==='nas')return !!(d.nas&&String(d.nas.id)===String(a.id));
+  if(a.key&&d.site&&d.site.key)return d.site.key===a.key;
+  try{ const t=window.atlasHelperTitleSync?atlasHelperTitleSync(a.key):''; if(t&&d.line3)return d.line3===t; }catch(e){}
+  return false; }
+ function info(){ const a=stage&&stage.__a, d=now;
+  let T=(a&&a.tracks&&a.tracks.length)?a.tracks.map(t=>({title:t.title,d:Number(t.secs)||0})):[];
+  const base0=n=>({total:n.reduce((s,t)=>s+t.d,0)||1,count:n.length,mine:false,state:'stopped',idx:0,pos:0,len:n[0]?n[0].d:0,el:0});
+  if(!a||!d||!d.ok||!isMine(a,d)){ const known=T.filter(t=>t.d>0), avg=known.length?known.reduce((s,t)=>s+t.d,0)/known.length:240; return base0(T.map(t=>({title:t.title,d:t.d||avg}))); }
+  if(!T.length){ const R=RT[norm(d.line3)]; if(R)T=R.map(t=>({title:t,d:0})); else roonTracks(d.line3); }
+  const L=DUR[norm(d.line3)]=DUR[norm(d.line3)]||{};
+  let idx=(d.nas&&d.nas.track!=null)?Number(d.nas.track):-1; const l1=norm(d.line1);
+  if(idx<0)idx=T.findIndex(t=>norm(t.title)===l1); if(idx<0)idx=T.findIndex(t=>l1&&(norm(t.title).includes(l1)||l1.includes(norm(t.title)))); if(idx<0)idx=0;
+  if(Number(d.length)>0)L[idx]=Number(d.length);
+  T=T.map((t,i)=>({title:t.title,d:t.d||L[i]||0})); const known=T.filter(t=>t.d>0), avg=known.length?known.reduce((s,t)=>s+t.d,0)/known.length:240; T=T.map(t=>({title:t.title,d:t.d||avg}));
+  if(!T.length)T=[{title:d.line1,d:Number(d.length)||avg}];
+  const total=T.reduce((s,t)=>s+t.d,0)||1; let pos=Number(d.seek)||0; const len=Number(d.length)||(T[idx]?T[idx].d:0);
+  if(d.state==='playing')pos+=(Date.now()-nowAt)/1000; pos=Math.min(pos,len||pos);
+  const el=T.slice(0,idx).reduce((s,t)=>s+t.d,0)+pos;
+  return {total,count:T.length,mine:true,state:d.state||'stopped',idx,pos,len,el:Math.min(el,total)}; }
+ async function poll(){ try{ const d=await fetch(API()+'/now',{cache:'no-store'}).then(r=>r.json()); now=d; nowAt=Date.now(); }catch(e){} }
+ setInterval(()=>{ if(stage&&!document.hidden&&document.querySelector('#albumModal.open'))poll(); },LOCAL?1000:2000);
+  function tick(){ cancelAnimationFrame(raf); if(!stage||mode==='cover')return; const I=info(), p=I.mine?I.el/I.total:0, playing=I.mine&&I.state==='playing';
+   stage.classList.toggle('alm-playing',playing); stage.classList.toggle('alm-mine',I.mine);
+   if(mode==='lp'){ const arm=stage.querySelector('.alm-arm'); // 쉼 0° → 판 시작 A0 → 끝 A1, 다 끝나면 제자리
+    const A0=window.__almA0!=null?window.__almA0:11, A1=window.__almA1!=null?window.__almA1:33; if(armHoldIdx>=0&&I.mine&&I.idx===armHoldIdx&&I.state==='playing'){ armHold=0; armHoldIdx=-1; } if(!armDrag&&Date.now()>armHold)arm.style.rotate=(I.mine&&I.state!=='stopped'?A0+(A1-A0)*p:-1)+'deg'; }
+   if(mode==='cd'){ const led=stage.querySelector('.alm-led'), s=I.mine&&I.state!=='stopped'?String(I.idx+1).padStart(2,'0')+'   '+fmt(I.pos):(I.count?String(I.count).padStart(2,'0')+'   '+fmt(I.total):'--   --:--');
+    if(led.__s!==s){ led.__s=s; led.innerHTML=seg7(s); } led.classList.toggle('on',I.mine&&I.state!=='stopped'); }
+   if(mode==='tape'){ const r0=110, R=330, A=R*R-r0*r0, q=I.mine?p:0; /* 감긴 양은 가운데 직사각 창 안에서만 보임 */ // 감긴 양: 왼쪽은 남은 만큼, 오른쪽은 지나간 만큼 (넓이 그대로)
+    const rl=Math.sqrt(r0*r0+A*(1-q)), rr=Math.sqrt(r0*r0+A*q); /* 아리 그림의 테이프 가장자리를 감긴 양만큼 밀어 줌 (형 2026-11-28) */ const aL=stage.querySelector('.alm-arcL'), aR=stage.querySelector('.alm-arcR'); if(aL)aL.setAttribute('transform','translate('+(rl-277).toFixed(1)+' 0)'); if(aR)aR.setAttribute('transform','translate('+(278.5-rr).toFixed(1)+' 0)');
+    const cl=stage.querySelector('.alm-plc'), cr=stage.querySelector('.alm-prc'); if(cl)cl.setAttribute('r',rl.toFixed(1)); if(cr)cr.setAttribute('r',rr.toFixed(1));
+    /* 물리대로 (형 2026-11-28: 과학이 먼저): 테이프는 같은 빠르기로 지나가니 회전 속도 = 빠르기 ÷ 감긴 반지름 → 적게 감긴 릴이 빨리 돎 */ const dl=(2.4*rl/200).toFixed(2)+'s', dr=(2.4*rr/200).toFixed(2)+'s';
+    stage.querySelectorAll('.alm-hl').forEach(e=>{ if(e.style.animationDuration!==dl)e.style.animationDuration=dl; }); stage.querySelectorAll('.alm-hr').forEach(e=>{ if(e.style.animationDuration!==dr)e.style.animationDuration=dr; });
+    const led=stage.querySelector('.alm-led2'); led.textContent=I.mine&&I.state!=='stopped'?String(I.idx+1).padStart(2,'0')+'  '+fmt(I.pos):''; }
+   raf=requestAnimationFrame(()=>setTimeout(tick,200)); }
+
+ // ---- 자리: 표지 네모와 딱 겹치게 ----
+ function place(det,art){ const ra=art.getBoundingClientRect(), rd=det.getBoundingClientRect(), zk=(rd.width/(det.offsetWidth||rd.width))||1, s=(Math.min(ra.width,ra.height)||ra.width)/zk;
+  const B={lp:[2.4,2.4,95.3,95.3],cd:[4.2,3.9,91.6,92.4],tape:[1.6,1.8,96.9,96.4]}[mode]||[0,0,100,100], S=s*100/Math.max(B[2],B[3]);
+  const x0=(ra.left-rd.left)/zk+det.scrollLeft+(ra.width/zk-s)/2, y0=(ra.top-rd.top)/zk+det.scrollTop+(ra.height/zk-s)/2;
+  Object.assign(stage.style,{left:(x0-S*B[0]/100-(S*B[2]/100-s)/2)+'px',top:(y0-S*B[1]/100-(S*B[3]/100-s)/2)+'px',width:S+'px',height:S+'px'}); }
+ const ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 0 1-13.7 5.6"/><path d="M4 12a8 8 0 0 1 13.7-5.6"/><path d="M17.7 2.8v3.6h-3.6"/><path d="M6.3 21.2v-3.6h3.6"/></svg>';
+ function sw(det){ let b=det.querySelector('.atlas-deck-sw'); if(!b){ b=document.createElement('button'); b.type='button'; b.className='atlas-deck-sw'; b.innerHTML=ICON;
+   b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation(); const m=MODES[(MODES.indexOf(get())+1)%MODES.length]; try{localStorage.setItem('atlasDeckMode',m)}catch(x){} paint(); });
+   det.append(b); }
+  const m=get(), nx=MODES[(MODES.indexOf(m)+1)%MODES.length]; b.title='지금: '+NAME[m]+' · 누르면 '+NAME[nx]; b.setAttribute('aria-label',b.title);
+  const dr=det.getBoundingClientRect();
+  if(LOCAL){ const a=det.querySelector('.atlas-side-arrow[title="다음 음반"]'); if(a&&a.offsetParent){ const r=a.getBoundingClientRect(); b.style.left=Math.round(r.left+r.width/2-19-dr.left+det.scrollLeft)+'px'; b.style.top=Math.round(r.bottom+6-dr.top+det.scrollTop)+'px'; } }
+  else { b.style.left='14px'; b.style.top='14px'; } }
+ function paint(){ const det=document.querySelector('#albumModal.open .detail'); if(!det){ if(stage){stage.remove();stage=null;lastKey='';cancelAnimationFrame(raf);} return; } sw(det); mode=get();
+  const art=det.querySelector('#modalArt'), show=mode!=='cover'&&art&&art.getAttribute('src')&&!det.matches('.atlas-editing,.atlas-nas-editing');
+  det.classList.toggle('alm-on',!!show);
+  if(!show){ if(stage){stage.remove();stage=null;lastKey='';cancelAnimationFrame(raf);} return; }
+  if(!stage||!det.contains(stage)){ stage=document.createElement('div'); stage.className='alm-stage'; stage.addEventListener('click',e=>{ e.preventDefault(); e.stopPropagation(); const a=document.getElementById('modalArt'); if(a)a.click(); }); det.append(stage); lastKey=''; } // 누르면 표지를 누른 것과 똑같이 = 재생
+  const a=cur(), key=mode+'|'+a.cover+'|'+a.album;
+  if(key!==lastKey){ lastKey=key; stage.__a=a; stage.innerHTML=mode==='lp'?lpHTML(a):mode==='cd'?cdHTML(a):tapeHTML(a); stage.classList.add('alm-instant'); if(!now)poll(); tick(); if(mode==='tape')tapeLabel(stage,a); requestAnimationFrame(()=>requestAnimationFrame(()=>stage&&stage.classList.remove('alm-instant'))); }
+  place(det,art); }
+ setInterval(paint,400); addEventListener('resize',paint); document.addEventListener('click',()=>setTimeout(paint,60),true);
+ const css=document.createElement('style'); css.id='atlas-deck-mode-css2'; css.textContent=`
+  .alm-stage{position:absolute;z-index:3;container-type:size;pointer-events:none}
+  .alm-m{position:absolute;inset:0;background:center/100% 100% no-repeat;filter:drop-shadow(0 18px 24px rgba(0,0,0,.5)) drop-shadow(0 3px 5px rgba(0,0,0,.35))}
+  .alm-m button{pointer-events:auto}
+  html.atlas-dark .alm-stage{filter:invert(1) hue-rotate(180deg)} html.atlas-dark.atlas-navy .alm-stage{filter:invert(1)}
+  /* LP */
+  .alm-lp{background-image:url(/machines/lp_body.png?v=nofeet1)}
+  .alm-lp .lp-belt{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .alm-playing .lp-pulley{animation:alLpSpin .6s linear infinite} .alm-playing .lp-led{fill:#ff4b3a}
+  .alm-disc{position:absolute;aspect-ratio:1;border-radius:50%}
+  .alm-lp .alm-disc{background:#111114;box-shadow:0 2px 4px rgba(0,0,0,.5)}
+  .alm-lp .alm-grooves{position:absolute;inset:0;border-radius:50%;background:url(/machines/lp_disc_640.png) center/100% 100% no-repeat}
+  .alm-lp .alm-lab{position:absolute;inset:32.5%;border-radius:50%;background:center/cover no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.4),inset 0 0 0 1px rgba(255,255,255,.12)}
+  .alm-lp .alm-shine{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(from 296deg,transparent 0,rgba(255,255,255,.2) 5%,transparent 10%,transparent 45%,rgba(255,255,255,.12) 55%,transparent 60%);opacity:.5}
+  .alm-lp .alm-disc>i:not(.alm-shine){animation:alLpSpin 1.8s linear infinite;animation-play-state:paused}
+  .alm-playing.alm-stage .alm-lp .alm-disc>i:not(.alm-shine){animation-play-state:running}
+  .alm-lp .alm-spin{position:absolute;left:calc(${DECK_GEOM.lp.cx*100}% - 1.15%);top:calc(${DECK_GEOM.lp.cy*100}% - 1.15%);width:2.3%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff 0 9%,#eef0f3 16%,#b9bec6 38%,#7d828a 62%,#4a4e55 84%,#2e3034 100%);box-shadow:0 0 0 .5px rgba(0,0,0,.7),1px 1.5px 1.4px rgba(0,0,0,.6)}
+  .alm-lp :is(.alm-arm,.alm-armbase){position:absolute;left:61.8%;top:1.45%;width:53.68%;height:67.08%;background:url(/machines/lp_arm2.png) center/100% 100% no-repeat;transform-origin:49.73% 23.18%;filter:drop-shadow(0 3px 4px rgba(0,0,0,.45))}
+  .alm-lp .alm-armbase{background-image:url(/machines/lp_armbase.png)}
+  .alm-lp .alm-arm{pointer-events:auto;cursor:grab;touch-action:none;rotate:-1deg;transition:rotate 1.2s cubic-bezier(.4,.1,.25,1)}
+  .alm-lp .alm-start{all:unset;cursor:pointer;position:absolute;left:57%;top:86%;width:7.4cqw;height:7.4cqw;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 30%,#e9eaee,#9da0a7 55%,#6c6f76);box-shadow:0 .5cqw 1cqw rgba(0,0,0,.55),inset 0 0 0 .25cqw rgba(255,255,255,.25)}
+  .alm-lp .alm-start i{width:4.6cqw;height:4.6cqw;border-radius:50%;background:radial-gradient(circle at 40% 35%,#3a3b40,#16171a);box-shadow:inset 0 .3cqw .6cqw rgba(0,0,0,.7);position:relative}
+  .alm-lp .alm-start i::after{content:'';position:absolute;left:50%;top:50%;width:1cqw;height:1cqw;translate:-50% -50%;border-radius:50%;background:#fff;box-shadow:0 0 1.4cqw rgba(255,255,255,.9)}
+  .alm-press{scale:.94} .alm-armdrag .alm-arm{cursor:grabbing}
+  /* CD */
+  .alm-cd{background-image:url(/machines/cd_body.png?v=icons1)}
+  .alm-cd .alm-disc{background:url(/machines/cd_disc.png) center/100% 100% no-repeat;animation:alLpSpin 1.2s linear infinite;animation-play-state:paused}
+  .alm-playing.alm-stage .alm-cd .alm-disc{animation-play-state:running}
+  .alm-cd .alm-cdart{position:absolute;inset:1.2%;border-radius:50%;background:center/cover no-repeat;-webkit-mask:radial-gradient(circle closest-side,transparent 0 29%,#000 29.6%);mask:radial-gradient(circle closest-side,transparent 0 29%,#000 29.6%)} /* 상세창 CD: 표지가 판 전체에 인쇄된 모습 (형 2026-11-28), 가운데 투명 고리만 남김 */
+  .alm-cd .alm-cdart::after{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 300deg,transparent 0,rgba(255,255,255,.22) 6%,transparent 13%,transparent 50%,rgba(255,255,255,.12) 56%,transparent 63%);mix-blend-mode:screen}
+  .alm-cd .alm-clamp{position:absolute;left:calc((.4952 - .30*1.05)*100%);top:calc((.4163 - .30*1.05)*100%);width:calc(.60*1.05*100%);aspect-ratio:1;background:url(/machines/cd_clamp.png?v=3) center/100% 100% no-repeat;pointer-events:none}
+  .alm-cd .alm-clamp b{position:absolute;left:37.4%;top:37.4%;width:25.2%;aspect-ratio:1;border-radius:50%;
+   background:radial-gradient(circle closest-side,transparent 0 80%,rgba(255,255,255,.65) 83%,rgba(255,255,255,.1) 88%,rgba(0,0,0,.18) 94%,rgba(0,0,0,.42) 100%),conic-gradient(from 20deg,#d9dde2,#f7f8fa 12%,#b4b9c0 25%,#eceff2 38%,#a7acb3 50%,#f5f6f8 62%,#bcc1c8 75%,#eef0f3 88%,#d9dde2);
+   box-shadow:inset .35cqw .35cqw .5cqw rgba(255,255,255,.75),inset -.45cqw -.55cqw .7cqw rgba(0,0,0,.38),0 0 0 .22cqw #6d7178,.9cqw 1.4cqw 1.3cqw rgba(0,0,0,.45)}
+  .alm-cd .alm-led{position:absolute;left:31.1%;width:35.4%;top:79.4%;height:8.5%;display:flex;align-items:center;justify-content:center;padding:0 2.2%;box-sizing:border-box}
+  .alm-led .seg{height:58%;width:auto;overflow:visible} .alm-led .seg .off{fill:#fff;opacity:.07} .alm-led .seg .on{fill:#fff;opacity:.55}
+  .alm-led.on .seg .on{opacity:.95;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.8))}
+  .alm-cdkey{all:unset;cursor:pointer;position:absolute;top:83.9%;width:6.2%;aspect-ratio:1;translate:-50% -50%;border-radius:50%}
+  .alm-cdkey.alm-press{background:rgba(0,0,0,.28);box-shadow:inset 0 .4cqw .8cqw rgba(0,0,0,.55)} /* 그림 속 버튼이 눌린 듯 */
+  /* TAPE */
+  .alm-tape{background-image:url(/machines/tape_sq_body2.png)}
+  .alm-tape .alm-mech{position:absolute;left:14.11%;width:71.69%;top:14.91%;height:46.65%;border-radius:1.6%;background:url(/machines/tape_sq_bay.jpg) center/100% 100% no-repeat}
+  .alm-tape .alm-cass{position:absolute;aspect-ratio:1568/1003} .alm-tsvg{display:block;width:100%;height:100%}
+  .alm-tape .alm-glass{position:absolute;left:14.11%;width:71.69%;top:14.91%;height:46.65%;border-radius:2.2%;background:url(/machines/tape_sq_glass.png) center/100% 100% no-repeat,linear-gradient(160deg,rgba(40,44,52,.14),rgba(20,22,28,.28));box-shadow:inset 0 0 0 1cqw rgba(255,255,255,.13),inset 0 0 0 1.2cqw rgba(0,0,0,.32),inset 0 1.8cqw 2.6cqw rgba(0,0,0,.28)}
+  .alm-labtxt text{font-family:Pretendard,sans-serif;fill:#000} .alm-labtxt .alm-side{stroke:#000;opacity:.7}
+  .alm-labtxt .alm-t1{font-size:62px;font-weight:700;letter-spacing:-.5px} .alm-labtxt .alm-t2{font-size:42px;font-weight:500;opacity:.72}
+  .alm-labtxt .alm-t3{font-size:34px;font-weight:700;opacity:.7} .alm-labtxt .alm-t4{font-size:28px;font-weight:600;letter-spacing:5px;opacity:.6}
+  .alm-labtxt.alm-dark text{fill:#fff} .alm-labtxt.alm-dark .alm-side{stroke:#fff}
+  .alm-hub{animation:alLpSpin 2.4s linear infinite;animation-play-state:paused;transform-box:view-box}
+  .alm-playing.alm-stage .alm-hub{animation-play-state:running}
+  .alm-pkrot{animation:alLpSpin 2.4s linear infinite;animation-play-state:paused;transform-box:view-box} .alm-playing.alm-stage .alm-pkrot{animation-play-state:running}
+  .alm-tape .alm-led2{position:absolute;left:9%;top:64%;height:15%;display:flex;align-items:center;font:400 2.6cqw/1 Pretendard,sans-serif;letter-spacing:.2em;color:#fff;opacity:.6}
+  .alm-tape .alm-tkeys{position:absolute;left:4.31%;right:4.31%;top:81.66%;height:13.4%;display:flex;gap:.45%}
+  .alm-tape .alm-tkeys button{all:unset;cursor:pointer;flex:1;display:grid;place-items:center;border-radius:.4cqw;color:#fff}
+  .alm-tape .alm-tkeys button:is([data-k="pp"],[data-k="stop"]){flex:1.085}
+  .alm-tape .alm-tkeys b{font:400 2.4cqw/1 system-ui,sans-serif;letter-spacing:.12em;opacity:.55}
+  .alm-tape .alm-tkeys button.alm-press,.alm-playing.alm-stage .alm-tkeys [data-k="pp"]{background:rgba(0,0,0,.32);box-shadow:inset 0 .5cqw .8cqw rgba(0,0,0,.6)}
+  .alm-stage.alm-instant *{transition:none!important}
+  @media (prefers-reduced-motion:reduce){.alm-stage *{animation:none!important;transition:none!important}}
+
+  @keyframes alLpSpin{to{rotate:360deg}}
+  #albumModal .alm-stage{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #albumModal .alm-stage *{pointer-events:none!important;cursor:inherit!important}
+  `; document.head.append(css);
 })();
 </script>
 <style id="atlas-public-roon-soon">#sidebar #roonNav button.atlas-roon-off::after{content:none!important;display:none!important}#sidebar .atlas-roon-side-title .atlas-soon{margin-left:2px;padding:1px 6px;border:1px solid currentColor;border-radius:8px;font-size:10px;line-height:15px;letter-spacing:0}</style>
