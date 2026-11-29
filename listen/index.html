@@ -34,7 +34,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;t
 .credit{position:fixed;right:22px;bottom:22px;font-size:11px;opacity:.3}
 .credit a{color:inherit}
 #rlist{display:none} html.deck-radio #list{display:none} html.deck-radio #rlist{display:block} html.deck-radio #i-cv{display:none} /* 라디오: 오른쪽은 방송 목록, 왼쪽 표지는 숨김 (형 2026-11-30) */
-html.demo .views button[data-d=radio]{display:inline!important} html.demo #dcov{display:none!important} /* 데모엔 상세창이 없어 표지 버튼 숨김 */
+html.demo .views button[data-d=radio]{display:inline!important} html.demo #dcov{display:none!important} .a2hs{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);translate:-50% 0;z-index:50;background:rgba(0,0,0,.82);color:#fff;font-size:13px;padding:8px 10px 8px 14px;border-radius:8px;white-space:nowrap} .a2hs button{all:unset;cursor:pointer;margin-left:10px;opacity:.6;font-size:16px} html.demo .credit{font-size:11px!important;left:auto!important;opacity:.45} /* 데모: Credits 한 단어만 */ /* 데모엔 상세창이 없어 표지 버튼 숨김 */
 #rlist button>span{min-width:0;flex:1} #rlist small{display:block;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:400;opacity:.7;margin-top:2px} #rlist small:empty{display:none} #rlist small span{display:inline-block} #rlist small.run span{padding-left:100%;animation:rtick 14s linear infinite} @keyframes rtick{to{transform:translateX(-100%)}} /* 곡 정보: 지금 방송 아래, 길면 흘러감 (형 2026-11-30) */
 html.demo .credit{left:28px;bottom:12px;font-size:10px;line-height:1.5;text-align:right}html.demo .help{top:30px;bottom:auto;right:80px} .glow{position:fixed;left:auto;top:auto;right:26px;bottom:42px;width:min(300px,26vw);height:54px;pointer-events:none} html.phone .glow{display:none} @media (max-width:760px){.glow{display:none}} /* 데모 소리 빛: 곡목 아래, 출처 줄 바로 위 */ /* 데모(샘플): 작동 방법은 화면 위, 출처는 아래 버튼 줄 밑 (형 2026-11-30: 둘이 겹침) */
 .views{position:fixed;left:50%;bottom:52px;translate:-50% 0;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -147,6 +147,6 @@ html.phone .views .sub button{padding:5px 7px}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=ph1"></script>
+<script type="module" src="./listen.js?v=ip1"></script>
 </body>
 </html>

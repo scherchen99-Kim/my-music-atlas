@@ -33,7 +33,8 @@ if (Q.get('demo') === '1') {
   const atFrac = (f) => { const go = () => { au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
   // 소리 빛 (형 2026-11-30: 샘플이니 보여 주기 — 곡목 아래, 출처 줄 바로 위). 실제 소리를 나눠 낮은음→높은음 = 왼쪽→오른쪽
   let ac = null, an = null, fd = null;
-  const glowOn = () => { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); } catch (e) { ac = null; } };
+  const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches; /* 휴대폰: 소리 빛 장치 안 씀 — 아이폰에서 잠기면 소리가 통째로 안 남 (형 2026-11-30) */
+  const glowOn = () => { if (TOUCH) return; if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); } catch (e) { ac = null; } };
   const play = () => { stopped = false; glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
   load(0);
   au.addEventListener('ended', () => { if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
@@ -67,6 +68,15 @@ if (Q.get('demo') === '1') {
     return real(u, opt);
   };
   document.documentElement.classList.add('demo');
+  // 아이폰: 손가락으로 누른 순간에만 소리를 열어 줌 → 처음 만질 때 소리 길을 미리 열어 둠 (LP는 판이 돈 뒤 1.2초 있다 트니까)
+  let primed = false;
+  addEventListener('pointerdown', () => { if (primed) return; primed = true; if (!stopped) return; au.muted = true; const p = au.play(); const back = () => { if (stopped) au.pause(); au.muted = false; }; if (p && p.then) p.then(back, () => { au.muted = false; primed = false; }); else back(); }, { capture: true });
+  addEventListener('DOMContentLoaded', () => { // 아이폰 사파리: 홈 화면에 추가하면 전체 화면 — 처음 한 번만 한 줄
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let seen = false; try { seen = !!localStorage.getItem('alA2HS'); } catch (e) {}
+    if (!ios || navigator.standalone || seen) return;
+    const d = document.createElement('div'); d.className = 'a2hs'; d.innerHTML = '공유 버튼 → 홈 화면에 추가 하면 주소창 없이 전체 화면으로 열려요 <button aria-label="닫기">×</button>'; document.body.appendChild(d);
+    d.querySelector('button').addEventListener('click', () => { d.remove(); try { localStorage.setItem('alA2HS', '1'); } catch (e) {} });
+  });
   addEventListener('DOMContentLoaded', () => {
     const cv = document.createElement('canvas'); cv.className = 'glow'; const cr = document.querySelector('.credit'); (cr ? cr.parentNode : document.body).insertBefore(cv, cr); const g = cv.getContext('2d');
     const COL = [[255, 80, 190], [190, 90, 255], [40, 170, 255], [80, 220, 255], [255, 255, 255], [150, 230, 200], [120, 120, 255], [200, 110, 255]]; // 분홍 → 보라 → 파랑 → 하늘 → 흰빛 → 민트 → 남보라
@@ -97,6 +107,6 @@ if (Q.get('demo') === '1') {
     requestAnimationFrame(frame);
   });
   addEventListener('DOMContentLoaded', () => { // 출처: 다섯 음반 모두 (CC BY는 표기가 조건)
-    const c = document.querySelector('.credit'); if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
+    const c = document.querySelector('.credit'); if (c) { c.innerHTML = '<a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a>'; return; } /* 형 2026-11-30: 출처는 새 창에 — 화면을 덮고 버튼을 가렸음 */ if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
   });
 }
