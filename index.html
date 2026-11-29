@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 19:02"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
+<!doctype html><html lang="ko" data-atlas-font="s"><head><meta name="atlas-built" content="2026.11.29 21:27"><script id="atlas-helper-base">/* 연결 프로그램 주소: 이 컴퓨터(127.0.0.1:8795) 또는 휴대폰이면 중계소 (형 2026-11-24) */
 window.ATLAS_RELAY='https://classical-atlas-relay.classicalatlas.workers.dev';
 window.ATLAS_HB={toString:function(){return window.ATLAS_RELAY_ON?window.ATLAS_RELAY+'/api':'http://127.0.0.1:8795'}};
 (function(){var f=window.fetch,memo=null;window.fetch=function(u,o){try{var s=String(u&&u.url||u);if(window.ATLAS_RELAY_ON&&s.indexOf(window.ATLAS_RELAY+'/api/now')===0&&!(o&&o.method==='POST')){if(memo&&Date.now()-memo.t<5000)return memo.p.then(function(r){return r.clone()});var p=f.call(this,u,o);memo={t:Date.now(),p:p};return p.then(function(r){return r.clone()})}}catch(e){}return f.apply(this,arguments)}})(); // 중계소: 재생 상태는 5초에 한 번만 물음
@@ -15395,6 +15395,43 @@ html.atlas-dark #atlasCoverBig img{filter:none!important} /* 어두운 스킨: �
   #albumModal .alm-stage .alm-led2,#albumModal .alm-stage .alm-led{color:#fff!important;-webkit-text-fill-color:#fff!important;background:none!important}
   #albumModal .alm-stage *{pointer-events:none!important;cursor:inherit!important}
   `; document.head.append(css);
+})();
+</script>
+<style id="atlas-modal-solid-css">
+/* 모든 스킨 공통 (형 2026-11-29): 떠 있는 상세창 바탕은 늘 불투명 — Lights처럼 반투명 스킨에서 뒤 앨범 그리드가 비치던 것.
+   색은 그 스킨이 쓰던 상세창 색 그대로 두고 투명도만 올림(아래 atlas-modal-solid가 계산). 새 스킨도 자동으로 적용됨 */
+html.atlas-ms-b.atlas-ms-b.atlas-ms-b.atlas-ms-b.atlas-ms-b.atlas-ms-b body #albumModal#albumModal .detail::before{background-color:var(--atlas-ms-c)!important}
+html.atlas-ms-d.atlas-ms-d.atlas-ms-d.atlas-ms-d.atlas-ms-d.atlas-ms-d body #albumModal#albumModal .detail{background-color:var(--atlas-ms-c)!important}
+/* 아이폰 사파리에서 :has() 규칙이 반영 안 되는 경우 대비: 같은 조건을 클래스로 한 번 더 (상세창 열림 → 뒤 페이지 감춤) */
+html.atlas-hall:is(.atlas-lights,.atlas-night).atlas-modal-open:not(.atlas-panel-dock) body > .workspace{visibility:hidden!important;opacity:0!important} /* 표지 그림은 자체 visibility:visible이 있어 opacity로 확실히 */
+/* 3D 턴테이블·큰 표지가 화면을 덮는 동안: 화면 뒤집기 필터를 잠시 끄고(3D를 필터 두 번 거쳐 그리느라 아이폰이 멈추던 것) 뒤 페이지·움직이는 바탕도 감춤 */
+html.atlas-3d-open.atlas-3d-open.atlas-3d-open{filter:none!important}
+html.atlas-3d-open body :is(#atlasListen3d,#alListen,#atlasCoverBig):is(#atlasListen3d,#alListen,#atlasCoverBig){filter:none!important}
+html.atlas-3d-open body > .workspace,html.atlas-3d-open #atlasLightsCanvas,html.atlas-3d-open #atlasNightCanvas{visibility:hidden!important;opacity:0!important}
+</style>
+<script id="atlas-modal-solid">
+(()=>{
+ const H=document.documentElement, MINE=/\b(atlas-ms-b|atlas-ms-d|atlas-modal-open|atlas-3d-open)\b/g;
+ const rgba=s=>{const m=s&&s.match(/rgba?\(([^)]+)\)/); if(!m)return null; const p=m[1].split(/[\s,\/]+/).filter(Boolean).map(Number); return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};};
+ const set=(c,on)=>{ if(H.classList.contains(c)!==on)H.classList.toggle(c,on); };
+ function solid(){
+  const m=document.getElementById('albumModal'), open=!!(m&&m.classList.contains('open')), d=m&&m.querySelector('.detail');
+  set('atlas-modal-open',open); set('atlas-ms-b',false); set('atlas-ms-d',false);
+  if(!open||!d||H.classList.contains('atlas-panel-dock'))return; // 옆에 붙인 패널은 뒤에 그리드가 없음
+  const cs=getComputedStyle(d), own=rgba(cs.backgroundColor);
+  if(cs.backgroundImage!=='none'||(own&&own.a>=.97))return; // 이미 불투명
+  const bs=getComputedStyle(d,'::before'), bc=rgba(bs.backgroundColor);
+  if(bs.content!=='none'&&bs.backgroundImage!=='none')return; // 그림 바탕(나무판 등)
+  if(bs.content!=='none'&&bs.position==='absolute'&&bc&&bc.a>0){ if(bc.a>=.97)return; d.style.setProperty('--atlas-ms-c','rgba('+bc.r+','+bc.g+','+bc.b+',.94)'); set('atlas-ms-b',true); return; }
+  d.style.setProperty('--atlas-ms-c',own&&own.a>0?'rgb('+own.r+','+own.g+','+own.b+')':'#fff'); set('atlas-ms-d',true); // 어두운 스킨은 화면이 뒤집히므로 #fff = 검정
+ }
+ function cover3d(){ set('atlas-3d-open',!!document.querySelector('body > :is(#atlasListen3d,#alListen,#atlasCoverBig)')); }
+ let t=0; const later=()=>{ clearTimeout(t); t=setTimeout(solid,30); };
+ new MutationObserver(rs=>{ if(rs.some(r=>(r.oldValue||'').replace(MINE,'').trim().split(/\s+/).sort().join(' ')!==H.className.replace(MINE,'').trim().split(/\s+/).sort().join(' ')))later(); }).observe(H,{attributes:true,attributeFilter:['class'],attributeOldValue:true});
+ function hook(){ const m=document.getElementById('albumModal'); if(!m||!document.body)return setTimeout(hook,300);
+  new MutationObserver(later).observe(m,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(cover3d).observe(document.body,{childList:true}); cover3d(); solid(); }
+ addEventListener('resize',later); hook();
 })();
 </script>
 <style id="atlas-public-roon-soon">#sidebar #roonNav button.atlas-roon-off::after{content:none!important;display:none!important}#sidebar .atlas-roon-side-title .atlas-soon{margin-left:2px;padding:1px 6px;border:1px solid currentColor;border-radius:8px;font-size:10px;line-height:15px;letter-spacing:0}</style>

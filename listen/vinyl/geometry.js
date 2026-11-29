@@ -35,7 +35,6 @@ export function stylusXY(alpha) {
   return [PIVOT_X + ARM_LE * Math.cos(alpha), PIVOT_Y + ARM_LE * Math.sin(alpha)];
 }
 export const ALPHA_REST = alphaForRadius(0.172);
-export const ALPHA_REST_M = 1.5 * Math.PI; /* 스타일 1 거치 자리: 암이 세로(90°)로 서서 판에서 확실히 떨어짐 (형 2026-11-29) — 재생 중 각도 계산과 무관 */
 export const ALPHA_MIN = alphaForRadius(0.049);
 
 // Radius of the groove centreline at unwrapped groove angle theta (Catmull-Rom on the lathe's table).

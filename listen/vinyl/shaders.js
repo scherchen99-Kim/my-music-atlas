@@ -4,17 +4,17 @@
 // revolution is modulated (from the cut groove data).
 
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
-export const KEY = unit([-0.26, 0.21, 0.94]); /* 주 조명을 더 위로 → 그림자 짧게 (형 2026-11-29) */
+export const KEY = unit([-0.38, 0.30, 0.87]);
 const RIM = unit([0.55, 0.78, 0.30]), FILL = unit([0.30, -0.80, 0.50]), STRIP = unit([-0.92, -0.10, 0.38]);
 const v3 = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(', ')})`;
 
-export const COMMON = `#version 300 es
+const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp;   // lamp: xyz, on
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
-const vec3 KEYC = vec3(2.35, 2.24, 2.07), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.30, 0.30, 0.33); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
-float gCoat = 0.0, gAmb = 0.0, gFlat = 0.0, gShMin = 0.0; /* 바닥 그림자 최소 밝기 (형 2026-11-29) */   // gFlat: 칠한 윗판은 스포트 얼룩 없이 깨끗한 그라데이션   // Album Library: 칠한 몸체용 클리어코트·주변광 (형 2026-11-28)
+const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.05, 0.05, 0.06);
+float gCoat = 0.0, gAmb = 0.0, gFlat = 0.0;   // gFlat: 칠한 윗판은 스포트 얼룩 없이 깨끗한 그라데이션   // Album Library: 칠한 몸체용 클리어코트·주변광 (형 2026-11-28)
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float softbox(vec3 r, vec3 d, vec3 u, vec2 half_, float s) {
   float t = dot(r, d); if (t <= 0.02) return 0.0;
@@ -33,7 +33,7 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
 float shadow(vec3 P, vec3 N) {
   vec4 q = uLVP * vec4(P + N * 0.0012, 1.0); vec3 s = q.xyz / q.w * 0.5 + 0.5;
   if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
-  float a = 0.0, t = 1.4 / 2048.0;   /* 원래 그림자로 되돌림 (형 2026-11-29: 부드럽게 하니 제품 표면이 뭉개짐) */
+  float a = 0.0, t = 1.4 / 2048.0;
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += texture(uShadow, vec3(s.xy + vec2(float(i), float(j)) * t, s.z - 0.0009));
   return a / 9.0;
 }
@@ -47,7 +47,7 @@ vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 F0, vec3 diff, float rough) {
 }
 vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   vec3 V = normalize(uEye - P), F0 = mix(vec3(0.04), alb, metal), diff = alb * (1.0 - metal);
-  float sh = gShMin + (1.0 - gShMin) * shadow(P, N), nv = max(dot(N, V), 1e-3);
+  float sh = shadow(P, N), nv = max(dot(N, V), 1e-3);
   vec3 c = brdf(N, V, L1, F0, diff, rough) * KEYC * sh * mix(pool(P), 1.0, gFlat) + brdf(N, V, L3, F0, diff, rough) * RIMC * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * vec3(1.0, 0.10, 0.04) * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
@@ -80,16 +80,13 @@ export const DEPTH_FS = `#version 300 es
 precision mediump float;
 void main() {}`;
 
-// uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top, 6 hairline brushed
+// uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top
 export const STD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform int uMode; uniform vec2 uPivot; uniform vec4 uFoot; uniform float uBot; /* 바닥 그늘 자리: 기기 가운데 xy, 반폭 xy (형 2026-11-29: CD 주변 검은 칠) */
-float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
-float wfbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * wnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform int uMode; uniform vec2 uPivot;
 void main() {
   vec3 N = normalize(vN), alb = uCol; float rough = uRough, metal = uMetal, ao = 1.0; gCoat = uCoat; gAmb = uAmb;
-  /* 옆면 아래쪽을 어둡게 하던 처리 뺌 (형 2026-11-29: 물에 잠긴 듯 두 톤) */ /* 기기마다 자기 바닥 높이 기준 (형 2026-11-29: CD 두꺼워지자 위아래 두 톤) */   // 몸체 아래쪽, 바닥에 닿는 곳은 어둡게
+  if (gAmb > 0.0) ao *= mix(0.45, 1.0, smoothstep(-0.064, -0.042, vP.z));   // 몸체 아래쪽, 바닥에 닿는 곳은 어둡게
   float ro = length(vO.xy), px = fwidth(vO.x) + fwidth(vO.y) + fwidth(vO.z);
   if (uMode == 1 || uMode == 3) {                       // lathe-turned: fine concentric brushing
     float b = hash(vec2(floor(ro * 5000.0), 3.0)) - 0.5, fade = 1.0 - smoothstep(1e-4, 6e-4, px);
@@ -106,22 +103,8 @@ void main() {
     ao *= mix(gAmb > 0.0 ? 0.8 : 0.35, 1.0, smoothstep(0.163, 0.205, length(vP.xy))) * mix(0.45, 1.0, smoothstep(0.028, 0.060, length(vP.xy - uPivot)));
     if (gAmb > 0.0) { gFlat = 1.0; alb *= mix(0.80, 1.10, smoothstep(-0.19, 0.19, vP.y)); }   // 칠한 윗판: 뒤에서 앞으로 고르게 어두워짐
   }
-  if (uMode == 6) {                                     // hairline brushed metal (CD players, 형 2026-11-29): 한 방향 가는 결
-    float line = abs(N.z) > 0.5 ? vP.y : vP.z;
-    float b = hash(vec2(floor(line * 9000.0), 7.0)) - 0.5, b2 = hash(vec2(floor(line * 1400.0), 11.0)) - 0.5, fade = 1.0 - smoothstep(1e-4, 9e-4, px);
-    alb *= 1.0 + (b * 0.10 + b2 * 0.04) * fade; rough = rough + b * 0.05 * fade; /* 헤어라인 세기 절반 (형 2026-11-29) */
-    N = normalize(N + (abs(N.z) > 0.5 ? vec3(0.0, b, 0.0) : vec3(0.0, 0.0, b)) * 0.07 * fade);
-  }
-  if (uMode == 7) {                                     // wood (빈티지 받침대, 형 2026-11-29): 결이 x 방향으로 흐르고 옆면은 겹겹 합판 결
-    float side = 1.0 - step(0.5, abs(N.z));
-    float t = (side > 0.5 ? vP.z * 900.0 : vP.y * 140.0 + sin(vP.x * 9.0 + vP.y * 3.0) * 0.9 + sin(vP.x * 31.0) * 0.18);
-    float ring = fract(t + hash(vec2(floor(t), 5.0)) * 0.3), fine = hash(vec2(floor(vP.x * 60.0), floor(t * 6.0)));
-    alb *= mix(0.88, 1.04, smoothstep(0.15, 0.85, ring)) * (0.97 + 0.06 * fine); // 결 대비 줄임 (형 2026-11-29)
-    rough = rough + (ring - 0.5) * 0.04;
-  }
-  if (uMode == 5) gShMin = 0.5;  /* 바닥 그림자만 연하게 (흐리게 번지지 않고 경계는 그대로) */
   if (uMode == 5) {                                     // table: occlusion under the plinth
-    vec2 q = abs(vP.xy - uFoot.xy) - uFoot.zw;
+    vec2 q = abs(vP.xy - vec2(0.0425, 0.0)) - vec2(0.2275, 0.19);
     ao *= mix(0.15, 1.0, smoothstep(-0.01, 0.07, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
     alb *= 0.9 + 0.2 * hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px));
   }
@@ -161,7 +144,7 @@ void main() {
   vec3 c;
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
-    o = vec4(lab, 1.0); return; /* 라벨 = 앨범 그림 원본 색 그대로 (형 2026-11-29: 조명·인쇄·코팅 흉내로 색 바꾸지 말 것) */
+    c = shade(vP, N, lab * lab, 0.75, 0.0, 1.0);
   } else {
     float revs = lut(r);
     float pitch = 2e-4 / max(1e-5, abs(lut(r - 1e-4) - lut(r + 1e-4)));   // metres between neighbouring grooves
@@ -177,7 +160,7 @@ void main() {
       vec3 L = i == 0 ? L1 : (i == 1 ? L3 : LS), H = normalize(L + V);
       vec3 lc = i == 0 ? KEYC * key : (i == 1 ? RIMC * 1.6 : vec3(0.5, 0.56, 0.66));
       float th = dot(Tw, H), s = exp(-th * th / (2.0 * sig * sig)) * 0.0085 / sig * (0.3 + 0.7 * max(dot(N, H), 0.0));
-      groove += s * lc * (vec3(0.72, 0.71, 0.70) + 0.06 * cos(6.2832 * (th * 9.0 + r * 55.0 + vec3(0.0, 0.33, 0.67))));
+      groove += s * lc * (vec3(0.72, 0.70, 0.67) + 0.28 * cos(6.2832 * (th * 9.0 + r * 55.0 + vec3(0.0, 0.33, 0.67))));
     }
     float fr = pow(1.0 - max(dot(N, V), 0.0), 5.0);
     vec3 land = vec3(0.0012) + env(reflect(-V, N), 0.07) * (0.045 + 0.955 * fr) * (0.5 + 0.5 * sh) + brdf(N, V, L1, vec3(0.045), vec3(0.002), 0.12) * KEYC * key;
