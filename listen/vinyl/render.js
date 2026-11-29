@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=ao1';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=rm1';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=raw1';
 import {
@@ -62,7 +62,7 @@ export class Renderer {
       stopIcon: m(new Float32Array([-0.0492, -0.1828, DECK_Z + 0.00304, 0, 0, 1, -0.0436, -0.1828, DECK_Z + 0.00304, 0, 0, 1, -0.0436, -0.1772, DECK_Z + 0.00304, 0, 0, 1, -0.0492, -0.1828, DECK_Z + 0.00304, 0, 0, 1, -0.0436, -0.1772, DECK_Z + 0.00304, 0, 0, 1, -0.0492, -0.1772, DECK_Z + 0.00304, 0, 0, 1])),
       fader: m(G.rbox(0.2335, -0.118, 0.2545, -0.102, DECK_Z, DECK_Z + 0.009, 0.002, 0.001)), // Album Library: 볼륨 손잡이 (따로 움직임)
       slot: m(G.rbox(0.2385, -0.170, 0.2495, -0.050, DECK_Z, DECK_Z + 0.0005, 0.002, 0.0002)),
-      btn3: m(G.merge(G.rbox(-0.128, -0.174, -0.106, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006), G.rbox(-0.100, -0.174, -0.078, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006), G.rbox(-0.072, -0.174, -0.050, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006))), /* 스타일 1 버튼 셋 같은 크기·아이콘 없음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
+      btnL: [m(G.rbox(-0.128, -0.174, -0.106, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006)), m(G.rbox(-0.100, -0.174, -0.078, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006)), m(G.rbox(-0.072, -0.174, -0.050, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006))], /* 스타일 1 버튼 셋을 따로 — 누르면 그 버튼만 들어감 (형 2026-11-29) */ /* 스타일 1 버튼 셋 같은 크기·아이콘 없음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
       bLed1: m(G.merge(at(led, -0.124, -0.168, DECK_Z + 0.003))), bLed2: m(G.merge(at(led, -0.096, -0.168, DECK_Z + 0.003))), bLed3: m(G.merge(at(led, -0.068, -0.168, DECK_Z + 0.003))),
       vLed1: m(G.merge(at(led, -0.150, -0.168, DECK_Z + 0.0045))), vLed2: m(G.merge(at(led, -0.122, -0.168, DECK_Z + 0.0045))), vLed3: m(G.merge(at(led, -0.094, -0.168, DECK_Z + 0.0045))),
       ledStart: m(G.merge(at(led, -0.132, -0.1635, DECK_Z + 0.004))), led33: m(G.merge(at(led, -0.084, -0.180, DECK_Z + 0.003))),
@@ -91,15 +91,17 @@ export class Renderer {
       vLift: m(G.tube([[0.004, 0.0105, -0.0150], [0.010, 0.020, -0.0150], [0.013, 0.025, -0.0195], [0.014, 0.026, -0.0240]], 0.0011, 10)),
       vCollar: m(G.merge(at(G.alongX(L([[0.0046, -0.054], [0.0066, -0.054], [0.0066, -0.041], [0.0046, -0.041]], 24)), 0, 0, -0.0125))),
       // 빈티지 아이들러 드라이브 (형 2026-11-29: 1950~60년대 영국 명기 느낌, 이름·로고 없음) — 나무 받침대 + 크림 상판 + 별도 톤암 받침
-      vPlinth: m(G.rbox(-0.227, -0.200, 0.304, 0.200, FLOOR_Z - 0.045, -0.031, 0.010, 0.003)), // 옛 명기처럼 두꺼운 받침대 (형 2026-11-29): 바닥을 4.5cm 낮춤 · 둘레는 좁혀 판이 커 보이게 (판·암 위치는 그대로)
+      vPlinth: m(G.rbox(-0.227, -0.200, 0.304, 0.200, FLOOR_Z - 0.045, -0.028, 0.010, 0.003)), // 옛 명기처럼 두꺼운 받침대 (형 2026-11-29): 바닥을 4.5cm 낮춤 · 둘레는 좁혀 판이 커 보이게 (판·암 위치는 그대로)
       vPlinthTop: m(G.rbox(-0.256, -0.239, 0.312, 0.239, -0.033, -0.031, 0.008, 0.0008)),
-      vPlate: m(G.rbox(-0.182, -0.188, 0.150, 0.188, -0.031, DECK_Z, 0.030, 0.0025)),
-      vArmBoard: m(G.rbox(0.150, -0.020, 0.257, 0.158, -0.031, DECK_Z - 0.001, 0.010, 0.002)),
+      vPlate: m(G.rbox(-0.182, -0.188, 0.150, 0.188, -0.028, DECK_Z, /* 상판이 나무에 묻혀 3mm만 보이게 (형 2026-11-29: 회색 띠) */ 0.030, 0.0018)),
+      vArmBoard: m(G.rbox(0.150, -0.020, 0.257, 0.158, -0.028, DECK_Z - 0.001, 0.010, 0.002)),
       vKnob: m(G.merge(at(L([[0.0125, DECK_Z], [0.0125, DECK_Z + 0.010], [0.0110, DECK_Z + 0.0125], [0, DECK_Z + 0.0125]], 32), -0.118, -0.171))),
-      vLevers: m(G.merge(G.rbox(-0.158, -0.176, -0.142, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008), G.rbox(-0.130, -0.176, -0.114, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008), G.rbox(-0.102, -0.176, -0.086, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008), /* 빈티지 사각 버튼 셋: 뒤쪽 버튼과 같은 x에서 시작, 순서는 스타일 1과 같음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
-        G.rbox(-0.158, 0.144, -0.118, 0.168, DECK_Z, DECK_Z + 0.003, 0.004, 0.001))),
+      vBtn: [m(G.rbox(-0.158, -0.176, -0.142, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008)), m(G.rbox(-0.130, -0.176, -0.114, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008)), m(G.rbox(-0.102, -0.176, -0.086, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008))], /* 빈티지 사각 버튼 셋: 뒤쪽 버튼과 같은 x에서 시작, 순서는 스타일 1과 같음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
+      vLevers: m(G.rbox(-0.158, 0.144, -0.118, 0.168, DECK_Z, DECK_Z + 0.003, 0.004, 0.001)),
       vDots: m(G.merge(...Array.from({ length: 96 }, (_, i) => { const a = i / 96 * Math.PI * 2, x = 0.1650 * Math.cos(a), y = 0.1650 * Math.sin(a); return G.box(x - 0.0011, y - 0.0011, -0.0172, x + 0.0011, y + 0.0011, -0.0118); }))), // 플래터 옆면 스트로브 점
     };
+    this.wood = {}; /* 나무 사진 텍스처: 고를 때 처음 한 번 불러옴 */
+    this.woodTex = (name) => { if (this.wood[name] !== undefined) return this.wood[name]; this.wood[name] = null; const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); this.wood[name] = t; }; img.src = new URL('./wood/' + name + '.jpg?v=2', import.meta.url).href; return null; };
     this.shadowSize = SHADOW; /* CD·카세트도 같은 크기로 그림자 그림 (아이폰은 1024) */
     this.tex = { lut: gl.createTexture(), vis: gl.createTexture(), label: gl.createTexture(), shadow: gl.createTexture() };
     gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
@@ -201,29 +203,29 @@ export class Renderer {
     const D = G.T(0, 0, MD);
     const items = [
       [m.floor, D, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, D, BLACK, 0.8, 0, 0, off],
-      [m.body, D, (st.skin && st.skin.body) || BLACK, (st.skin && st.skin.rough) || 0.62, 0, 0, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : null], [m.plate, D, (st.skin && st.skin.plate) || [0.045, 0.047, 0.052], (st.skin && st.skin.rough) || 0.46, st.skin ? st.skin.metal : 0.75, 2, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : null], // Album Library: 몸체 색 (형 2026-11-28)
+      [m.body, D, (st.skin && st.skin.body) || BLACK, (st.skin && st.skin.rough) || 0.62, 0, st.skin && st.skin.wood ? 7 : 0, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : null], [m.plate, D, (st.skin && st.skin.plate) || [0.045, 0.047, 0.052], (st.skin && st.skin.rough) || 0.46, st.skin ? st.skin.metal : 0.75, st.skin && st.skin.wood ? 7 : 2, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : null], // Album Library: 몸체 색 (형 2026-11-28)
       [m.aPlatter, spin, [0.035, 0.035, 0.038], 0.05, 0, 0, off, [1.0, 1.6]] /* 검정 아크릴: 광택 코팅 + 주변광 (형 2026-11-29) */, [m.aMat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
       [m.spindle, I, CHROME, 0.14, 1, 1, off],
       [m.strobe, D, [0.02, 0.02, 0.022], 0.4, 0.5, 0, off], [m.lens, G.chain(D, lensM), [0.15, 0.01, 0.01], 0.3, 0, 0, [2.4 * on, 0.16 * on, 0.05 * on]],
-      [m.btn3, D, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, D, [0.004, 0.004, 0.004], 0.25, 0, 0, off],
-      [m.bLed1, D, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.bLed2, D, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)],
-      [m.bLed3, D, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])], [m.ledPitch, D, [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(0, st.faderY || 0, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
+      ...m.btnL.map((mb, k) => [mb, k === st.press ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off]), /* 누른 버튼 1.8mm 들어감 */ [m.slot, D, [0.004, 0.004, 0.004], 0.25, 0, 0, off],
+      [m.bLed1, st.press === 0 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.bLed2, st.press === 1 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)],
+      [m.bLed3, st.press === 2 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])], [m.ledPitch, D, [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(0, st.faderY || 0, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
       [m.postM, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off],
       [m.tube, arm, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.rear, armS, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.weight, armS, [0.022, 0.022, 0.024], 0.42, 0.7, 0, off], [m.dial, armS, CHROME, 0.28, 1, 0, off],
       [m.collar, headS, CHROME, 0.2, 1, 0, off], [m.shell, headS, [0.014, 0.014, 0.015], 0.4, 0.2, 0, off], [m.holder, headS, [0.80, 0.36, 0.05], 0.42, 0, 0, off],
     ];
     const armV = G.chain(arm, G.Rz(VANG)); // 빈티지: 뒤쪽 추를 일자 관과 한 줄로
     if (st.model === 'vintage') { // 빈티지 아이들러: 나무 받침대 · 크림(또는 고른 색) 상판 · 은색 플래터와 톤암 (형 2026-11-29)
-      const WOODS = { oak: [0.22, 0.135, 0.065], honey: [0.27, 0.080, 0.010], walnut: [0.075, 0.034, 0.014], cherry: [0.17, 0.035, 0.020], black: [0.016, 0.015, 0.015] }, PLATES = { cream: [0.60, 0.555, 0.44], grey: [0.24, 0.245, 0.25] }; // 나무 3 · 상판 2 (형 2026-11-29)
-      const pc = PLATES[st.vplate] || PLATES.cream, wood = WOODS[st.vwood] || WOODS.honey, SILVER = [0.70, 0.71, 0.73];
+      const WOODS = { oak: [0.22, 0.135, 0.065], honey: [0.27, 0.080, 0.010], walnut: [0.075, 0.034, 0.014], cherry: [0.17, 0.035, 0.020], black: [0.008, 0.0075, 0.0075], bubinga: [0.20, 0.06, 0.035] }, PLATES = { cream: [0.42, 0.39, 0.31], grey: [0.26, 0.27, 0.28] }; // 나무 3 · 상판 2 (형 2026-11-29)
+      const pc = PLATES[st.vplate] || PLATES.cream, wood = WOODS[st.vwood] || WOODS.walnut, SILVER = [0.70, 0.71, 0.73];
       items.length = 0;
       items.push([m.floor, G.T(0, 0, -0.047), [0.020, 0.020, 0.022], 0.55, 0, 5, off],
-        [m.vPlinth, I, wood, 0.40, 0, 7, off, [0.40, 0.15]],
-        [m.vPlate, I, pc, 0.48, 0.12, st.vplate === 'grey' ? 2 : 0, off, [0.35, 0.4]], [m.vArmBoard, I, [0.014, 0.014, 0.015], 0.45, 0, 0, off, [0.4, 0.3]],
+        [m.vPlinth, I, wood, 0.40, 0, 7, off, [st.vwood === 'black' ? 0.25 : 0.40, st.vwood === 'black' ? 0.06 : 0.15]], /* 검정 나무 받침은 더 어둡게 (형 2026-11-29) */
+        [m.vPlate, I, pc, 0.72, 0.25, 8, off, [0.0, 0.45]], /* 해머톤 도장: 광택 코팅 없음 (형 2026-11-29) */ [m.vArmBoard, I, [0.014, 0.014, 0.015], 0.45, 0, 0, off, [0.4, 0.3]],
         [m.platter, spin, [0.50, 0.51, 0.53], 0.22, 1, 3, off], [m.vDots, spin, [0.015, 0.015, 0.016], 0.5, 0, 0, off], [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
-        [m.spindle, I, CHROME, 0.14, 1, 1, off], [m.vLevers, I, SILVER, 0.18, 1, 0, off],
-        [m.fader, G.T(0, st.faderY || 0, -0.0085), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, G.T(0, 0, -0.0085), [0.004, 0.004, 0.004], 0.25, 0, 0, off], // 나무 윗면에 딱 붙게
-        [m.vLed1, I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.vLed2, I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)], [m.vLed3, I, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])],
+        [m.spindle, I, CHROME, 0.14, 1, 1, off], /* 뒤쪽 사각 버튼은 기능이 없어 뺌 (형 2026-11-29) */ ...m.vBtn.map((mb, k) => [mb, k === st.press ? G.T(0, 0, -0.0025) : I, SILVER, 0.18, 1, 0, off]),
+        [m.fader, G.T(0, st.faderY || 0, -0.0055), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, G.T(0, 0, -0.0055), [0.004, 0.004, 0.004], 0.25, 0, 0, off], // 나무 윗면에 딱 붙게
+        [m.vLed1, st.press === 0 ? G.T(0, 0, -0.0025) : I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.vLed2, st.press === 1 ? G.T(0, 0, -0.0025) : I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)], [m.vLed3, st.press === 2 ? G.T(0, 0, -0.0025) : I, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])],
         [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.postV, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, SILVER, 0.16, 1, 0, off],
         [m.vTube, arm, SILVER, 0.12, 1, 1, off], [m.vRear, armV, SILVER, 0.12, 1, 1, off], [m.weight, armV, [0.025, 0.025, 0.027], 0.35, 0.6, 0, off], [m.dial, armV, CHROME, 0.28, 1, 0, off],
         [m.vCollar, head, CHROME, 0.18, 1, 1, off], [m.vShell, head, [0.010, 0.010, 0.011], 0.18, 0.2, 0, off], [m.vBadge, head, [0.75, 0.55, 0.18], 0.25, 1, 1, off], [m.vLift, head, [0.78, 0.58, 0.20], 0.25, 1, 0, off]);
@@ -244,10 +246,10 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
-      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], on);
+      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' ? 0 : on); /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;
-    gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2655, 0.200); gl.uniform1f(u.uBot, FLOOR_Z - 0.045); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
+    gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood || 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.227, 0.304, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2655, 0.200); gl.uniform1f(u.uBot, FLOOR_Z - 0.045); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
     for (const [mesh, M, col, rough, metal, mode, emis, ex] of st.bare ? items.slice(1) : items) {      // bare: no table under the deck
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, rough); gl.uniform1f(u.uMetal, metal); gl.uniform1i(u.uMode, mode);

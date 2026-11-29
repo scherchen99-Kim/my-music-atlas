@@ -1,95 +1,170 @@
-// Atlas — radio-cassette (boombox) for the Listening Room (형 2026-11-29: 라디오처럼 옆에 스피커가 붙은 카세트데크).
-// Our own shape (no brand), built in code with vinyl's helpers and lighting (MIT, Guillermo Rauch) like the CD player.
+// Atlas — cassette player for the Listening Room (형 2026-11-29: 원목 통 + 들어간 앞판 — 티볼리·루악·인켈 같은 구조).
+// Our own shape (no brand, no copy of a specific model), built in code with vinyl's helpers and lighting (MIT, Guillermo Rauch).
 // Shares the turntable renderer's WebGL context, shadow map and camera. World: metres, +z up, +y away from the viewer.
-// Front face at y = Y0: two speakers, a cassette window in the middle (label = album cover, reels turn, tape moves from
-// the left reel to the right one as the album plays), a display above it; piano keys on the top edge; a carry handle.
+// 구조: 윗면·아랫면·양옆이 한 장으로 감긴 원목 통(두께 1cm, 바깥 모서리 둥글게, 결은 통을 따라 빙 돎),
+// 그 안에 4mm 들어가 끼운 앞판(도장) — 왼쪽 타공 스피커, 오른쪽 카세트 문(문 안에 실제 카세트), 오른쪽 아래 볼륨 노브.
+// 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=ao1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=rm1';
 
 export const TAPE = {
-  X0: -0.30, X1: 0.30, Y0: -0.055, Y1: 0.055, BOTTOM: -0.072, TOP: 0.150, FLOOR: -0.080,
-  F: -0.079, SPK: [[-0.192, 0.028], [0.192, 0.028]], SPK_R: 0.080,                       // speaker centres (x, z) on the front, radius
-  WIN: [-0.096, -0.046, 0.096, 0.074],                                         // cassette window: x0, z0, x1, z1
-  CAS: [-0.086, -0.038, 0.086, 0.066], STRIP: [0.000, 0.027],                                         // cassette shell (front view)
-  REEL: [[-0.041, 0.0135], [0.041, 0.0135]], HUB: 0.0105, PACK0: 0.0130, PACK1: 0.0315,
-  DISP: [-0.070, 0.088, 0.070, 0.122],                                         // display: x0, z0, x1, z1 (front face)
-  // keys on the top edge, in cdButton order (◀◀, ▶❚❚, ■, ▶▶); left to right they read ▶❚❚ ◀◀ ▶▶ ■
-  BTN_X: [-0.026, -0.078, 0.078, 0.026], BTN_Y: -0.036, BTN_W: 0.046, BTN_R: 0.021, BTN_Z: 0.160,
+  X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
+  WALL: 0.010, RAD: 0.012, RADI: 0.006, INSET: 0.004,                                       // 원목 통 두께 · 바깥 모서리 반지름 · 앞판이 들어간 깊이
+  GRILLE: [-0.14659, -0.0528, -0.01411, 0.09959],                          // 구멍 바깥선: 왼쪽 -14.5cm(앞판 끝에서 1cm), 오른쪽은 문에서 1cm, 위는 문 윗선 (형 2026-11-29: 간격 똑같이)
+  DOOR: [-0.0057, -0.012, 0.145, 0.098], WIN: [0.0064, 0.0012, 0.1329, 0.0848],     // 문·창·카세트 1.1배 (형 2026-11-29: 라벨 크게) · 앞판 둘레와 타공·문 사이 모두 1cm
+  CAS: [-0.0107, -0.0084, 0.1500, 0.0944], /* 1.25배 → 5% → 5% → 6% 더 (창 위 검은 틈 가림) (형 2026-11-29): 문 안에 꽉 차게, 가장자리는 문 뒤로 가려짐 */                                      // 카세트 (10 x 6.4cm, 상세창 그림 비율 1568:1003)
+  REEL: [[0.0471, 0.04685], [0.0933, 0.04685]], HUB: 0.0090, PACK0: 0.0110, PACK1: 0.0250,
+  FKNOB: [0.1284, -0.0354], FKNOB_R: 0.0166, FKNOB_D: 0.0208, /* 1.3배 (형 2026-11-29) */ KY: -0.066,        // KY = 노브가 붙은 앞판 겉면
+  BTN_X: [0.01164, 0.05031, 0.08899, 0.12766], BTN_Y: -0.040, BTN_W: 0.03468, /* 버튼 줄 양끝 = 카세트 문 양끝 (형 2026-11-29) */ BTN_HD: 0.009, BTN_Z: 0.122, // ◀◀ ▶❚❚ ■ ▶▶
+  ANT: [0.132, 0.106], ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 뒤판에 붙은 안테나 (형 2026-11-29: 뒤에서 눕혀 왼쪽 위로) · 밑동 x,z · 뒤로/왼쪽으로 기운 각 · 마디 반지름 · 마디 길이
+  SLD: [0.016, 0.145, -0.037], SLD_H: 0.0035, CAP_W: 0.013, CAP_H: 0.016, CAP_D: 0.007, // 볼륨 밀대 (형 2026-11-29: 노브 대신 좌우로) · 홈 x0,x1,z · 홈 높이 · 손잡이 폭·높이·튀어나온 길이
   KNOB: [9, 9], KNOB_R: 0.03, KNOB_Z: 0.2, R: 0, D: [9, 9], DISC_Z: 0,
 };
-const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66];
+export const TAPE_FIN = {                                                       // 나무 · 앞판 색 조합 · 윗면 버튼은 모두 검정 (형 2026-11-29: 튀어서) (형 2026-11-29 참고 사진 세 장)
+  walnut: { wood: 'walnut', col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], knob: [0.13, 0.11, 0.10], cloth: [0.035, 0.032, 0.03], back: [0.03, 0.03, 0.03] }, // 월넛 + 크림
+  honey: { wood: 'honey', col: [0.76, 0.73, 0.63], key: [0.030, 0.030, 0.032], knob: [0.70, 0.68, 0.60], cloth: [0.04, 0.04, 0.038], back: [0.03, 0.03, 0.03] },   // 밝은 나무 + 아이보리
+  grey: { wood: 'walnut', col: [0.20, 0.20, 0.205], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.012, 0.012, 0.013], back: [0.03, 0.03, 0.03] }, // 월넛 + 짙은 회색
+};
+// 원목 통: 바깥은 둥근 사각 관, 안쪽은 반듯한 사각 (앞뒤 끝면은 테두리) — 정점마다 법선 포함
+function sleeve(x0, x1, z0, z1, y0, y1, r, t, ri, n = 10) {                    // ri = 안쪽 모서리 반지름 (형 2026-11-29: 안쪽 테두리도 둥글게)
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, ix = hx - t, iz = hz - t, v = [];
+  const ring = (ex, ez, rr) => { const o = []; for (const [ux, uz, a0] of [[ex, -ez, -0.5], [ex, ez, 0], [-ex, ez, 0.5], [-ex, -ez, 1]]) for (let i = 0; i <= n; i++) { const a = (a0 + 0.5 * i / n) * Math.PI, c = Math.cos(a), s = Math.sin(a); o.push([ux + rr * c, uz + rr * s, c, s]); } return o; };
+  const P = ring(hx - r, hz - r, r), Q = ring(ix - ri, iz - ri, ri);           // 바깥 둘레 · 안쪽 둘레 (같은 각도끼리 짝)
+  const V = (x, y, z, nx, ny, nz) => v.push(cx + x, y, cz + z, nx, ny, nz);
+  const quad = (a, b, c, d) => { for (const q of [a, b, c, a, c, d]) V(...q); };
+  for (let i = 0; i < P.length; i++) {
+    const j = (i + 1) % P.length, p = P[i], q = P[j], ip = Q[i], iq = Q[j];
+    quad([p[0], y0, p[1], p[2], 0, p[3]], [q[0], y0, q[1], q[2], 0, q[3]], [q[0], y1, q[1], q[2], 0, q[3]], [p[0], y1, p[1], p[2], 0, p[3]]);   // 바깥면
+    quad([ip[0], y0, ip[1], -ip[2], 0, -ip[3]], [ip[0], y1, ip[1], -ip[2], 0, -ip[3]], [iq[0], y1, iq[1], -iq[2], 0, -iq[3]], [iq[0], y0, iq[1], -iq[2], 0, -iq[3]]); // 안쪽면
+    quad([p[0], y0, p[1], 0, -1, 0], [q[0], y0, q[1], 0, -1, 0], [iq[0], y0, iq[1], 0, -1, 0], [ip[0], y0, ip[1], 0, -1, 0]);                  // 앞 테두리
+    quad([p[0], y1, p[1], 0, 1, 0], [ip[0], y1, ip[1], 0, 1, 0], [iq[0], y1, iq[1], 0, 1, 0], [q[0], y1, q[1], 0, 1, 0]);                      // 뒤 테두리
+  }
+  return new Float32Array(v);
+}
 const Rx = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };
+const Ry = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; };
 const S3 = (x, y, z) => { const m = G.ident(); m[0] = x; m[5] = y; m[10] = z; return m; };
 const FACE = Rx(Math.PI / 2);                                                  // lathe axis +z -> -y (faces the viewer)
 
 const TAPE_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform sampler2D uTex; uniform int uKind; uniform vec4 uRect; uniform float uGlow;
+uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn; uniform vec3 uWoodCol; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform vec3 uBody, uCloth; uniform float uShOn;
+float perim(vec2 q, vec2 h, float r) {                // 둥근 사각 둘레를 따라 잰 거리 (이음매는 바닥 한가운데)
+  vec2 e = h - r, a = abs(q) - e; float W = 2.0 * e.x, H = 2.0 * e.y, C = 1.5707963 * r;
+  if (a.x > 0.0 && a.y > 0.0) { vec2 cc = sign(q) * e; float t = atan(q.y - cc.y, q.x - cc.x);
+    if (q.x > 0.0 && q.y < 0.0) return e.x + (t + 1.5707963) * r;
+    if (q.x > 0.0) return e.x + C + H + t * r;
+    if (q.y > 0.0) return e.x + 2.0 * C + H + W + (t - 1.5707963) * r;
+    return e.x + 3.0 * C + 2.0 * H + W + (t + 3.1415927) * r; }
+  if (a.y > a.x) { if (q.y > 0.0) return e.x + 2.0 * C + H + (e.x - q.x); return q.x >= 0.0 ? q.x : e.x + 4.0 * C + 2.0 * H + W + (q.x + e.x); }
+  return q.x > 0.0 ? e.x + C + (q.y + e.y) : e.x + 3.0 * C + H + W + (e.y - q.y);
+}
 void main() {
   vec3 N = normalize(vN), c;
-  vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
-  vec3 e = texture(uTex, uv).rgb;
-  if (uKind == 0) { gCoat = 0.25; gAmb = 0.5; c = shade(vP, N, e * e, 0.55, 0.0, 1.0) + e * e * 0.45; }   // paper label with the album cover
-  else { gCoat = 0.7; c = shade(vP, N, vec3(0.003), 0.08, 0.0, 1.0) + e * uGlow; }       // display behind dark glass
+  if (uKind == 3) {                                   // 원목 통: 한 장의 무늬목이 윗면→옆면→아랫면으로 빙 감김, 앞뒤 테두리는 그 결이 접혀 들어옴
+    vec2 q = vec2(vP.x, vP.z - uRect.x), h = uRect.yz; float r = uRect.w;
+    vec2 d = abs(q) - h + r; float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
+    vec2 wuv = vec2(perim(q, h, r), vP.y - N.y * sd);
+    vec3 alb = uWoodOn > 0.5 ? pow(texture(uWood, wuv / 0.62 + 0.5).rgb, vec3(2.2)) * 0.5 : uWoodCol;
+    gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
+  }
+  if (uKind == 5) { o = vec4(uBody, 1.0); return; }   // 아크릴 투과색 (곱하기로 씀)
+  if (uKind == 4) {                                   // 알루미늄 노브 (형 2026-11-29 참고 사진): 윗면은 동심원으로 깎은 결 → 빛 받는 쪽으로 밝은 띠, 옆면은 무광 결
+    float r = length(vO.xy), px = fwidth(r); vec3 V = normalize(uEye - vP), alb = uBody;
+    if (vO.z > uRect.x - 0.0001) {
+      float fade = 1.0 - smoothstep(4e-5, 3e-4, px), b = (hash(vec2(floor(r * 6000.0), 3.0)) - 0.5) * fade;
+      vec3 T = normalize(mat3(uM) * vec3(-vO.y, vO.x, 0.0) + 1e-5);
+      float sh = gShMin + (1.0 - gShMin) * shadow(vP, N), a1 = dot(T, normalize(L1 + V)), a3 = dot(T, normalize(L3 + V));
+      vec3 an = alb * (KEYC * sh * pow(max(1.0 - a1 * a1, 0.0), 40.0) * max(dot(N, L1), 0.0) + RIMC * pow(max(1.0 - a3 * a3, 0.0), 40.0) * max(dot(N, L3), 0.0)) * 1.6;
+      gAmb = 0.9; c = shade(vP, N, alb * (1.0 + b * 0.10), 0.5, 0.4, 1.0) + an;
+    } else {
+      float b = hash(vec2(floor(atan(vO.y, vO.x) * 900.0), 7.0)) - 0.5;
+      gAmb = 0.9; c = shade(vP, N, alb * (1.0 + b * 0.06), 0.38, 0.55, 1.0);
+    }
+    o = vec4(tone(c), 1.0); return;
+  }
+  if (uKind == 2) {                                   // 타공: 앞판과 같은 재질 위에 구멍만 (형 2026-11-29) — 가장자리에서 잘리는 구멍 없이 칸 수를 맞춤
+    vec2 sz = uRect.zw - uRect.xy, lp = vec2(vO.x, vO.z) - uRect.xy; float sp = sz.x / floor(sz.x / 0.0065 + 0.5); /* 가로는 칸이 폭에 딱 맞게 */
+    vec2 n = vec2(floor(sz.x / sp + 0.5), floor(sz.y / sp + 0.001)), o0 = vec2((sz.x - n.x * sp) * 0.5, sz.y - n.y * sp), /* 맨 윗줄을 위 끝에 붙임: 카세트 문 윗선과 줄 맞춤 (형 2026-11-29) */ g = (lp - o0) / sp, cell = floor(g), f = fract(g) - 0.5;
+    if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, n))) discard;
+    float px = fwidth(g.x) * 0.9, hole = 1.0 - smoothstep(0.26 - px, 0.26 + px, length(f));
+    if (hole < 0.02) discard;
+    gAmb = 0.3; c = shade(vP, N, uCloth, 0.9, 0.0, 0.55); o = vec4(tone(c), hole); return;
+  } else {                                            // 카세트 라벨: 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게
+    vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
+    vec4 e = texture(uTex, uv); if (e.a < 0.5) discard;
+    o = vec4(e.rgb * mix(0.55, 1.0, shadow(vP, N)), 1.0); return;   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
+  }
   o = vec4(tone(c), 1.0);
 }`;
 
-// vertical quad facing -y
-function frontQuad(x0, z0, x1, z1, y) {
+function frontQuad(x0, z0, x1, z1, y) {                                          // vertical quad facing -y
   const n = [0, -1, 0], A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], D = [x0, y, z1];
   return new Float32Array([...A, ...n, ...B, ...n, ...C, ...n, ...A, ...n, ...C, ...n, ...D, ...n]);
 }
-// flat triangles on a key top
 const flat = (z, ...pts) => new Float32Array(pts.flatMap(([x, y]) => [x, y, z, 0, 0, 1]));
 
 export class TapeRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
     this.prog = G.program(gl, STD_VS, TAPE_FS);
-    const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]], T = TAPE, Y0 = T.Y0, F = T.F; // F = 앞판 겉면
-    const foot = G.rbox(-0.022, -0.030, 0.022, 0.030, T.FLOOR, T.BOTTOM + 0.002, 0.006, 0.001);
-    // speaker: chrome surround, dark cone with a dust cap (profiles along +z, turned to face -y)
-    const ring = L([[T.SPK_R + 0.006, 0], [T.SPK_R + 0.006, 0.004], [T.SPK_R + 0.001, 0.006], [T.SPK_R - 0.004, 0.004], [T.SPK_R - 0.004, 0]], 96);
-    const cone = L([[T.SPK_R - 0.004, 0.001], [T.SPK_R - 0.010, -0.002], [0.030, -0.016], [0.022, -0.018], [0, -0.018]], 96);
-    const cap = L([[0.022, -0.018], [0.020, -0.012], [0.013, -0.008], [0, -0.0065]], 48);
-    const [k0, k1, k2, k3] = T.BTN_X, ky = T.BTN_Y, kz = T.TOP + 0.0102, s = 0.0042;
+    const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]], T = TAPE, Y0 = T.Y0;
+    const [d0, dz0, d1, dz1] = T.DOOR, [w0, wz0, w1, wz1] = T.WIN, FY = Y0 + T.INSET, GAP = 0.0009, DT = 0.003; // FY = 앞판 겉면 (원목 테두리보다 4mm 들어감) · 문은 앞판과 같은 면, 둘레에 1mm 안 되는 틈
+    const IX0 = T.X0 + T.WALL, IX1 = T.X1 - T.WALL, IZ0 = T.BOTTOM + T.WALL, IZ1 = T.TOP - T.WALL, DX0 = d0 - GAP, DX1 = d1 + GAP, DZ0 = dz0 - GAP, DZ1 = dz1 + GAP, PT = 0.004, CB = FY + 0.016;
+    const foot = L([[0, T.FLOOR], [0.010, T.FLOOR], [0.011, T.FLOOR + 0.001], [0.011, T.BOTTOM + 0.001], [0, T.BOTTOM + 0.001]], 24);
+    const key = (x) => G.rbox(x - T.BTN_W / 2, T.BTN_Y - T.BTN_HD, x + T.BTN_W / 2, T.BTN_Y + T.BTN_HD, T.TOP - 0.003, T.BTN_Z, 0.002, 0.0008);
+    const kz = T.BTN_Z + 0.00005, s = 0.0030, ky = T.BTN_Y;
+    const icon = [
+      (k) => flat(kz, [k + 0.0002, ky], [k + s, ky - s * 0.8], [k + s, ky + s * 0.8], [k - s + 0.0002, ky], [k + 0.0001, ky - s * 0.8], [k + 0.0001, ky + s * 0.8]),
+      (k) => flat(kz, [k - s, ky - s * 0.85], [k + 0.0002, ky], [k - s, ky + s * 0.85], [k + 0.0012, ky - s * 0.8], [k + 0.0021, ky - s * 0.8], [k + 0.0021, ky + s * 0.8], [k + 0.0012, ky - s * 0.8], [k + 0.0021, ky + s * 0.8], [k + 0.0012, ky + s * 0.8],
+        [k + 0.0029, ky - s * 0.8], [k + 0.0038, ky - s * 0.8], [k + 0.0038, ky + s * 0.8], [k + 0.0029, ky - s * 0.8], [k + 0.0038, ky + s * 0.8], [k + 0.0029, ky + s * 0.8]),
+      (k) => flat(kz, [k - s * 0.7, ky - s * 0.7], [k + s * 0.7, ky - s * 0.7], [k + s * 0.7, ky + s * 0.7], [k - s * 0.7, ky - s * 0.7], [k + s * 0.7, ky + s * 0.7], [k - s * 0.7, ky + s * 0.7]),
+      (k) => flat(kz, [k - s, ky - s * 0.8], [k - 0.0002, ky], [k - s, ky + s * 0.8], [k - 0.0001, ky - s * 0.8], [k + s - 0.0002, ky], [k - 0.0001, ky + s * 0.8]),
+    ];
     this.m = {
       floor: m(G.box(-60, -60, T.FLOOR - 0.02, 60, 60, T.FLOOR)),
-      feet: m(G.merge(at(foot, T.X0 + 0.07, 0), at(foot, T.X1 - 0.07, 0))),
-      body: m(G.rbox(T.X0, Y0, T.X1, T.Y1, T.BOTTOM, T.TOP, 0.022, 0.004)),
-      panel: m(G.rbox(T.X0 + 0.010, F, T.X1 - 0.010, Y0 + 0.002, T.BOTTOM + 0.010, T.TOP - 0.012, 0.016, 0.002)),
-      grille: m(G.merge(...T.SPK.flatMap(([x, z]) => Array.from({ length: 13 }, (_, i) => { const zz = z - T.SPK_R + 0.010 + i * 0.0130, hw = Math.sqrt(Math.max(0, T.SPK_R * T.SPK_R - (zz - z) ** 2)) - 0.004;
-        return hw > 0.004 ? G.box(x - hw, F - 0.0245, zz - 0.0011, x + hw, F - 0.0228, zz + 0.0011) : null; }).filter(Boolean)))),
-      ring: m(ring), cone: m(cone), cap: m(cap),
-      winFrame: m(G.merge(G.box(T.WIN[0] - 0.006, F - 0.014, T.WIN[1] - 0.006, T.WIN[2] + 0.006, F + 0.001, T.WIN[1]),
-        G.box(T.WIN[0] - 0.006, F - 0.014, T.WIN[3], T.WIN[2] + 0.006, F + 0.001, T.WIN[3] + 0.006),
-        G.box(T.WIN[0] - 0.006, F - 0.014, T.WIN[1], T.WIN[0], F + 0.001, T.WIN[3]), G.box(T.WIN[2], F - 0.014, T.WIN[1], T.WIN[2] + 0.006, F + 0.001, T.WIN[3]))),
-      winBack: m(frontQuad(T.WIN[0], T.WIN[1], T.WIN[2], T.WIN[3], F - 0.0005)),
-      shell: m(G.merge(G.box(T.CAS[0], F - 0.010, T.CAS[1], T.CAS[2], F, T.CAS[3]))),
-      label: m(G.merge(frontQuad(T.CAS[0] + 0.006, T.STRIP[1], T.CAS[2] - 0.006, T.CAS[3] - 0.006, F - 0.0125), frontQuad(T.CAS[0] + 0.006, T.CAS[1] + 0.006, T.CAS[2] - 0.006, T.STRIP[0], F - 0.0125))), // 가운데 띠는 비워서 릴이 보이게
-      reelWin: m(frontQuad(-0.050, 0.008, 0.050, 0.032, Y0 + 0.0113)),
-      hub: m(G.merge(L([[T.HUB, -0.001], [T.HUB, 0.0015], [0.0045, 0.0015], [0.0045, -0.001]], 6))),
-      pack: m(L([[1, -0.0008], [1, 0.0008], [0, 0.0008]], 64)),
-      dispBezel: m(G.box(T.DISP[0] - 0.005, F - 0.0012, T.DISP[1] - 0.004, T.DISP[2] + 0.005, F + 0.001, T.DISP[3] + 0.004)),
-      glass: m(frontQuad(T.DISP[0], T.DISP[1], T.DISP[2], T.DISP[3], F - 0.0013)),
-      keys: m(G.merge(...T.BTN_X.map((x) => G.rbox(x - T.BTN_W / 2, ky - 0.018, x + T.BTN_W / 2, ky + 0.018, T.TOP - 0.004, T.TOP + 0.010, 0.003, 0.001)))),
-      icons: m(G.merge(
-        flat(kz, [k0 + 0.0002, ky], [k0 + s, ky - s * 0.8], [k0 + s, ky + s * 0.8], [k0 - s + 0.0002, ky], [k0 + 0.0001, ky - s * 0.8], [k0 + 0.0001, ky + s * 0.8]),
-        flat(kz, [k1 - s, ky - s * 0.85], [k1 + 0.0002, ky], [k1 - s, ky + s * 0.85], [k1 + 0.0012, ky - s * 0.8], [k1 + 0.0022, ky - s * 0.8], [k1 + 0.0022, ky + s * 0.8], [k1 + 0.0012, ky - s * 0.8], [k1 + 0.0022, ky + s * 0.8], [k1 + 0.0012, ky + s * 0.8],
-          [k1 + 0.0030, ky - s * 0.8], [k1 + 0.0040, ky - s * 0.8], [k1 + 0.0040, ky + s * 0.8], [k1 + 0.0030, ky - s * 0.8], [k1 + 0.0040, ky + s * 0.8], [k1 + 0.0030, ky + s * 0.8]),
-        flat(kz, [k2 - s * 0.7, ky - s * 0.7], [k2 + s * 0.7, ky - s * 0.7], [k2 + s * 0.7, ky + s * 0.7], [k2 - s * 0.7, ky - s * 0.7], [k2 + s * 0.7, ky + s * 0.7], [k2 - s * 0.7, ky + s * 0.7]),
-        flat(kz, [k3 - s, ky - s * 0.8], [k3 - 0.0002, ky], [k3 - s, ky + s * 0.8], [k3 - 0.0001, ky - s * 0.8], [k3 + s - 0.0002, ky], [k3 - 0.0001, ky + s * 0.8]))),
-      handle: m(G.merge(G.tube([[-0.215, 0.0, T.TOP - 0.004], [-0.205, 0.0, T.TOP + 0.050], [-0.170, 0.0, T.TOP + 0.066], [0.170, 0.0, T.TOP + 0.066], [0.205, 0.0, T.TOP + 0.050], [0.215, 0.0, T.TOP - 0.004]], 0.0085, 14),
-        at(G.cyl(0.016, 0.016, T.TOP - 0.002, T.TOP + 0.006, 24), -0.215, 0), at(G.cyl(0.016, 0.016, T.TOP - 0.002, T.TOP + 0.006, 24), 0.215, 0))),
-      led: m(G.box(T.DISP[2] + 0.012, F - 0.0014, 0.104, T.DISP[2] + 0.018, F + 0.001, 0.110)),
+      feet: m(G.rbox(T.X0 + 0.016, T.Y0 + 0.014, T.X1 - 0.016, T.Y1 - 0.014, T.FLOOR, T.BOTTOM + 0.001, 0.004, 0.0005)), // 안쪽으로 들어간 받침
+      sleeve: m(sleeve(T.X0, T.X1, T.BOTTOM, T.TOP, T.Y0, T.Y1, T.RAD, T.WALL, T.RADI)),   // 원목 통
+      slab: m(G.merge(G.box(IX0, FY, IZ0, DX0, FY + PT, IZ1), G.box(DX1, FY, IZ0, IX1, FY + PT, IZ1), G.box(DX0, FY, IZ0, DX1, FY + PT, DZ0), G.box(DX0, FY, DZ1, DX1, FY + PT, IZ1))), // 앞판: 문 자리만 뚫린 한 장
+      backP: m(G.box(IX0, T.Y1 - T.INSET - PT, IZ0, IX1, T.Y1 - T.INSET, IZ1)),     // 뒤판 (안쪽에 끼움)
+      cavity: m(G.merge(G.box(DX0, CB, DZ0, DX1, CB + 0.001, DZ1), G.box(DX0 - 0.001, FY + PT, DZ0, DX0, CB, DZ1), G.box(DX1, FY + PT, DZ0, DX1 + 0.001, CB, DZ1),
+        G.box(DX0, FY + PT, DZ0 - 0.001, DX1, CB, DZ0), G.box(DX0, FY + PT, DZ1, DX1, CB, DZ1 + 0.001))),  // 문 뒤 카세트 칸 (실제로 뚫린 공간)
+      grille: m(frontQuad(T.GRILLE[0], T.GRILLE[1], T.GRILLE[2], T.GRILLE[3], FY - 0.0003)),
+      door: m(G.merge(G.box(d0, FY, wz1, d1, FY + DT, dz1), G.box(d0, FY, dz0, d1, FY + DT, wz0),
+        G.box(d0, FY, wz0, w0, FY + DT, wz1), G.box(w1, FY, wz0, d1, FY + DT, wz1))),         // 앞판과 같은 면의 문 (창 자리만 뚫림)
+      shell: m(G.box(T.CAS[0] + 0.0015, FY + DT + 0.0012, T.CAS[1] + 0.0015, T.CAS[2] - 0.0015, CB, T.CAS[3] - 0.0015)), // 카세트 몸체
+      face: m(frontQuad(T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3], FY + DT + 0.0010)), // 카세트 앞면 그림 (문 바로 뒤)
+      winGlass: m((() => {                                                          // 투명 아크릴 창 (형 2026-11-29): 문 앞에 붙인 1.5mm 두께 판, 네 모서리를 45°쯤 깎음 → 깎인 면이 빛을 받아 판이 있는 게 보임
+        const o = 0.0015, c = 0.0012, h = 0.0015, b = [w0 - o, wz0 - o, w1 + o, wz1 + o], t = [b[0] + c, b[1] + c, b[2] - c, b[3] - c], yb = FY - 0.00005, yt = FY - h, v = [];
+        const q = (A, B, C, D, n) => { for (const P of [A, B, C, A, C, D]) v.push(...P, ...n); }, nz = Math.hypot(c, h), k1 = c / nz, k2 = h / nz;
+        q([t[0], yt, t[1]], [t[2], yt, t[1]], [t[2], yt, t[3]], [t[0], yt, t[3]], [0, -1, 0]);                               // 앞면
+        q([t[0], yt, t[3]], [t[2], yt, t[3]], [b[2], yb, b[3]], [b[0], yb, b[3]], [0, -k1, k2]);                               // 위 깎은 면
+        q([b[0], yb, b[1]], [b[2], yb, b[1]], [t[2], yt, t[1]], [t[0], yt, t[1]], [0, -k1, -k2]);                              // 아래
+        q([b[0], yb, b[1]], [t[0], yt, t[1]], [t[0], yt, t[3]], [b[0], yb, b[3]], [-k2, -k1, 0]);                              // 왼쪽
+        q([t[2], yt, t[1]], [b[2], yb, b[1]], [b[2], yb, b[3]], [t[2], yt, t[3]], [k2, -k1, 0]);                               // 오른쪽
+        return new Float32Array(v); })()),
+      led: m(G.box(-0.0057, FY - 0.0006, -0.024, -0.0017, FY, -0.020)),             // 재생 표시등 (문 아래 왼쪽)
+      fknob: m(L([[0, 0], [0.0166, 0], [0.0159, T.FKNOB_D - 0.0013], [0.0146, T.FKNOB_D], [0, T.FKNOB_D]], 96)), // 깎은 알루미늄 원통 노브: 살짝 좁아지는 몸통 + 윗모서리 모따기 (형 2026-11-29 참고 사진)
+      slot: m(G.box(T.SLD[0], FY - 0.0001, T.SLD[2] - T.SLD_H / 2, T.SLD[1], FY + 0.003, T.SLD[2] + T.SLD_H / 2)),   // 앞판에 뚫린 가는 홈 (안쪽 어둡게)
+      cap: m(G.rbox(-T.CAP_W / 2, FY - T.CAP_D, T.CAP_W / 2, FY + 0.001, T.SLD[2] - T.CAP_H / 2, T.SLD[2] + T.CAP_H / 2, 0.0015, 0.0012)), // 밀대 손잡이
+      fknobDot: m(G.box(0.0078, -0.0004, T.FKNOB_D, 0.0130, 0.0004, T.FKNOB_D + 0.0001)),   // 윗면 눈금 홈
+      antBase: m(L([[0, 0], [0.0062, 0], [0.0062, 0.0035], [0.0050, 0.0050], [0, 0.0050]], 40)),       // 윗면에 박힌 둥근 받침 (검정)
+      antKnuckle: m(L([[0, 0], [0.0030, 0.0002], [0.0042, 0.0020], [0.0042, 0.0060], [0.0030, 0.0080], [0, 0.0082]], 32)),   // 각도 조절 마디 (크롬)
+      antRod: m(L((() => { const o = [[0, 0]]; let z = 0.007; T.ANT_SEG.forEach((r, i) => { o.push([r + 0.0004, z], [r + 0.0004, z + 0.0025], [r, z + 0.0030], [r, z + T.ANT_L]); z += T.ANT_L - 0.004; }); const r = T.ANT_SEG[T.ANT_SEG.length - 1]; z += 0.004;
+        for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8 + Math.PI / 2; o.push([0.0030 * Math.sin(Math.max(a, 0.001)), z + 0.003 - 0.003 * Math.cos(a)]); } return o; })(), 28)), // 겹겹 빼는 크롬 막대 + 끝 구슬
+      keyN: T.BTN_X.map((x) => m(key(x))),
+      iconN: T.BTN_X.map((x, i) => m(icon[i](x))),
     };
-    this.tex = { art: gl.createTexture(), disp: gl.createTexture() };
-    this.dc = document.createElement('canvas'); this.dc.width = 1024; this.dc.height = 248; this.dispKey = '';
-    this.setCover(null); this.setDisplay({});
+    this.tex = { art: gl.createTexture() };
+    this.fc = document.createElement('canvas'); this.fc.width = 1024; this.fc.height = Math.round(1024 * 1003 / 1568);
+    this.pics = { ok: false }; const base0 = new URL('../../machines/', import.meta.url).href, names = { body: 'tape_black_win3.png', hub: 'tape_black_v2.png', arcL: 'tape_arcL.png', arcR: 'tape_arcR.png' }; let left = 4;
+    for (const [k, f] of Object.entries(names)) { const im = new Image(); im.onload = () => { if (--left === 0) { this.pics.ok = true; this.faceKey = ''; } }; im.src = base0 + f + '?v=3'; this.pics[k] = im; }
+    this.setCover(null, '', '');
   }
 
   _upload(tex, canvas) {
     const gl = this.gl;
+    gl.activeTexture(gl.TEXTURE0); /* 그림자 칸(3번)에 덮어쓰면 그 뒤 그리기가 전부 실패 → 재생 중 앞면 깜빡임 (형 2026-11-29) */
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
@@ -100,82 +175,92 @@ export class TapeRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   }
 
-  // cassette label: cover on the left, title/artist on the right, a clear strip where the reels show through
+  // 카세트 앞면: 상세창 카세트와 똑같이 아리 실사 그림을 겹쳐 그림 (형 2026-11-29: 지난번처럼 실제 같게)
+  // 순서: 창 안 테이프(감긴 양만큼 밀림) → 카세트 몸체 그림 → 돌아가는 허브 → 라벨(앨범 그림·제목·연주자)
   setCover(img, title, artist) {
     if (img !== undefined) this.img = img; if (title !== undefined) this.title = title; if (artist !== undefined) this.artist = artist;
-    const W = 1024, H = Math.round(1024 * (TAPE.CAS[3] - TAPE.CAS[1] - 0.012) / (TAPE.CAS[2] - TAPE.CAS[0] - 0.012)), c = document.createElement('canvas'); c.width = W; c.height = H;
-    const x = c.getContext('2d'), im = this.img;
-    let bg = [180, 170, 150];
-    if (im) { try { const t = document.createElement('canvas'); t.width = t.height = 16; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0, 16, 16); const d = tx.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0;
-      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; bg = [r / n * 0.85, g / n * 0.85, b / n * 0.85]; } catch (e) {} }
-    x.fillStyle = 'rgb(' + bg.map(Math.round) + ')'; x.fillRect(0, 0, W, H);
-    const th = Math.round(H * 0.36);
-    if (im) { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, k = Math.max(th / w, th / h); x.save(); x.beginPath(); x.rect(24, 22, th, th); x.clip(); try { x.drawImage(im, 24 + th / 2 - w * k / 2, 22 + th / 2 - h * k / 2, w * k, h * k); } catch (e) {} x.restore(); }
-    const dark = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) < 140;
-    x.fillStyle = dark ? '#fff' : '#000'; x.textBaseline = 'top';
-    const fit = (t, size, maxW) => { x.font = '700 ' + size + 'px Pretendard, -apple-system, sans-serif'; let s = String(t || ''); while (s.length > 2 && x.measureText(s).width > maxW) s = s.slice(0, -2); return s === String(t || '') ? s : s.replace(/\s+$/, '') + '…'; };
-    x.fillText(fit(this.title, 58, W - th - 90), th + 56, 34);
-    x.globalAlpha = 0.72; x.font = '500 40px Pretendard, -apple-system, sans-serif'; x.fillText(fit(this.artist, 40, W - th - 90).replace(/^(.*)$/, '$1'), th + 56, 110); x.globalAlpha = 1;
-    // window strip (reels show through): dark band with a rounded opening
-    const y0 = Math.round(H * (1 - (TAPE.STRIP[1] - TAPE.CAS[1] - 0.006) / (TAPE.CAS[3] - TAPE.CAS[1] - 0.012))), y1 = Math.round(H * (1 - (TAPE.STRIP[0] - TAPE.CAS[1] - 0.006) / (TAPE.CAS[3] - TAPE.CAS[1] - 0.012)));
-    x.fillStyle = 'rgba(0,0,0,.0)'; x.clearRect(0, y0, W, y1 - y0);
-    x.globalAlpha = 0.6; x.font = '600 30px "SF Mono", Menlo, monospace'; x.fillStyle = dark ? '#fff' : '#000'; x.fillText('A', 30, H - 52); x.textAlign = 'right'; x.fillText('STEREO · C-60', W - 30, H - 52); x.globalAlpha = 1;
+    this.bg = [61, 58, 56];
+    const im = this.img; if (im) { try { const t = document.createElement('canvas'); t.width = t.height = 16; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0, 16, 16); const d = tx.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0;
+      for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; this.bg = [r / n, g / n, b / n]; } catch (e) {} }
+    this.faceKey = '';
+  }
+  drawFace(q, aL, aR) {
+    const P = this.pics; if (!P.ok) { if (!this.faceInit) { this.faceInit = 1; const c = this.fc, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.fillRect(0, 0, c.width, c.height); this._upload(this.tex.art, c); } return; }
+    const key = [Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist, !!this.img].join('|');
+    const now = performance.now(); if (key === this.faceKey || (this.faceKey && now - (this.faceAt || 0) < 50 && this.faceKey.split('|').slice(3).join('|') === key.split('|').slice(3).join('|'))) return;
+    this.faceKey = key; this.faceAt = now;
+    const c = this.fc, x = c.getContext('2d'), k = c.width / 1568;
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0);
+    const rr6 = (X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
+    const r0 = 110, R = 330, A = R * R - r0 * r0, rl = Math.sqrt(r0 * r0 + A * (1 - q)), rr = Math.sqrt(r0 * r0 + A * q);
+    // 1. 가운데 창 안: 감긴 테이프
+    x.save(); rr6(604, 390, 355, 174, 6); x.clip();
+    x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 185);
+    x.drawImage(P.arcL, 308 + (rl - 277), 393, 476, 168); x.drawImage(P.arcR, 784 + (278.5 - rr), 393, 472, 168);
+    const gw = x.createLinearGradient(0, 385, 0, 570); gw.addColorStop(0, 'rgba(255,255,255,.15)'); gw.addColorStop(1, 'rgba(0,0,0,.15)'); x.fillStyle = gw; x.fillRect(600, 385, 365, 185);
+    x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 16); x.globalAlpha = 0.45; x.fillRect(600, 401, 365, 6); x.globalAlpha = 1; x.fillRect(600, 552, 365, 18);
+    x.restore();
+    // 2. 카세트 몸체 (창·허브 자리가 뚫린 그림)
+    x.drawImage(P.body, 0, 0, 1568, 1003);
+    x.lineWidth = 6; x.strokeStyle = '#0b0b0d'; rr6(602.5, 389.5, 356, 175, 7); x.stroke();
+    x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.32)'; rr6(606, 393, 349, 168, 5); x.stroke();
+    // 3. 허브: 그 자리만 오려서 돌림
+    for (const [cx, a] of [[455, aL], [1103.5, aR]]) {
+      x.save(); x.beginPath(); x.arc(cx, 476, 92, 0, Math.PI * 2); x.clip(); x.fillStyle = '#0f0e11'; x.fill();
+      x.translate(cx, 476); x.rotate(a); x.fillStyle = '#0b0b0d'; x.beginPath(); x.arc(0, 0, 58, 0, Math.PI * 2); x.fill(); x.translate(-cx, -476);
+      x.drawImage(P.hub, 0, 0, 1568, 1003); x.restore();
+    }
+    // 4. 라벨: 바탕은 앨범 그림 대표색, 가운데 알약 모양 창은 비움
+    const lab = () => { x.beginPath(); x.moveTo(136, 117); x.lineTo(1432, 117); x.arcTo(1465, 117, 1465, 150, 33); x.lineTo(1465, 671); x.arcTo(1465, 704, 1432, 704, 33); x.lineTo(136, 704); x.arcTo(103, 704, 103, 671, 33); x.lineTo(103, 150); x.arcTo(103, 117, 136, 117, 33); x.closePath();
+      x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); };
+    const bg = this.bg || [61, 58, 56], dark = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) < 140, ink = dark ? '#fff' : '#000';
+    lab(); x.fillStyle = 'rgb(' + bg.map(Math.round) + ')'; x.fill('evenodd');
+    if (this.img) { x.save(); rr6(133, 140, 178, 178, 6); x.clip(); const im = this.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(178 / w, 178 / h); try { x.drawImage(im, 222 - w * s / 2, 229 - h * s / 2, w * s, h * s); } catch (e) {} x.restore(); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.25)'; rr6(133, 140, 178, 178, 6); x.stroke(); }
+    const fit = (t, f, max) => { x.font = f; let s2 = String(t || ''); const o = s2; while (s2.length > 3 && x.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === o ? s2 : s2.replace(/\s+$/, '') + '…'; };
+    x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    const f1 = '700 62px Pretendard, -apple-system, sans-serif', f2 = '500 42px Pretendard, -apple-system, sans-serif';
+    x.fillText(fit(this.title, f1, 1090), 345, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, f2, 1090), 345, 284);
+    x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(133, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText('A', 158, 673);
+    x.globalAlpha = 0.6; x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('S T E R E O  ·  C - 6 0', 1432, 672); x.globalAlpha = 1;
+    lab(); const gp = x.createLinearGradient(0, 117, 0, 704); gp.addColorStop(0, 'rgba(255,255,255,.12)'); gp.addColorStop(0.5, 'rgba(255,255,255,0)'); gp.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = gp; x.fill('evenodd'); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.3)'; x.stroke();
+    x.beginPath(); x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke();
     this._upload(this.tex.art, c);
   }
 
-  // d: { state: 'play' | 'pause' | 'stop', track, tracks, time, msg }
-  setDisplay(d) {
-    const key = JSON.stringify(d); if (key === this.dispKey) return; this.dispKey = key;
-    const c = this.dc, x = c.getContext('2d'), W = c.width, H = c.height;
-    x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#fff'; x.shadowColor = 'rgba(255,255,255,.75)'; x.shadowBlur = 10; x.textBaseline = 'middle';
-    const mono = '"SF Mono", Menlo, Consolas, monospace';
-    if (d.msg) { x.font = '600 130px ' + mono; x.textAlign = 'center'; x.fillText(d.msg, W / 2, H / 2 + 4); }
-    else {
-      const icon = d.state === 'play' ? '▶' : d.state === 'pause' ? '❚❚' : '■';
-      x.font = '600 90px ' + mono; x.textAlign = 'left'; x.globalAlpha = 0.85; x.fillText(icon, 30, H / 2 + 6); x.globalAlpha = 1;
-      x.font = '600 170px ' + mono; x.fillText(d.track ? String(d.track).padStart(2, '0') : '--', 160, H / 2 + 10);
-      x.textAlign = 'right'; x.fillText(d.state === 'stop' ? String(d.tracks || 0).padStart(2, '0') : (d.time || '0:00'), W - 30, H / 2 + 10);
-    }
-    this._upload(this.tex.disp, c);
-  }
+  setDisplay() {}                                                               // 숫자 표시창 없음 (형 2026-11-29: 디지털 냄새)
 
-  // st: { skin, q (0..1 how far through the album), spinL, spinR (radians), playing, lit, camera fields }
+  // st: { finish, q (0..1 how far through the album), spinL, spinR (radians), playing, press, knob, lit, camera fields }
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), T = TAPE, Y0 = T.Y0;
     const dpr = Math.min(PHONE_Q() ? 1.5 : 2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const cam = base.camera({ ...st, zoom: 0, al: 3, at: [0, 0, 0.045], el: Math.min(st.el, 1.1) });
-    const sk = st.skin, ex = sk ? [sk.coat || 0, sk.amb || 0] : null, off = [0, 0, 0];
-    const bodyCol = (sk && sk.body) || [0.50, 0.51, 0.53], rough = (sk && sk.rough) || 0.36, metal = sk ? sk.metal : 0.85;
+    const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.034], el: Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1) }); /* FRONT는 더 정면에서 (형 2026-11-29): 0.74 → 0.44, 45°·TOP은 그대로 */
+    const F = TAPE_FIN[st.finish] || TAPE_FIN.walnut, off = [0, 0, 0], amb = [0.0, 0.9];
     const q = Math.max(0, Math.min(1, st.q || 0)), A = T.PACK1 ** 2 - T.PACK0 ** 2;
     const rl = Math.sqrt(T.PACK0 ** 2 + A * (1 - q)), rr = Math.sqrt(T.PACK0 ** 2 + A * q);          // tape moves left -> right
-    const reel = (i, r, a) => G.chain(G.T(T.REEL[i][0], T.F - 0.0110, T.REEL[i][1]), FACE, G.Rz(a || 0), S3(r, r, 1));
-    const hubM = (i, a) => G.chain(G.T(T.REEL[i][0], T.F - 0.0122, T.REEL[i][1]), FACE, G.Rz(a || 0));
-    const spk = (i) => G.chain(G.T(T.SPK[i][0], T.F - 0.020, T.SPK[i][1]), FACE);
+    const reel = (i, r, a) => G.chain(G.T(T.REEL[i][0], Y0 - 0.0016, T.REEL[i][1]), FACE, G.Rz(a || 0), S3(r, r, 1));
+    const hubM = (i, a) => G.chain(G.T(T.REEL[i][0], Y0 - 0.0028, T.REEL[i][1]), FACE, G.Rz(a || 0));
+    const fknob = G.chain(G.T(T.FKNOB[0], T.KY, T.FKNOB[1]), FACE, G.Rz(st.knob || 0));
     const lit = st.lit == null ? 1 : st.lit;
+    const P = (k) => G.T(0, 0, k === st.press ? -0.0018 : 0);
     // [mesh, model, albedo, roughness, metalness, mode, emissive, coat/amb]
     const items = [
-      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, BLACK, 0.8, 0, 0, off],
-      [m.body, I, bodyCol, rough, metal, 0, off, ex], [m.panel, I, [0.018, 0.018, 0.020], 0.6, 0.2, 0, off],
-      [m.grille, I, [0.30, 0.31, 0.33], 0.3, 1, 0, off],
-      [m.ring, spk(0), CHROME, 0.16, 1, 1, off], [m.ring, spk(1), CHROME, 0.16, 1, 1, off],
-      [m.cone, spk(0), [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.cone, spk(1), [0.010, 0.010, 0.011], 0.85, 0, 0, off],
-      [m.cap, spk(0), [0.03, 0.03, 0.032], 0.5, 0.3, 0, off], [m.cap, spk(1), [0.03, 0.03, 0.032], 0.5, 0.3, 0, off],
-      [m.winFrame, I, CHROME, 0.2, 1, 1, off], [m.winBack, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off],
-      [m.shell, I, [0.020, 0.020, 0.022], 0.35, 0.1, 0, off],
-      [m.pack, reel(0, rl), [0.16, 0.085, 0.045], 0.5, 0, 0, off], [m.pack, reel(1, rr), [0.16, 0.085, 0.045], 0.5, 0, 0, off],
-      [m.hub, hubM(0, st.spinL), [0.80, 0.79, 0.76], 0.4, 0, 0, off], [m.hub, hubM(1, st.spinR), [0.80, 0.79, 0.76], 0.4, 0, 0, off],
-      [m.dispBezel, I, [0.004, 0.004, 0.005], 0.12, 0, 0, off],
-      [m.keys, I, [0.42, 0.43, 0.45], 0.24, 1, 1, off], [m.icons, I, [0.012, 0.012, 0.013], 0.7, 0.1, 0, off],
-      [m.handle, I, CHROME, 0.14, 1, 1, off],
+      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
+      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.door, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.back, 0.7, 0, 0, off, amb], /* 앞판·문은 같은 도장 */
+      [m.cavity, I, [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.shell, I, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face',
+      [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, G.T(T.SLD[0] + T.CAP_W / 2 + Math.max(0, Math.min(1, st.vol == null ? 0.5 : st.vol)) * (T.SLD[1] - T.SLD[0] - T.CAP_W), 0, 0), F.key, 0.6, 0, 0, off, [0, 0.35]],
       [m.led, I, [0.05, 0.015, 0.012], 0.3, 0, 0, st.playing ? [2.2, 0.25, 0.15] : off],
+      [m.antBase, G.chain(G.T(T.ANT[0], T.Y1, T.ANT[1]), Rx(-Math.PI / 2)), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]],
+      [m.antKnuckle, G.chain(G.T(T.ANT[0], T.Y1 + 0.004, T.ANT[1]), Rx(-Math.PI / 2)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
+      [m.antRod, G.chain(G.T(T.ANT[0], T.Y1 + 0.008, T.ANT[1]), Ry(T.ANT_TILT[1]), Rx(-T.ANT_TILT[0]), G.T(0, 0, -0.006)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
+      ...m.keyN.flatMap((mk, k) => [[mk, P(k), F.key, 0.75, 0, 0, off, [0, 0.2]], [m.iconN[k], P(k), [0.42, 0.42, 0.42], 0.7, 0, 0, off]]),
     ];
     // 1. shadow map
-    gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, PHONE_Q() ? 1024 : 2048, PHONE_Q() ? 1024 : 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
+    const SZ = base.shadowSize || 2048;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const [mesh, M] of items.slice(1)) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const it of items.slice(1)) { const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, I] : it === 'knob' ? [m.fknob, fknob] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
@@ -183,22 +268,48 @@ export class TapeRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); };
     let u = base.std.u;
-    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, TAPE.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, 0.30, 0.055);
-    for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {
+    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
+    for (const it of items) {
+      if (it === 'sleeve') { // 원목 통: 나무 사진을 통 둘레를 따라 감음
+        const pu = this.prog.u, wt = base.woodTex ? base.woodTex(F.wood) : null; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 3);
+        gl.uniform4f(pu.uRect, (T.BOTTOM + T.TOP) / 2, (T.X1 - T.X0) / 2, (T.TOP - T.BOTTOM) / 2, T.RAD);
+        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform3f(pu.uWoodCol, 0.09, 0.05, 0.03); gl.activeTexture(gl.TEXTURE3);
+        gl.bindVertexArray(m.sleeve.vao); gl.drawArrays(gl.TRIANGLES, 0, m.sleeve.count);
+        gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
+      }
+      if (it === 'knob') { // 깎은 알루미늄 노브
+        const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, fknob); gl.uniform1i(pu.uKind, 4); gl.uniform4f(pu.uRect, T.FKNOB_D, 0, 0, 0); gl.uniform3f(pu.uBody, 0.78, 0.76, 0.72);
+        gl.bindVertexArray(m.fknob.vao); gl.drawArrays(gl.TRIANGLES, 0, m.fknob.count);
+        gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
+      }
+      if (it === 'face') { // 카세트 앞면 그림 (상세창과 같은 아리 실사)
+        this.drawFace(q, st.spinL || 0, st.spinR || 0);
+        const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I);
+        gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(pu.uKind, 1);
+        gl.uniform4f(pu.uRect, T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3]);
+        gl.bindVertexArray(m.face.vao); gl.drawArrays(gl.TRIANGLES, 0, m.face.count);
+        gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
+      }
+      const [mesh, M, col, ro, me, mode, emis, e2] = it;
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
     u = this.prog.u;
-    gl.useProgram(this.prog.p); common(u);
-    gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0); gl.uniformMatrix4fv(u.uM, false, I);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(u.uKind, 0);
-    gl.uniform4f(u.uRect, T.CAS[0] + 0.006, T.CAS[1] + 0.006, T.CAS[2] - 0.006, T.CAS[3] - 0.006); gl.uniform1f(u.uGlow, 0);
-    gl.bindVertexArray(m.label.vao); gl.drawArrays(gl.TRIANGLES, 0, m.label.count);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.disp); gl.uniform1i(u.uKind, 1);
-    gl.uniform4f(u.uRect, T.DISP[0], T.DISP[1], T.DISP[2], T.DISP[3]); gl.uniform1f(u.uGlow, 1.25 * lit);
-    gl.bindVertexArray(m.glass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.glass.count);
+    gl.useProgram(this.prog.p); common(u); gl.uniformMatrix4fv(u.uM, false, I);
+    gl.uniform3fv(u.uBody, F.col); gl.uniform3fv(u.uCloth, F.cloth); gl.uniform1i(u.uKind, 2); gl.uniform4f(u.uRect, T.GRILLE[0], T.GRILLE[1], T.GRILLE[2], T.GRILLE[3]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(m.grille.vao); gl.drawArrays(gl.TRIANGLES, 0, m.grille.count); gl.disable(gl.BLEND);
+    // 3. 테이프 창 아크릴: ① 살짝 연기색으로 뒤를 거름(곱하기) ② 표면·깎은 면 반사를 더함 — 덧그린 띠 없이 실제 판의 성질만
+    gl.enable(gl.BLEND); gl.depthMask(false);
+    u = this.prog.u; gl.useProgram(this.prog.p); common(u); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform1i(u.uKind, 5); gl.uniform3f(u.uBody, 0.80, 0.80, 0.78);
+    gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.winGlass.count);
+    u = base.std.u; gl.useProgram(base.std.p); common(u);
+    gl.blendFunc(gl.ONE, gl.ONE);
+    gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, off);
+    gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
+    gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.winGlass.count);
+    gl.depthMask(true); gl.disable(gl.BLEND);
   }
 }
 const PHONE_Q = () => new URLSearchParams(location.search).get('phone') === '1';

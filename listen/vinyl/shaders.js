@@ -4,7 +4,7 @@
 // revolution is modulated (from the cut groove data).
 
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
-export const KEY = unit([-0.26, 0.21, 0.94]); /* 주 조명을 더 위로 → 그림자 짧게 (형 2026-11-29) */
+export const KEY = unit([-0.38, 0.30, 0.87]); /* 주 조명을 더 위로 → 그림자 짧게 (형 2026-11-29) */
 const RIM = unit([0.55, 0.78, 0.30]), FILL = unit([0.30, -0.80, 0.50]), STRIP = unit([-0.92, -0.10, 0.38]);
 const v3 = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(', ')})`;
 
@@ -13,9 +13,10 @@ precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp;   // lamp: xyz, on
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
-const vec3 KEYC = vec3(2.35, 2.24, 2.07), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.30, 0.30, 0.33); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
+const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
 float gCoat = 0.0, gAmb = 0.0, gFlat = 0.0, gShMin = 0.0; /* 바닥 그림자 최소 밝기 (형 2026-11-29) */   // gFlat: 칠한 윗판은 스포트 얼룩 없이 깨끗한 그라데이션   // Album Library: 칠한 몸체용 클리어코트·주변광 (형 2026-11-28)
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float softbox(vec3 r, vec3 d, vec3 u, vec2 half_, float s) {
   float t = dot(r, d); if (t <= 0.02) return 0.0;
   u = normalize(u - d * dot(u, d)); vec3 w = cross(d, u), p = r / t - d;
@@ -83,6 +84,7 @@ void main() {}`;
 // uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top, 6 hairline brushed
 export const STD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
+uniform sampler2D uWood; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
 uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform int uMode; uniform vec2 uPivot; uniform vec4 uFoot; uniform float uBot; /* 바닥 그늘 자리: 기기 가운데 xy, 반폭 xy (형 2026-11-29: CD 주변 검은 칠) */
 float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -112,6 +114,21 @@ void main() {
     alb *= 1.0 + (b * 0.10 + b2 * 0.04) * fade; rough = rough + b * 0.05 * fade; /* 헤어라인 세기 절반 (형 2026-11-29) */
     N = normalize(N + (abs(N.z) > 0.5 ? vec3(0.0, b, 0.0) : vec3(0.0, 0.0, b)) * 0.07 * fade);
   }
+  if (uMode == 8) {                                     // 해머톤 도장 (형 2026-11-29: 옛 가라드처럼 입자 굵고 투박한 무광)
+    vec2 q = (abs(N.z) > 0.5 ? vP.xy : (abs(N.y) > abs(N.x) ? vP.xz : vP.yz)) * 700.0;
+    float n0 = vnoise(q), n1 = vnoise(q * 2.3 + 7.1), e = 0.002;
+    vec2 gq = vec2(vnoise(q + vec2(e * 700.0, 0.0)) - n0, vnoise(q + vec2(0.0, e * 700.0)) - n0) * 0.9;
+    if (abs(N.z) > 0.5) N = normalize(N + mat3(uM) * vec3(-gq, 0.0) * (1.0 - smoothstep(1e-4, 8e-4, px)));
+    alb *= 0.86 + 0.20 * n0 + 0.06 * n1;
+    rough = 0.70 + 0.12 * n1; gCoat = 0.0;
+  }
+  if (uMode == 7 && uWoodOn > 0.5) {                    // 나무 사진 입히기: 윗면은 xy, 앞뒤 옆면은 xz, 좌우 옆면은 yz (결은 x 방향)
+    float dz = uWoodBox.w - vP.z; /* 윗면에서 내려온 거리: 같은 판을 모서리에서 접은 것처럼 무늬가 이어지게 (형 2026-11-29) */
+    vec2 wuv = abs(N.z) > 0.5 ? vP.xy : (abs(N.y) > abs(N.x) ? vec2(vP.x, vP.y + sign(N.y) * dz) : vec2(N.x > 0.0 ? uWoodBox.y + (vP.y - uWoodBox.z) : uWoodBox.x - (vP.y - uWoodBox.z), uWoodBox.z - dz)); /* 앞뒤 = 윗면에서 접혀 내려옴, 좌우 = 앞면 결이 모서리를 돌아 가로로 이어짐 (실제 원목 상자처럼) */
+    vec3 wc = texture(uWood, wuv / 0.62 + 0.5).rgb;
+    if (uWoodTint.a > 0.0) wc = mix(vec3(dot(wc, vec3(0.299, 0.587, 0.114))), wc, uWoodTint.a) * uWoodTint.rgb;
+    alb = pow(wc, vec3(2.2)) * 0.5; /* 사진 밝기 → 실제 나무 반사율 정도로 (조명이 밝아서 그대로면 노랗게 뜸) */
+  } else
   if (uMode == 7) {                                     // wood (빈티지 받침대, 형 2026-11-29): 결이 x 방향으로 흐르고 옆면은 겹겹 합판 결
     float side = 1.0 - step(0.5, abs(N.z));
     float t = (side > 0.5 ? vP.z * 900.0 : vP.y * 140.0 + sin(vP.x * 9.0 + vP.y * 3.0) * 0.9 + sin(vP.x * 31.0) * 0.18);
