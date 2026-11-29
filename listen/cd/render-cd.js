@@ -184,10 +184,10 @@ export class CdRenderer {
       const vf = '"DIN Alternate", "DIN Condensed", "Helvetica Neue", Helvetica, sans-serif'; /* VFD 화면 글씨: 참고 사진처럼 단정한 산세리프 */
       if (d.msg) { g.font = '600 130px ' + vf; g.textAlign = 'center'; g.fillText(d.msg, W / 2, H / 2 + 4); }
       else { // 참고 사진(Audionet)처럼: 왼쪽 큰 ▶, 가운데 'Track' 위 곡 번호, 오른쪽 'Track Time' · 'min sec' 위 시간
-        const stop = d.state === 'stop', tr = String(d.track || d.tracks || 0).padStart(2, '0'), tm = stop ? '--:--' : (d.time || '0:00');
+        const stop = d.state === 'stop', tr = String(d.track || d.tracks || 0).padStart(2, '0'), tm = stop ? (d.total || '--:--') : (d.time || '0:00'); /* 멈춤엔 전체 시간 (형 2026-11-30) */
         g.textAlign = 'center'; g.font = '400 150px ' + vf; g.fillText(d.state === 'play' ? '▶' : d.state === 'pause' ? '❚❚' : '■', W * 0.10, H * 0.69);
         g.font = '500 62px ' + vf; g.fillText(stop ? 'Tracks' : 'Track', W * 0.33, H * 0.16); g.font = '500 190px ' + vf; g.fillText(tr, W * 0.33, H * 0.71);
-        g.font = '500 62px ' + vf; g.fillText('Track Time', W * 0.72, H * 0.16); g.font = '500 190px ' + vf; g.fillText(tm, W * 0.72, H * 0.71); /* 형 2026-11-30: 위 글자와 숫자 사이 띄움 (0.24/0.66 → 0.16/0.71) */ /* 'min sec' 줄 빼고 Track과 같은 높이 한 줄 (형 2026-11-29) */
+        g.font = '500 62px ' + vf; g.fillText(stop ? 'Total Time' : 'Track Time', W * 0.72, H * 0.16); g.font = '500 190px ' + vf; g.fillText(tm, W * 0.72, H * 0.71); /* 형 2026-11-30: 위 글자와 숫자 사이 띄움 (0.24/0.66 → 0.16/0.71) */ /* 'min sec' 줄 빼고 Track과 같은 높이 한 줄 (형 2026-11-29) */
       }
     }
     const px = g.getImageData(0, 0, W, H).data, S = 6, R = 2.6; /* 촘촘한 VFD 점 — 멀리선 매끈한 글자 */

@@ -75,8 +75,8 @@ if (Q.get('demo') === '1') {
     const frame = () => {
       const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
       if (w && (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr))) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-      const live = an && !au.paused; if (live) an.getByteFrequencyData(fd);
-      const hz = ac ? ac.sampleRate / an.fftSize : 1;
+      const RA = window.__radio, A2 = RA && RA.on && RA.an ? RA.an : an && !au.paused ? an : null, live = !!A2; if (live) { if (!fd || fd.length !== A2.frequencyBinCount) fd = new Uint8Array(A2.frequencyBinCount); A2.getByteFrequencyData(fd); } /* 라디오를 켜면 라디오 소리로 (형 2026-11-30) */
+      const hz = A2 ? A2.context.sampleRate / A2.fftSize : 1;
       for (let i = 0; i < N; i++) {
         let v = 0;
         if (live) { const a = Math.max(1, Math.floor(edges[i] / hz)), b = Math.max(a + 1, Math.floor(edges[i + 1] / hz)); let m = 0; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]); v = Math.pow(m / 255, 1.6); }

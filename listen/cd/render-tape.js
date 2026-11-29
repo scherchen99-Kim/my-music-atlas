@@ -196,6 +196,7 @@ export class TapeRenderer {
       antKnuckle: m(L([[0, 0], [0.0030, 0.0002], [0.0042, 0.0020], [0.0042, 0.0060], [0.0030, 0.0080], [0, 0.0082]], 32)),   // 각도 조절 마디 (크롬)
       antRod: m(L((() => { const o = [[0, 0]]; let z = 0.007; T.ANT_SEG.forEach((r, i) => { o.push([r + 0.0004, z], [r + 0.0004, z + 0.0025], [r, z + 0.0030], [r, z + T.ANT_L]); z += T.ANT_L - 0.004; }); const r = T.ANT_SEG[T.ANT_SEG.length - 1]; z += 0.004;
         for (let i = 0; i <= 8; i++) { const a = -Math.PI / 2 + Math.PI * i / 8 + Math.PI / 2; o.push([0.0030 * Math.sin(Math.max(a, 0.001)), z + 0.003 - 0.003 * Math.cos(a)]); } return o; })(), 28)), // 겹겹 빼는 크롬 막대 + 끝 구슬
+      /* 안테나는 라디오로 옮김 (형 2026-11-30) — 모양은 render-radio.js */
       keyN: T.BTN_X.map((x) => m(key(x))),
       iconN: T.BTN_X.map((x, i) => m(icon[i](x))),
     };
@@ -339,9 +340,6 @@ export class TapeRenderer {
       [m.cavity, I, [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.shell, I, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face',
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, G.T(T.SLD[0] + T.CAP_W / 2 + Math.max(0, Math.min(1, st.vol == null ? 0.5 : st.vol)) * (T.SLD[1] - T.SLD[0] - T.CAP_W), 0, 0), F.key, 0.6, 0, 0, off, [0, 0.35]],
       [m.led, I, [0.05, 0.015, 0.012], 0.3, 0, 0, st.playing ? [2.2, 0.25, 0.15] : off],
-      [m.antBase, G.chain(G.T(T.ANT[0], T.Y1 - T.INSET, T.ANT[1]), Rx(-Math.PI / 2)), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]], [m.antRing, G.chain(G.T(T.ANT[0], T.Y1 - T.INSET, T.ANT[1]), Rx(-Math.PI / 2)), [0.015, 0.015, 0.016], 0.85, 0, 0, off], /* 고무 둘레 (Revo 사진처럼) */
-      [m.antKnuckle, G.chain(G.T(T.ANT[0], T.Y1 - T.INSET + 0.004, T.ANT[1]), Rx(-Math.PI / 2)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
-      [m.antRod, G.chain(G.T(T.ANT[0], T.Y1 - T.INSET + 0.008, T.ANT[1]), Ry(T.ANT_TILT[1]), Rx(-T.ANT_TILT[0]), G.T(0, 0, -0.006)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
       ...m.keyN.flatMap((mk, k) => [[mk, P(k), F.key, 0.75, 0, 0, off, [0, 0.2]], [m.iconN[k], P(k), [0.42, 0.42, 0.42], 0.7, 0, 0, off]]),
     ];
     // 1. shadow map
