@@ -488,7 +488,7 @@ function setCdFinish(v) { cdFinish = v === 'black' || v === 'white' ? v : 'steel
 // 빈티지 턴테이블 색 (형 2026-11-29): 나무 3 · 상판 2
 const VINT_DOTS = '<span class="grp"><button data-w="walnut" title="월넛" style="--c:#5a3420"></button><button data-w="cherry" title="체리" style="--c:#7a2018"></button><button data-w="black" title="검정" style="--c:#1a1a1c"></button><button data-w="bubinga" title="부빙가" style="--c:#7a2e1c"></button></span><span class="gsep"></span><span class="grp"><button data-p="cream" title="크림" style="--c:#e6dcc4"></button><button data-p="grey" title="회색" style="--c:#7d7f82"></button></span>';
 let vwood = (() => { try { const v = localStorage.getItem('alListenVWood'); return v === 'cherry' || v === 'black' || v === 'bubinga' ? v : 'walnut'; } catch (e) { return 'walnut'; } /* 메이플 뺌 (형 2026-11-29) */ })();
-let vplate = (() => { try { return localStorage.getItem('alListenVPlate') === 'grey' ? 'grey' : 'cream'; } catch (e) { return 'cream'; } })();
+let vplate = (() => { if (PHONE) return 'grey'; try { return localStorage.getItem('alListenVPlate') === 'cream' ? 'cream' : 'grey'; } catch (e) { return 'grey'; } })(); /* 빈티지 상판 기본 = 회색, 아이폰은 회색 고정 (형 2026-11-30) */
 function setVint(k, v) { if (k === 'w') { vwood = v; try { localStorage.setItem('alListenVWood', v); } catch (e) {} } else { vplate = v; try { localStorage.setItem('alListenVPlate', v); } catch (e) {} } skinDots(); }
 function skinDots() { const box = $('skins'); const want = deck === 'cd' ? 'cd' : deck === 'tape' || deck === 'radio' ? 'tape' : deck === 'lp' && model === 'vintage' ? 'vint' : 'lp';
   if (box.dataset.k !== want) { box.innerHTML = want === 'cd' ? CD_DOTS : want === 'tape' ? TAPE_DOTS : want === 'vint' ? VINT_DOTS : SKIN_HTML; box.dataset.k = want; }
