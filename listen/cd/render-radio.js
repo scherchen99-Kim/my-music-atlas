@@ -5,7 +5,7 @@
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
-import { STATIONS, BAND } from '../radio/tuner.js?v=r2';
+import { STATIONS, BAND } from '../radio/tuner.js?v=mt2';
 
 export const RADIO = {
   X0: -0.205, X1: 0.205, Y0: -0.080, Y1: 0.080, BOTTOM: -0.072, TOP: 0.108, FLOOR: -0.080,
@@ -50,7 +50,7 @@ function frontQuad(x0, z0, x1, z1, y) { const n = [0, -1, 0], A = [x0, y, z0], B
 function backQuad(x0, z0, x1, z1, y) { const n = [0, 1, 0], A = [x1, y, z0], B = [x0, y, z0], C = [x0, y, z1], D = [x1, y, z1]; return new Float32Array([...A, ...n, ...B, ...n, ...C, ...n, ...A, ...n, ...C, ...n, ...D, ...n]); }
 function toBack(d, x, y, z) { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i] + x; o[i + 1] = d[i + 2] + y; o[i + 2] = -d[i + 1] + z; o[i + 3] = d[i + 3]; o[i + 4] = d[i + 5]; o[i + 5] = -d[i + 4]; } return o; }
 // 앞판에 뚫린 네모 구멍의 안쪽 벽 (깊이 dep)
-function well(r, y, dep, t = 0.0008) { const [x0, z0, x1, z1] = r; return G.merge(G.box(x0 - t, y, z0, x0, y + dep, z1), G.box(x1, y, z0, x1 + t, y + dep, z1), G.box(x0 - t, y, z0 - t, x1 + t, y + dep, z0), G.box(x0 - t, y, z1, x1 + t, y + dep, z1 + t)); }
+function well(r, y, dep, t = 0.0008) { const [x0, z0, x1, z1] = r; y += 0.0004; /* 구멍 안쪽에만, 앞판 앞면과 겹치지 않게 (형 2026-11-30: 겹친 면이 깜빡임) */ return G.merge(G.box(x0, y, z0, x0 + t, y + dep, z1), G.box(x1 - t, y, z0, x1, y + dep, z1), G.box(x0, y, z0, x1, y + dep, z0 + t), G.box(x0, y, z1 - t, x1, y + dep, z1)); }
 
 const RADIO_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;

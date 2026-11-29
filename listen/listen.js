@@ -6,8 +6,8 @@ import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
 import { CdRenderer, CD } from './cd/render-cd.js?v=tt1';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=an2';
-import { Tuner, STATIONS } from './radio/tuner.js?v=r2';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=mt3';
+import { Tuner, STATIONS } from './radio/tuner.js?v=mt2';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -347,7 +347,7 @@ function radioKnobAt(x, y) { if (!radio) return -1; for (let i = 0; i < 2; i++) 
 function radioDown(e) { const k = radioKnobAt(e.clientX, e.clientY); if (k < 0) return false; tuneTo = null;
   drag = k === 0 ? { type: 'rvol', x0: e.clientX, y0: e.clientY, v0: tuner.on ? tuner.vol : 0, moved: false } : { type: 'tune', x0: e.clientX, y0: e.clientY, f0: tuner.f }; canvas.style.cursor = 'grabbing'; return true; }
 function radioMove(e) { const d = (e.clientX - drag.x0) + (drag.y0 - e.clientY);
-  if (drag.type === 'tune') { tuner.tune(drag.f0 + d * 0.02); radioHud(); return; }
+  if (drag.type === 'tune') { tuner.tune(drag.f0 + d * 0.012); radioHud(); return; } /* 조금 둔하게 (형 2026-11-30) */
   if (Math.abs(d) > 4) drag.moved = true; if (!drag.moved) return;
   const v = Math.max(0, Math.min(1, drag.v0 + d / 180)); if (v < 0.02) { if (tuner.on) tuner.power(false); } else { if (!tuner.on) tuner.power(true); tuner.setVol(v); } radioHud(); }
 let tuneTo = null; /* 목록에서 고르면 바늘이 그 자리로 미끄러져 감 */
@@ -356,7 +356,7 @@ let radioSaved = null;
 function radioInfo(on) { // 라디오로 바꾸면 왼쪽 정보·오른쪽 목록을 방송으로, 돌아오면 음반으로
   if (on) { radioSaved = { al: $('h-al').textContent, tt: $('h-tt').textContent, meta: $('i-meta').innerHTML };
     let rl = $('rlist'); if (!rl) { rl = document.createElement('div'); rl.id = 'rlist'; rl.className = 'list'; $('list').after(rl); rl.style.top = $('list').style.top; rl.style.bottom = $('list').style.bottom;
-      rl.innerHTML = STATIONS.map((s, i) => '<button data-r="' + i + '"><i>' + s.f.toFixed(1) + '</i><span>' + s.name + ' · ' + s.city + '</span></button>').join('');
+      rl.innerHTML = STATIONS.map((s, i) => '<button data-r="' + i + '"><i>' + s.f.toFixed(1) + '</i><span>' + s.name + ' · ' + s.city + '<small></small></span></button>').join('');
       rl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const s = STATIONS[+b.dataset.r]; if (!tuner.on) tuner.power(true); tuneTo = s.f; radioHud(); }); }
     $('h-al').textContent = 'FM RADIO'; $('i-meta').innerHTML = STATIONS.length + ' stations · FM 87.5–108 MHz<br>각 방송사의 웹 생방송'; }
   else if (radioSaved) { $('h-al').textContent = radioSaved.al; $('h-tt').textContent = radioSaved.tt; $('i-meta').innerHTML = radioSaved.meta; }
@@ -364,10 +364,12 @@ function radioInfo(on) { // 라디오로 바꾸면 왼쪽 정보·오른쪽 목�
 function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f.toFixed(1);
   $('h-tt').textContent = s ? s.name : 'FM ' + f;
   $('i-st').textContent = tuner.on ? 'ON AIR · FM ' + f + ' MHz' : 'RADIO OFF';
-  $('i-nt').textContent = !tuner.on ? '볼륨 노브를 돌리면 켜져요' : s ? s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · 잡음' : '') : '잡음 · 방송 찾는 중';
+  $('i-nt').textContent = !tuner.on ? '볼륨 노브를 돌리면 켜져요' : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · 잡음' : '')) : '잡음 · 방송 찾는 중'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
   $('i-bar').style.width = (tuner.on ? Math.round(tuner.sig * 100) : 0) + '%';
   $('h-tm').innerHTML = '<span>SIGNAL</span><span>VOL ' + (tuner.on ? Math.round(tuner.vol * 100) : 0) + '</span>';
-  document.querySelectorAll('#rlist button').forEach((b) => b.classList.toggle('cur', !!s && STATIONS[+b.dataset.r] === s)); }
+  const tt = tuner.on && s && tuner.sig >= 0.5 ? (tuner.title || '') : ''; /* 곡 정보: 기계엔 안 띄우고 목록의 그 방송 아래에 (형 2026-11-30) */
+  document.querySelectorAll('#rlist button').forEach((b) => { const me = !!s && STATIONS[+b.dataset.r] === s; b.classList.toggle('cur', me); const sm = b.querySelector('small');
+    if (sm) { const v = me ? tt : ''; if (sm.dataset.t !== v) { sm.dataset.t = v; sm.innerHTML = v ? '<span>\u266A ' + v.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span>' : ''; requestAnimationFrame(() => { const sp = sm.firstChild; sm.classList.toggle('run', !!sp && sp.scrollWidth > sm.clientWidth); }); } } }); }
 
 // ---------- pointer: grab the arm, tap the record, or look around ----------
 const armAngle = (p) => { const a = Math.atan2(p[1] - PIVOT_Y, p[0] - PIVOT_X); return a < 0 ? a + TAU : a; };
@@ -415,6 +417,7 @@ canvas.addEventListener('pointermove', (e) => {
 const release = () => {
   if (!drag) return;
   if (drag.type === 'rvol' && !drag.moved) { tuner.power(); radioHud(); }
+  if (drag.type === 'tune') { const a = tuner.afc(); if (a != null) tuneTo = a; } /* AFC: 놓으면 가까운 방송에 딱 맞춤 (형 2026-11-30: 잡음 속에서 맞추기 어려움) */
   if (drag.type === 'cdtap') { if (album && album.tracks.length) cdPlayPause(); }
   else if (drag.type === 'arm') { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
   else if (drag.type === 'tap') { const r = Math.hypot(drag.p[0], drag.p[1]); if (r > R_LABEL + 0.002) { S.al = alphaForRadius(r); playAt(r); } }
@@ -554,7 +557,7 @@ function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 
   document.documentElement.classList.toggle('deck-lp', deck === 'lp');
   if (deck !== 'lp') { const w = where(); cdStop = !(w && now.state === 'playing'); }
   else { const w = where(); if (w && now.state === 'playing') { parked = false; power = true; } else { parked = true; power = false; } }
-  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '볼륨 노브를 오른쪽으로 돌리면 켜지고 소리 크게 · 왼쪽 끝까지 돌리거나 노브를 누르면 꺼짐 · 튜닝 노브를 돌려 방송 찾기 (방송 사이는 잡음) · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
+  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '볼륨 노브를 오른쪽으로 돌리면 켜지고 소리 크게 · 왼쪽 끝까지 돌리거나 노브를 누르면 꺼짐 · 튜닝 노브를 돌려 방송 찾기 (방송 사이는 잡음, 근처에서 손을 놓으면 저절로 맞춤) · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
 { const h = document.querySelector('.help'); if (h) { h.dataset.lp = h.textContent; h.dataset.cd = '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 판을 눌러도 재생/잠시 멈춤 · 앞면 오른쪽 노브를 오른쪽으로 끌면 소리 크게, 왼쪽으로 끌면 작게'; } }
 
 if ($('deck')) $('deck').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
