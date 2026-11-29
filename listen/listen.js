@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=ip1'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=ip2'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
@@ -47,8 +47,8 @@ function setModel(v) { model = v === 'vintage' ? 'vintage' : 'modern'; try { loc
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
 const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
-let view = PHONE ? 'phone' : 'front', camT = null; /* 열 때마다 FRONT로 시작 (형 2026-11-29: 각도도 FRONT가 기본) — 지난번 각도는 기억하지 않음 */
-const AZ0 = (VIEWS[view] || VIEWS.r45).az, EL0 = (VIEWS[view] || VIEWS.r45).el;
+let view = PHONE ? '' : 'front', camT = null; /* 아이폰은 FREE가 기본 (형 2026-11-30: 손가락으로 돌리고 키우는 게 장점) */ /* 열 때마다 FRONT로 시작 (형 2026-11-29: 각도도 FRONT가 기본) — 지난번 각도는 기억하지 않음 */
+const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.r45)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.r45)).el;
 const restA = () => model === 'vintage' ? ALPHA_REST : ALPHA_REST_M; /* 스타일 1은 세로 거치 */
 const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false };
 let power = false; // START/STOP 버튼 = 모터 (형 2026-11-28): 켜면 판이 돌고, 끄면 천천히 멈춤 · 바늘이 판 위면 소리도 멈췄다가 다시 켜면 이어서
@@ -380,7 +380,7 @@ const zoomedTouch = (e) => e.pointerType === 'touch' && pinchK < 0.95;
 canvas.addEventListener('pointerdown', (e) => {
   try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
   touches.set(e.pointerId, [e.clientX, e.clientY]);
-  if (touches.size === 2 && (!view || e.pointerType === 'touch')) { const [a, b] = [...touches.values()]; drag = { type: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: view ? pinchK : freeK }; return; }
+  if (touches.size === 2 && (!view || e.pointerType === 'touch')) { const [a, b] = [...touches.values()]; drag = { type: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: view ? pinchK : freeK, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; return; }
   if (deck !== 'lp') { if (!cdDown(e)) drag = { type: (!view && (e.button === 2 || e.shiftKey)) || zoomedTouch(e) ? 'pan' : 'orbit', x: e.clientX, y: e.clientY }; else if (drag && drag.type === 'cdtap') drag.zt = zoomedTouch(e); if (!drag || drag.type !== 'cdtap') canvas.style.cursor = 'grabbing'; return; }
   if (onStart(e.clientX, e.clientY)) { drag = null; lpPress = { i: 1, until: Date.now() + 180 }; toggleMotor(); return; }
   if (onCue(e.clientX, e.clientY)) { drag = null; lpPress = { i: 0, until: Date.now() + 180 }; cueButton(); return; }
@@ -400,7 +400,8 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag && drag.type === 'knob') { drag.v = Math.max(0, Math.min(1, drag.v0 + ((e.clientX - drag.x0) + (drag.y0 - e.clientY)) / 180)); /* 오른쪽(또는 위)으로 끌면 크게 — 노브를 시계 방향으로 돌리듯 */ setVol01(drag.v); return; }
   if (drag && drag.type === 'cdtap') { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.type = drag.zt ? 'pan' : 'orbit'; else return; }
   if (!drag) { canvas.style.cursor = onStart(e.clientX, e.clientY) || onCue(e.clientX, e.clientY) || onStopBtn(e.clientX, e.clientY) ? 'pointer' : volInfo() && onFader(e.clientX, e.clientY) ? 'ns-resize' : 'grab'; return; }
-  if (drag.type === 'pinch') { const [a, b] = [...touches.values()]; if (b) { const k = drag.z0 * drag.d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); if (view) { pinchK = Math.max(0.3, Math.min(1.15, k)); if (pinchK >= 0.95) S.pan = [0, 0]; } else freeK = Math.max(0.35, Math.min(1.8, k)); } return; }
+  if (drag.type === 'pinch') { const [a, b] = [...touches.values()]; if (b) { const k = drag.z0 * drag.d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); if (view) { pinchK = Math.max(0.3, Math.min(1.15, k)); if (pinchK >= 0.95) S.pan = [0, 0]; } else { freeK = Math.max(0.25, Math.min(1.8, k)); const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, p0 = renderer.pick(drag.mx, drag.my, 0), p1 = renderer.pick(mx, my, 0); /* 두 손가락으로 끌면 화면 이동 (형 2026-11-30) */
+      if (p0 && p1) { S.pan[0] = Math.max(-0.35, Math.min(0.35, S.pan[0] - (p1[0] - p0[0]))); S.pan[1] = Math.max(-0.35, Math.min(0.35, S.pan[1] - (p1[1] - p0[1]))); } drag.mx = mx; drag.my = my; } } return; }
   if (drag.type === 'fader') { const p = renderer.pick(e.clientX, e.clientY, fadZ()); if (p) setVolFromY(p[1] + drag.off); return; }
   if (drag.type === 'arm') { const pa = renderer.pick(e.clientX, e.clientY, 0.018); if (pa) { S.al = Math.max(alphaForRadius(0.05), Math.min(restA(), armAngle(pa) + drag.off)); S.zt = 5e-3; } return; }
   if (drag.type === 'tap' && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.type = drag.zt ? 'pan' : 'orbit';
@@ -442,12 +443,12 @@ function close() {
 addEventListener('pagehide', () => { if (!ATLAS) stopAll(true, true); });
 $('close').addEventListener('click', close);
 $('rot-x') && $('rot-x').addEventListener('click', () => { try { AP() && AP().postMessage({ alListenClose: true }, O); } catch (e) {} }); // 아이폰 세로 안내에서 닫기: 음악은 그대로
-function setView(v) { if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
+function setView(v) { if (PHONE && v === 'free') { view = ''; camT = null; freeK = 1; S.pan = [0, 0]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; } if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
   if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
   if (!VIEWS[v]) return; view = v; camT = VIEWS[v]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; pinchK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {}
   document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 $('views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
-document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === (PHONE ? 'front' : (view || 'free'))));
+document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === (PHONE ? 'free' : (view || 'free'))));
 // 기계 전환 (아이폰 가로, 형 2026-11-29): 상세창 전환 아이콘과 같은 값(atlasDeckMode)을 돌림 · 3D는 아직 LP만 있어서 나머지는 한 줄 안내
 if (PHONE && $('dsw')) $('dsw').addEventListener('click', () => { const M = ['lp', 'classic', 'cd', 'tape', 'cover'], N = { lp: 'LP', classic: 'CLASSIC', cd: 'CD', tape: '카세트' }; let m = 'lp'; try { m = localStorage.getItem('atlasDeckMode'); } catch (e) {} if (m === 'lp' && model === 'vintage') m = 'classic'; m = M[(M.indexOf(m) + 1) % M.length]; try { localStorage.setItem('atlasDeckMode', m === 'classic' ? 'lp' : m); } catch (e) {}
   if (m === 'lp' || m === 'classic') setModel(m === 'classic' ? 'vintage' : 'modern');
@@ -589,7 +590,7 @@ function tick() {
   S.zoom += (S.zoomT - S.zoom) * 0.12;
   { const v = volInfo(); if (v && !volLoop && Date.now() > volHoldTill && !(drag && drag.type === 'fader')) vol = (v.value - v.min) / (v.max - v.min);
     const ty = vol == null ? 0 : (FAD.lo + 0.008 + vol * (FAD.hi - FAD.lo - 0.016)) - FAD.y0; S.faderY = S.faderY == null ? ty : S.faderY + (ty - S.faderY) * Math.min(1, dt * 12); }
-  { const f0 = VIEWS[view] || { k: FREE.k * freeK, y: FREE.y }, PH = !MINI && innerWidth <= 760, f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.32 : 1.1) * (view ? pinchK : 1), y: f0.y - 0.06 } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
+  { const f0 = VIEWS[view] || (PHONE ? { k: ({ lp: 0.76, cd: 0.80, tape: 0.66, radio: 0.60 }[deck] || 0.72) * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && innerWidth <= 760, f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.32 : 1.1) * (view ? pinchK : 1), y: f0.y - 0.06 } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
   if (camT) { S.az += (camT.az - S.az) * 0.12; S.el += (camT.el - S.el) * 0.12; if (Math.abs(camT.az - S.az) < 1e-3 && Math.abs(camT.el - S.el) < 1e-3) { S.az = camT.az; S.el = camT.el; camT = null; } }
   const w = where(), playing = !!w && now.state === 'playing';
   // 판 회전 (형 2026-11-28): 바늘을 들어도 계속 돌고, 거치대에 올리거나 멈춘 상태면 천천히 멈춤 · 재생하면 천천히 올라옴

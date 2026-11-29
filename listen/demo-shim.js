@@ -28,16 +28,17 @@ if (Q.get('demo') === '1') {
     tracks: ALBUMS.flatMap((x) => x.tracks.map((t) => ({ ...t, title: t.title + ' · ' + x.artist, cover: x.cover }))) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
-  let idx = 0, stopped = true, vol = 60; au.volume = vol / 100;
+  let idx = 0, stopped = true, want = false, vol = 60; /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
   let shown = ''; const load = (i) => { idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
   const atFrac = (f) => { const go = () => { au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
   // 소리 빛 (형 2026-11-30: 샘플이니 보여 주기 — 곡목 아래, 출처 줄 바로 위). 실제 소리를 나눠 낮은음→높은음 = 왼쪽→오른쪽
   let ac = null, an = null, fd = null;
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches; /* 휴대폰: 소리 빛 장치 안 씀 — 아이폰에서 잠기면 소리가 통째로 안 남 (형 2026-11-30) */
   const glowOn = () => { if (TOUCH) return; if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); } catch (e) { ac = null; } };
-  const play = () => { stopped = false; glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
+  const play = () => { stopped = false; want = true; au.muted = false; glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
   load(0);
-  au.addEventListener('ended', () => { if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
+  au.addEventListener('playing', () => { if (!want) au.pause(); }); /* 아무도 안 틀었는데 소리가 나기 시작하면 바로 멈춤 */
+  au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
   const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.artist, line3: A.title,
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
@@ -53,10 +54,10 @@ if (Q.get('demo') === '1') {
     if (p === '/rl/tracks') return J({ ok: true, album: A.title, artist: A.artist, tracks: A.tracks.map((t) => ({ title: t.title })) });
     if (p === '/rl/control') {
       const a = b.action;
-      if (a === 'pause') au.pause();
+      if (a === 'pause') { au.pause(); want = false; }
       else if (a === 'play') play();
-      else if (a === 'playpause') { if (au.paused) play(); else au.pause(); }
-      else if (a === 'stop') { au.pause(); stopped = true; }
+      else if (a === 'playpause') { if (au.paused) play(); else { au.pause(); want = false; } }
+      else if (a === 'stop') { au.pause(); stopped = true; want = false; }
       else if (a === 'next') { load(idx + 1); play(); }
       else if (a === 'previous') { load(idx - 1); play(); }
       return J({ ok: true });
@@ -70,7 +71,7 @@ if (Q.get('demo') === '1') {
   document.documentElement.classList.add('demo');
   // 아이폰: 손가락으로 누른 순간에만 소리를 열어 줌 → 처음 만질 때 소리 길을 미리 열어 둠 (LP는 판이 돈 뒤 1.2초 있다 트니까)
   let primed = false;
-  addEventListener('pointerdown', () => { if (primed) return; primed = true; if (!stopped) return; au.muted = true; const p = au.play(); const back = () => { if (stopped) au.pause(); au.muted = false; }; if (p && p.then) p.then(back, () => { au.muted = false; primed = false; }); else back(); }, { capture: true });
+  addEventListener('pointerdown', () => { if (primed) return; primed = true; if (!stopped) return; au.muted = true; const p = au.play(); const back = () => { if (!want) au.pause(); au.muted = false; }; if (p && p.then) p.then(back, () => { au.muted = false; primed = false; }); else back(); }, { capture: true });
   addEventListener('DOMContentLoaded', () => { // 아이폰 사파리: 홈 화면에 추가하면 전체 화면 — 처음 한 번만 한 줄
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let seen = false; try { seen = !!localStorage.getItem('alA2HS'); } catch (e) {}
     if (!ios || navigator.standalone || seen) return;
