@@ -17,11 +17,13 @@ if (Q.get('demo') === '1') {
     { id: 'demo-latin', genre: 'Latin', title: 'Roles y Oficios', artist: 'Orquesta de Perros', cover: D + 'latin/cover.jpg', year: '', lic: 'CC BY 3.0', src: 'https://archive.org/details/OrquestaDePerros-RolesYOficios',
       tracks: T('latin/', [['Los Polacos', 230], ['Las inéditas ventajas del puerta', 198], ['Fotocopias', 130]]) },
   ];
-  const A = ALBUMS.find((x) => x.id === Q.get('id')) || ALBUMS[0];
-  A.format = 'MP3 · ' + A.lic;
+  // 한 장의 컴필레이션 음반으로 이어 붙임 (형 2026-11-29: 장르별로 따로 보여 주지 말고 주욱 이어지게)
+  const A = { id: 'demo', title: 'Free Music Sampler', artist: 'Various Artists', year: '', format: 'MP3 · CC0 / Public Domain / CC BY 3.0',
+    tracks: ALBUMS.flatMap((x) => x.tracks.map((t) => ({ ...t, title: t.title + ' · ' + x.artist, cover: x.cover }))) };
+  A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
   let idx = 0, stopped = true, vol = 60; au.volume = vol / 100;
-  const load = (i) => { idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; };
+  let shown = ''; const load = (i) => { idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
   const atFrac = (f) => { const go = () => { au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
   const play = () => { stopped = false; const p = au.play(); if (p && p.catch) p.catch(() => {}); };
   load(0);
@@ -35,8 +37,8 @@ if (Q.get('demo') === '1') {
   window.fetch = (u, opt = {}) => {
     let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}
     let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
-    if (p.startsWith('/api/album/demo')) return J(A);
-    if (p === '/api/albums') return J({ albums: ALBUMS });
+    if (p.startsWith('/api/album/demo')) return coverReady.then(() => J(A));
+    if (p === '/api/albums') return coverReady.then(() => J({ albums: [A] }));
     if (p === '/rl/now') return J(now());
     if (p === '/rl/tracks') return J({ ok: true, album: A.title, artist: A.artist, tracks: A.tracks.map((t) => ({ title: t.title })) });
     if (p === '/rl/control') {
@@ -55,18 +57,7 @@ if (Q.get('demo') === '1') {
     if (p.startsWith('/rl/')) return J({ ok: false });
     return real(u, opt);
   };
-  addEventListener('DOMContentLoaded', () => {
-    const c = document.querySelector('.credit'); if (c) c.insertAdjacentHTML('beforeend', ' · Music: <a href="' + A.src + '" target="_blank" rel="noopener">' + A.title + '</a>, ' + A.artist + ' (' + A.lic + ')');
-    // 음반 고르는 표지 줄 (데모에서만): 누르면 그 음반으로 다시 엶 — 기기·색은 그대로 기억
-    const st = document.createElement('style');
-    st.textContent = '.demo-shelf{position:fixed;top:14px;left:50%;translate:-50% 0;z-index:30;display:flex;gap:10px;padding:8px 10px;border-radius:14px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px)}'
-      + '.demo-shelf a{display:flex;flex-direction:column;align-items:center;gap:5px;text-decoration:none;color:#fff;opacity:.55;transition:opacity .2s}.demo-shelf a:hover,.demo-shelf a.on{opacity:1}'
-      + '.demo-shelf img{width:44px;height:44px;object-fit:cover;border-radius:4px;display:block}.demo-shelf a.on img{outline:2px solid rgba(255,255,255,.9);outline-offset:2px}'
-      + '.demo-shelf span{font:600 9.5px/1 Pretendard,-apple-system,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}'
-      + 'html.phone .demo-shelf{top:auto;bottom:10px;gap:6px;padding:6px}html.phone .demo-shelf img{width:34px;height:34px}html.phone .demo-shelf span{display:none}';
-    document.head.append(st);
-    const bar = document.createElement('nav'); bar.className = 'demo-shelf';
-    bar.innerHTML = ALBUMS.map((x) => { const q = new URLSearchParams(location.search); q.set('id', x.id); return '<a href="?' + q + '"' + (x === A ? ' class="on"' : '') + ' title="' + x.title + ' — ' + x.artist + '"><img src="' + x.cover + '" alt=""><span>' + x.genre + '</span></a>'; }).join('');
-    document.body.append(bar);
+  addEventListener('DOMContentLoaded', () => { // 출처: 다섯 음반 모두 (CC BY는 표기가 조건)
+    const c = document.querySelector('.credit'); if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', '));
   });
 }

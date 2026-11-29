@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=d2'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=d4'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=fl2';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=ft1';
@@ -16,7 +16,7 @@ const norm = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a
 const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 // The Classical Atlas에서 열면(src=atlas): Roon 서버는 8794, 음반 정보·재생 시작은 부모 창(Atlas 상세창)이 맡음 (형 2026-11-28)
 // 공개용(src=pub): 방문자 컴퓨터의 Roon 연결 프로그램(0.6.0+, 부모 창의 ATLAS_HB = 127.0.0.1:8795 또는 중계소)으로 (형 2026-11-29)
-const PUB = Q.get('src') === 'pub', ATLAS = Q.get('src') === 'atlas' || PUB;
+const DEMO = Q.get('demo') === '1'; const PUB = Q.get('src') === 'pub', ATLAS = Q.get('src') === 'atlas' || PUB;
 const RL = PUB ? (() => { try { return String(parent.ATLAS_HB || 'http://127.0.0.1:8795'); } catch (e) { return 'http://127.0.0.1:8795'; } })() : ATLAS ? 'http://' + (location.hostname || '127.0.0.1') + ':8794' : O + '/rl';
 let pubOk = !PUB; // 공개용: 연결 프로그램 0.6.0+가 켜져 있어야 재생
 // 메인 화면 칸(mini=1): 지금 Roon에서 나오는 음반을 작은 턴테이블로만 보여 줌 — 조작·소리 없음. now=1: 지금 나오는 음반으로 방을 엶 (형 2026-11-29)
@@ -125,6 +125,7 @@ async function useAlbum(a) {
   img.src = far ? RL + '/cover?u=' + encodeURIComponent(cv) : (ATLAS && cv ? cv + (cv.includes('?') ? '&' : '?') + 'lp=1' : cv); // 상세창이 CORS 없이 받아 둔 같은 그림(캐시)을 피하려고 주소를 살짝 바꿈 if (!cv) img.onerror();
   renderer.setRecord(built.rec, built.vis);
   $('h-al').textContent = a.artist || ''; $('h-tt').textContent = a.title || ''; $('i-cv').src = a.cover || '';
+  if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
   const tot = a.tracks.reduce((s, t) => s + (t.d || 0), 0);
   $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', a.format || ''].filter(Boolean).join('<br>');
   $('list').innerHTML = a.tracks.map((t, i) => '<button data-i="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
