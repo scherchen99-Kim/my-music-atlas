@@ -36,7 +36,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;t
 #rlist{display:none} html.deck-radio #list{display:none} html.deck-radio #rlist{display:block} html.deck-radio #i-cv{display:none} /* 라디오: 오른쪽은 방송 목록, 왼쪽 표지는 숨김 (형 2026-11-30) */
 html.demo .views button[data-d=radio]{display:inline!important} html.demo #dcov{display:none!important} .a2hs{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);translate:-50% 0;z-index:50;background:rgba(0,0,0,.82);color:#fff;font-size:13px;padding:8px 10px 8px 14px;border-radius:8px;white-space:nowrap} .a2hs button{all:unset;cursor:pointer;margin-left:10px;opacity:.6;font-size:16px} html.demo .credit{font-size:11px!important;left:auto!important;opacity:.45} /* 데모: Credits 한 단어만 */ /* 데모엔 상세창이 없어 표지 버튼 숨김 */
 #rlist button>span{min-width:0;flex:1} #rlist small{display:block;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:400;opacity:.7;margin-top:2px} #rlist small:empty{display:none} #rlist small span{display:inline-block} #rlist small.run span{padding-left:100%;animation:rtick 14s linear infinite} @keyframes rtick{to{transform:translateX(-100%)}} /* 곡 정보: 지금 방송 아래, 길면 흘러감 (형 2026-11-30) */
-html.demo .credit{left:28px;bottom:12px;font-size:10px;line-height:1.5;text-align:right}html.demo .help{top:30px;bottom:auto;right:80px} .glow{position:fixed;left:auto;top:auto;right:26px;bottom:42px;width:min(300px,26vw);height:54px;pointer-events:none} html.phone .glow{display:none} @media (max-width:760px){.glow{display:none}} /* 데모 소리 빛: 곡목 아래, 출처 줄 바로 위 */ /* 데모(샘플): 작동 방법은 화면 위, 출처는 아래 버튼 줄 밑 (형 2026-11-30: 둘이 겹침) */
+html.demo .credit{left:28px;bottom:12px;font-size:10px;line-height:1.5;text-align:right}html.demo .help{top:30px;bottom:auto;right:130px} .glow{position:fixed;left:auto;top:auto;right:26px;bottom:42px;width:min(300px,26vw);height:54px;pointer-events:none} html.phone .glow{display:none} @media (max-width:760px){.glow{display:none}} /* 데모 소리 빛: 곡목 아래, 출처 줄 바로 위 */ /* 데모(샘플): 작동 방법은 화면 위, 출처는 아래 버튼 줄 밑 (형 2026-11-30: 둘이 겹침) */
 .views{position:fixed;left:50%;bottom:52px;translate:-50% 0;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .views button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.08em;opacity:.55}
 .views button:hover{opacity:.85}
@@ -140,7 +140,7 @@ html.phone .credit{top:calc(env(safe-area-inset-top) + 10px)!important;bottom:au
 html.phone.rot .credit{top:52px!important}
 .tstrip{display:none} html.phone .tstrip{display:flex;flex-direction:column;align-items:flex-end;position:fixed;right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 34px);bottom:calc(env(safe-area-inset-bottom) + 6px);gap:0;overflow-y:auto;scrollbar-width:none;text-shadow:0 1px 6px rgba(0,0,0,.8);z-index:5} /* 형 2026-11-30: 곡 번호는 오른쪽 세로줄 */
 html.phone .tstrip::-webkit-scrollbar{display:none}
-html.phone .tstrip button{all:unset;flex:none;cursor:pointer;padding:3px 6px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.42;color:#fff}
+html.phone .tstrip button{all:unset;flex:none;cursor:pointer;padding:2px 6px;line-height:15px;font-size:12px;font-variant-numeric:tabular-nums;opacity:.42;color:#fff}
 html.phone .tstrip button.cur{opacity:1;font-weight:700} html.phone .tstrip[data-k=radio] button{padding:6px 6px;font-size:12px} html.phone .tstrip[data-k=radio] button span{font-size:11px;margin-right:6px} /* 라디오: 방송국 이름 + 주파수, 버튼 넉넉히 (형 2026-11-30) */
 
 /* 아이폰 가로 왼쪽 줄 크게 (형 2026-11-30: 조작하기 힘듦) — 위아래 꽉 차게, 버튼 높이 고르게, 색은 4개(2×2)까지만 */
@@ -150,12 +150,33 @@ html.phone .views>#col{flex:2.2 1 0}
 html.phone .views .isl>button,html.phone .views .isl>.sub{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;font-size:11.5px!important;padding:0 6px!important;letter-spacing:.06em}
 html.phone .views .isl>.sub>button{flex:1;height:100%;display:flex;align-items:center;justify-content:center;font-size:11.5px!important;padding:0!important}
 html.phone .views #col .skins{height:100%;grid-template-columns:repeat(2,1fr)!important;grid-auto-rows:1fr;align-items:center;justify-items:center;width:100%}
-html.phone .views .skins button,html.phone .views .skins button.on{width:34px!important;height:34px!important}
+html.phone .views .skins button,html.phone .views .skins button.on{width:30px!important;height:30px!important}
 html.phone .views .skins button::before{width:16px!important;height:16px!important}
 html.phone .views .skins .grp{display:contents} html.phone .views .skins .gsep{display:none}
 html.phone .views .skins>button:nth-of-type(n+5){display:none!important}
 html.phone .views .skins [data-p]{display:none!important} /* 빈티지: 아이폰은 상판 회색 고정, 나무 4가지만 */
 html.phone .info{left:calc(env(safe-area-inset-left) + 104px)!important}
+
+/* 색 점 2×2: 칸 안에서 정확히 가운데, 위아래·좌우 여백 같게 (형 2026-11-30: 애매하게 안 맞음) */
+html.phone .views>#col{display:flex;padding:6px!important}
+html.phone .views>#col>.skins{flex:1 1 auto;align-self:stretch;width:auto!important;height:auto!important;margin:0!important;padding:0!important;display:grid!important;grid-template-columns:30px 30px!important;grid-template-rows:30px 30px!important;align-content:center!important;justify-content:center!important;grid-auto-rows:0!important;place-items:center!important;gap:0!important}
+
+/* 전체 숨김 (형 2026-11-30): 눈 아이콘을 누르면 글자·버튼·목록이 사라지고 기계만, 다시 누르면 보임 */
+.uitog{position:fixed;right:72px;top:20px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.04);color:#fff;cursor:pointer;display:grid;place-items:center;padding:0;z-index:30}
+.uitog svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linejoin:round}
+html.phone .uitog{right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 6px);width:32px;height:32px;background:rgba(0,0,0,.45)}
+html.phone .uitog svg{width:16px;height:16px}
+html.phone .credit{right:calc(env(safe-area-inset-right) + 52px)!important}
+html.phone .tstrip{top:calc(env(safe-area-inset-top) + 46px)!important}
+html.phone.rot .uitog{right:calc(env(safe-area-inset-right) + 50px)}
+html.mini .uitog{display:none}
+.info,.views,.list,#rlist,.tstrip,.credit,.help,.glow,.close,.a2hs,.dnote{transition:opacity .25s}
+html.ui-off .info,html.ui-off .views,html.ui-off .list,html.ui-off #rlist,html.ui-off .tstrip,html.ui-off .credit,html.ui-off .help,html.ui-off .glow,html.ui-off .close,html.ui-off .a2hs,html.ui-off .dnote{opacity:0!important;pointer-events:none!important}
+html.ui-off .uitog{opacity:.45;background:transparent;border-color:rgba(255,255,255,.15)}
+
+/* 아이폰: Credits는 왼쪽 줄 맨 아래 색 버튼 옆 (형 2026-11-30) */
+html.phone .credit{top:auto!important;right:auto!important;left:calc(env(safe-area-inset-left) + 100px)!important;bottom:calc(env(safe-area-inset-bottom) + 10px)!important;text-align:left!important}
+html.phone.rot .credit{top:auto!important}
 </style>
 </head>
 <body>
@@ -168,7 +189,7 @@ html.phone .info{left:calc(env(safe-area-inset-left) + 104px)!important}
  <div class="np"><div class="lb" id="i-st">NOW PLAYING</div><div class="nt" id="i-nt"></div>
   <div class="bar"><i id="i-bar"></i></div><div class="tm" id="h-tm"></div></div>
 </aside>
-<button class="close" id="close" aria-label="Close">×</button>
+<button class="close" id="close" aria-label="Close">×</button><button class="uitog" id="uitog" aria-label="글자 숨기기" title="글자 숨기기 / 보이기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
 <div class="views" id="views"><span class="isl" id="deck"><button data-d="lp" title="LP 턴테이블">LP</button><span class="sub" id="lpm"><button data-m="modern" title="현대식">1</button><button data-m="vintage" title="빈티지 (나무 받침대)">2</button></span><button data-d="cd" title="CD 플레이어">CD</button><button data-d="tape" title="라디오 카세트">TAPE</button><button data-d="radio" title="탁상 라디오" style="display:none">RADIO</button><button class="dcov" id="dcov" title="표지 크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1.5"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg></button></span><span class="isl" id="vw"><button data-v="front">FRONT</button><button data-v="top">TOP</button><button data-v="r45">R 45°</button><button data-v="l45">L 45°</button><button data-v="free" title="끌어서 자유롭게 돌려 보기">FREE</button></span><span class="isl" id="col"><span id="skins" class="skins"><button data-s="black" title="검정" style="--c:#1a1a1c"></button><button data-s="white" title="흰색" style="--c:#e8e8e4"></button><button data-s="burgundy" title="버건디" style="--c:#6a1222"></button><button data-s="navy" title="남색" style="--c:#1c2a5a"></button><button data-s="orange" title="주황" style="--c:#e0621a"></button><button data-s="walnut" title="월넛 원목" style="--c:#5a3420"></button></span></span><span class="isl" id="sndi"><span id="snd" class="snd"><button data-m="orig" title="음악만">ORIGINAL</button><button data-m="vinyl" title="바늘 소리와 판 잡음을 섞어서 (이 컴퓨터 스피커로 나와요)">VINYL</button></span></span></div>
 <div class="list" id="list"></div>
 <div class="help">바늘을 놓으면 재생 · 들면 멈춤 · 앞 버튼 셋은 왼쪽부터 곡 시작 · 잠시 멈춤 · 멈춤 · 오른쪽 슬라이더는 볼륨 · VINYL을 고르면 바늘이 닿고 떨어지는 소리가 이 컴퓨터 스피커로 나와요 · FREE에서는 휠로 확대, 오른쪽 버튼으로 끌면 이동</div>
@@ -178,6 +199,6 @@ html.phone .info{left:calc(env(safe-area-inset-left) + 104px)!important}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=pl6"></script>
+<script type="module" src="./listen.js?v=ui4"></script>
 </body>
 </html>
