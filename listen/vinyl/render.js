@@ -3,7 +3,7 @@
 import * as G from './gl-util.js';
 import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=rm1';
 import { TAU } from './dsp.js';
-import { drawLabel } from './label.js?v=raw1';
+import { drawLabel } from './label.js?v=or1';
 import {
   ARM_LE, ARM_BETA, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M, R_DISC, R_LOCK, R_LEADIN, GROOVE_W, thetaForRadius, stylusXY,
 } from './geometry.js?v=rs1';
@@ -29,12 +29,16 @@ const VTUBE = (() => { const u = [Math.cos(VANG), Math.sin(VANG)], Ls = 0.082, K
 const STROBE = [-0.158, -0.160], LAMP = [STROBE[0] + 0.7026 * 0.024, STROBE[1] + 0.7115 * 0.024, -0.013];
 const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66], AMBER = [1.0, 0.55, 0.12];
 
+const VLBL = [-0.168, -0.183, 0.132, -0.148], MLBL = [-0.140, -0.1865, 0.020, -0.1580], MLBL2 = [0.214, -0.1865, 0.274, -0.1720], VLBL2 = [0.209, -0.1860, 0.279, -0.1715]; // VLBL2: 스타일 2 나무 위 VOLUME (볼륨 홈 앞 끝 아래) // MLBL: 스타일 1 인쇄 자리 (버튼 앞 PLAY·PAUSE·STOP, 오른쪽 33⅓ RPM) // 빈티지 상판 인쇄 자리 x0,y0,x1,y1 (형 2026-11-29: 가라드처럼 레터링)
+const TXT_FS = `#version 300 es
+precision highp float; in vec3 vP, vN, vO; out vec4 o; uniform sampler2D uTex; uniform vec4 uRect, uInk;
+void main() { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02 || vN.z < 0.5) discard; o = vec4(uInk.rgb, a * uInk.a); }`;
 export class Renderer {
   constructor(canvas) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
     if (!gl) throw new Error('WebGL2 is required');
     this.canvas = canvas;
-    this.std = G.program(gl, STD_VS, STD_FS); this.rec = G.program(gl, REC_VS, REC_FS); this.dep = G.program(gl, STD_VS, DEPTH_FS);
+    this.std = G.program(gl, STD_VS, STD_FS); this.txt = G.program(gl, STD_VS, TXT_FS); this.rec = G.program(gl, REC_VS, REC_FS); this.dep = G.program(gl, STD_VS, DEPTH_FS);
     const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]];
     const foot = L([[0, FLOOR_Z], [0.026, FLOOR_Z], [0.028, FLOOR_Z + 0.002], [0.028, -0.066], [0.024, -0.062], [0, -0.062]], 32);
     const led = L([[0.0016, 0], [0.0016, 0.0006], [0, 0.0006]], 12);
@@ -91,19 +95,46 @@ export class Renderer {
       vLift: m(G.tube([[0.004, 0.0105, -0.0150], [0.010, 0.020, -0.0150], [0.013, 0.025, -0.0195], [0.014, 0.026, -0.0240]], 0.0011, 10)),
       vCollar: m(G.merge(at(G.alongX(L([[0.0046, -0.054], [0.0066, -0.054], [0.0066, -0.041], [0.0046, -0.041]], 24)), 0, 0, -0.0125))),
       // 빈티지 아이들러 드라이브 (형 2026-11-29: 1950~60년대 영국 명기 느낌, 이름·로고 없음) — 나무 받침대 + 크림 상판 + 별도 톤암 받침
-      vPlinth: m(G.rbox(-0.227, -0.200, 0.304, 0.200, FLOOR_Z - 0.045, -0.028, 0.010, 0.003)), // 옛 명기처럼 두꺼운 받침대 (형 2026-11-29): 바닥을 4.5cm 낮춤 · 둘레는 좁혀 판이 커 보이게 (판·암 위치는 그대로)
+      vPlinth: m(G.rbox(-0.2137, -0.200, 0.2907, 0.200, -0.11045, -0.028, 0.010, 0.003)), /* 형 2026-11-29: 높이 85% · 가로 95% */ // 옛 명기처럼 두꺼운 받침대 (형 2026-11-29): 바닥을 4.5cm 낮춤 · 둘레는 좁혀 판이 커 보이게 (판·암 위치는 그대로)
       vPlinthTop: m(G.rbox(-0.256, -0.239, 0.312, 0.239, -0.033, -0.031, 0.008, 0.0008)),
       vPlate: m(G.rbox(-0.182, -0.188, 0.150, 0.188, -0.028, DECK_Z, /* 상판이 나무에 묻혀 3mm만 보이게 (형 2026-11-29: 회색 띠) */ 0.030, 0.0018)),
       vArmBoard: m(G.rbox(0.150, -0.020, 0.257, 0.158, -0.028, DECK_Z - 0.001, 0.010, 0.002)),
       vKnob: m(G.merge(at(L([[0.0125, DECK_Z], [0.0125, DECK_Z + 0.010], [0.0110, DECK_Z + 0.0125], [0, DECK_Z + 0.0125]], 32), -0.118, -0.171))),
-      vBtn: [m(G.rbox(-0.158, -0.176, -0.142, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008)), m(G.rbox(-0.130, -0.176, -0.114, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008)), m(G.rbox(-0.102, -0.176, -0.086, -0.160, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008))], /* 빈티지 사각 버튼 셋: 뒤쪽 버튼과 같은 x에서 시작, 순서는 스타일 1과 같음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
+      vBtn: [m(G.rbox(-0.158, -0.169, -0.142, -0.153, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008)), m(G.rbox(-0.130, -0.169, -0.114, -0.153, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008)), m(G.rbox(-0.102, -0.169, -0.086, -0.153, DECK_Z, DECK_Z + 0.0045, 0.002, 0.0008))], /* 글자 자리 때문에 7mm 뒤로 (형 2026-11-29) */ vLbl: m(G.box(VLBL[0], VLBL[1], DECK_Z + 0.00015, VLBL[2], VLBL[3], DECK_Z + 0.00016)), mLbl: m(G.box(MLBL[0], MLBL[1], DECK_Z + 0.00015, MLBL[2], MLBL[3], DECK_Z + 0.00016)), mLbl2: m(G.box(MLBL2[0], MLBL2[1], DECK_Z + 0.00015, MLBL2[2], MLBL2[3], DECK_Z + 0.00016)), vLbl2: m(G.box(VLBL2[0], VLBL2[1], -0.02786, VLBL2[2], VLBL2[3], -0.02785)), /* 빈티지 사각 버튼 셋: 뒤쪽 버튼과 같은 x에서 시작, 순서는 스타일 1과 같음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
       vLevers: m(G.rbox(-0.158, 0.144, -0.118, 0.168, DECK_Z, DECK_Z + 0.003, 0.004, 0.001)),
       vDots: m(G.merge(...Array.from({ length: 96 }, (_, i) => { const a = i / 96 * Math.PI * 2, x = 0.1650 * Math.cos(a), y = 0.1650 * Math.sin(a); return G.box(x - 0.0011, y - 0.0011, -0.0172, x + 0.0011, y + 0.0011, -0.0118); }))), // 플래터 옆면 스트로브 점
     };
     this.wood = {}; /* 나무 사진 텍스처: 고를 때 처음 한 번 불러옴 */
     this.woodTex = (name) => { if (this.wood[name] !== undefined) return this.wood[name]; this.wood[name] = null; const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); this.wood[name] = t; }; img.src = new URL('./wood/' + name + '.jpg?v=2', import.meta.url).href; return null; };
     this.shadowSize = SHADOW; /* CD·카세트도 같은 크기로 그림자 그림 (아이폰은 1024) */
-    this.tex = { lut: gl.createTexture(), vis: gl.createTexture(), label: gl.createTexture(), shadow: gl.createTexture() };
+    this.tex = { lut: gl.createTexture(), vis: gl.createTexture(), label: gl.createTexture(), shadow: gl.createTexture(), vlbl: gl.createTexture(), mlbl: gl.createTexture(), mlbl2: gl.createTexture(), vlbl2: gl.createTexture() };
+    { // 빈티지 상판 글자: 버튼 아래 PLAY·PAUSE·STOP, 버튼 오른쪽 33⅓ RPM, 앞 오른쪽 TRANSCRIPTION TURNTABLE — 굵은 대문자, 높이 약 3mm
+      const PPM = 12000, W = Math.round((VLBL[2] - VLBL[0]) * PPM), H = Math.round((VLBL[3] - VLBL[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      const X = (v) => (v - VLBL[0]) * PPM, Y = (v) => H - (v - VLBL[1]) * PPM, cap = 0.003;
+      x.fillStyle = '#fff'; x.font = '600 ' + Math.round(cap * PPM * 1.38) + 'px "Gill Sans", "Gill Sans MT", Pretendard, sans-serif'; /* 가라드(영국) 시대 글꼴 (형 2026-11-29: 너무 현대적) */ try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center';
+      [['PLAY', -0.150], ['PAUSE', -0.122], ['STOP', -0.094]].forEach(([t, cx]) => x.fillText(t, X(cx), Y(-0.176)));
+      x.textAlign = 'left'; x.fillText('33\u2153 RPM', X(-0.078), Y(-0.161));
+      x.textAlign = 'right'; x.fillText('TRANSCRIPTION TURNTABLE', X(0.128), Y(-0.176));
+      { const W2 = Math.round((VLBL2[2] - VLBL2[0]) * PPM), H2 = Math.round((VLBL2[3] - VLBL2[1]) * PPM), c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const x2 = c2.getContext('2d');
+        x2.fillStyle = '#fff'; x2.font = x.font; try { x2.letterSpacing = x.letterSpacing; } catch (e) {} x2.textBaseline = 'middle'; x2.textAlign = 'center'; x2.fillText('VOLUME', (0.244 - VLBL2[0]) * PPM, H2 / 2); /* 나무 위 볼륨 홈 아래 (형 2026-11-29: 옆과 같은 서체) */
+        gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
+    { // 스타일 1 글자 (형 2026-11-29: 현대적인 가는 서체) — 버튼 앞 PLAY·PAUSE·STOP, 버튼 오른쪽 33⅓ RPM
+      const PPM = 12000, W = Math.round((MLBL[2] - MLBL[0]) * PPM), H = Math.round((MLBL[3] - MLBL[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      const X = (v) => (v - MLBL[0]) * PPM, Y = (v) => H - (v - MLBL[1]) * PPM, cap = 0.0024;
+      x.fillStyle = '#fff'; x.font = '300 ' + Math.round(cap * PPM * 1.38) + 'px "Helvetica Neue", "Avenir Next", Helvetica, Pretendard, sans-serif'; try { x.letterSpacing = Math.round(cap * PPM * 0.32) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center';
+      [['PLAY', -0.117], ['PAUSE', -0.089], ['STOP', -0.061]].forEach(([t, cx]) => x.fillText(t, X(cx), Y(-0.1805)));
+      x.textAlign = 'left'; x.fillText('33\u2153 RPM', X(-0.043), Y(-0.168));
+      { const W2 = Math.round((MLBL2[2] - MLBL2[0]) * PPM), H2 = Math.round((MLBL2[3] - MLBL2[1]) * PPM), c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const x2 = c2.getContext('2d');
+        x2.fillStyle = '#fff'; x2.font = x.font; try { x2.letterSpacing = x.letterSpacing; } catch (e) {} x2.textBaseline = 'middle'; x2.textAlign = 'center'; x2.fillText('VOLUME', (0.244 - MLBL2[0]) * PPM, H2 / 2); /* 볼륨 홈 앞 끝 아래 (형 2026-11-29) */
+        gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
+      gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    }
     gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SHADOW, SHADOW, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
     for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
@@ -219,7 +250,7 @@ export class Renderer {
       const WOODS = { oak: [0.22, 0.135, 0.065], honey: [0.27, 0.080, 0.010], walnut: [0.075, 0.034, 0.014], cherry: [0.17, 0.035, 0.020], black: [0.008, 0.0075, 0.0075], bubinga: [0.20, 0.06, 0.035] }, PLATES = { cream: [0.42, 0.39, 0.31], grey: [0.26, 0.27, 0.28] }; // 나무 3 · 상판 2 (형 2026-11-29)
       const pc = PLATES[st.vplate] || PLATES.cream, wood = WOODS[st.vwood] || WOODS.walnut, SILVER = [0.70, 0.71, 0.73];
       items.length = 0;
-      items.push([m.floor, G.T(0, 0, -0.047), [0.020, 0.020, 0.022], 0.55, 0, 5, off],
+      items.push([m.floor, G.T(0, 0, -0.0325), /* 받침 높이 85%에 맞춰 바닥도 올림 */ [0.020, 0.020, 0.022], 0.55, 0, 5, off],
         [m.vPlinth, I, wood, 0.40, 0, 7, off, [st.vwood === 'black' ? 0.25 : 0.40, st.vwood === 'black' ? 0.06 : 0.15]], /* 검정 나무 받침은 더 어둡게 (형 2026-11-29) */
         [m.vPlate, I, pc, 0.72, 0.25, 8, off, [0.0, 0.45]], /* 해머톤 도장: 광택 코팅 없음 (형 2026-11-29) */ [m.vArmBoard, I, [0.014, 0.014, 0.015], 0.45, 0, 0, off, [0.4, 0.3]],
         [m.platter, spin, [0.50, 0.51, 0.53], 0.22, 1, 3, off], [m.vDots, spin, [0.015, 0.015, 0.016], 0.5, 0, 0, off], [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
@@ -249,12 +280,26 @@ export class Renderer {
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' ? 0 : on); /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;
-    gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood || 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.227, 0.304, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2655, 0.200); gl.uniform1f(u.uBot, FLOOR_Z - 0.045); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
+    gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood || 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
     for (const [mesh, M, col, rough, metal, mode, emis, ex] of st.bare ? items.slice(1) : items) {      // bare: no table under the deck
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, rough); gl.uniform1f(u.uMetal, metal); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, ex ? ex[0] : 0); gl.uniform1f(u.uAmb, ex ? ex[1] : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    }
+    if (st.model === 'vintage') { // 상판 인쇄 글자 (해머톤 판 위 검정)
+      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.ident());
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, VLBL[0], VLBL[1], VLBL[2], VLBL[3]); gl.uniform4f(tu.uInk, 0.02, 0.02, 0.02, 0.82);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.bindVertexArray(this.m.vLbl.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.vLbl.count);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl2); gl.uniform4f(tu.uRect, VLBL2[0], VLBL2[1], VLBL2[2], VLBL2[3]); gl.uniform4f(tu.uInk, 0.92, 0.90, 0.86, 0.85); /* 짙은 나무 위엔 밝은 글자 */ gl.bindVertexArray(this.m.vLbl2.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.vLbl2.count); gl.depthMask(true); gl.disable(gl.BLEND);
+    } else { // 스타일 1 상판 글자: 어두운 상판엔 흰색, 밝은 상판엔 검정
+      const pl = (st.skin && (st.skin.plate || st.skin.body)) || [0.012, 0.012, 0.013], lum = pl[0] * 0.3 + pl[1] * 0.59 + pl[2] * 0.11, dk = lum < 0.2 || (st.skin && st.skin.wood);
+      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.T(0, 0, MD));
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, MLBL[0], MLBL[1], MLBL[2], MLBL[3]); gl.uniform4f(tu.uInk, dk ? 0.85 : 0.03, dk ? 0.85 : 0.03, dk ? 0.85 : 0.03, dk ? 0.7 : 0.8);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+      gl.bindVertexArray(this.m.mLbl.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.mLbl.count);
+      gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl2); gl.uniform4f(tu.uRect, MLBL2[0], MLBL2[1], MLBL2[2], MLBL2[3]); gl.bindVertexArray(this.m.mLbl2.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.mLbl2.count); gl.depthMask(true); gl.disable(gl.BLEND);
     }
     if (!info) return;
     u = this.rec.u;

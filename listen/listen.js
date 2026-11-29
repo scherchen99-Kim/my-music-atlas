@@ -1,10 +1,10 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import { Renderer } from './vinyl/render.js?v=rm1';
-import { setCover } from './vinyl/label.js?v=raw1';
-import { TapeRenderer, TAPE } from './cd/render-tape.js?v=cs4';
-import { CdRenderer, CD } from './cd/render-cd.js?v=rm1';
+import { Renderer } from './vinyl/render.js?v=v2v';
+import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
+import { TapeRenderer, TAPE } from './cd/render-tape.js?v=ft1';
+import { CdRenderer, CD } from './cd/render-cd.js?v=iv1';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -43,7 +43,7 @@ function setModel(v) { model = v === 'vintage' ? 'vintage' : 'modern'; try { loc
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
 const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
-let view = PHONE ? 'phone' : (() => { try { const v = localStorage.getItem('alListenView'); return v === 'free' ? '' : VIEWS[v] ? v : 'front'; } catch (e) { return 'front'; } })(), camT = null;
+let view = PHONE ? 'phone' : 'front', camT = null; /* 열 때마다 FRONT로 시작 (형 2026-11-29: 각도도 FRONT가 기본) — 지난번 각도는 기억하지 않음 */
 const AZ0 = (VIEWS[view] || VIEWS.r45).az, EL0 = (VIEWS[view] || VIEWS.r45).el;
 const restA = () => model === 'vintage' ? ALPHA_REST : ALPHA_REST_M; /* 스타일 1은 세로 거치 */
 const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false };
@@ -150,7 +150,7 @@ async function poll() {
     const ended = !w || w.idx !== last || now.state === 'stopped'; // 다른 음반·다른 곡으로 넘어갔거나 멈춤
     if (endSeen && !parked && !hold && !cue && Date.now() - endSeen < 15000 && ended) {
       endSeen = 0; parked = true; power = false;
-      if (now && now.ok && now.state === 'playing') post('/rl/control', { action: 'pause', zone: now.selected || now.zone || '' });
+      if (now && now.ok && now.state === 'playing') post('/rl/control', { action: 'pause', zone: now.selected || now.zone || '', auto: true }); // 저절로 멈춤: 서버가 우리가 건 재생일 때만 따름
     } }
   if (playWait && now && now.ok) { if (mine() || norm(now.line3 || '') !== playWait.from) playWait = null; else if (Date.now() > playWait.until) { playWait = null; hold = null; parked = true; power = false; needWhy = 'notfound'; needNote(); } }
   if (aliasWait && now && now.ok && now.line3) { if (Date.now() > aliasWait.until) aliasWait = null; else if (norm(now.line3) !== aliasWait.from) { alias = norm(now.line3); aliasWait = null; } }
@@ -279,7 +279,7 @@ let stopUntil = 0;
 function stopButton() { if (cue && cue.raf) cancelAnimationFrame(cue.raf); cue = null; liftNeedle(); playAt(1); stopUntil = Date.now() + 700; }
 // 오른쪽 슬라이더 = 볼륨 (형 2026-11-28, 원래는 피치): 뒤로 밀면 크게, 앞으로 당기면 작게 · Roon에서 바꾸면 손잡이도 따라옴
 const FAD = { y0: -0.110, lo: -0.160, hi: -0.060, z: -0.013 };
-const bxo = () => model === 'vintage' ? -0.033 : 0, byo = () => 0; /* 빈티지 버튼도 스타일 1과 같은 앞뒤 높이 */ /* 빈티지 버튼은 왼쪽으로 */ const btnZ = () => model === 'vintage' ? -0.0175 : -0.029; /* 버튼 윗면 높이 */ const bdz = () => model === 'vintage' ? 0 : -0.010; /* 스타일 1은 몸체가 1cm 낮음 */ const CD_RPS = 3.5; /* CD는 초당 3.5바퀴(약 210회전) — 실제처럼 빠르게, 번짐으로 부드럽게 */ const CDK = 0.94; /* CD 화면 크기 = LP 몸체와 비슷하게 (형 2026-11-29) */ const fadZ = () => FAD.z - (model === 'vintage' ? 0.0055 : 0.010); // 빈티지는 손잡이가 나무 윗면까지 내려가 있음 (형 2026-11-29: 볼륨이 안 먹던 것)
+const bxo = () => model === 'vintage' ? -0.033 : 0, byo = () => model === 'vintage' ? 0.007 : 0; /* 빈티지 버튼은 글자 자리 때문에 7mm 뒤로 (형 2026-11-29) */ /* 빈티지 버튼은 왼쪽으로 */ const btnZ = () => model === 'vintage' ? -0.0175 : -0.029; /* 버튼 윗면 높이 */ const bdz = () => model === 'vintage' ? 0 : -0.010; /* 스타일 1은 몸체가 1cm 낮음 */ const CD_RPS = 3.5; /* CD는 초당 3.5바퀴(약 210회전) — 실제처럼 빠르게, 번짐으로 부드럽게 */ const CDK = 0.94; /* CD 화면 크기 = LP 몸체와 비슷하게 (형 2026-11-29) */ const fadZ = () => FAD.z - (model === 'vintage' ? 0.0055 : 0.010); // 빈티지는 손잡이가 나무 윗면까지 내려가 있음 (형 2026-11-29: 볼륨이 안 먹던 것)
 let vol = null, volHoldTill = 0;   // vol: 0..1
 const volInfo = () => (now && now.ok && now.volume && now.volume.max > now.volume.min) ? now.volume : null; // dB 방식 출력도 (형 2026-11-29: 볼륨이 안 먹던 것 — 지금 출력이 dB 방식)
 const onFader = (x, y) => { const p = renderer.pick(x, y, fadZ()); const fy = FAD.y0 + (S.faderY || 0); return !!p && p[0] > 0.229 && p[0] < 0.259 && Math.abs(p[1] - fy) < 0.013; };
@@ -393,13 +393,13 @@ addEventListener('keydown', (e) => {
   else if (e.key === 'Escape') close();
 });
 // 이 방은 아날로그처럼 (형 2026-11-28): 닫으면 무조건 멈춤 · 다른 음반을 올리면 나오던 소리 멈추고 바늘은 거치대에서 대기
-function stopAll(keep) { if (now && now.ok && now.state === 'playing') { const zone = now.selected || now.zone || ''; const body = JSON.stringify({ action: 'pause', zone });
+function stopAll(keep, auto) { if (now && now.ok && now.state === 'playing') { const zone = now.selected || now.zone || ''; const body = JSON.stringify(auto ? { action: 'pause', zone, auto: true } : { action: 'pause', zone }); /* auto = 형이 누른 게 아님 → 다른 앱이 튼 소리는 서버가 안 멈춤 */
   if (keep && navigator.sendBeacon) navigator.sendBeacon(O + '/rl/control', new Blob([body], { type: 'application/json' })); else fetch(O + '/rl/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); now.state = 'paused'; } }
 function close() {
   if (ATLAS && AP()) { const pl = !PHONE && !!(now && now.ok && now.state === 'playing'); /* 아이폰은 닫아도 음악 그대로 */ try { AP().postMessage({ alListenClose: true, pause: pl, zone: (now && (now.selected || now.zone)) || '' }, O); } catch (e) {} return; } // Atlas: 멈춤은 부모 창이 보냄
   stopAll(true); if (parent !== window) parent.postMessage({ alListenClose: true }, O); else history.back();
 }
-addEventListener('pagehide', () => { if (!ATLAS) stopAll(true); });
+addEventListener('pagehide', () => { if (!ATLAS) stopAll(true, true); });
 $('close').addEventListener('click', close);
 $('rot-x') && $('rot-x').addEventListener('click', () => { try { AP() && AP().postMessage({ alListenClose: true }, O); } catch (e) {} }); // 아이폰 세로 안내에서 닫기: 음악은 그대로
 function setView(v) { if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
@@ -426,10 +426,10 @@ function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.se
 $('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'tape') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
 // CD 색은 따로 (형 2026-11-29): 스틸(헤어라인) 기본 · 검정 · 샴페인 — 턴테이블 몸체 색은 CD에 안 씀
 const SKIN_HTML = $('skins').innerHTML, CD_DOTS = '<button data-s="steel" title="은색" style="--c:#c9ccd1"></button><button data-s="black" title="검정" style="--c:#1a1a1c"></button><button data-s="white" title="무광 흰색" style="--c:#ecebe8"></button>';
-let cdFinish = (() => { try { const v = localStorage.getItem('alListenCdFin'); return v === 'black' || v === 'white' ? v : 'steel'; } catch (e) { return 'steel'; } })();
-let tapeFin = (() => { try { const v = localStorage.getItem('alListenTapeFin'); return v === 'honey' || v === 'grey' ? v : 'walnut'; } catch (e) { return 'walnut'; } })(); /* 카세트: 원목 통 + 앞판 색 조합 (형 2026-11-29) */
-const TAPE_DOTS = '<button data-s="walnut" title="월넛 · 크림" style="--c:#6b4a33"></button><button data-s="honey" title="밝은 나무 · 아이보리" style="--c:#c9a074"></button><button data-s="grey" title="월넛 · 짙은 회색" style="--c:#4a4b4d"></button>';
-function setTapeFin(v) { tapeFin = v === 'honey' || v === 'grey' ? v : 'walnut'; try { localStorage.setItem('alListenTapeFin', tapeFin); } catch (e) {} skinDots(); }
+let cdFinish = (() => { try { const v = localStorage.getItem('alListenCdFin'); return v === 'black' || v === 'steel' ? v : 'white'; } catch (e) { return 'white'; } })(); /* 기본 = 무광 흰색 (형 2026-11-29) */
+let tapeFin = (() => { try { const v = localStorage.getItem('alListenTapeFin'); return v === 'honey' || v === 'grey' || v === 'cream' ? v : 'walnut'; } catch (e) { return 'walnut'; } })(); /* 카세트: 원목 통 + 앞판 색 조합 (형 2026-11-29) */
+const TAPE_DOTS = '<button data-s="walnut" title="월넛 · 크림" style="--c:#6b4a33"></button><button data-s="honey" title="밝은 나무 · 아이보리" style="--c:#c9a074"></button><button data-s="grey" title="검정" style="--c:#1a1a1c"></button><button data-s="cream" title="크림" style="--c:#d8ccb0"></button>';
+function setTapeFin(v) { tapeFin = v === 'honey' || v === 'grey' || v === 'cream' ? v : 'walnut'; try { localStorage.setItem('alListenTapeFin', tapeFin); } catch (e) {} skinDots(); }
 function setCdFinish(v) { cdFinish = v === 'black' || v === 'white' ? v : 'steel'; try { localStorage.setItem('alListenCdFin', cdFinish); } catch (e) {} skinDots(); }
 // 빈티지 턴테이블 색 (형 2026-11-29): 나무 3 · 상판 2
 const VINT_DOTS = '<span class="grp"><button data-w="walnut" title="월넛" style="--c:#5a3420"></button><button data-w="cherry" title="체리" style="--c:#7a2018"></button><button data-w="black" title="검정" style="--c:#1a1a1c"></button><button data-w="bubinga" title="부빙가" style="--c:#7a2e1c"></button></span><span class="gsep"></span><span class="grp"><button data-p="cream" title="크림" style="--c:#e6dcc4"></button><button data-p="grey" title="회색" style="--c:#7d7f82"></button></span>';
@@ -510,7 +510,7 @@ function pop() {
 function setSnd(m) { sndMode = m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
   document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
-function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && (!tape || PUB)) d = 'lp'; /* 공개용엔 카세트 아직 안 냄 (형 2026-11-29: 아직 완성 아님) */ deck = d === 'cd' || d === 'tape' ? d : 'lp'; try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
+function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ deck = d === 'cd' || d === 'tape' ? d : 'lp'; try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
   document.documentElement.classList.toggle('deck-cd', deck !== 'lp'); if (typeof skinDots === 'function') skinDots();
   document.querySelectorAll('#deck button').forEach((b) => b.classList.toggle('on', b.dataset.m ? deck === 'lp' && model === b.dataset.m : b.dataset.d === deck));
   document.documentElement.classList.toggle('deck-lp', deck === 'lp');
@@ -519,7 +519,6 @@ function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && (!tape || P
   const h = document.querySelector('.help'); if (h) h.textContent = deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
 { const h = document.querySelector('.help'); if (h) { h.dataset.lp = h.textContent; h.dataset.cd = '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 판을 눌러도 재생/잠시 멈춤 · 앞면 오른쪽 노브를 오른쪽으로 끌면 소리 크게, 왼쪽으로 끌면 작게'; } }
 
-if (PUB) { const tb = document.querySelector('#deck [data-d=tape]'); if (tb) tb.remove(); } /* 공개용: TAPE 버튼 숨김 */
 if ($('deck')) $('deck').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
   if (b.id === 'dcov') { try { localStorage.setItem('atlasDeckMode', 'cover'); AP() && AP().postMessage({ alDeckCover: true }, O); } catch (x) {} return; }
   if (b.dataset.m) { setModel(b.dataset.m); setDeck('lp'); } else if (b.dataset.d) setDeck(b.dataset.d);
@@ -570,7 +569,7 @@ function tick() {
   alignPanels(L, Rr, W, H); // 그리기 전에: TOP 카메라로 잠깐 계산
   if (deck !== 'lp') { // CD·카세트: 재생 중이면 판이 돌고(천천히 올라오고 천천히 멈춤), 앞 창에 곡 번호·시간
     const pl = !!w && now.state === 'playing'; if (pl) cdStop = false;
-    S.cdSpd = (S.cdSpd || 0) + ((pl ? 1 : 0) - (S.cdSpd || 0)) * Math.min(1, dt * (pl ? 1.4 : 0.6)); S.cdTh = (S.cdTh || 0) + TAU * CD_RPS * S.cdSpd * dt; S.cdSmear = TAU * CD_RPS * S.cdSpd * Math.min(dt, 1 / 20);
+    S.cdSpd = (S.cdSpd || 0) + ((pl ? 1 : 0) - (S.cdSpd || 0)) * Math.min(1, dt * (pl ? 1.4 : 0.6)); S.cdTh = (S.cdTh || 0) + TAU * CD_RPS * S.cdSpd * dt; S.cdSmear = TAU * CD_RPS * S.cdSpd / 13; /* 가우시안이라 폭을 넓혀 장면 사이 끊김 없게 */ /* 번짐 = 일정한 노출(1/20초) — 장면 간격(dt)에 묶으면 짧은 장면마다 글자가 또렷이 튐 (형 2026-11-29) */
     const n = album ? album.tracks.length : 0, msg = cdMsg && Date.now() < cdMsg.until ? cdMsg.t : (!n ? (deck === 'tape' ? 'NO TAPE' : 'NO DISC') : '');
     if (deck === 'cd') cd.setDisplay(msg ? { msg } : w && !cdStop ? { state: pl ? 'play' : 'pause', track: w.idx + 1, time: fmt(w.pos) } : { state: 'stop', track: 0, tracks: n });
     const v01 = vol == null ? 0.5 : vol;
@@ -578,7 +577,7 @@ function tick() {
       const rl = Math.sqrt(TAPE.PACK0 ** 2 + A * (1 - q)), rr = Math.sqrt(TAPE.PACK0 ** 2 + A * q); // 테이프는 같은 빠르기 → 적게 감긴 릴이 더 빨리 돎
       S.tl = (S.tl || 0) + 0.9 * S.cdSpd * dt * 0.02 / rl; S.tr = (S.tr || 0) + 0.9 * S.cdSpd * dt * 0.02 / rr;
       tape.setDisplay(msg ? { msg } : w && !cdStop ? { state: pl ? 'play' : 'pause', track: w.idx + 1, time: fmt(w.pos) } : { state: 'stop', track: 0, tracks: n });
-      try { tape.draw({ vol: v01, finish: tapeFin, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, knob: 1.25 * Math.PI - v01 * 1.5 * Math.PI, q, spinL: S.tl * TAU, spinR: S.tr * TAU, playing: pl, lit: 1, distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.77 /* 카세트 화면 크기 70% → 10% 키움 (형 2026-11-29) */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+      try { tape.draw({ vol: v01, finish: tapeFin, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, knob: 1.25 * Math.PI - v01 * 1.5 * Math.PI, q, spinL: S.tl * TAU, spinR: S.tr * TAU, playing: pl, lit: 1, distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 /* 카세트 화면 크기 70% → 10% 키움 → 10% 줄임 (형 2026-11-29: 테이프가 커져서) */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
       if (frame++ % 15 === 0) hud(); return; }
     try { cd.draw({ press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: 1.25 * Math.PI - v01 * 1.5 * Math.PI, lit: 1, distK: (S.distK || 1) * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (frame++ % 15 === 0) hud(); return; }
@@ -593,7 +592,7 @@ function tick() {
   await useAlbum(a);
   for (let i = 0; i < 30 && !now; i++) await new Promise((r) => setTimeout(r, 100)); // 첫 재생 정보 기다림
   if (MINI) { view = VIEWS[Q.get('mv')] ? Q.get('mv') : 'miniSide'; S.az = VIEWS[view].az; S.el = VIEWS[view].el; camT = null; }
-  if (!MINI && !NOWM && now && now.ok && now.state === 'playing' && !mine()) { if (!PHONE) stopAll(); // 아이폰: 나오던 음악은 바늘을 놓을 때까지 그대로
+  if (!MINI && !NOWM && now && now.ok && now.state === 'playing' && !mine()) { if (!PHONE) stopAll(false, true); // 아이폰: 나오던 음악은 바늘을 놓을 때까지 그대로
     parked = true; S.al = restA(); S.zt = 5e-3; S.spd = 0; power = false; } // 다른 음반이 나오던 중이면 멈추고 바늘은 거치대
   if (MINI) { parked = !mine(); power = true; S.spd = 1; }
   else if (mine() && now.state === 'playing') power = true;

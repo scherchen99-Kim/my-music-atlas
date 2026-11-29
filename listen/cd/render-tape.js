@@ -18,12 +18,15 @@ export const TAPE = {
   BTN_X: [0.01164, 0.05031, 0.08899, 0.12766], BTN_Y: -0.040, BTN_W: 0.03468, /* 버튼 줄 양끝 = 카세트 문 양끝 (형 2026-11-29) */ BTN_HD: 0.009, BTN_Z: 0.122, // ◀◀ ▶❚❚ ■ ▶▶
   ANT: [0.132, 0.106], ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 뒤판에 붙은 안테나 (형 2026-11-29: 뒤에서 눕혀 왼쪽 위로) · 밑동 x,z · 뒤로/왼쪽으로 기운 각 · 마디 반지름 · 마디 길이
   SLD: [0.016, 0.145, -0.037], SLD_H: 0.0035, CAP_W: 0.013, CAP_H: 0.016, CAP_D: 0.007, // 볼륨 밀대 (형 2026-11-29: 노브 대신 좌우로) · 홈 x0,x1,z · 홈 높이 · 손잡이 폭·높이·튀어나온 길이
+  LBL_VOL: [-0.0125, -0.0410, 0.0135, -0.0330], LBL_PLAY: [0.0003, -0.0260, 0.0203, -0.0180], LBL_TOP: [-0.0060, -0.0578, 0.1470, -0.0502], LBL_DOOR: [0.0064, 0.0870, 0.1329, 0.0960], // STEREO CASSETTE: 문 위 띠, 창 왼쪽 끝에 맞춤 // 인쇄 글자 자리 (형 2026-11-29): VOLUME(밀대 왼쪽)·PLAY(표시등 오른쪽)·윗면 버튼 앞 REW·PLAY·STOP·FF — 앞판은 x0,z0,x1,z1 / 윗면은 x0,y0,x1,y1
+  SCALE: [-0.0508, -0.0395], /* 홈 바로 아래 0.7mm (형 2026-11-29: 너무 떨어짐) */ // 볼륨 눈금·숫자를 찍은 띠 (z0, z1) — 밀대 아래 (형 2026-11-29)
   KNOB: [9, 9], KNOB_R: 0.03, KNOB_Z: 0.2, R: 0, D: [9, 9], DISC_Z: 0,
 };
 export const TAPE_FIN = {                                                       // 나무 · 앞판 색 조합 · 윗면 버튼은 모두 검정 (형 2026-11-29: 튀어서) (형 2026-11-29 참고 사진 세 장)
+  cream: { wood: null, col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.035, 0.032, 0.03], back: [0.03, 0.03, 0.03] }, // 전체 크림 (형 2026-11-29): 통·앞판 같은 크림 도장
   walnut: { wood: 'walnut', col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], knob: [0.13, 0.11, 0.10], cloth: [0.035, 0.032, 0.03], back: [0.03, 0.03, 0.03] }, // 월넛 + 크림
-  honey: { wood: 'honey', col: [0.76, 0.73, 0.63], key: [0.030, 0.030, 0.032], knob: [0.70, 0.68, 0.60], cloth: [0.04, 0.04, 0.038], back: [0.03, 0.03, 0.03] },   // 밝은 나무 + 아이보리
-  grey: { wood: 'walnut', col: [0.20, 0.20, 0.205], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.012, 0.012, 0.013], back: [0.03, 0.03, 0.03] }, // 월넛 + 짙은 회색
+  honey: { sat: 0.75, mul: [1.0, 0.86, 0.78], /* 형 2026-11-29: 너무 노래서 채도만 낮춤 → 참고 사진 같은 담백한 원목색 */ wood: 'honey', col: [0.76, 0.73, 0.63], key: [0.030, 0.030, 0.032], knob: [0.70, 0.68, 0.60], cloth: [0.04, 0.04, 0.038], back: [0.03, 0.03, 0.03] },   // 밝은 나무 + 아이보리
+  grey: { wood: null, col: [0.030, 0.030, 0.032], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.008, 0.008, 0.009], back: [0.02, 0.02, 0.022] }, // 검정 한 가지 (형 2026-11-29: 처음 디터 람스 검정 — 테두리 통도 나무 대신 같은 검정 도장)
 };
 // 원목 통: 바깥은 둥근 사각 관, 안쪽은 반듯한 사각 (앞뒤 끝면은 테두리) — 정점마다 법선 포함
 function sleeve(x0, x1, z0, z1, y0, y1, r, t, ri, n = 10) {                    // ri = 안쪽 모서리 반지름 (형 2026-11-29: 안쪽 테두리도 둥글게)
@@ -48,7 +51,7 @@ const FACE = Rx(Math.PI / 2);                                                  /
 
 const TAPE_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn; uniform vec3 uWoodCol; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform vec3 uBody, uCloth; uniform float uShOn;
+uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform vec3 uBody, uCloth; uniform float uShOn;
 float perim(vec2 q, vec2 h, float r) {                // 둥근 사각 둘레를 따라 잰 거리 (이음매는 바닥 한가운데)
   vec2 e = h - r, a = abs(q) - e; float W = 2.0 * e.x, H = 2.0 * e.y, C = 1.5707963 * r;
   if (a.x > 0.0 && a.y > 0.0) { vec2 cc = sign(q) * e; float t = atan(q.y - cc.y, q.x - cc.x);
@@ -65,8 +68,14 @@ void main() {
     vec2 q = vec2(vP.x, vP.z - uRect.x), h = uRect.yz; float r = uRect.w;
     vec2 d = abs(q) - h + r; float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
     vec2 wuv = vec2(perim(q, h, r), vP.y - N.y * sd);
-    vec3 alb = uWoodOn > 0.5 ? pow(texture(uWood, wuv / 0.62 + 0.5).rgb, vec3(2.2)) * 0.5 : uWoodCol;
+    vec3 wt = texture(uWood, wuv / 0.62 + 0.5).rgb; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol; /* uWoodSat: 나무 채도 (밝은 나무가 너무 노래서 0.6) */
     gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
+  }
+  if (uKind == 7) {                                   // 윗면 인쇄 (x, y)
+    vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return;
+  }
+  if (uKind == 6) {                                   // 인쇄한 눈금: 앞판이 밝으면 검정, 어두우면 흰색 (글자 원칙)
+    vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return;
   }
   if (uKind == 5) { o = vec4(uBody, 1.0); return; }   // 아크릴 투과색 (곱하기로 씀)
   if (uKind == 4) {                                   // 알루미늄 노브 (형 2026-11-29 참고 사진): 윗면은 동심원으로 깎은 결 → 빛 받는 쪽으로 밝은 띠, 옆면은 무광 결
@@ -93,7 +102,7 @@ void main() {
   } else {                                            // 카세트 라벨: 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
     vec4 e = texture(uTex, uv); if (e.a < 0.5) discard;
-    o = vec4(e.rgb * mix(0.55, 1.0, shadow(vP, N)), 1.0); return;   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
+    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
   }
   o = vec4(tone(c), 1.0);
 }`;
@@ -145,6 +154,11 @@ export class TapeRenderer {
         return new Float32Array(v); })()),
       led: m(G.box(-0.0057, FY - 0.0006, -0.024, -0.0017, FY, -0.020)),             // 재생 표시등 (문 아래 왼쪽)
       fknob: m(L([[0, 0], [0.0166, 0], [0.0159, T.FKNOB_D - 0.0013], [0.0146, T.FKNOB_D], [0, T.FKNOB_D]], 96)), // 깎은 알루미늄 원통 노브: 살짝 좁아지는 몸통 + 윗모서리 모따기 (형 2026-11-29 참고 사진)
+      lblVol: m(frontQuad(T.LBL_VOL[0], T.LBL_VOL[1], T.LBL_VOL[2], T.LBL_VOL[3], FY - 0.00005)),
+      lblDoor: m(frontQuad(T.LBL_DOOR[0], T.LBL_DOOR[1], T.LBL_DOOR[2], T.LBL_DOOR[3], FY - 0.00005)),
+      lblPlay: m(frontQuad(T.LBL_PLAY[0], T.LBL_PLAY[1], T.LBL_PLAY[2], T.LBL_PLAY[3], FY - 0.00005)),
+      lblTop: m(flat(T.TOP + 0.0003, [T.LBL_TOP[0], T.LBL_TOP[1]], [T.LBL_TOP[2], T.LBL_TOP[1]], [T.LBL_TOP[2], T.LBL_TOP[3]], [T.LBL_TOP[0], T.LBL_TOP[1]], [T.LBL_TOP[2], T.LBL_TOP[3]], [T.LBL_TOP[0], T.LBL_TOP[3]])),
+      scale: m(frontQuad(T.SLD[0], T.SCALE[0], T.SLD[1], T.SCALE[1], FY - 0.00005)),   // 앞판에 인쇄한 눈금
       slot: m(G.box(T.SLD[0], FY - 0.0001, T.SLD[2] - T.SLD_H / 2, T.SLD[1], FY + 0.003, T.SLD[2] + T.SLD_H / 2)),   // 앞판에 뚫린 가는 홈 (안쪽 어둡게)
       cap: m(G.rbox(-T.CAP_W / 2, FY - T.CAP_D, T.CAP_W / 2, FY + 0.001, T.SLD[2] - T.CAP_H / 2, T.SLD[2] + T.CAP_H / 2, 0.0015, 0.0012)), // 밀대 손잡이
       fknobDot: m(G.box(0.0078, -0.0004, T.FKNOB_D, 0.0130, 0.0004, T.FKNOB_D + 0.0001)),   // 윗면 눈금 홈
@@ -155,7 +169,26 @@ export class TapeRenderer {
       keyN: T.BTN_X.map((x) => m(key(x))),
       iconN: T.BTN_X.map((x, i) => m(icon[i](x))),
     };
-    this.tex = { art: gl.createTexture() };
+    this.tex = { art: gl.createTexture(), scale: gl.createTexture(), lblVol: gl.createTexture(), lblPlay: gl.createTexture(), lblTop: gl.createTexture(), lblDoor: gl.createTexture() };
+    { // 인쇄 글자: 작은 대문자, 자간 넓게, 글자 높이 약 2mm
+      const PPM = 60000, cap = 0.0031; /* 과감하게 (형 2026-11-29: 옛날 기기답게) — 글자 높이 약 3mm, 굵게 */
+      const mk = (tex, r, items) => { const W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+        x.fillStyle = '#fff'; x.font = '500 ' + Math.round(cap * PPM * 1.38) + 'px Futura, "Futura PT", Pretendard, sans-serif'; /* 50~60년대 독일 기기 느낌 (형 2026-11-29) */ try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle';
+        for (const [t, cx, al] of items) { x.textAlign = al || 'center'; x.fillText(t, (cx - r[0]) * PPM, H / 2); } this._upload(tex, c); };
+      mk(this.tex.lblVol, T.LBL_VOL, [['VOLUME', T.LBL_VOL[2], 'right']]);
+      mk(this.tex.lblPlay, T.LBL_PLAY, [['PLAY', T.LBL_PLAY[0], 'left']]);
+      mk(this.tex.lblDoor, T.LBL_DOOR, [['STEREO CASSETTE', T.LBL_DOOR[0], 'left']]);
+      mk(this.tex.lblTop, T.LBL_TOP, [['REW', T.BTN_X[0]], ['PLAY', T.BTN_X[1]], ['STOP', T.BTN_X[2]], ['FF', T.BTN_X[3]]]);
+    }
+    { // 볼륨 눈금 (형 2026-11-29): 2마다 짧은 눈금, 10마다 긴 눈금, 아래에 0·20·…·100 — 손잡이 가운데가 가는 길과 같은 폭
+      const W = 2048, H = Math.round(W * (T.SCALE[1] - T.SCALE[0]) / (T.SLD[1] - T.SLD[0])), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      const px = (v) => ((T.SLD[0] + T.CAP_W / 2 + v * (T.SLD[1] - T.SLD[0] - T.CAP_W)) - T.SLD[0]) / (T.SLD[1] - T.SLD[0]) * W;
+      x.fillStyle = '#fff'; const k = H / 30;
+      for (let i = 0; i <= 50; i++) { const big = i % 5 === 0, X = px(i / 50), w = big ? 1.6 * k : 1.1 * k; x.fillRect(X - w / 2, 0, w, big ? 11 * k : 6 * k); }
+      x.font = '500 ' + (9.5 * k) + 'px Futura, "Futura PT", Pretendard, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      for (let v = 0; v <= 100; v += 20) x.fillText(String(v), px(v / 100), 27 * k);
+      this._upload(this.tex.scale, c);
+    }
     this.fc = document.createElement('canvas'); this.fc.width = 1024; this.fc.height = Math.round(1024 * 1003 / 1568);
     this.pics = { ok: false }; const base0 = new URL('../../machines/', import.meta.url).href, names = { body: 'tape_black_win3.png', hub: 'tape_black_v2.png', arcL: 'tape_arcL.png', arcR: 'tape_arcR.png' }; let left = 4;
     for (const [k, f] of Object.entries(names)) { const im = new Image(); im.onload = () => { if (--left === 0) { this.pics.ok = true; this.faceKey = ''; } }; im.src = base0 + f + '?v=3'; this.pics[k] = im; }
@@ -195,7 +228,7 @@ export class TapeRenderer {
     const r0 = 110, R = 330, A = R * R - r0 * r0, rl = Math.sqrt(r0 * r0 + A * (1 - q)), rr = Math.sqrt(r0 * r0 + A * q);
     // 1. 가운데 창 안: 감긴 테이프
     x.save(); rr6(604, 390, 355, 174, 6); x.clip();
-    x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 185);
+    { const og = x.createLinearGradient(0, 385, 0, 570); og.addColorStop(0, '#f08a22'); og.addColorStop(1, '#cf6a12'); x.fillStyle = og; x.fillRect(600, 385, 365, 185); } /* 창 너머 데크 안쪽의 불 켜진 주황 판 (형 2026-11-29: 상세창처럼 — 감긴 테이프 양이 대비로 보이게) */
     x.drawImage(P.arcL, 308 + (rl - 277), 393, 476, 168); x.drawImage(P.arcR, 784 + (278.5 - rr), 393, 472, 168);
     const gw = x.createLinearGradient(0, 385, 0, 570); gw.addColorStop(0, 'rgba(255,255,255,.15)'); gw.addColorStop(1, 'rgba(0,0,0,.15)'); x.fillStyle = gw; x.fillRect(600, 385, 365, 185);
     x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 16); x.globalAlpha = 0.45; x.fillRect(600, 401, 365, 6); x.globalAlpha = 1; x.fillRect(600, 552, 365, 18);
@@ -221,7 +254,7 @@ export class TapeRenderer {
     const f1 = '700 62px Pretendard, -apple-system, sans-serif', f2 = '500 42px Pretendard, -apple-system, sans-serif';
     x.fillText(fit(this.title, f1, 1090), 345, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, f2, 1090), 345, 284);
     x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(133, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText('A', 158, 673);
-    x.globalAlpha = 0.6; x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('S T E R E O  ·  C - 6 0', 1432, 672); x.globalAlpha = 1;
+    x.globalAlpha = 0.6; x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('C - 6 0', 1432, 672); /* STEREO는 문에 인쇄했으니 라벨엔 C-60만 (형 2026-11-29: 겹침) */ x.globalAlpha = 1;
     lab(); const gp = x.createLinearGradient(0, 117, 0, 704); gp.addColorStop(0, 'rgba(255,255,255,.12)'); gp.addColorStop(0.5, 'rgba(255,255,255,0)'); gp.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = gp; x.fill('evenodd'); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.3)'; x.stroke();
     x.beginPath(); x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke();
     this._upload(this.tex.art, c);
@@ -271,9 +304,9 @@ export class TapeRenderer {
     gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
     for (const it of items) {
       if (it === 'sleeve') { // 원목 통: 나무 사진을 통 둘레를 따라 감음
-        const pu = this.prog.u, wt = base.woodTex ? base.woodTex(F.wood) : null; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 3);
+        const pu = this.prog.u, wt = F.wood && base.woodTex ? base.woodTex(F.wood) : null; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 3);
         gl.uniform4f(pu.uRect, (T.BOTTOM + T.TOP) / 2, (T.X1 - T.X0) / 2, (T.TOP - T.BOTTOM) / 2, T.RAD);
-        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform3f(pu.uWoodCol, 0.09, 0.05, 0.03); gl.activeTexture(gl.TEXTURE3);
+        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform1f(pu.uWoodSat, F.sat ?? 1); gl.uniform3fv(pu.uWoodMul, F.mul || [1, 1, 1]); gl.uniform3fv(pu.uWoodCol, F.wood ? [0.09, 0.05, 0.03] : F.col); /* 나무 없는 색은 통도 앞판과 같은 도장 */ gl.activeTexture(gl.TEXTURE3);
         gl.bindVertexArray(m.sleeve.vao); gl.drawArrays(gl.TRIANGLES, 0, m.sleeve.count);
         gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
       }
@@ -286,7 +319,7 @@ export class TapeRenderer {
         this.drawFace(q, st.spinL || 0, st.spinR || 0);
         const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I);
         gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(pu.uKind, 1);
-        gl.uniform4f(pu.uRect, T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3]);
+        gl.uniform4f(pu.uRect, T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3]); gl.uniform1f(pu.uGlow, T.WIN[3]);
         gl.bindVertexArray(m.face.vao); gl.drawArrays(gl.TRIANGLES, 0, m.face.count);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
       }
@@ -299,16 +332,22 @@ export class TapeRenderer {
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u); gl.uniformMatrix4fv(u.uM, false, I);
     gl.uniform3fv(u.uBody, F.col); gl.uniform3fv(u.uCloth, F.cloth); gl.uniform1i(u.uKind, 2); gl.uniform4f(u.uRect, T.GRILLE[0], T.GRILLE[1], T.GRILLE[2], T.GRILLE[3]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(m.grille.vao); gl.drawArrays(gl.TRIANGLES, 0, m.grille.count); gl.disable(gl.BLEND);
+    gl.bindVertexArray(m.grille.vao); gl.drawArrays(gl.TRIANGLES, 0, m.grille.count);
+    { const dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.scale); gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uKind, 6);
+      gl.uniform3f(u.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(u.uGlow, dark ? 0.8 : 0.88); gl.uniform4f(u.uRect, T.SLD[0], T.SCALE[0], T.SLD[1], T.SCALE[1]);
+      gl.bindVertexArray(m.scale.vao); gl.drawArrays(gl.TRIANGLES, 0, m.scale.count);
+      for (const [k, r] of [['lblVol', T.LBL_VOL], ['lblPlay', T.LBL_PLAY], ['lblDoor', T.LBL_DOOR]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
+      { const tdark = F.wood ? F.wood === 'walnut' : dark; gl.uniform1i(u.uKind, 7); gl.uniform3f(u.uBody, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02); gl.uniform1f(u.uGlow, tdark ? 0.85 : 0.88);
+        gl.bindTexture(gl.TEXTURE_2D, this.tex.lblTop); gl.uniform4f(u.uRect, T.LBL_TOP[0], T.LBL_TOP[1], T.LBL_TOP[2], T.LBL_TOP[3]); gl.bindVertexArray(m.lblTop.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lblTop.count); } gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); }
+    gl.disable(gl.BLEND);
     // 3. 테이프 창 아크릴: ① 살짝 연기색으로 뒤를 거름(곱하기) ② 표면·깎은 면 반사를 더함 — 덧그린 띠 없이 실제 판의 성질만
     gl.enable(gl.BLEND); gl.depthMask(false);
-    u = this.prog.u; gl.useProgram(this.prog.p); common(u); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform1i(u.uKind, 5); gl.uniform3f(u.uBody, 0.80, 0.80, 0.78);
-    gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.winGlass.count);
+    /* 연기색 거름은 뺌 (형 2026-11-29: 탁해서 안이 잘 안 보임) — 깎은 테두리 반사만 */
     u = base.std.u; gl.useProgram(base.std.p); common(u);
     gl.blendFunc(gl.ONE, gl.ONE);
     gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, off);
     gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
-    gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.winGlass.count);
+    gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 6, m.winGlass.count - 6); /* 앞면(첫 6점)은 빼고 깎은 네 테두리만: 가장자리에서만 아크릴이 보이게 */
     gl.depthMask(true); gl.disable(gl.BLEND);
   }
 }
