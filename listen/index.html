@@ -32,7 +32,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;t
 .help{position:fixed;left:28px;bottom:22px;font-size:12px;opacity:.4;pointer-events:none;line-height:1.6}
 .credit{position:fixed;right:22px;bottom:22px;font-size:11px;opacity:.3}
 .credit a{color:inherit}
-html.demo .credit{left:28px;bottom:12px;font-size:10px;line-height:1.5;text-align:right}html.demo .help{top:30px;bottom:auto;right:80px} /* 데모(샘플): 작동 방법은 화면 위, 출처는 아래 버튼 줄 밑 (형 2026-11-30: 둘이 겹침) */
+html.demo .credit{left:28px;bottom:12px;font-size:10px;line-height:1.5;text-align:right}html.demo .help{top:30px;bottom:auto;right:80px} .glow{position:fixed;left:auto;top:auto;right:26px;bottom:42px;width:min(300px,26vw);height:54px;pointer-events:none} html.phone .glow{display:none} @media (max-width:760px){.glow{display:none}} /* 데모 소리 빛: 곡목 아래, 출처 줄 바로 위 */ /* 데모(샘플): 작동 방법은 화면 위, 출처는 아래 버튼 줄 밑 (형 2026-11-30: 둘이 겹침) */
 .views{position:fixed;left:50%;bottom:52px;translate:-50% 0;display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .views button{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.08em;opacity:.55}
 .views button:hover{opacity:.85}
@@ -143,6 +143,6 @@ html.phone .views .sub button{padding:5px 7px}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=lb5"></script>
+<script type="module" src="./listen.js?v=lb7"></script>
 </body>
 </html>

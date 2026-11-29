@@ -31,7 +31,10 @@ if (Q.get('demo') === '1') {
   let idx = 0, stopped = true, vol = 60; au.volume = vol / 100;
   let shown = ''; const load = (i) => { idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
   const atFrac = (f) => { const go = () => { au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
-  const play = () => { stopped = false; const p = au.play(); if (p && p.catch) p.catch(() => {}); };
+  // 소리 빛 (형 2026-11-30: 샘플이니 보여 주기 — 곡목 아래, 출처 줄 바로 위). 실제 소리를 나눠 낮은음→높은음 = 왼쪽→오른쪽
+  let ac = null, an = null, fd = null;
+  const glowOn = () => { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); } catch (e) { ac = null; } };
+  const play = () => { stopped = false; glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
   load(0);
   au.addEventListener('ended', () => { if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
@@ -64,6 +67,35 @@ if (Q.get('demo') === '1') {
     return real(u, opt);
   };
   document.documentElement.classList.add('demo');
+  addEventListener('DOMContentLoaded', () => {
+    const cv = document.createElement('canvas'); cv.className = 'glow'; const cr = document.querySelector('.credit'); (cr ? cr.parentNode : document.body).insertBefore(cv, cr); const g = cv.getContext('2d');
+    const COL = [[255, 80, 190], [190, 90, 255], [40, 170, 255], [80, 220, 255], [255, 255, 255], [150, 230, 200], [120, 120, 255], [200, 110, 255]]; // 분홍 → 보라 → 파랑 → 하늘 → 흰빛 → 민트 → 남보라
+    const N = COL.length, lv = new Float32Array(N);
+    const edges = Array.from({ length: N + 1 }, (_, i) => Math.round(40 * Math.pow(16000 / 40, i / N))); // 40Hz~16kHz를 귀에 맞게 고르게
+    const frame = () => {
+      const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+      if (w && (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr))) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      const live = an && !au.paused; if (live) an.getByteFrequencyData(fd);
+      const hz = ac ? ac.sampleRate / an.fftSize : 1;
+      for (let i = 0; i < N; i++) {
+        let v = 0;
+        if (live) { const a = Math.max(1, Math.floor(edges[i] / hz)), b = Math.max(a + 1, Math.floor(edges[i + 1] / hz)); let m = 0; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]); v = Math.pow(m / 255, 1.6); }
+        lv[i] += (v - lv[i]) * (v > lv[i] ? 0.35 : 0.08);
+      }
+      const W = cv.width, H = cv.height, base = H - 2 * dpr; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < N; i++) {
+        const x = (i + 0.5) / N * W, r = W / N * 1.25, ht = (0.06 + 0.94 * lv[i]) * (base - 2), [R, G, B] = COL[i];
+        g.save(); g.translate(x, base); g.scale(1, ht / r);
+        const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${R},${G},${B},${0.55 + 0.4 * lv[i]})`); gr.addColorStop(0.5, `rgba(${R},${G},${B},${0.18 + 0.2 * lv[i]})`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
+        g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, Math.PI, 2 * Math.PI); g.fill(); g.restore();
+      }
+      const ln = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i < N; i++) { const [R, G, B] = COL[i], a = 0.25 + 0.75 * lv[i]; ln.addColorStop((i + 0.5) / N, `rgba(${Math.min(255, R + 60 * a)},${Math.min(255, G + 60 * a)},${Math.min(255, B + 60 * a)},${a})`); }
+      ln.addColorStop(0, 'rgba(255,255,255,0)'); ln.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = ln; g.fillRect(0, base - 1 * dpr, W, 2 * dpr); g.globalCompositeOperation = 'source-over';
+      requestAnimationFrame(frame);
+    };
+    requestAnimationFrame(frame);
+  });
   addEventListener('DOMContentLoaded', () => { // 출처: 다섯 음반 모두 (CC BY는 표기가 조건)
     const c = document.querySelector('.credit'); if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
   });
