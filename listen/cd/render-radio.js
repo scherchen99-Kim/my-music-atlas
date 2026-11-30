@@ -173,13 +173,13 @@ export class RadioRenderer {
       const X = (f) => (fx(f) - D[0]) * PPM, mm = PPM / 1000; x.fillStyle = '#000'; x.strokeStyle = '#000';
       const F = (w, s) => w + ' ' + Math.round(s * mm) + 'px Futura, "Futura PT", "Helvetica Neue", sans-serif';
       const top = 4.5 * mm; x.lineWidth = 0.25 * mm; x.beginPath(); x.moveTo(X(BAND[0]), top); x.lineTo(X(BAND[1]), top); x.stroke();
-      for (let f = 88; f <= 108.001; f += 0.5) { const big = Math.abs(f - Math.round(f / 2) * 2) < 0.01, mid = !big && Math.abs(f - Math.round(f)) < 0.01; x.fillRect(X(f) - (big ? 0.18 : 0.12) * mm, top, (big ? 0.36 : 0.24) * mm, (big ? 3.0 : mid ? 2.0 : 1.2) * mm); }
+      for (let f = 88; f <= 108.001; f += 0.5) { const big = Math.abs(f - Math.round(f / 2) * 2) < 0.01, mid = !big && Math.abs(f - Math.round(f)) < 0.01; x.fillRect(X(f) - (big ? 0.24 : 0.16) * mm, top, (big ? 0.48 : 0.32) * mm, (big ? 3.8 : mid ? 2.6 : 1.6) * mm); } /* 눈금 한 단계 더 크게 (형 2026-11-30) */
       /* 형 2026-11-30: 숫자·방송 이름이 안 보여 장식 같음 → 크고 굵게 (숫자 4.4mm, 이름 3.1mm), 맨 아래 작은 글씨는 뺌 */
-      x.font = F(600, 4.4); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 9.4 * mm);
-      x.font = F(700, 3.6); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 9.4 * mm); x.textAlign = 'right'; x.font = F(600, 2.8); x.fillText('MHz', W - 1.6 * mm, top + 9.4 * mm);
-      x.font = F(600, 3.1); x.textAlign = 'center'; this._names = [];
-      STATIONS.forEach((s, i) => { const y = i % 2 ? 26.6 * mm : 20.4 * mm; x.fillRect(X(s.f) - 0.15 * mm, top + 10.4 * mm, 0.3 * mm, y - 3.2 * mm - (top + 10.4 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase() }; });
-      this._plateW = W; this._plateH = H; this._plateF = F(600, 3.1); this._mm = mm;
+      x.font = F(600, 5.2); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 10.6 * mm);
+      x.font = F(700, 4.2); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 10.6 * mm); x.textAlign = 'right'; x.font = F(600, 3.2); x.fillText('MHz', W - 1.6 * mm, top + 10.6 * mm);
+      x.font = F(600, 3.7); x.textAlign = 'center'; this._names = [];
+      STATIONS.forEach((s, i) => { const y = i % 2 ? 28.2 * mm : 22.0 * mm; x.fillRect(X(s.f) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase() }; });
+      this._plateW = W; this._plateH = H; this._plateF = F(600, 3.7); this._mm = mm;
       this._plateCanvas = c;
     }
     { // 앞판 글자 (카세트와 같은 Futura, 굵게)
