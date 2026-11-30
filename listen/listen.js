@@ -419,7 +419,7 @@ function antMove(e) { const s = antSt[drag.k], r = drag.r, d = [e.clientX - drag
   const y = [(M[1][1] * d[0] - M[0][1] * d[1]) / det, (M[0][0] * d[1] - M[1][0] * d[0]) / det], x = [0, 1, 2].map((c) => Math.max(-0.15, Math.min(0.15, W[c] * (J[0][c] * y[0] + J[1][c] * y[1]))));
   s.sp = (s.sp + x[0]) % (2 * Math.PI); s.tl = Math.max(-1.5, Math.min(1.5, s.tl + x[1])); s.ext = Math.max(0.12, Math.min(1, s.ext + x[2])); }
 function antSave() { try { localStorage.setItem('alListenAnt', JSON.stringify(antSt)); } catch (e) {} }
-function radioDown(e) { tuneTo = null; if (antDown(e, radio, 'radio')) return true; rIntro.t0 = -1e9; rIntro.keep = false; /* 라디오를 만지면 소개 장면 그만 · 그 뒤 불은 전원대로 (안테나는 빼고) */ const px = radioLow(e.clientX, e.clientY); if (px == null) return false; const R = RADIO;
+function radioDown(e) { tuneTo = null; if (antDown(e, radio, 'radio')) return true; const px = radioLow(e.clientX, e.clientY); if (px == null) return false; rIntro.t0 = -1e9; rIntro.keep = false; /* 조작부를 만질 때만 소개 장면 그만 (형 2026-12-01: 화면 돌리려고 눌러도 꺼지던 것) */ const R = RADIO;
   if (px >= R.SLD[0] - 0.006 && px <= R.SLD[1] + 0.006) { drag = { type: 'rvol' }; radioSetVol(radioVolAt(px)); canvas.style.cursor = 'ew-resize'; return true; }
   const bi = R.BTN.findIndex(([a, b]) => px >= a - 0.004 && px <= b + 0.004); if (bi >= 0) { rPress = { i: bi, until: Date.now() + 180 }; radioSeek(bi ? 1 : -1); drag = { type: 'rbtn' }; return true; }
   if (Math.abs(px) < R.WSX + 0.012) { drag = { type: 'rwheel', x0: e.clientX, f0: tuner.f, moved: false }; canvas.style.cursor = 'ew-resize'; return true; } /* 가운데 휠: 좌우로 쓸어 튜닝 (형 2026-11-30 그림) */
@@ -433,7 +433,7 @@ let dPress = null, dabMute = 0;
 function dabAt(x, y) { if (!dab) return null; const near = (P, r) => { const c = cdToScreen(P), e = cdToScreen([P[0] + r, P[1], P[2]]); return c && e && Math.hypot(x - c[0], y - c[1]) < Math.max(14, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.3); };
   for (let i = 0; i < 4; i++) if (near(dab.btnPos(i), DAB.BTN_R)) return 'b' + i; if (near(dab.knobPos(), DAB.KNOB_R)) return 'knob'; return null; }
 function dabVol(v) { v = Math.max(0, Math.min(1, v)); if (!tuner.on && v > 0.02) { const s = tuner.station(); if (!s) tuner.tune(tuner.list[0].f); tuner.power(true); } tuner.setVol(v); radioHud(); }
-function dabDown(e) { tuneTo = null; if (antDown(e, dab, 'dab')) return true; dIntro.keep = false; /* 만지면 대기 화면 끝 · 그 뒤는 전원대로 */ const h = dabAt(e.clientX, e.clientY); if (!h) return false;
+function dabDown(e) { tuneTo = null; if (antDown(e, dab, 'dab')) return true; const h = dabAt(e.clientX, e.clientY); if (!h) return false; dIntro.keep = false; /* 버튼·노브를 만질 때만 대기 화면 끝 (형 2026-12-01: 화면 돌리려고 눌러도 꺼지던 것) */
   if (h === 'knob') { knobDrag('dknob', dab.knobPos(), { v0: tuner.vol }); return true; } /* 돌린 각도로 */
   const i = +h[1]; dPress = { i, until: Date.now() + 180 }; drag = { type: 'dbtn' };
   if (i === 0) { if (tuner.on && tuner.hold) tuner.pause(false); /* 멈춘 상태면 ⏻ = 다시 틀기 */ else { if (!tuner.on) { const s = tuner.station(); if (!s) tuner.tune(tuner.list[0].f); } tuner.power(); } }
@@ -799,11 +799,11 @@ function tick() {
     if (deck === 'tape') { const len = Number(now && now.length) || 0, q = n && w ? Math.min(1, (w.idx + (len ? w.pos / len : 0)) / n) : 0, A = TAPE.PACK1 ** 2 - TAPE.PACK0 ** 2;
       const rl = Math.sqrt(TAPE.PACK0 ** 2 + A * (1 - q)), rr = Math.sqrt(TAPE.PACK0 ** 2 + A * q); // 테이프는 같은 빠르기 → 적게 감긴 릴이 더 빨리 돎
       { const T = tapeDoor; if (pl && !tapeReady() && !T.shut) { T.open = true; T.has = true; T.shut = true; } if (T.shut && T.l < 0.01) { T.shut = false; T.open = false; } /* 목록에서 틀면 테이프 넣고 닫힘 */
-        const dg = T.open ? 1 : 0, lg = T.has ? 0 : 1, sp = Math.min(1, dt * 7); T.d += (dg - T.d) * sp; if (Math.abs(dg - T.d) < 0.002) T.d = dg;
-        if (T.d > 0.95) { T.l += (lg - T.l) * Math.min(1, dt * 8); if (Math.abs(lg - T.l) < 0.003) T.l = lg; } }
+        const dg = T.open ? 1 : 0, lg = T.has ? 0 : 1, mv = (v, g, s) => v + Math.max(-s, Math.min(s, g - v)); T.d = mv(T.d, dg, dt / 0.6); /* 문 0.6초 */
+        if (T.d > 0.95) T.l = mv(T.l, lg, dt / 1.2); } /* 테이프 1.2초 — 일정하게 움직이고 높이는 제곱이라 내려앉을 때 천천히 (형 2026-12-01: 너무 빠름) */
       S.tl = (S.tl || 0) + 0.9 * S.cdSpd * dt * 0.02 / rl; S.tr = (S.tr || 0) + 0.9 * S.cdSpd * dt * 0.02 / rr;
       tape.setDisplay(msg ? { msg } : w && !cdStop ? { state: pl ? 'play' : 'pause', track: w.idx + 1, time: fmt(w.pos) } : { state: 'stop', track: 0, tracks: n });
-      try { tape.draw({ door: tapeDoor.d, lift: tapeDoor.l, vol: v01, finish: tapeFin, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, knob: 1.25 * Math.PI - v01 * 1.5 * Math.PI, q, spinL: S.tl * TAU, spinR: S.tr * TAU, playing: pl, lit: 1, distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 /* 카세트 화면 크기 70% → 10% 키움 → 10% 줄임 (형 2026-11-29: 테이프가 커져서) */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+      try { tape.draw({ door: tapeDoor.d * tapeDoor.d * (3 - 2 * tapeDoor.d), lift: tapeDoor.l, vol: v01, finish: tapeFin, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, knob: 1.25 * Math.PI - v01 * 1.5 * Math.PI, q, spinL: S.tl * TAU, spinR: S.tr * TAU, playing: pl, lit: 1, distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 /* 카세트 화면 크기 70% → 10% 키움 → 10% 줄임 (형 2026-11-29: 테이프가 커져서) */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
       if (frame++ % 15 === 0) hud(); return; }
     const cq = (() => { const len = Number(now && now.length) || 0; return n && w ? Math.min(1, (w.idx + (len ? w.pos / len : 0)) / n) : 0; })();
     try { cd.draw({ ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: 1.25 * Math.PI - v01 * 1.5 * Math.PI, lit: 1, distK: (S.distK || 1) * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
