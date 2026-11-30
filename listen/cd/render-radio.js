@@ -18,17 +18,17 @@ export const RADIO = {
   ANT: [0.165, 0.082], ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 카세트에서 옮겨 온 안테나 (형 2026-11-30): 뒤판 오른쪽 위에 박혀 뒤로 눕혀 왼쪽 위로
   // 형 2026-11-30: 노브 없앰 — 왼쪽 가로 볼륨 밀대(카세트처럼), 오른쪽 큰 ◀◀ ▶▶ 채널 버튼, 가운데 표시등
   SLD: [-0.181, -0.085], CAP_W: 0.016, CAP_H: 0.020, CAP_D: 0.008, SLOT_H: 0.0036,
-  BTN: [[0.123, 0.149], [0.155, 0.181]], /* 형 2026-11-30: 너무 길어서 2.6cm로 */
-  KEY_Z: [-0.0505, -0.0305], BTN_D: 0.006,
+  BTN: [[0.137, 0.157], [0.161, 0.181]], /* 형 2026-11-30: 2cm로 더 작게 */
+  KEY_Z: [-0.048, -0.033], BTN_D: 0.006,
   WR: 0.070, WH: 0.016, WP: 0.010, WSX: 0.0371, WSZ: 0.0089, /* 형 2026-11-30: 더 크게 — 보이는 폭 7.2cm·높이 1.6cm, 1cm 튀어나옴 (바퀴 뒤끝은 뒤판 안쪽) */   // 가운데 튜닝 휠 (형 2026-11-30 그림): 세로 축 바퀴, 앞판 가로 홈으로 앞부분 6mm만 나옴 · 반지름·높이·튀어나온 길이·홈 반폭·홈 반높이 KEY_Z: [-0.0505, -0.0305], BTN_D: 0.006,
   LBL_VOL: [-0.181, -0.0278, -0.120, -0.0222], LBL_TUNE: [0.110, -0.0278, 0.181, -0.0222], LBL_WH: [-0.030, -0.0278, 0.030, -0.0222],
   BTN_Z: 9, BTN_Y: 9, BTN_X: [], KNOB: [9, 9], R: 0, D: [9, 9], DISC_Z: 0,
 };
 export const RADIO_FIN = {
-  walnut: { wood: 'walnut', col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], cloth: [0.30, 0.25, 0.17] },          // 월넛 + 크림 앞판 + 금빛 베이지 천
-  honey: { sat: 0.75, mul: [1.0, 0.86, 0.78], wood: 'honey', col: [0.76, 0.73, 0.63], key: [0.030, 0.030, 0.032], cloth: [0.20, 0.20, 0.19] },
-  grey: { wood: null, col: [0.030, 0.030, 0.032], key: [0.030, 0.030, 0.032], cloth: [0.035, 0.035, 0.037] },
-  cream: { wood: null, col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], cloth: [0.16, 0.14, 0.11] },
+  walnut: { wood: 'walnut', col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], cloth: [0.30, 0.25, 0.17], clothImg: 'linen', clothTile: 0.12, clothGain: 1.5 },          // 월넛 + 크림 앞판 + 금빛 베이지 천
+  honey: { sat: 0.75, mul: [1.0, 0.86, 0.78], wood: 'honey', col: [0.76, 0.73, 0.63], key: [0.030, 0.030, 0.032], cloth: [0.20, 0.20, 0.19], clothImg: 'weave', clothTile: 0.09, clothGain: 1.2 },
+  grey: { wood: null, col: [0.030, 0.030, 0.032], key: [0.030, 0.030, 0.032], cloth: [0.035, 0.035, 0.037], clothImg: 'mesh', clothTile: 0.10, clothGain: 2.2 },
+  cream: { wood: null, col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], cloth: [0.16, 0.14, 0.11], clothImg: 'linen', clothTile: 0.12, clothGain: 1.5 },
 };
 const fx = (f) => { const D = RADIO.DIAL, m = 0.016; return D[0] + m + (f - BAND[0]) / (BAND[1] - BAND[0]) * (D[2] - D[0] - 2 * m); };   // 주파수 → 눈금판 위 x
 export const radioFx = fx;
@@ -78,6 +78,9 @@ void main() {
     vec2 wuv = vec2(perim(q, h, r), vP.y - N.y * sd);
     vec3 wt = texture(uWood, wuv / 0.62 + 0.5).rgb; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol;
     gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
+  }
+  if (uKind == 2 && uGlow > 0.5) {                    // 스피커 천 = 아리가 그린 천 사진을 반복해 깔기 (형 2026-11-30: 패턴이 확실히 보이게) — uRect.x 한 장 크기(m), uRect.y 밝기
+    vec3 t = texture(uTex, vec2(vO.x, vO.z) / uRect.x).rgb; gAmb = 0.6; c = shade(vP, N, pow(t, vec3(2.2)) * uRect.y, 0.95, 0.0, 0.85); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 2) {                                   // 스피커 천: 가로·세로 실이 엮인 평직, 멀리서는 고른 색
     vec2 p = vec2(vO.x, vO.z) / 0.00065, f = fract(p) - 0.5, cell = floor(p);
@@ -185,7 +188,7 @@ export class RadioRenderer {
       mk('lblVol', R.LBL_VOL, 'VOLUME', 'left'); mk('lblTune', R.LBL_TUNE, 'STATION', 'right'); { const r = R.LBL_WH, W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '500 ' + Math.round(cap * PPM * 1.38) + 'px Futura, "Futura PT", Pretendard, sans-serif'; try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('TUNING', W / 2, H / 2); this._lblWh = c; }
       R.BTN.forEach(([a, b], i) => { const W = Math.round((b - a) * 20000), H = Math.round((R.KEY_Z[1] - R.KEY_Z[0]) * 20000), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff';
         const s = H * 0.17, cx = W / 2, cy = H / 2, tri = (ox, d) => { x.beginPath(); x.moveTo(cx + ox + d * s, cy); x.lineTo(cx + ox - d * s, cy - s); x.lineTo(cx + ox - d * s, cy + s); x.closePath(); x.fill(); };
-        const d = i ? 1 : -1; tri(-s * 0.95, d); tri(s * 0.95, d); this['_ico' + i] = c; }); // ◀◀ · ▶▶
+        const d = i ? 1 : -1; tri(0, d); /* 형 2026-11-30: 화살표 하나씩만 */ this['_ico' + i] = c; }); // ◀◀ · ▶▶
     }
     { // 뒤판 인쇄 (그럴싸한 가짜, 상표 없음)
       const IXa = IX0, IXb = IX1, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZ1 - IZ0) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), U = (u) => u * W, Z = (z) => (IZ1 - z) * PPM, mm = PPM / 1000;
@@ -200,6 +203,11 @@ export class RadioRenderer {
       this._backCanvas = c;
     }
   }
+  clothTex(name) { // 천 사진(반복 깔기용) 불러오기 — 처음 한 번만
+    if (!name) return null; this._cloth = this._cloth || {}; if (this._cloth[name] !== undefined) return this._cloth[name]; this._cloth[name] = null;
+    const im = new Image(); im.onload = () => { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT);
+      this._cloth[name] = t; }; im.src = new URL('../radio/cloth-' + name + '.jpg?v=1', import.meta.url).href; return null; }
   _upload(tex, canvas) {
     const gl = this.gl; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -254,7 +262,7 @@ export class RadioRenderer {
         gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform1f(pu.uWoodSat, F.sat ?? 1); gl.uniform3fv(pu.uWoodMul, F.mul || [1, 1, 1]); gl.uniform3fv(pu.uWoodCol, F.wood ? [0.09, 0.05, 0.03] : F.col); gl.activeTexture(gl.TEXTURE3);
         gl.bindVertexArray(m.sleeve.vao); gl.drawArrays(gl.TRIANGLES, 0, m.sleeve.count); u = stdOn(); continue;
       }
-      if (it === 'cloth') { const pu = mine(2); gl.uniform3fv(pu.uCloth, F.cloth); gl.bindVertexArray(m.cloth.vao); gl.drawArrays(gl.TRIANGLES, 0, m.cloth.count); u = stdOn(); continue; }
+      if (it === 'cloth') { const pu = mine(2); gl.uniform3fv(pu.uCloth, F.cloth); const ct = this.clothTex(F.clothImg); gl.uniform1f(pu.uGlow, ct ? 1 : 0); if (ct) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ct); gl.uniform1i(pu.uTex, 0); gl.uniform4f(pu.uRect, F.clothTile || 0.07, F.clothGain || 1, 0, 0); } gl.bindVertexArray(m.cloth.vao); gl.drawArrays(gl.TRIANGLES, 0, m.cloth.count); u = stdOn(); continue; }
       if (it === 'plate') { const pu = mine(9); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.plate); gl.uniform1i(pu.uTex, 0); gl.uniform4f(pu.uRect, R.DIAL[0], R.DIAL[1], R.DIAL[2], R.DIAL[3]); gl.uniform1f(pu.uGlow, glow);
         gl.bindVertexArray(m.plate.vao); gl.drawArrays(gl.TRIANGLES, 0, m.plate.count); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); u = stdOn(); continue; }
       if (it === 'eye') { const pu = mine(10); gl.uniformMatrix4fv(pu.uM, false, G.chain(G.T(R.EYE[0], FY - 0.0006, R.EYE[1]), FACE)); gl.uniform4f(pu.uRect, R.EYE_R, 0, 0, 0); gl.uniform1f(pu.uGlow, glow); gl.uniform1f(pu.uSig, st.sig || 0);
@@ -268,7 +276,7 @@ export class RadioRenderer {
     // 3. 인쇄 글자: 앞판이 밝으면 검정, 어두우면 흰색
     { const pu = mine(6), dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
-      gl.uniform3f(pu.uBody, 0.85, 0.85, 0.85); gl.uniform1f(pu.uGlow, 0.9); R.BTN.forEach(([a, b], i) => { gl.uniformMatrix4fv(pu.uM, false, pressM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); gl.uniform4f(pu.uRect, a, R.KEY_Z[0], b, R.KEY_Z[1]); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); }); gl.uniformMatrix4fv(pu.uM, false, I);
+      gl.uniform3f(pu.uBody, 0.85, 0.85, 0.85); gl.uniform1f(pu.uGlow, 0.38); /* 흰색은 투명도로 낮춤 (형 2026-11-30: 너무 튐) */ R.BTN.forEach(([a, b], i) => { gl.uniformMatrix4fv(pu.uM, false, pressM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); gl.uniform4f(pu.uRect, a, R.KEY_Z[0], b, R.KEY_Z[1]); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); }); gl.uniformMatrix4fv(pu.uM, false, I);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88);
       for (const [k, r] of [['lblVol', R.LBL_VOL], ['lblTune', R.LBL_TUNE], ['lblWh', R.LBL_WH]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(pu.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
       gl.uniform1i(pu.uKind, 8); gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform4f(pu.uRect, R.X0 + R.WALL, R.BOTTOM + R.WALL, R.X1 - R.WALL, R.TOP - R.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);

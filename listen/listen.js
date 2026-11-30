@@ -6,7 +6,7 @@ import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
 import { CdRenderer, CD } from './cd/render-cd.js?v=tt1';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=wh4';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=ct3';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh1';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -583,7 +583,7 @@ function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 
   document.documentElement.classList.toggle('deck-lp', deck === 'lp');
   if (deck !== 'lp') { const w = where(); cdStop = !(w && now.state === 'playing'); }
   else { const w = where(); if (w && now.state === 'playing') { parked = false; power = true; } else { parked = true; power = false; } }
-  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '왼쪽 VOLUME 밀대: 오른쪽으로 밀면 켜지고 소리 크게, 왼쪽 끝은 끄기 · 가운데 TUNING 휠: 좌우로 쓸어 방송 찾기 · 오른쪽 ◀◀ ▶▶: 이전/다음 방송 · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
+  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '왼쪽 VOLUME 밀대: 오른쪽으로 밀면 켜지고 소리 크게, 왼쪽 끝은 끄기 · 가운데 TUNING 휠: 좌우로 쓸어 방송 찾기 · 오른쪽 ◀ ▶: 이전/다음 방송 · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
 { const h = document.querySelector('.help'); if (h) { h.dataset.lp = h.textContent; h.dataset.cd = '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 판을 눌러도 재생/잠시 멈춤 · 앞면 오른쪽 노브를 오른쪽으로 끌면 소리 크게, 왼쪽으로 끌면 작게'; } }
 
 if ($('deck')) $('deck').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
