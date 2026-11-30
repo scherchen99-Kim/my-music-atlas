@@ -211,6 +211,8 @@ html.phone .dnote{right:auto!important;left:50%!important;translate:-50% 0;top:c
 /* 아이폰 LP 1 색: 검정·버건디·남색·월넛 (형 2026-11-30: 흰색 빼고 나무) */
 html.phone #skins[data-k=lp]>button[data-s=white],html.phone #skins[data-k=lp]>button[data-s=orange]{display:none!important}
 html.phone #skins[data-k=lp]>button[data-s=walnut]{display:grid!important}
+
+#h-tt{transition:opacity .25s} #h-tt.rseek{opacity:.4} .rblink{animation:rblink .9s ease-in-out 1} @keyframes rblink{0%,50%,100%{opacity:1}25%,75%{opacity:.2}} /* 라디오: 잡히면 두 번 깜빡 (형 2026-11-30) */
 </style>
 </head>
 <body>
@@ -233,6 +235,6 @@ html.phone #skins[data-k=lp]>button[data-s=walnut]{display:grid!important}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=ct3"></script>
+<script type="module" src="./listen.js?v=dt1"></script>
 </body>
 </html>
