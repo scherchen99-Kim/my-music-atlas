@@ -1,0 +1,62 @@
+// TV 화면 = 유튜브 공식 플레이어를 3D 브라운관 자리에 겹쳐 놓음 (형 2026-11-30).
+// 영상을 떼어 3D에 그리는 건 유튜브 규칙상 막혀 있어서, 진짜 플레이어(iframe)를 화면 네 모서리에 맞춰 기울여 붙임.
+// 위에 주사선·가장자리 어둡게·유리 반사를 얹어 브라운관 느낌. 짧은 영상(쇼츠·예고)은 틀 때 길이를 보고 건너뜀.
+let apiP = null;
+function loadApi() {
+  if (apiP) return apiP;
+  apiP = new Promise((res) => { if (window.YT && window.YT.Player) return res(window.YT); const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { if (prev) try { prev(); } catch (e) {} res(window.YT); };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); });
+  return apiP;
+}
+// 네 점(왼위·오위·오아래·왼아래, 화면 px)으로 W×H 상자를 비트는 CSS matrix3d
+function quadMatrix(W, H, q) {
+  const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+  const dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1; if (Math.abs(den) < 1e-9) return null;
+  const g = (dx3 * dy2 - dx2 * dy3) / den, h = (dx1 * dy3 - dx3 * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
+  // 단위 사각형 → 네 점, 그 앞에 W×H → 단위 사각형
+  const m = [a / W, d / W, 0, g / W, b / H, e / H, 0, h / H, 0, 0, 1, 0, c, f, 0, 1];
+  return 'matrix3d(' + m.map((v) => +v.toFixed(10)).join(',') + ')';
+}
+export class TvOverlay {
+  constructor(channels) {
+    this.ch = channels; this.cur = -1; this.on = false; this.vol = 50; this.ready = false; this.title = ''; this.idx = 0;
+    const wrap = this.wrap = document.createElement('div'); wrap.className = 'tvwrap';
+    wrap.innerHTML = '<div class="tvvid"><div id="tvyt"></div></div><div class="tvcrt"></div><div class="tvglare"></div>';
+    const cv = document.getElementById('c'); if (cv) cv.after(wrap); else document.body.appendChild(wrap); /* 3D 바로 위, 정보 창들 아래 */ this.W = 640; this.H = 522; /* 브라운관 비율(0.250×0.204)과 같게 */
+  }
+  async _player() {
+    if (this.p) return this.p; const YT = await loadApi();
+    return (this.p = new Promise((res) => { const pl = new YT.Player('tvyt', { width: 928, height: 522, playerVars: { controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, disablekb: 1, fs: 0, autoplay: 1, cc_load_policy: 0 },
+      events: { onReady: () => { this.ready = true; this._pl = pl; pl.setVolume(this.vol); res(pl); }, onStateChange: (e) => this._state(e), onError: () => this._skip() } }); }));
+  }
+  // 영상은 하나씩 직접 불러 틂 (형 2026-11-30: 재생목록은 막힌 영상에서 조용히 멈추고 이전 채널 영상이 남아 나옴)
+  _state(e) { const YT = window.YT; if (!YT) return; const pl = e.target; let vd = null; try { vd = pl.getVideoData(); } catch (x) {}
+    if (!vd || vd.video_id !== this.want) return;                                   // 지금 고른 영상이 아니면 무시 (이전 채널 영상)
+    if (e.data === YT.PlayerState.PLAYING) { const d = pl.getDuration ? pl.getDuration() : 0, c = this.ch[this.cur]; if (c && d > 0 && d < (c.min || 100)) { this._play(this.idx + 1); return; } /* 짧은 영상 건너뜀 */
+      this.title = vd.title || ''; this.noCC(pl); this.playing = true; this.errs = 0; this.dead = false; this.needTap = false; this.wrap.classList.remove('tap'); this.wrap.classList.add('play'); }
+    if (e.data === YT.PlayerState.ENDED) this._play(this.idx + 1); }
+  async tune(i) { this.cur = i; this.errs = 0; this.dead = false; const c = this.ch[i]; if (!c) return; const pl = await this._player(); if (this.cur !== i) return; this._play(0); }
+  _play(k) { const pl = this._pl, c = this.ch[this.cur]; if (!pl || !c) return; this.idx = ((k % c.videos.length) + c.videos.length) % c.videos.length; this.want = c.videos[this.idx].id; this.loadAt = Date.now();
+    this.title = ''; this.playing = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(this.vol); this._watch(); }
+  _skip() { const c = this.ch[this.cur]; this.errs = (this.errs || 0) + 1; if (!c || this.errs >= c.videos.length) { this.dead = true; clearInterval(this._wt); try { this._pl.stopVideo(); } catch (e) {} return; } this._play(this.idx + 1); }
+  // 매초 확인: 막힌 영상(오류 코드·다른 영상이 남음)은 다음으로, 오류 없이 멈춰 있으면 자동 재생이 막힌 것 → 화면을 한 번 누르게
+  _watch() { clearInterval(this._wt); this._wt = setInterval(() => { const pl = this._pl; if (!pl || !this.on || this.dead) { clearInterval(this._wt); return; } if (this.playing) return;
+      let vd = null, st = -1; try { vd = pl.getVideoData(); st = pl.getPlayerState(); } catch (e) {} const dt = Date.now() - this.loadAt;
+      if ((vd && vd.errorCode) || (dt > 3000 && (!vd || vd.video_id !== this.want))) { this._skip(); return; }
+      if (dt > 3000 && (st === -1 || st === 5) && !this.needTap) { this.needTap = true; this.wrap.classList.add('tap'); } }, 1000); }
+  prog() { const pl = this.ready && this.p && this._pl; if (!pl || !this.playing) return null; try { return [pl.getCurrentTime(), pl.getDuration()]; } catch (e) { return null; } }
+  noCC(pl) { const off = () => { try { pl.setOption('captions', 'track', {}); pl.unloadModule('captions'); pl.unloadModule('cc'); } catch (e) {} }; off(); setTimeout(off, 800); setTimeout(off, 2500); } /* 자막 선택 '없음' + 자막 기능 내림 (늦게 켜지는 경우까지) */ /* 유튜브 자동 자막 끔 (형 2026-11-30: 영상에 새긴 자막과 겹침) — 계정에서 '자막 항상 표시'여도 */
+  async next() { await this._player(); this._play(this.idx + 1); }
+  async power(on) { this.on = on; if (!on) { this.needTap = false; clearTimeout(this._tt); clearInterval(this._wt); this.wrap.classList.remove('play', 'tap'); this.playing = false; const pl = this.p && await this.p; if (pl) pl.stopVideo(); } }
+  async setVol(v) { this.vol = Math.round(Math.max(0, Math.min(1, v)) * 100); const pl = this.p && await this.p; if (pl) pl.setVolume(this.vol); }
+  // 매 장면: 화면 네 모서리(px)에 맞춰 붙이기, 뒤에서 보면 숨김
+  place(q, show) {
+    const s = this.wrap.style; if (!q || !show) { s.visibility = 'hidden'; return; }
+    const area = (q[1][0] - q[0][0]) * (q[3][1] - q[0][1]) - (q[3][0] - q[0][0]) * (q[1][1] - q[0][1]); if (area <= 0) { s.visibility = 'hidden'; return; }
+    const M = quadMatrix(this.W, this.H, q); if (!M) { s.visibility = 'hidden'; return; } s.visibility = 'visible'; s.transform = M;
+  }
+  hide() { this.wrap.style.visibility = 'hidden'; }
+  clip(c) { if (this._clip === c) return; this._clip = c; this.wrap.style.clipPath = c; this.wrap.style.borderRadius = '0'; } /* 유리와 같은 모양으로 오려냄 */
+}

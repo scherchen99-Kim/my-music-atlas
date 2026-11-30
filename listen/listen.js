@@ -8,6 +8,9 @@ import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
 import { CdRenderer, CD } from './cd/render-cd.js?v=tt1';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn2';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh1';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d3';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t58';
+import { TvOverlay } from './tv/overlay.js?v=t11';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -37,16 +40,18 @@ try { renderer = new Renderer(canvas); } catch (e) { $('err').style.display = 'g
 // 기계 고르기 (형 2026-11-29): LP 턴테이블 / CD 플레이어(위에서 넣는 탑로더, 판에 앨범 표지 인쇄) — 메인 칸(mini)은 늘 턴테이블
 let cd = null; try { cd = new CdRenderer(renderer); } catch (e) { console.error(e); }
 let tape = null; try { tape = new TapeRenderer(renderer); } catch (e) { console.error(e); } // 라디오 카세트 (형 2026-11-29)
-let radio = null, tuner = null; if (DEMO) { /* 라디오: 방송국 버튼으로만 (형 2026-11-30) */ try { radio = new RadioRenderer(renderer); tuner = new Tuner(); window.__radio = tuner; } catch (e) { console.error(e); } } /* 탁상 라디오 (형 2026-11-30: TAPE 다음 RADIO, 데모에 먼저) */
-let deck = (() => { const q = Q.get('deck'); if (q === 'cd' || q === 'lp' || q === 'tape' || q === 'radio') return q; if (q) return 'lp'; try { { const v = localStorage.getItem('alListenDeck'); return v === 'cd' || v === 'tape' || v === 'radio' ? v : 'lp'; } } catch (e) { return 'lp'; } })();
-if (MINI || !cd || (deck === 'tape' && !tape) || (deck === 'radio' && !radio)) deck = 'lp';
+let radio = null, tuner = null, dab = null, tvR = null; /* 앤틱 TV (형 2026-11-30) */ if (DEMO) { /* 라디오: 방송국 버튼으로만 (형 2026-11-30) */ try { radio = new RadioRenderer(renderer); tuner = new Tuner(); window.__radio = tuner; } catch (e) { console.error(e); } try { dab = new DabRenderer(renderer); } catch (e) { console.error(e); } try { tvR = new TvRenderer(renderer); } catch (e) { console.error(e); } } /* 디지털 라디오 (형 2026-11-30) */
+const RAD = () => (deck === 'radio' && radio) || (deck === 'dab' && dab); /* 라디오 두 대: 같은 방송 엔진·목록 */ /* 탁상 라디오 (형 2026-11-30: TAPE 다음 RADIO, 데모에 먼저) */
+let deck = (() => { const q = Q.get('deck'); if (q === 'cd' || q === 'lp' || q === 'tape' || q === 'radio' || q === 'dab' || q === 'tv') return q; if (q) return 'lp'; try { { const v = localStorage.getItem('alListenDeck'); return v === 'cd' || v === 'tape' || v === 'radio' || v === 'dab' || v === 'tv' ? v : 'lp'; } } catch (e) { return 'lp'; } })();
+if (MINI || !cd || (deck === 'tape' && !tape) || (deck === 'radio' && !radio) || (deck === 'dab' && !dab) || (deck === 'tv' && !tvR)) deck = 'lp';
 // 턴테이블 모델 (형 2026-11-29): modern = 지금 것, vintage = 빈티지 아이들러(나무 받침대·크림 상판)
 let model = (() => { if (MINI) return 'modern'; try { return localStorage.getItem('alListenModel') === 'vintage' ? 'vintage' : 'modern'; } catch (e) { return 'modern'; } })();
 function setModel(v) { model = v === 'vintage' ? 'vintage' : 'modern'; try { localStorage.setItem('alListenModel', model); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
 
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
-const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.67, y: 0.10 } /* FREE 시작 = FRONT와 같은 자리 (형 2026-11-30) */; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
+const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, tv_front: { az: 0, el: 0.04, k: 0.67, y: 0.10 }, /* FRONT: 지평선이 TV 한가운데 (형 2026-11-30) */ tv_r45: { az: -0.42, el: 0.30, k: 0.67, y: 0.10 }, tv_l45: { az: 0.42, el: 0.30, k: 0.67, y: 0.10 }, /* TV 고정 각도 (형 2026-11-30 캡처 셋) */ miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.67, y: 0.10 } /* FREE 시작 = FRONT와 같은 자리 (형 2026-11-30) */; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
+const TV_FREE = { az: 0, el: 0.16 }; /* TV FREE 시작: 윗면 살짝 (형 2026-11-30) — VIEWS 밖에 둠: tv_ 이름이면 고정 각도로 잘못 잡혀 크기 계산이 깨짐 */
 const VSAVED = (() => { try { const v = localStorage.getItem('alListenView'); return ['front', 'top', 'r45', 'l45'].includes(v) ? v : ''; } catch (e) { return ''; } })(); /* 형 2026-11-30: 기본은 FREE(시작은 FRONT 자리), 고정 각도에서 닫았으면 그 각도로 열기 */
 let view = VSAVED ? (PHONE ? (VSAVED === 'front' ? 'phone' : 'ph_' + VSAVED) : VSAVED) : '', camT = null;
 const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).el;
@@ -170,12 +175,13 @@ async function poll() {
 }
 // 아이폰 가로: 맨 아래 곡 번호 줄 (형 2026-11-30) — 누르면 그 곡, 라디오일 땐 주파수
 function buildStrip(a) { if (!PHONE) return; let el = $('tstrip'); if (!el) { el = document.createElement('div'); el.id = 'tstrip'; el.className = 'tstrip'; document.body.appendChild(el);
-    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.r != null) { const t = $('rlist') && $('rlist').querySelector('[data-r="' + b.dataset.r + '"]'); if (t) t.click(); } else { const t = $('list').querySelector('[data-i="' + b.dataset.i + '"]'); if (t) t.click(); } }); }
-  el.dataset.k = deck === 'radio' ? 'radio' : 'tracks';
-  el.innerHTML = deck === 'radio' ? STATIONS.map((s, i) => '<button data-r="' + i + '">' + s.name + '</button>').join('') : (a || album || { tracks: [] }).tracks.map((t, i) => '<button data-i="' + i + '">' + String(i + 1).padStart(2, '0') + '</button>').join(''); }
-function stripCur(i) { const el = $('tstrip'); if (!el) return; el.querySelectorAll('button').forEach((b) => { const on = +(b.dataset.r ?? b.dataset.i) === i; if (on !== b.classList.contains('cur')) { b.classList.toggle('cur', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }); }
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.c != null) { const t = $('tvlist') && $('tvlist').querySelector('[data-c="' + b.dataset.c + '"]'); if (t) t.click(); } else if (b.dataset.r != null) { const t = $('rlist') && $('rlist').querySelector('[data-r="' + b.dataset.r + '"]'); if (t) t.click(); } else { const t = $('list').querySelector('[data-i="' + b.dataset.i + '"]'); if (t) t.click(); } }); }
+  el.dataset.k = stripKey();
+  el.innerHTML = deck === 'tv' ? TVCH.map((c, i) => '<button data-c="' + i + '">' + c.name + '</button>').join('') : RAD() ? STATIONS.map((s, i) => '<button data-r="' + i + '">' + s.name + '</button>').join('') : (a || album || { tracks: [] }).tracks.map((t, i) => '<button data-i="' + i + '">' + String(i + 1).padStart(2, '0') + '</button>').join(''); }
+function stripCur(i) { const el = $('tstrip'); if (!el) return; el.querySelectorAll('button').forEach((b) => { const on = +(b.dataset.r ?? b.dataset.c ?? b.dataset.i) === i; if (on !== b.classList.contains('cur')) { b.classList.toggle('cur', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }); }
 function hud() {
-  if (deck === 'radio' && radio) { radioHud(); return; }
+  if (deck === 'tv') { tvHud(); return; }
+  if (RAD()) { radioHud(); return; }
   if (MINI) { const on = !!(album && album.title); $('m-lb').textContent = on ? 'NOW PLAYING' : 'LISTENING ROOM';
     $('m-tt').textContent = on ? album.title : '지금 나오는 음반이 없어요'; $('m-ar').textContent = on ? (album.artist || '') : '상세창의 3D 버튼으로 음반을 올려 보세요'; }
   const w = where();
@@ -345,13 +351,15 @@ function cdButton(i) { const w = where(), n = album ? album.tracks.length : 0; i
 const knobAng = (p) => Math.atan2(p[1] - CD.KNOB[1], p[0] - CD.KNOB[0]);
 function setVol01(v01) { phoneVolNote(); const v = volInfo(); if (!v) return; vol = Math.max(0, Math.min(1, v01)); volHoldTill = Date.now() + 2500; volGoal = Math.round(v.min + vol * (v.max - v.min)); if (!volLoop) { volCur = v.value; volPump(); } cdMsg = { t: 'VOL ' + Math.round(vol * 100), until: Date.now() + 1500 }; }
 function cdDown(e) {
+  if (deck === 'tv') return tvDown(e);
   if (deck === 'radio') return radioDown(e);
+  if (deck === 'dab') return dabDown(e);
   const b = cdBtnAt(e.clientX, e.clientY); if (b >= 0) { cdPress = { i: b, until: Date.now() + 180 }; cdButton(b); return true; } /* 누르면 잠깐 들어감 */
   if (deck === 'tape' && volInfo() && onCdKnob(e.clientX, e.clientY)) { drag = { type: 'slide' }; setVol01(tapeSlide(e.clientX, e.clientY).t); canvas.style.cursor = 'grabbing'; return true; }
   if (volInfo() && onCdKnob(e.clientX, e.clientY)) { const vi = volInfo(); drag = { type: 'knob', x0: e.clientX, y0: e.clientY, v: vol == null ? (vi ? (vi.value - vi.min) / ((vi.max - vi.min) || 1) : 0.5) : vol }; drag.v0 = drag.v; canvas.style.cursor = 'grabbing'; return true; }
   if (onCdDisc(e.clientX, e.clientY)) { drag = { type: 'cdtap', x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; return true; }
   return false; }
-function cdHover(x, y) { if (deck === 'radio') return radioLow(x, y) != null ? 'pointer' : 'grab'; return cdBtnAt(x, y) >= 0 || onCdDisc(x, y) ? 'pointer' : volInfo() && onCdKnob(x, y) ? 'grab' : 'grab'; }
+function cdHover(x, y) { if (deck === 'tv') return tvAt(x, y) ? 'pointer' : 'grab'; if (deck === 'radio') return radioLow(x, y) != null ? 'pointer' : 'grab'; if (deck === 'dab') return dabAt(x, y) ? 'pointer' : 'grab'; return cdBtnAt(x, y) >= 0 || onCdDisc(x, y) ? 'pointer' : volInfo() && onCdKnob(x, y) ? 'grab' : 'grab'; }
 // ---------- 탁상 라디오 조작 (형 2026-11-30) ----------
 // 탁상 라디오 조작 (형 2026-11-30 다시: 기능이 먼저) — 큰 자리를 좌우로 끔
 //   눈금창 = 손가락 띠: 누른 채 좌우로 끌면 바늘이 손가락 밑을 따라오고, 떼면 가장 가까운 방송에 맞춤
@@ -374,6 +382,54 @@ function radioSetVol(v) { if (v < 0.02) { if (tuner.on) tuner.power(false); } el
 function radioMove(e) { if (drag.type === 'rwheel') { const dx = e.clientX - drag.x0, STEP = 26; drag.last = drag.last || 0; /* 딸깍: 26px마다 방송 한 칸 (형 2026-11-30) */
     while (dx - drag.last >= STEP || drag.last - dx >= STEP) { const dir = dx > drag.last ? 1 : -1; drag.last += dir * STEP; const from = tuneTo != null ? tuneTo : tuner.f, a = tuner.next(dir, from); if (a != null) { tuneTo = a; if (!tuner.on) { if (tuner.vol < 0.05) tuner.setVol(0.5); tuner.power(true); } } } radioHud(); return; } if (drag.type !== 'rvol') return; const px = radioLine(e.clientX, e.clientY, RADIO.KZ, RADIO.DIAL[1], radio.FY, true); if (px != null) radioSetVol(radioVolAt(px)); }
 function radioUp() {}
+// 디지털 라디오 조작 (형 2026-11-30): 버튼 셋(⏻ ◀ ▶) 누르면 바로, 큰 노브는 좌우로 끌기·스크롤 = 볼륨
+let dPress = null;
+function dabAt(x, y) { if (!dab) return null; const near = (P, r) => { const c = cdToScreen(P), e = cdToScreen([P[0] + r, P[1], P[2]]); return c && e && Math.hypot(x - c[0], y - c[1]) < Math.max(14, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.3); };
+  for (let i = 0; i < 3; i++) if (near(dab.btnPos(i), DAB.BTN_R)) return 'b' + i; if (near(dab.knobPos(), DAB.KNOB_R)) return 'knob'; return null; }
+function dabVol(v) { v = Math.max(0, Math.min(1, v)); if (!tuner.on && v > 0.02) { const s = tuner.station(); if (!s) tuner.tune(tuner.list[0].f); tuner.power(true); } tuner.setVol(v); radioHud(); }
+function dabDown(e) { tuneTo = null; const h = dabAt(e.clientX, e.clientY); if (!h) return false;
+  if (h === 'knob') { drag = { type: 'dknob', x0: e.clientX, v0: tuner.vol }; canvas.style.cursor = 'ew-resize'; return true; }
+  const i = +h[1]; dPress = { i, until: Date.now() + 180 }; drag = { type: 'dbtn' };
+  if (i === 0) { if (!tuner.on) { const s = tuner.station(); if (!s) tuner.tune(tuner.list[0].f); } tuner.power(); }
+  else { const dir = i === 1 ? -1 : 1, a = tuner.next(dir, tuner.f) ?? (dir > 0 ? Math.min(...tuner.list.map((s) => s.f)) : Math.max(...tuner.list.map((s) => s.f))); tuner.tune(a); if (!tuner.on) tuner.power(true); } /* 디지털은 바로 그 방송 (바늘 미끄러짐·잡음 없이) */
+  radioHud(); return true; }
+
+// ---------- 앤틱 TV (형 2026-11-30): 유튜브 음악 채널 10곳 (클래식 5 · 그 밖 5) ----------
+//   오른쪽 위 큰 다이얼 = 채널(누르면 다음, 좌우로 끌거나 스크롤하면 한 칸씩) · 아래 작은 다이얼 = 소리(좌우로 끌기·스크롤)
+//   빨간 단추 = 켜기/끄기 · 은색 단추 = 다음 영상 · 오른쪽 목록을 눌러도 그 채널로
+let tvO = null, TVCH = [], tvPress = null, tvSaved = null, tvWheelAcc = 0; const tvS = { on: false, ch: 0, vol: 0.5, bootAt: 0, tuneAt: 0 };
+try { const v = +localStorage.getItem('alListenTvCh'); if (v >= 0 && v < 10) tvS.ch = v; } catch (e) {}
+const tvDead = () => !!(tvO && !tvO.playing && (tvO.dead || (!tvO.needTap && Date.now() - tvS.tuneAt > 8000))); /* 채널 안 나옴: 영상이 하나도 안 열리거나 8초 넘게 안 뜸 */
+const stripKey = () => (deck === 'tv' ? 'tv' : RAD() ? 'radio' : 'tracks');
+if (tvR) fetch('./tv/channels.json?v=t1').then((r) => r.json()).then((d) => { TVCH = d; tvO = new TvOverlay(TVCH); window.__tv = { o: tvO, S: tvS }; if (deck === 'tv') { if (tvSaved) tvInfo(true); buildStrip(); } }) /* 음반 정보를 먼저 챙긴 뒤에만 (setDeck이 챙김) */.catch((e) => console.error(e));
+function tvAt(x, y) { if (!tvR) return null; const near = (P, r, k) => { const c = cdToScreen(P), e = cdToScreen([P[0] + r, P[1], P[2]]); return c && e && Math.hypot(x - c[0], y - c[1]) < Math.max(14, Math.hypot(e[0] - c[0], e[1] - c[1]) * k); };
+  for (let i = 0; i < 2; i++) if (near(tvR.btnPos(i), TV.BTN_R, 1.6)) return 'b' + i; if (near(tvR.chPos(), TV.CH_R, 1.05)) return 'ch'; if (near(tvR.volPos(), TV.VOL_R, 1.05)) return 'vol'; return null; }
+function tvPower(on) { if (!tvO) return; tvS.on = on; if (on) { tvS.bootAt = Date.now(); tvS.tuneAt = Date.now() + 700; tvO.power(true); tvO.tune(tvS.ch); tvO.setVol(tvS.vol); } else tvO.power(false); tvHud(); }
+function tvTune(i) { const n = TVCH.length || 10; tvS.ch = ((i % n) + n) % n; try { localStorage.setItem('alListenTvCh', tvS.ch); } catch (e) {} if (!tvS.on) tvPower(true); else if (tvO) { tvS.tuneAt = Date.now(); tvO.tune(tvS.ch); } tvHud(); }
+function tvSetVol(v) { if (PHONE) phoneVolNote(); tvS.vol = Math.max(0, Math.min(1, v)); if (tvO) tvO.setVol(tvS.vol); tvHud(); }
+function tvDown(e) { const h = tvAt(e.clientX, e.clientY); if (!h) return false;
+  if (h === 'ch') { drag = { type: 'tch', x0: e.clientX, last: 0, moved: false }; canvas.style.cursor = 'ew-resize'; return true; }
+  if (h === 'vol') { drag = { type: 'tvol', x0: e.clientX, v0: tvS.vol }; canvas.style.cursor = 'ew-resize'; return true; }
+  const i = +h[1]; tvPress = { i, until: Date.now() + 180 }; drag = { type: 'tbtn' };
+  if (i === 0) tvPower(!tvS.on); else if (tvS.on && tvO) { tvS.tuneAt = Date.now(); tvO.next(); tvHud(); } else tvPower(true);
+  return true; }
+function tvMove(e) { if (drag.type === 'tvol') { tvSetVol(drag.v0 + (e.clientX - drag.x0) / 200); return; }
+  if (drag.type === 'tch') { const dx = e.clientX - drag.x0, STEP = 30; while (dx - drag.last >= STEP || drag.last - dx >= STEP) { const dir = dx > drag.last ? 1 : -1; drag.last += dir * STEP; drag.moved = true; tvTune(tvS.ch + dir); } } }
+function tvInfo(on) { // TV로 바꾸면 왼쪽 정보·오른쪽 목록을 채널로, 돌아오면 음반으로
+  if (on) { if (!tvSaved) tvSaved = { al: $('h-al').textContent, tt: $('h-tt').textContent, meta: $('i-meta').innerHTML };
+    let tl = $('tvlist'); if (!tl && TVCH.length) { tl = document.createElement('div'); tl.id = 'tvlist'; tl.className = 'list'; $('list').after(tl); tl.style.top = $('list').style.top; tl.style.bottom = $('list').style.bottom;
+      tl.innerHTML = TVCH.map((c, i) => '<button data-c="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i><span>' + c.name + ' · ' + c.genre + '<small></small></span></button>').join('');
+      tl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const i = +b.dataset.c; if (tvS.on && tvS.ch === i) { tvPower(false); return; } tvTune(i); }); } /* 채널 누르면 그 채널, 나오는 채널 다시 누르면 끄기 */
+    $('h-al').textContent = 'TV'; $('i-meta').innerHTML = (TVCH.length || 10) + ' channels · YouTube<br>각 채널의 공식 유튜브 영상'; tvHud(); }
+  else if (tvSaved) { $('h-al').textContent = tvSaved.al; $('h-tt').textContent = tvSaved.tt; $('i-meta').innerHTML = tvSaved.meta; tvSaved = null; }
+}
+function tvHud() { if (deck !== 'tv') return; const c = TVCH[tvS.ch], pl = !!(tvO && tvO.playing), pr = tvO && tvS.on ? tvO.prog() : null;
+  $('h-tt').textContent = c ? c.name : 'TV';
+  $('i-st').textContent = tvS.on ? 'CH ' + String(tvS.ch + 1).padStart(2, '0') + (c ? ' · ' + c.genre : '') : 'TV OFF';
+  $('i-nt').textContent = !tvS.on ? '빨간 단추나 채널을 누르면 나와요' : tvO && tvO.needTap ? '화면을 한 번 눌러 주세요' : pl && tvO.title ? '\u266A ' + tvO.title : tvDead() ? '이 채널은 지금 나오지 않아요' : pl && tvO.title ? '♪ ' + tvO.title : '연결 중';
+  $('i-bar').style.width = pr && pr[1] ? (Math.min(1, pr[0] / pr[1]) * 100).toFixed(1) + '%' : '0%';
+  $('h-tm').innerHTML = tvS.on ? '<span>CH ' + String(tvS.ch + 1).padStart(2, '0') + ' / ' + String(TVCH.length || 10).padStart(2, '0') + '</span><span>' + (pr && pr[1] ? fmt(pr[0]) + ' / ' + fmt(pr[1]) : '') + '</span>' : '';
+  document.querySelectorAll('#tvlist button').forEach((b) => b.classList.toggle('cur', tvS.on && +b.dataset.c === tvS.ch)); stripCur(tvS.on ? tvS.ch : -1); }
 let tuneTo = null; /* 목록에서 고르면 바늘이 그 자리로 미끄러져 감 */
 setInterval(() => { if (tuneTo == null || !tuner) return; const d = tuneTo - tuner.f; if (Math.abs(d) < 0.02) { tuner.tune(tuneTo); tuneTo = null; } else tuner.tune(tuner.f + Math.sign(d) * Math.min(Math.abs(d), Math.max(0.03, Math.abs(d) * 0.12))); }, 30);
 let radioSaved = null;
@@ -395,7 +451,7 @@ function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f
     rLock = locked; }
   $('h-tt').textContent = s ? s.name : 'FM ' + f;
   $('i-st').textContent = tuner.on ? 'ON AIR · FM ' + f + ' MHz' : 'RADIO OFF';
-  $('i-nt').textContent = !tuner.on ? 'VOLUME 밀대를 밀거나 방송국을 누르면 나와요' : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · 연결 중' : '')) : '잡음 · 방송 찾는 중'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
+  $('i-nt').textContent = !tuner.on ? (deck === 'dab' ? '⏻ 버튼이나 방송국을 누르면 나와요' : 'VOLUME 밀대를 밀거나 방송국을 누르면 나와요') : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · 연결 중' : '')) : '잡음 · 방송 찾는 중'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
   $('i-bar').style.width = (tuner.on ? Math.round(tuner.sig * 100) : 0) + '%';
   $('h-tm').innerHTML = '<span></span><span></span>'; /* 볼륨은 기기 버튼으로 (형 2026-11-30) */ /* 아이폰 + 국내 방송(HLS): 웹에서 볼륨을 못 바꿈 — 문제 순간 한 줄 */
   stripCur(s ? STATIONS.indexOf(s) : -1);
@@ -428,6 +484,8 @@ canvas.addEventListener('pointerdown', (e) => {
 canvas.addEventListener('pointermove', (e) => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
   if (!drag && deck !== 'lp') { canvas.style.cursor = cdHover(e.clientX, e.clientY); return; }
+  if (drag && (drag.type === 'tch' || drag.type === 'tvol')) { tvMove(e); return; } if (drag && drag.type === 'tbtn') return;
+  if (drag && drag.type === 'dknob') { dabVol(drag.v0 + (e.clientX - drag.x0) / 200); return; } if (drag && drag.type === 'dbtn') return;
   if (drag && (drag.type === 'rvol' || drag.type === 'rbtn' || drag.type === 'rwheel')) { radioMove(e); return; }
   if (drag && drag.type === 'slide') { const r = tapeSlide(e.clientX, e.clientY); if (r) setVol01(r.t); return; }
   if (drag && drag.type === 'knob') { drag.v = Math.max(0, Math.min(1, drag.v0 + ((e.clientX - drag.x0) + (drag.y0 - e.clientY)) / 180)); /* 오른쪽(또는 위)으로 끌면 크게 — 노브를 시계 방향으로 돌리듯 */ setVol01(drag.v); return; }
@@ -451,6 +509,7 @@ canvas.addEventListener('pointermove', (e) => {
 const release = () => {
   if (!drag) return;
   if (deck === 'radio' && radio && /^(rvol|rbtn|rwheel)$/.test(drag.type)) radioUp();
+  if (drag.type === 'tch' && !drag.moved) tvTune(tvS.ch + 1); /* 채널 다이얼을 누르기만 하면 다음 채널 */
   if (drag.type === 'cdtap') { if (album && album.tracks.length) cdPlayPause(); }
   else if (drag.type === 'arm') { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
   else if (drag.type === 'tap') { const r = Math.hypot(drag.p[0], drag.p[1]); if (r > R_LABEL + 0.002) { S.al = alphaForRadius(r); playAt(r); } }
@@ -459,6 +518,8 @@ const release = () => {
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { touches.delete(e.pointerId); release(); });
 let rWheelAcc = 0;
 canvas.addEventListener('wheel', (e) => { e.preventDefault();
+  if (deck === 'tv' && tvR) { const h = tvAt(e.clientX, e.clientY); if (h === 'vol') { tvSetVol(tvS.vol - e.deltaY * 0.0015); return; } if (h === 'ch') { tvWheelAcc += e.deltaY + e.deltaX; if (Math.abs(tvWheelAcc) >= 40) { const d = tvWheelAcc > 0 ? 1 : -1; tvWheelAcc = 0; tvTune(tvS.ch + d); } return; } } /* TV: 다이얼 위 스크롤 */
+  if (deck === 'dab' && dab && tuner && dabAt(e.clientX, e.clientY) === 'knob') { dabVol(tuner.vol - e.deltaY * 0.0015); return; } /* 디지털: 노브 위 스크롤 = 볼륨 */
   if (deck === 'radio' && radio && tuner) { const px = radioLow(e.clientX, e.clientY); if (px != null && Math.abs(px) < RADIO.WSX + 0.012) { /* 데스크탑: 튜닝 휠 위에서 마우스 휠을 굴리면 방송 한 칸씩 (형 2026-11-30) */
     rWheelAcc += e.deltaY + e.deltaX; if (Math.abs(rWheelAcc) >= 40) { const dir = rWheelAcc > 0 ? 1 : -1; rWheelAcc = 0; const a = tuner.next(dir, tuneTo != null ? tuneTo : tuner.f); if (a != null) { tuneTo = a; if (!tuner.on) { if (tuner.vol < 0.05) tuner.setVol(0.5); tuner.power(true); } } radioHud(); } return; } }
   if (view) return; freeK = Math.max(0.35, Math.min(1.8, freeK * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); }, { passive: false });
@@ -479,7 +540,7 @@ function close() {
 addEventListener('pagehide', () => { if (!ATLAS) stopAll(true, true); });
 $('close').addEventListener('click', close);
 $('rot-x') && $('rot-x').addEventListener('click', () => { try { AP() && AP().postMessage({ alListenClose: true }, O); } catch (e) {} }); // 아이폰 세로 안내에서 닫기: 음악은 그대로
-function setView(v) { try { localStorage.setItem('alListenView', v === 'free' ? 'free' : v); } catch (e) {} if (PHONE && v === 'free') { view = ''; camT = null; freeK = 1; S.pan = [0, 0]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; } if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
+function setView(v) { if (deck === 'tv' && VIEWS['tv_' + v]) { view = 'tv_' + v; camT = VIEWS[view]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; pinchK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {} document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } if (deck === 'tv' && v === 'top') v = 'free'; if (deck === 'tv' && v === 'free') camT = TV_FREE; try { localStorage.setItem('alListenView', v === 'free' ? 'free' : v); } catch (e) {} if (PHONE && v === 'free') { view = ''; camT = null; freeK = 1; S.pan = [0, 0]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; } if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
   if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
   if (!VIEWS[v]) return; view = v; camT = VIEWS[v]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; pinchK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {}
   document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
@@ -502,7 +563,7 @@ const SKINS = { black: null, white: { body: [0.50, 0.50, 0.49], plate: [0.60, 0.
   walnut: { wood: 'walnut', body: [0.08, 0.04, 0.02], plate: [0.08, 0.04, 0.02], metal: 0.0, rough: 0.45, coat: 0.2, amb: 0.9 } }; /* 원목 월넛 (형 2026-11-29) */
 let skin = (() => { try { const k = localStorage.getItem('alListenSkin'); return k in SKINS ? k : 'black'; } catch (e) { return 'black'; } })();
 function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.setItem('alListenSkin', k); } catch (e) {} document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === k)); }
-$('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'tape' || deck === 'radio') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
+$('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'dab') setDabFin(b.dataset.s); else if (deck === 'tv') setTvFin(b.dataset.s); else if (deck === 'tape' || deck === 'radio') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
 // CD 색은 따로 (형 2026-11-29): 스틸(헤어라인) 기본 · 검정 · 샴페인 — 턴테이블 몸체 색은 CD에 안 씀
 const SKIN_HTML = $('skins').innerHTML, CD_DOTS = '<button data-s="steel" title="은색" style="--c:#c9ccd1"></button><button data-s="black" title="검정" style="--c:#1a1a1c"></button><button data-s="white" title="무광 흰색" style="--c:#ecebe8"></button>';
 let cdFinish = (() => { try { const v = localStorage.getItem('alListenCdFin'); return v === 'black' || v === 'steel' ? v : 'white'; } catch (e) { return 'white'; } })(); /* 기본 = 무광 흰색 (형 2026-11-29) */
@@ -515,9 +576,15 @@ const VINT_DOTS = '<span class="grp"><button data-w="walnut" title="월넛" styl
 let vwood = (() => { try { const v = localStorage.getItem('alListenVWood'); return v === 'cherry' || v === 'black' || v === 'bubinga' ? v : 'walnut'; } catch (e) { return 'walnut'; } /* 메이플 뺌 (형 2026-11-29) */ })();
 let vplate = (() => { if (PHONE) return 'grey'; try { return localStorage.getItem('alListenVPlate') === 'cream' ? 'cream' : 'grey'; } catch (e) { return 'grey'; } })(); /* 빈티지 상판 기본 = 회색, 아이폰은 회색 고정 (형 2026-11-30) */
 function setVint(k, v) { if (k === 'w') { vwood = v; try { localStorage.setItem('alListenVWood', v); } catch (e) {} } else { vplate = v; try { localStorage.setItem('alListenVPlate', v); } catch (e) {} } skinDots(); }
-function skinDots() { const box = $('skins'); const want = deck === 'cd' ? 'cd' : deck === 'tape' || deck === 'radio' ? 'tape' : deck === 'lp' && model === 'vintage' ? 'vint' : 'lp';
-  if (box.dataset.k !== want) { box.innerHTML = want === 'cd' ? CD_DOTS : want === 'tape' ? TAPE_DOTS : want === 'vint' ? VINT_DOTS : SKIN_HTML; box.dataset.k = want; }
-  box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'cd' ? cdFinish : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
+const DAB_DOTS = '<button data-s="white" title="흰색" style="--c:#e8e8e4"></button><button data-s="black" title="검정" style="--c:#1a1a1c"></button><button data-s="blue" title="블루그레이" style="--c:#5a6f84"></button><button data-s="sand" title="샌드" style="--c:#b8a88f"></button>';
+let dabFin = (() => { try { const v = localStorage.getItem('alListenDabFin'); return ['black', 'blue', 'sand'].includes(v) ? v : 'white'; } catch (e) { return 'white'; } })();
+function setDabFin(v) { dabFin = ['black', 'blue', 'sand'].includes(v) ? v : 'white'; try { localStorage.setItem('alListenDabFin', dabFin); } catch (e) {} skinDots(); }
+const TV_DOTS = '<button data-s="wood" title="나무" style="--c:#6b4a33"></button><button data-s="black" title="검정" style="--c:#1a1a1c"></button><button data-s="steel" title="스틸" style="--c:#c9ccd1"></button><button data-s="red" title="빨강" style="--c:#a8261c"></button>'; /* 형 2026-11-30: 나무·검정·스틸·빨강 */
+let tvFin = (() => { try { const v = localStorage.getItem('alListenTvFin'); return ['wood', 'black', 'steel'].includes(v) ? v : 'red'; } catch (e) { return 'red'; } })();
+function setTvFin(v) { tvFin = ['wood', 'black', 'steel'].includes(v) ? v : 'red'; try { localStorage.setItem('alListenTvFin', tvFin); } catch (e) {} skinDots(); }
+function skinDots() { const box = $('skins'); const want = deck === 'tv' ? 'tv' : deck === 'dab' ? 'dab' : deck === 'cd' ? 'cd' : deck === 'tape' || deck === 'radio' ? 'tape' : deck === 'lp' && model === 'vintage' ? 'vint' : 'lp';
+  if (box.dataset.k !== want) { box.innerHTML = want === 'tv' ? TV_DOTS : want === 'dab' ? DAB_DOTS : want === 'cd' ? CD_DOTS : want === 'tape' ? TAPE_DOTS : want === 'vint' ? VINT_DOTS : SKIN_HTML; box.dataset.k = want; }
+  box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'tv' ? tvFin : deck === 'dab' ? dabFin : deck === 'cd' ? cdFinish : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
 setSkin(skin);
 
 // TOP 보기 (형 2026-11-28): 왼쪽 정보와 오른쪽 곡목의 윗선 = 턴테이블 윗변, 재생 정보 아랫선 = 턴테이블 아랫변
@@ -532,7 +599,7 @@ function alignPanels(L, Rr, W, H) { if (MINI || PHONE) return; // 형 2026-11-28
       const sy = (1 - cy / cw) / 2 * H; y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
     }
     key = Math.round(y0) + ',' + Math.round(H - y1);
-    if (key !== alignKey) { info.style.top = Math.round(y0) + 'px'; info.style.bottom = Math.round(H - y1) + 'px'; list.style.top = Math.round(y0) + 'px'; list.style.bottom = Math.round(H - y1) + 'px'; const rl = $('rlist'); if (rl) { rl.style.top = list.style.top; rl.style.bottom = list.style.bottom; } }
+    if (key !== alignKey) { info.style.top = Math.round(y0) + 'px'; info.style.bottom = Math.round(H - y1) + 'px'; list.style.top = Math.round(y0) + 'px'; list.style.bottom = Math.round(H - y1) + 'px'; for (const id of ['rlist', 'tvlist']) { const rl = $(id); if (rl) { rl.style.top = list.style.top; rl.style.bottom = list.style.bottom; } } }
   } else if (alignKey) { info.style.top = info.style.bottom = list.style.top = list.style.bottom = ''; }
   alignKey = key;
 }
@@ -589,14 +656,16 @@ function pop() {
 function setSnd(m) { sndMode = PHONE ? 'orig' : m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
   document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
-function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' ? d : 'lp';
-  if (deck === 'radio' && (was !== 'radio' || !radioSaved)) { cdPause(); cdStop = true; radioInfo(true); } if (deck !== 'radio' && was === 'radio') { tuner.power(false); radioInfo(false); } document.documentElement.classList.toggle('deck-radio', deck === 'radio'); if ($('tstrip') && $('tstrip').dataset.k !== (deck === 'radio' ? 'radio' : 'tracks')) buildStrip(); try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
+function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; if (d === 'dab' && !dab) d = 'lp'; if (d === 'tv' && !tvR) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' || d === 'dab' || d === 'tv' ? d : 'lp'; const wasR = was === 'radio' || was === 'dab', isR = deck === 'radio' || deck === 'dab';
+  if (isR && (!wasR || !radioSaved)) { cdPause(); cdStop = true; radioInfo(true); } if (!isR && wasR) { tuner.power(false); radioInfo(false); } if (deck === 'tv' && (was !== 'tv' || !tvSaved)) { cdPause(); cdStop = true; tvInfo(true); buildStrip(); } if (deck !== 'tv' && was === 'tv') { tvPower(false); tvInfo(false); if (tvO) tvO.hide(); } /* TV: 들어오면 음반 멈춤, 나가면 TV 끔 */
+  document.documentElement.classList.toggle('deck-radio', isR); document.documentElement.classList.toggle('deck-tv', deck === 'tv'); if ($('tstrip') && $('tstrip').dataset.k !== stripKey()) buildStrip(); /* 라디오 ↔ 디지털: 방송은 그대로 이어짐 */ try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
   document.documentElement.classList.toggle('deck-cd', deck !== 'lp'); if (typeof skinDots === 'function') skinDots();
   document.querySelectorAll('#deck button').forEach((b) => b.classList.toggle('on', b.dataset.m ? deck === 'lp' && model === b.dataset.m : b.dataset.d === deck));
   document.documentElement.classList.toggle('deck-lp', deck === 'lp');
   if (deck !== 'lp') { const w = where(); cdStop = !(w && now.state === 'playing'); }
   else { const w = where(); if (w && now.state === 'playing') { parked = false; power = true; } else { parked = true; power = false; } }
-  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'radio' ? '왼쪽 VOLUME 밀대: 오른쪽으로 밀면 켜지고 소리 크게, 왼쪽 끝은 끄기 · 가운데 TUNING 휠: 좌우로 쓸어 방송 찾기 · 오른쪽 ◀ ▶: 이전/다음 방송 · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
+  { const on = document.querySelector('#views button[data-v].on'); const cur = on ? on.dataset.v : 'free'; if (cur !== 'free' && (deck === 'tv') !== /^tv_/.test(view || '')) setView(cur); else if (cur === 'free' && deck === 'tv' && was !== 'tv') camT = TV_FREE; } /* TV ↔ 다른 기기: 같은 버튼의 그 기기 각도로 */
+  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'tv' ? '빨간 단추: 켜기/끄기 · 은색 단추: 다음 영상 · 위 큰 다이얼: 누르면 다음 채널, 좌우로 끌거나 스크롤하면 한 칸씩 · 아래 다이얼: 좌우로 끌거나 스크롤하면 소리 크기 · 오른쪽 목록을 눌러도 그 채널로' : deck === 'dab' ? '⏻ 전원 · ◀ ▶ 이전/다음 방송 · 오른쪽 아래 큰 노브를 좌우로 끌거나 마우스 스크롤로 소리 크기 · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'radio' ? '왼쪽 VOLUME 밀대: 오른쪽으로 밀면 켜지고 소리 크게, 왼쪽 끝은 끄기 · 가운데 TUNING 휠: 좌우로 쓸어 방송 찾기 · 오른쪽 ◀ ▶: 이전/다음 방송 · 오른쪽 목록을 눌러도 그 방송으로' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 카세트 문 아래 밀대를 오른쪽으로 밀면 소리 크게, 왼쪽으로 밀면 작게' : (h.dataset.lp || h.textContent); }
 { const h = document.querySelector('.help'); if (h) { h.dataset.lp = h.textContent; h.dataset.cd = '윗면 버튼: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 · 판을 눌러도 재생/잠시 멈춤 · 앞면 오른쪽 노브를 오른쪽으로 끌면 소리 크게, 왼쪽으로 끌면 작게'; } }
 
 if ($('deck')) $('deck').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
@@ -628,7 +697,7 @@ function tick() {
   S.zoom += (S.zoomT - S.zoom) * 0.12;
   { const v = volInfo(); if (v && !volLoop && Date.now() > volHoldTill && !(drag && drag.type === 'fader')) vol = (v.value - v.min) / (v.max - v.min);
     const ty = vol == null ? 0 : (FAD.lo + 0.008 + vol * (FAD.hi - FAD.lo - 0.016)) - FAD.y0; S.faderY = S.faderY == null ? ty : S.faderY + (ty - S.faderY) * Math.min(1, dt * 12); }
-  { const f0 = VIEWS[view] || (PHONE ? { k: ({ lp: 0.76, cd: 0.80, tape: 0.66, radio: 0.60 }[deck] || 0.72) * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && innerWidth <= 760, f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.32 : 1.1) * (view ? pinchK : 1), y: f0.y - 0.06 } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
+  { const f0 = VIEWS[view] || (PHONE ? { k: ({ lp: 0.76, cd: 0.80, tape: 0.66, radio: 0.60, tv: 0.62 }[deck] || 0.72) * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && innerWidth <= 760, f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.32 : 1.1) * (view ? pinchK : 1), y: f0.y - 0.06 } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
   if (camT) { S.az += (camT.az - S.az) * 0.12; S.el += (camT.el - S.el) * 0.12; if (Math.abs(camT.az - S.az) < 1e-3 && Math.abs(camT.el - S.el) < 1e-3) { S.az = camT.az; S.el = camT.el; camT = null; } }
   const w = where(), playing = !!w && now.state === 'playing';
   // 판 회전 (형 2026-11-28): 바늘을 들어도 계속 돌고, 거치대에 올리거나 멈춘 상태면 천천히 멈춤 · 재생하면 천천히 올라옴
@@ -644,9 +713,19 @@ function tick() {
     S.al += (target - S.al) * Math.min(1, dt * 3); S.zt += ((down ? 0 : 5e-3) - S.zt) * Math.min(1, dt * 4); }
   }
   // 메인 칸 각도는 고정 (형 2026-11-29: 돌면 정신 사나움)
-  const W = innerWidth, H = innerHeight, L = MINI ? innerWidth * 0.26 : !PHONE && innerWidth > 760 ? $('info').getBoundingClientRect().right + 20 : 0, Rr = MINI ? 0 : !PHONE && innerWidth > 760 ? W - $(deck === 'radio' && $('rlist') ? 'rlist' : 'list').getBoundingClientRect().left + 20 : 0;
+  const W = innerWidth, H = innerHeight, L = MINI ? innerWidth * 0.26 : !PHONE && innerWidth > 760 ? $('info').getBoundingClientRect().right + 20 : 0, Rr = MINI ? 0 : !PHONE && innerWidth > 760 ? W - $(deck === 'tv' && $('tvlist') ? 'tvlist' : RAD() && $('rlist') ? 'rlist' : 'list').getBoundingClientRect().left + 20 : 0;
   soundTick();
   alignPanels(L, Rr, W, H); // 그리기 전에: TOP 카메라로 잠깐 계산
+  if (deck === 'tv' && tvR) { const b = tvS.on ? (Date.now() - tvS.bootAt) / 700 : 0, pl = !!(tvO && tvO.playing); /* 켜면 가로줄이 펴지고, 영상이 잡히기 전엔 눈발 */
+    try { tvR.draw({ finish: tvFin, ch: tvS.ch, nch: TVCH.length || 10, vol: tvS.vol, boot: b > 0 && b < 1 ? b : 0, snow: tvS.on && b >= 1 && !pl && !tvDead() ? 0.7 : 0, test: tvS.on && b >= 1 && !pl && tvDead() ? 1 : 0, /* 영상 뜨기 전엔 눈발, 채널이 안 나올 때만 화면조정 (형 2026-11-30) */ press: tvPress && Date.now() < tvPress.until ? tvPress.i : -1, on: tvS.on,
+      distK: (S.distK || 1) * (PHONE ? 0.97 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 1.27 /* 아이폰: 데스크탑 확대와 따로, 대신 위 글자를 줄임 (형 2026-11-30) */ /* 형 2026-11-30: 10% → 20% → 20% 크게 → 10% → 5% 작게 */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+    if (tvO) { tvO.clip(tvR._clip || (tvR._clip = tvR.screenClip())); const q = tvR.screenCorners().map(cdToScreen), E = tvR.cam && tvR.cam.eye, C = tvR.screenCorners().reduce((a, p) => a.map((v, k) => v + p[k] / 4), [0, 0, 0]), V = E ? [E[0] - C[0], E[1] - C[1], E[2] - C[2]] : [0, -1, 0], face = -V[1] / (Math.hypot(...V) || 1); /* 화면을 얼마나 정면에서 보나 (1 = 정면) */
+      tvO.place(q.every(Boolean) ? q : null, tvS.on && b >= 1 && face > 0.34); } /* 70° 넘게 비스듬하면 영상 숨김: 겹쳐 얹은 영상이 몸통을 뚫고 보이던 것 (형 2026-11-30) */
+    if (frame++ % 15 === 0) hud(); return; }
+  if (deck === 'dab' && dab) { tuner.tick(); const s = tuner.station(); /* 디지털 화면: 방송국·주파수·곡 제목 */
+    try { dab.draw({ finish: dabFin, on: tuner.on, vol: tuner.on ? tuner.vol : 0, press: dPress && Date.now() < dPress.until ? dPress.i : -1, disp: { on: tuner.on, name: s ? s.name : 'FM ' + tuner.f.toFixed(1), freq: tuner.f.toFixed(1), title: tuner.on && s && tuner.sig >= 0.5 ? (tuner.title || '') : '', note: tuner.on ? (s && tuner.sig < 0.5 ? '연결 중' : 'VOL ' + Math.round(tuner.vol * 100)) : '' },
+      distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 0.95, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+    if (frame++ % 15 === 0) hud(); return; }
   if (deck === 'radio' && radio) { tuner.tick(); S.rGlow = (S.rGlow || 0) + ((tuner.on ? 1 : 0) - (S.rGlow || 0)) * Math.min(1, dt * 2.5); S.rSig = (S.rSig || 0) + (tuner.sig - (S.rSig || 0)) * Math.min(1, dt * 6); /* 전구는 천천히 켜지고 꺼짐 */
     try { radio.draw({ finish: tapeFin, f: tuner.f, vol: tuner.on ? tuner.vol : 0, press: rPress && Date.now() < rPress.until ? rPress.i : -1, on: tuner.on, glow: S.rGlow, sig: S.rSig, distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 1.22, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (frame++ % 15 === 0) hud(); return; }
@@ -680,7 +759,7 @@ function tick() {
   if (MINI) { parked = !mine(); power = true; S.spd = 1; }
   else if (mine() && now.state === 'playing') power = true;
   else { parked = true; power = false; S.al = restA(); S.zt = 5e-3; S.spd = 0; } // 형 2026-11-28: 열 때는 초기화 — 멈춰 있던 자리로 바늘이 저절로 가지 않고 거치대에서 시작
-  setDeck(deck);
+  setDeck(deck); if (deck === 'tv' && !view) { S.az = TV_FREE.az; S.el = TV_FREE.el; } /* TV FREE 시작: 윗면 살짝 */
   tick();
 })();
 window.__listen = { S, VIEWS, renderer, get AC() { return AC; }, get noiseG() { return noiseG; }, get now() { return now; }, get rec() { return rec; }, where, playAt };
