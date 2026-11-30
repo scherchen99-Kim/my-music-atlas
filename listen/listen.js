@@ -520,7 +520,7 @@ function alignPanels(L, Rr, W, H) { if (MINI || PHONE) return; // 형 2026-11-28
 
 // 소리 (형 2026-11-28): ORIGINAL = 음악만 · VINYL = 바늘 닿는 툭, 떼는 틱, 판 잡음을 이 컴퓨터 스피커로 섞음
 // 소리 기본값: Atlas는 ORIGINAL, Album Library는 VINYL (형 2026-11-29)
-let sndMode = (() => { try { const v = localStorage.getItem('alListenSound'); return v === 'orig' || v === 'vinyl' ? v : (ATLAS ? 'orig' : 'vinyl'); } catch (e) { return ATLAS ? 'orig' : 'vinyl'; } })();
+let sndMode = (() => { if (PHONE) return 'orig'; /* 아이폰: 바늘 잡음 장치(WebAudio) 안 씀 — 음악 소리가 끊김 (형 2026-11-30: 눈 버튼 뒤 소리 사라짐) */ try { const v = localStorage.getItem('alListenSound'); return v === 'orig' || v === 'vinyl' ? v : (ATLAS ? 'orig' : 'vinyl'); } catch (e) { return ATLAS ? 'orig' : 'vinyl'; } })();
 let AC = null, noiseG = null, wasDown = false;
 function audio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return AC; }
@@ -567,7 +567,7 @@ function pop() {
   s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t);
   if (Math.random() < 0.3) setTimeout(() => { if (sndMode === 'vinyl') pop(); }, 1800 + Math.random() * 1800); // 한 바퀴쯤 뒤 같은 자국이 한 번 더
 }
-function setSnd(m) { sndMode = m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
+function setSnd(m) { sndMode = PHONE ? 'orig' : m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
   document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
 function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' ? d : 'lp';
