@@ -322,7 +322,7 @@ export class TapeRenderer {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), T = TAPE, Y0 = T.Y0;
     const dpr = Math.min(PHONE_Q() ? 1.5 : 2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.034], el: Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1) }); /* FRONT는 더 정면에서 (형 2026-11-29): 0.74 → 0.44, 45°·TOP은 그대로 */
+    const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.034], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ }); /* FRONT는 더 정면에서 (형 2026-11-29): 0.74 → 0.44, 45°·TOP은 그대로 */
     const F = TAPE_FIN[st.finish] || TAPE_FIN.walnut, off = [0, 0, 0], amb = [0.0, 0.9];
     const q = Math.max(0, Math.min(1, st.q || 0)), A = T.PACK1 ** 2 - T.PACK0 ** 2;
     const rl = Math.sqrt(T.PACK0 ** 2 + A * (1 - q)), rr = Math.sqrt(T.PACK0 ** 2 + A * q);          // tape moves left -> right

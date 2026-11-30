@@ -42,9 +42,10 @@ export class Tuner {
     this.direct = false;
     try { this.ac.createMediaElementSource(this.au).connect(this.sg); } catch (e) { this.direct = true; }
   }
-  power(v) { this.on = v == null ? !this.on : !!v; if (this.on) this._init(); this._apply(true); return this.on; }
+  pause(v) { this.hold = v == null ? !this.hold : !!v; this._apply(true); return this.hold; }   // ■ 멈춤: 화면은 켜둔 채 소리만 (형 2026-11-30, 디지털 라디오)
+  power(v) { this.hold = false; this.on = v == null ? !this.on : !!v; if (this.on) this._init(); this._apply(true); return this.on; }
   setVol(v) { this.vol = Math.max(0, Math.min(1, v)); this._apply(); }
-  tune(f) { this.f = Math.max(BAND[0], Math.min(BAND[1], f)); this._apply(); }
+  tune(f) { if (this.hold) { this.hold = false; this._apply(true); } this.f = Math.max(BAND[0], Math.min(BAND[1], f)); this._apply(); }
   nearest() { let k = -1, d = 9; this.list.forEach((s, i) => { const e = Math.abs(s.f - this.f); if (e < d) { d = e; k = i; } }); return { k, d }; }
   station() { const { k, d } = this.nearest(); return d < 0.3 ? this.list[k] : null; }
   next(dir, from) { const L = this.list.map((s) => s.f).sort((a, b) => a - b); return dir > 0 ? (L.find((f) => f > from + 0.05) ?? null) : ([...L].reverse().find((f) => f < from - 0.05) ?? null); } // 그 방향 다음 방송 (형 2026-11-30: 오른쪽으로 안 감)
@@ -56,14 +57,14 @@ export class Tuner {
     if (want !== this.cur || force) {                                          // 다른 방송 자리로 오면 그 방송을 받기 시작
       if (want !== this.cur) { this.cur = want; this.ready = false; this.failed = -2; }
       const s = want >= 0 ? this.list[want] : null, hlsSafari = s && s.hls && SAFARI;
-      if (s && this.on) { const url = s.url; if (this.au.dataset.u !== url) { this.au.dataset.u = url; this.au.crossOrigin = hlsSafari ? null : 'anonymous'; this.au.src = url; } const p = this.au.play(); if (p && p.catch) p.catch(() => {}); }
+      if (s && this.on && !this.hold) { const url = s.url; if (this.au.dataset.u !== url) { this.au.dataset.u = url; this.au.crossOrigin = hlsSafari ? null : 'anonymous'; this.au.src = url; } const p = this.au.play(); if (p && p.catch) p.catch(() => {}); }
       else { this.au.pause(); if (!this.on) { this.au.removeAttribute('src'); this.au.dataset.u = ''; this.au.load(); this.ready = false; } }
     }
     const sharp = d < 0.15 ? 1 : Math.max(0, 1 - ((d - 0.15) / 0.30) ** 1.5), /* 형 2026-11-30: 찾기 어려움 → ±0.15MHz는 깨끗, 0.45까지 서서히 잡음 */ sig = want >= 0 && this.ready ? sharp : 0; this.sig = sig;
-    const v = this.on ? this.vol * this.vol : 0;
+    const v = this.on && !this.hold ? this.vol * this.vol : 0;
     this.master.gain.setTargetAtTime(v, t, 0.03);
     this.sg.gain.setTargetAtTime(sig, t, 0.04);
-    this.ng.gain.setTargetAtTime(this.on ? 0.05 * (1 - sig) : 0, t, 0.04); /* 휠로 돌릴 땐 방송 사이 작은 잡음 (형 2026-11-30) */
+    this.ng.gain.setTargetAtTime(this.on && !this.hold ? 0.05 * (1 - sig) : 0, t, 0.04); /* 휠로 돌릴 땐 방송 사이 작은 잡음 (형 2026-11-30) */
     if (this.direct || (this.au.crossOrigin == null && this.cur >= 0)) this.au.volume = Math.min(1, v * sig);   // WebAudio에 못 붙인 경우(사파리 HLS): 요소 볼륨으로
   }
   tick() { if (this.ac && this.on) this._apply(); this._meta(); }
