@@ -5,7 +5,7 @@
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
-import { STATIONS, BAND } from '../radio/tuner.js?v=tn2';
+import { STATIONS, BAND } from '../radio/tuner.js?v=wh1';
 
 export const RADIO = {
   X0: -0.205, X1: 0.205, Y0: -0.080, Y1: 0.080, BOTTOM: -0.072, TOP: 0.108, FLOOR: -0.080,
@@ -16,7 +16,12 @@ export const RADIO = {
   KX: [-0.1635, 0.1635],                                      // VOLUME · TUNING (바깥선 = 창 바깥선)
   EYE: [0, -0.0405], EYE_R: 0.0072,
   ANT: [0.165, 0.082], ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 카세트에서 옮겨 온 안테나 (형 2026-11-30): 뒤판 오른쪽 위에 박혀 뒤로 눕혀 왼쪽 위로
-  LBL_VOL: [-0.140, -0.0445, -0.091, -0.0365], LBL_TUNE: [0.091, -0.0445, 0.140, -0.0365],
+  // 형 2026-11-30: 노브 없앰 — 왼쪽 가로 볼륨 밀대(카세트처럼), 오른쪽 큰 ◀◀ ▶▶ 채널 버튼, 가운데 표시등
+  SLD: [-0.181, -0.085], CAP_W: 0.016, CAP_H: 0.020, CAP_D: 0.008, SLOT_H: 0.0036,
+  BTN: [[0.123, 0.149], [0.155, 0.181]], /* 형 2026-11-30: 너무 길어서 2.6cm로 */
+  KEY_Z: [-0.0505, -0.0305], BTN_D: 0.006,
+  WR: 0.070, WH: 0.016, WP: 0.010, WSX: 0.0371, WSZ: 0.0089, /* 형 2026-11-30: 더 크게 — 보이는 폭 7.2cm·높이 1.6cm, 1cm 튀어나옴 (바퀴 뒤끝은 뒤판 안쪽) */   // 가운데 튜닝 휠 (형 2026-11-30 그림): 세로 축 바퀴, 앞판 가로 홈으로 앞부분 6mm만 나옴 · 반지름·높이·튀어나온 길이·홈 반폭·홈 반높이 KEY_Z: [-0.0505, -0.0305], BTN_D: 0.006,
+  LBL_VOL: [-0.181, -0.0278, -0.120, -0.0222], LBL_TUNE: [0.110, -0.0278, 0.181, -0.0222], LBL_WH: [-0.030, -0.0278, 0.030, -0.0222],
   BTN_Z: 9, BTN_Y: 9, BTN_X: [], KNOB: [9, 9], R: 0, D: [9, 9], DISC_Z: 0,
 };
 export const RADIO_FIN = {
@@ -116,9 +121,16 @@ export class RadioRenderer {
       feet: m(G.rbox(R.X0 + 0.020, R.Y0 + 0.016, R.X1 - 0.020, R.Y1 - 0.016, R.FLOOR, R.BOTTOM + 0.001, 0.004, 0.0005)),
       sleeve: m(sleeve(R.X0, R.X1, R.BOTTOM, R.TOP, R.Y0, R.Y1, R.RAD, R.WALL, R.RADI)),
       slab: m(G.merge(                                                           // 앞판: 스피커·눈금창 자리만 뚫린 한 장
-        G.box(IX0, FY, IZ0, IX1, FY + PT, dz0), G.box(IX0, FY, dz1, IX1, FY + PT, gz0), G.box(IX0, FY, gz1, IX1, FY + PT, IZ1),
+        G.box(IX0, FY, IZ0, -R.WSX, FY + PT, dz0), G.box(R.WSX, FY, IZ0, IX1, FY + PT, dz0), G.box(-R.WSX, FY, IZ0, R.WSX, FY + PT, R.KZ - R.WSZ), G.box(-R.WSX, FY, R.KZ + R.WSZ, R.WSX, FY + PT, dz0), /* 아래 띠: 휠 홈만 뚫림 */ G.box(IX0, FY, dz1, IX1, FY + PT, gz0), G.box(IX0, FY, gz1, IX1, FY + PT, IZ1),
         G.box(IX0, FY, dz0, d0, FY + PT, dz1), G.box(d1, FY, dz0, IX1, FY + PT, dz1), G.box(IX0, FY, gz0, g0, FY + PT, gz1), G.box(g1, FY, gz0, IX1, FY + PT, gz1))),
-      wells: m(G.merge(well(R.GRILLE, FY, CLOTH - FY), well(R.DIAL, FY, PLATE - FY))),
+      wells: m(G.merge(well(R.GRILLE, FY, CLOTH - FY), well(R.DIAL, FY, PLATE - FY), well([-R.WSX, R.KZ - R.WSZ, R.WSX, R.KZ + R.WSZ], FY, 0.014))),
+      wheel: m((() => { const N = 240, v = [], H = R.WH, rr = (i) => R.WR - (i % 2 ? 0.0005 : 0); /* 둘레에 세로 결 (손가락 걸림) */
+        for (let i = 0; i < N; i++) { const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2, r0 = rr(i), r1 = rr(i), p0 = [Math.cos(a0) * r0, Math.sin(a0) * r0], p1 = [Math.cos(a1) * r1, Math.sin(a1) * r1], am = (a0 + a1) / 2, n = [Math.cos(am), Math.sin(am), 0];
+          for (const P of [[p0[0], p0[1], 0], [p1[0], p1[1], 0], [p1[0], p1[1], H], [p0[0], p0[1], 0], [p1[0], p1[1], H], [p0[0], p0[1], H]]) v.push(...P, ...n);
+          for (const [z, nz] of [[H, 1], [0, -1]]) for (const P of nz > 0 ? [[0, 0], p0, p1] : [[0, 0], p1, p0]) v.push(P[0], P[1], z, 0, 0, nz);
+          const q0 = [Math.cos(a1) * rr(i), Math.sin(a1) * rr(i)], q1 = [Math.cos(a1) * rr(i + 1), Math.sin(a1) * rr(i + 1)], tn = [-Math.sin(a1), Math.cos(a1), 0];
+          for (const P of [[q0[0], q0[1], 0], [q1[0], q1[1], 0], [q1[0], q1[1], H], [q0[0], q0[1], 0], [q1[0], q1[1], H], [q0[0], q0[1], H]]) v.push(...P, ...tn); }
+        return new Float32Array(v); })()),
       cloth: m(frontQuad(g0, gz0, g1, gz1, CLOTH)),
       plate: m(frontQuad(d0, dz0, d1, dz1, PLATE)),
       needle: m(G.box(-0.0006, PLATE - 0.0030, dz0 + 0.0035, 0.0006, PLATE - 0.0022, dz1 - 0.0035)),
@@ -131,11 +143,14 @@ export class RadioRenderer {
         q([b[0], yb, b[1]], [t[0], yt, t[1]], [t[0], yt, t[3]], [b[0], yb, b[3]], [-k2, -k1, 0]);
         q([t[2], yt, t[1]], [b[2], yb, b[1]], [b[2], yb, b[3]], [t[2], yt, t[3]], [k2, -k1, 0]);
         return new Float32Array(v); })()),
-      knob: m(knob),
-      knobDot: m(G.box(-0.0006, R.KR - 0.0072, R.KD, 0.0006, R.KR - 0.0040, R.KD + 0.0001)),       // 노브 윗면 흰 눈금선
+      slot: m(G.box(R.SLD[0], FY - 0.0001, R.KZ - R.SLOT_H / 2, R.SLD[1], FY + 0.004, R.KZ + R.SLOT_H / 2)),               // 앞판에 뚫린 가는 홈
+      cap: m(G.rbox(-R.CAP_W / 2, FY - R.CAP_D, R.CAP_W / 2, FY + 0.001, R.KZ - R.CAP_H / 2, R.KZ + R.CAP_H / 2, 0.002, 0.0012)), // 밀대 손잡이
+      btn: R.BTN.map(([a, b]) => m(G.rbox(a, FY - R.BTN_D, b, FY + 0.001, R.KEY_Z[0], R.KEY_Z[1], 0.003, 0.0012))),        // 채널 버튼
+      ico: R.BTN.map(([a, b]) => m(frontQuad(a, R.KEY_Z[0], b, R.KEY_Z[1], FY - R.BTN_D - 0.0002))),
       eyeRing: m(L([[R.EYE_R - 0.0002, 0.0022], [R.EYE_R + 0.0016, 0.0022], [R.EYE_R + 0.0024, 0.0010], [R.EYE_R + 0.0024, 0], [R.EYE_R - 0.0002, 0]], 64)),   // 표시등 크롬 테
       eye: m(L([[0, 0.0012], [R.EYE_R, 0.0012], [R.EYE_R, 0], [0, 0]], 64)),
       lblVol: m(frontQuad(R.LBL_VOL[0], R.LBL_VOL[1], R.LBL_VOL[2], R.LBL_VOL[3], FY - 0.00005)),
+      lblWh: m(frontQuad(R.LBL_WH[0], R.LBL_WH[1], R.LBL_WH[2], R.LBL_WH[3], FY - 0.00005)),
       lblTune: m(frontQuad(R.LBL_TUNE[0], R.LBL_TUNE[1], R.LBL_TUNE[2], R.LBL_TUNE[3], FY - 0.00005)),
       backP: m(G.box(IX0, R.Y1 - R.INSET - PT, IZ0, IX1, R.Y1 - R.INSET, IZ1)),
       bVents: m(G.merge(...Array.from({ length: 9 }, (_, i) => G.box(-0.090 + i * 0.0225 - 0.004, R.Y1 - R.INSET - 0.0001, 0.030, -0.090 + i * 0.0225 + 0.004, R.Y1 - R.INSET + 0.0002, 0.068)))), // 뒤판 바람 구멍 (속은 어둡게)
@@ -148,7 +163,7 @@ export class RadioRenderer {
       bPrint: m(backQuad(IX0, IZ0, IX1, IZ1, R.Y1 - R.INSET + 0.00025)),
     };
     void knurl;
-    this.tex = { plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
+    this.tex = { lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
     { // 눈금판 인쇄: 위 = 주파수 눈금·숫자, 아래 = 방송 이름 (옛 라디오의 도시 이름처럼). 글자는 종이 위 검정 (글자 원칙)
       const D = R.DIAL, PPM = 9000, W = Math.round((D[2] - D[0]) * PPM), H = Math.round((D[3] - D[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
       const X = (f) => (fx(f) - D[0]) * PPM, mm = PPM / 1000; x.fillStyle = '#000'; x.strokeStyle = '#000';
@@ -167,7 +182,10 @@ export class RadioRenderer {
       const mk = (key, r, t, al) => { const W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
         x.fillStyle = '#fff'; x.font = '500 ' + Math.round(cap * PPM * 1.38) + 'px Futura, "Futura PT", Pretendard, sans-serif'; try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle';
         x.textAlign = al; x.fillText(t, al === 'left' ? 0 : W, H / 2); this['_' + key] = c; };
-      mk('lblVol', R.LBL_VOL, 'VOLUME', 'left'); mk('lblTune', R.LBL_TUNE, 'TUNING', 'right');
+      mk('lblVol', R.LBL_VOL, 'VOLUME', 'left'); mk('lblTune', R.LBL_TUNE, 'STATION', 'right'); { const r = R.LBL_WH, W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '500 ' + Math.round(cap * PPM * 1.38) + 'px Futura, "Futura PT", Pretendard, sans-serif'; try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('TUNING', W / 2, H / 2); this._lblWh = c; }
+      R.BTN.forEach(([a, b], i) => { const W = Math.round((b - a) * 20000), H = Math.round((R.KEY_Z[1] - R.KEY_Z[0]) * 20000), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff';
+        const s = H * 0.17, cx = W / 2, cy = H / 2, tri = (ox, d) => { x.beginPath(); x.moveTo(cx + ox + d * s, cy); x.lineTo(cx + ox - d * s, cy - s); x.lineTo(cx + ox - d * s, cy + s); x.closePath(); x.fill(); };
+        const d = i ? 1 : -1; tri(-s * 0.95, d); tri(s * 0.95, d); this['_ico' + i] = c; }); // ◀◀ · ▶▶
     }
     { // 뒤판 인쇄 (그럴싸한 가짜, 상표 없음)
       const IXa = IX0, IXb = IX1, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZ1 - IZ0) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), U = (u) => u * W, Z = (z) => (IZ1 - z) * PPM, mm = PPM / 1000;
@@ -194,26 +212,26 @@ export class RadioRenderer {
   // st: { finish, f (MHz), vol 0..1, on, sig 0..1, camera fields }
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), R = RADIO, FY = this.FY;
-    if (this._plateCanvas) { this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
+    if (this._plateCanvas) { this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.ico0, this._ico0); this._upload(this.tex.lblWh, this._lblWh); this._upload(this.tex.ico1, this._ico1); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.020], el: Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1) });
     const F = RADIO_FIN[st.finish] || RADIO_FIN.walnut, off = [0, 0, 0], amb = [0.0, 0.9], on = !!st.on, glow = st.glow == null ? (on ? 1 : 0) : st.glow;
     const f = st.f || 93.9, vol = st.vol == null ? 0.5 : st.vol;
-    const knobM = (i, a) => G.chain(G.T(R.KX[i], FY, R.KZ), FACE, G.Rz(a));
+    const capM = G.T(R.SLD[0] + R.CAP_W / 2 + Math.max(0, Math.min(1, vol)) * (R.SLD[1] - R.SLD[0] - R.CAP_W), 0, 0), pressM = (i) => G.T(0, st.press === i ? 0.003 : 0, 0); /* 누르면 3mm 들어감 */
     const aVol = 1.25 * Math.PI - vol * 1.5 * Math.PI, aTune = -(f - BAND[0]) / (BAND[1] - BAND[0]) * Math.PI * 2 * 3;   // 튜닝 노브: 끝에서 끝까지 세 바퀴
     const items = [
       [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
       'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off],
       [m.wells, I, [0.012, 0.011, 0.010], 0.85, 0, 0, off],
       [m.needle, G.T(fx(f), 0, 0), [0.55, 0.04, 0.02], 0.4, 0, 0, on ? [0.9 * glow, 0.06 * glow, 0.02 * glow] : off],
-      [m.knob, knobM(0, aVol), F.key, 0.55, 0, 0, off, [0.25, 0.35]], [m.knobDot, knobM(0, aVol), [0.8, 0.8, 0.78], 0.6, 0, 0, off],
-      [m.knob, knobM(1, aTune), F.key, 0.55, 0, 0, off, [0.25, 0.35]], [m.knobDot, knobM(1, aTune), [0.8, 0.8, 0.78], 0.6, 0, 0, off],
-      [m.eyeRing, G.chain(G.T(R.EYE[0], FY, R.EYE[1]), FACE), [0.85, 0.85, 0.87], 0.25, 1, 0, off],
+      [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, capM, F.key, 0.6, 0, 0, off, [0, 0.35]],
+      [m.btn[0], pressM(0), F.key, 0.6, 0, 0, off, [0, 0.3]], [m.btn[1], pressM(1), F.key, 0.6, 0, 0, off, [0, 0.3]],
+      [m.wheel, G.chain(G.T(0, FY + R.WR - R.WP, R.KZ - R.WH / 2), G.Rz(-(f - BAND[0]) * Math.PI / 6)), F.key, 0.45, 0, 0, off, [0.2, 0.35]], /* 1MHz = 30° 굴러감 */ /* 표시등은 휠 자리 때문에 뺌 (형 2026-11-30) */
       [m.antBase, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET, R.ANT[1]), Rx(-Math.PI / 2)), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]], [m.antRing, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET, R.ANT[1]), Rx(-Math.PI / 2)), [0.015, 0.015, 0.016], 0.85, 0, 0, off],
       [m.antKnuckle, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET + 0.004, R.ANT[1]), Rx(-Math.PI / 2)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
       [m.antRod, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET + 0.008, R.ANT[1]), Ry(R.ANT_TILT[1]), Rx(-R.ANT_TILT[0]), G.T(0, 0, -0.006)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
-      'cloth', 'plate', 'eye',
+      'cloth', 'plate',
     ];
     // 1. 그림자
     const SZ = base.shadowSize || 2048;
@@ -250,7 +268,9 @@ export class RadioRenderer {
     // 3. 인쇄 글자: 앞판이 밝으면 검정, 어두우면 흰색
     { const pu = mine(6), dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
-      for (const [k, r] of [['lblVol', R.LBL_VOL], ['lblTune', R.LBL_TUNE]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(pu.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
+      gl.uniform3f(pu.uBody, 0.85, 0.85, 0.85); gl.uniform1f(pu.uGlow, 0.9); R.BTN.forEach(([a, b], i) => { gl.uniformMatrix4fv(pu.uM, false, pressM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); gl.uniform4f(pu.uRect, a, R.KEY_Z[0], b, R.KEY_Z[1]); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); }); gl.uniformMatrix4fv(pu.uM, false, I);
+      gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88);
+      for (const [k, r] of [['lblVol', R.LBL_VOL], ['lblTune', R.LBL_TUNE], ['lblWh', R.LBL_WH]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(pu.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
       gl.uniform1i(pu.uKind, 8); gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform4f(pu.uRect, R.X0 + R.WALL, R.BOTTOM + R.WALL, R.X1 - R.WALL, R.TOP - R.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.disable(gl.BLEND); }
     // 4. 눈금창 유리: 깎은 테두리 반사 + 앞면에 아주 옅은 반사
