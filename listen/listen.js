@@ -814,7 +814,7 @@ function tick() {
 
 (async () => {
   poll();
-  const a = await loadAlbum(Q.get('id') || '', Q.get('t') || '');
+  const a = await loadAlbum(Q.get('id') || (DEMO ? 'demo' : ''), Q.get('t') || ''); /* 데모는 id 없이 열어도 무료 음원 목록 (형 2026-12-01: 주소에 id=demo가 빠지면 곡목이 비던 것) */
   if (!a.cover && Q.get('cover')) a.cover = Q.get('cover');
   await useAlbum(a);
   for (let i = 0; i < 30 && !now; i++) await new Promise((r) => setTimeout(r, 100)); // 첫 재생 정보 기다림
