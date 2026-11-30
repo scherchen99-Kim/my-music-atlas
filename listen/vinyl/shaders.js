@@ -12,6 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp;   // lamp: xyz, on
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC;   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
 float gCoat = 0.0, gAmb = 0.0, gFlat = 0.0, gShMin = 0.0; /* 바닥 그림자 최소 밝기 (형 2026-11-29) */   // gFlat: 칠한 윗판은 스포트 얼룩 없이 깨끗한 그라데이션   // Album Library: 칠한 몸체용 클리어코트·주변광 (형 2026-11-28)
@@ -52,6 +53,15 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   vec3 c = brdf(N, V, L1, F0, diff, rough) * KEYC * sh * mix(pool(P), 1.0, gFlat) + brdf(N, V, L3, F0, diff, rough) * RIMC * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * vec3(1.0, 0.10, 0.04) * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
+  if (uScrB.y > 0.0 && P.y < uScrB.z - 0.0005) {      // 화면 빛: 화면을 4x3 조각으로 나눠 각 조각에서 오는 빛을 더함 · 앞판 구멍 밖으로 가리면 안 옴 → 자연히 번진 빛 웅덩이
+    vec3 e = vec3(0.0); float dA = (uScrA.z - uScrA.x) * (uScrA.w - uScrA.y) / 12.0;
+    for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) {
+      vec3 S = vec3(mix(uScrA.x, uScrA.z, (float(i) + 0.5) / 4.0), uScrB.x, mix(uScrA.y, uScrA.w, (float(j) + 0.5) / 3.0)), d = S - P; float d2 = dot(d, d); vec3 l = d * inversesqrt(d2);
+      float t = (uScrB.z - P.y) / d.y; vec2 h = P.xz + d.xz * t; float vis = step(uScrO.x, h.x) * step(h.x, uScrO.z) * step(uScrO.y, h.y) * step(h.y, uScrO.w);
+      e += brdf(N, V, l, F0, diff, max(rough, 0.7)) * max(l.y, 0.0) * vis / max(d2, 1e-4);
+    }
+    c += e * dA * uScrC * uScrB.y;
+  }
   vec3 F = F0 + (max(vec3(1.0 - rough), F0) - F0) * pow(1.0 - nv, 5.0);
   vec3 res = c + env(reflect(-V, N), rough) * F * ao * (0.45 + 0.55 * sh) * (1.0 - 0.8 * gFlat) + diff * 0.015 * ao;
   if (gAmb > 0.0) {                                   // 방 안에서 튀어 온 빛: 위는 밝게, 아래는 바닥 반사로 살짝

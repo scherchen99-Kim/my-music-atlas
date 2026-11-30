@@ -2,7 +2,7 @@
 // 화면 속 영상은 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음 (tv/overlay.js). 여기선 몸통과 꺼진/켜지는 브라운관만 그림.
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -133,7 +133,7 @@ export class TvRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl; this.prog = G.program(gl, STD_VS, TV_FS);
     const m = (d) => G.mesh(gl, d), L = G.lathe, T = TV, FY = T.Y0 + T.INSET; this.FY = FY;
-    const YE = T.Y1 + 0.14; const IX0 = T.X0 + T.WALL - 0.001, IX1 = T.X1 - T.WALL + 0.001, IZ0 = T.BOTTOM + T.WALL - 0.001, IZ1 = T.TOP - T.WALL + 0.001, /* 앞판을 몸통 벽 속으로 1mm 넣음: 같은 자리 두 면이 번갈아 보이던 줄무늬 없앰 */ [s0, sz0, s1, sz1] = T.SCR, bz = T.LIP, GY = FY + T.RECESS; this.GY = GY; const OPEN = [s0 - bz, sz0 - bz, s1 + bz, sz1 + bz], BW = T.BOW, OPB = [OPEN[0] - BW, OPEN[1] - BW, OPEN[2] + BW, OPEN[3] + BW]; /* OPB = 휜 테두리까지 감싸는 앞판 구멍 */
+    const YE = T.Y1 + 0.14; const IX0 = T.X0 + T.WALL - 0.001, IX1 = T.X1 - T.WALL + 0.001, IZ0 = T.BOTTOM + T.WALL - 0.001, IZ1 = T.TOP - T.WALL + 0.001, /* 앞판을 몸통 벽 속으로 1mm 넣음: 같은 자리 두 면이 번갈아 보이던 줄무늬 없앰 */ [s0, sz0, s1, sz1] = T.SCR, bz = T.LIP, GY = FY + T.RECESS; this.GY = GY; const OPEN = this.OPEN = [s0 - bz, sz0 - bz, s1 + bz, sz1 + bz], BW = T.BOW, OPB = [OPEN[0] - BW, OPEN[1] - BW, OPEN[2] + BW, OPEN[3] + BW]; /* OPB = 휜 테두리까지 감싸는 앞판 구멍 */
     const leg = (x, y, dx, dy) => { const l = Math.hypot(dx, dy, T.BOTTOM - T.FLOOR); return { x, y, ax: Math.atan2(dx, T.BOTTOM - T.FLOOR), ay: Math.atan2(dy, T.BOTTOM - T.FLOOR), l }; };
     this.legs = [leg(-0.17, -0.11, -0.03, -0.02), leg(0.15, -0.11, 0.03, -0.02), leg(-0.17, -0.008, -0.03, 0.03), leg(0.15, -0.008, 0.03, 0.03)] /* 뒷다리도 몸통 밑에 붙게 */;
     const DW = 0.004; this.DW = DW; { const r = T.CH_R + 0.001; this._front = plateWithHoles([OPB[2], OPB[1], IX1, OPB[3]], [T.CH, T.VOL].map((p) => [p[0] - r, p[1] - r, p[0] + r, p[1] + r]), FY, DW, r, -1, 12); } /* 숫자판 자리 = 앞판에 판 둥근 홈 (형 2026-11-30: 튀어나와 보임 → 들어가게) */
@@ -220,7 +220,10 @@ export class TvRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.slice(1)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); };
+    // 화면 빛 (형 2026-12-01): 화면이 내는 빛의 평균 색·밝기. 색 막대·눈발·켜질 때는 실제 그림의 평균, 영상은 유튜브 화면을 읽을 수 없어 중간 밝기 흰빛으로
+    const sl = (() => { const K = 30, /* 형 2026-12-01: 50% 약하게 · 바닥 반사는 더 퍼지게(거칠기 0.7) */ b = st.boot || 0; if (b > 0) return [1, 1, 1, K * 0.35 * Math.min(1, b * 1.6)]; if (st.test) return [0.47, 0.45, 0.47, K * (st.test)];
+      if (st.play) return [0.44, 0.46, 0.50, K * 0.9]; if (st.snow) return [0.30, 0.32, 0.36, K * st.snow]; return [0, 0, 0, 0]; })();
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform4f(u.uScrA, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform4f(u.uScrB, this.GY, sl[3], FY, 0); gl.uniform4f(u.uScrO, this.OPEN[0], this.OPEN[1], this.OPEN[2], this.OPEN[3]); gl.uniform3f(u.uScrC, sl[0], sl[1], sl[2]); };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); { const wt = F.wood && base.woodTex ? base.woodTex(F.wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, 1, 1, 1, 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); } /* 나무: 원목 사진 */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu);
@@ -230,6 +233,7 @@ export class TvRenderer {
     for (const [p, r, tex] of [[T.CH, T.CH_R, this.tex.ch], [T.VOL, T.VOL_R, this.tex.vol]]) { gl.uniformMatrix4fv(pu.uM, false, G.chain(G.T(p[0], FY + this.DW, p[1]), FACE, scaleXY(r))); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pu.uRect, -1, -1, 1, 1); gl.bindVertexArray(m.label.vao); gl.drawArrays(gl.TRIANGLES, 0, m.label.count); }
     { const s2 = G.ident(); s2[0] = 0.030; s2[5] = 0.00375; gl.uniformMatrix4fv(pu.uM, false, G.chain(G.T(0.137, FY - 0.0002, 0.1140), FACE, s2)); gl.bindTexture(gl.TEXTURE_2D, this.tex.bl); gl.uniform1f(pu.uGlow, 0.7); gl.bindVertexArray(m.label.vao); gl.drawArrays(gl.TRIANGLES, 0, m.label.count); } /* POWER · NEXT */
     gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
+    gl.useProgram(base.std.p); gl.uniform4f(base.std.u.uScrB, 0, 0, 0, 0); /* 같이 쓰는 그리기 틀이라 다른 기기로 빛이 새지 않게 끔 */
   }
 }
 function scaleZ(s) { const m = G.ident(); m[10] = s; return m; }

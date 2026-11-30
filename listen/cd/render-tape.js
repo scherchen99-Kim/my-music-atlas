@@ -5,14 +5,14 @@
 // 그 안에 4mm 들어가 끼운 앞판(도장) — 왼쪽 타공 스피커, 오른쪽 카세트 문(문 안에 실제 카세트), 오른쪽 아래 볼륨 노브.
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
   WALL: 0.010, RAD: 0.012, RADI: 0.006, INSET: 0.004,                                       // 원목 통 두께 · 바깥 모서리 반지름 · 앞판이 들어간 깊이
   GRILLE: [-0.14659, -0.0528, -0.01411, 0.09959],                          // 구멍 바깥선: 왼쪽 -14.5cm(앞판 끝에서 1cm), 오른쪽은 문에서 1cm, 위는 문 윗선 (형 2026-11-29: 간격 똑같이)
   DOOR: [-0.0057, -0.012, 0.145, 0.098], WIN: [0.0064, 0.0012, 0.1329, 0.0848],     // 문·창·카세트 1.1배 (형 2026-11-29: 라벨 크게) · 앞판 둘레와 타공·문 사이 모두 1cm
-  CAS: [-0.0107, -0.0084, 0.1500, 0.0944], /* 1.25배 → 5% → 5% → 6% 더 (창 위 검은 틈 가림) (형 2026-11-29): 문 안에 꽉 차게, 가장자리는 문 뒤로 가려짐 */                                      // 카세트 (10 x 6.4cm, 상세창 그림 비율 1568:1003)
+  CAS: [-0.0107, -0.0084, 0.1500, 0.0944], CAS_WIN: [0.0510, 0.0362, 0.0878, 0.0547], /* 카세트 가운데 투명 창 (앞면 그림 604~959, 390~564px 자리) */ /* 1.25배 → 5% → 5% → 6% 더 (창 위 검은 틈 가림) (형 2026-11-29): 문 안에 꽉 차게, 가장자리는 문 뒤로 가려짐 */                                      // 카세트 (10 x 6.4cm, 상세창 그림 비율 1568:1003)
   REEL: [[0.0471, 0.04685], [0.0933, 0.04685]], HUB: 0.0090, PACK0: 0.0110, PACK1: 0.0250,
   FKNOB: [0.1284, -0.0354], FKNOB_R: 0.0166, FKNOB_D: 0.0208, /* 1.3배 (형 2026-11-29) */ KY: -0.066,        // KY = 노브가 붙은 앞판 겉면
   BTN_X: [0.01164, 0.05031, 0.08899, 0.12766], BTN_Y: -0.040, BTN_W: 0.03468, /* 버튼 줄 양끝 = 카세트 문 양끝 (형 2026-11-29) */ BTN_HD: 0.009, BTN_Z: 0.122, // ◀◀ ▶❚❚ ■ ▶▶
@@ -170,8 +170,10 @@ export class TapeRenderer {
       grille: m(frontQuad(T.GRILLE[0], T.GRILLE[1], T.GRILLE[2], T.GRILLE[3], FY - 0.0003)),
       door: m(G.merge(G.box(d0, FY, wz1, d1, FY + DT, dz1), G.box(d0, FY, dz0, d1, FY + DT, wz0),
         G.box(d0, FY, wz0, w0, FY + DT, wz1), G.box(w1, FY, wz0, d1, FY + DT, wz1))),         // 앞판과 같은 면의 문 (창 자리만 뚫림)
-      shell: m(G.box(T.CAS[0] + 0.0015, FY + DT + 0.0012, T.CAS[1] + 0.0015, T.CAS[2] - 0.0015, CB, T.CAS[3] - 0.0015)), // 카세트 몸체
-      face: m(frontQuad(T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3], FY + DT + 0.0010)), // 카세트 앞면 그림 (문 바로 뒤)
+      shell: m((() => { const sx0 = d0 + 0.0012, sx1 = d1 - 0.0012, sz0 = T.CAS[1] + 0.0015, sz1 = T.CAS[3] - 0.0015, y0 = FY + DT + 0.0012, [hx0, hz0, hx1, hz1] = T.CAS_WIN;
+        return G.merge(G.box(sx0, y0, sz0, sx1, CB, hz0), G.box(sx0, y0, hz1, sx1, CB, sz1), G.box(sx0, y0, hz0, hx0, CB, hz1), G.box(hx1, y0, hz0, sx1, CB, hz1)); })()), /* 카세트 가운데 투명 창 자리는 뚫림 → 뒤로 기계 안쪽이 보임 */
+      deckLamp: m(frontQuad(T.CAS_WIN[0] - 0.003, T.CAS_WIN[1] - 0.003, T.CAS_WIN[2] + 0.003, T.CAS_WIN[3] + 0.003, CB - 0.0002)), // 기계 안쪽 주황 표시판 (형 2026-12-01: 테이프가 아니라 기계에 붙은 것 — 테이프를 빼도 남음) // 카세트 몸체 — 폭은 문 안쪽에 딱 (형 2026-12-01: 문 열면 양옆이 튀어나옴)
+      face: m(frontQuad(d0 + 0.0012, T.CAS[1], d1 - 0.0012, T.CAS[3], FY + DT + 0.0010)), /* 그림 자리(CAS)는 그대로, 문 밖으로 나간 양끝만 자름 */ // 카세트 앞면 그림 (문 바로 뒤)
       winGlass: m((() => {                                                          // 투명 아크릴 창 (형 2026-11-29): 문 앞에 붙인 1.5mm 두께 판, 네 모서리를 45°쯤 깎음 → 깎인 면이 빛을 받아 판이 있는 게 보임
         const o = 0.0015, c = 0.0012, h = 0.0015, b = [w0 - o, wz0 - o, w1 + o, wz1 + o], t = [b[0] + c, b[1] + c, b[2] - c, b[3] - c], yb = FY - 0.00005, yt = FY - h, v = [];
         const q = (A, B, C, D, n) => { for (const P of [A, B, C, A, C, D]) v.push(...P, ...n); }, nz = Math.hypot(c, h), k1 = c / nz, k2 = h / nz;
@@ -283,10 +285,9 @@ export class TapeRenderer {
     const r0 = 110, R = 330, A = R * R - r0 * r0, rl = Math.sqrt(r0 * r0 + A * (1 - q)), rr = Math.sqrt(r0 * r0 + A * q);
     // 1. 가운데 창 안: 감긴 테이프
     x.save(); rr6(604, 390, 355, 174, 6); x.clip();
-    { const og = x.createLinearGradient(0, 385, 0, 570); og.addColorStop(0, '#f08a22'); og.addColorStop(1, '#cf6a12'); x.fillStyle = og; x.fillRect(600, 385, 365, 185); } /* 창 너머 데크 안쪽의 불 켜진 주황 판 (형 2026-11-29: 상세창처럼 — 감긴 테이프 양이 대비로 보이게) */
+    /* 주황 판은 기계 쪽으로 옮김 (형 2026-12-01) — 여기는 비워서 뒤가 보이게 */ /* 창 너머 데크 안쪽의 불 켜진 주황 판 (형 2026-11-29: 상세창처럼 — 감긴 테이프 양이 대비로 보이게) */
     x.drawImage(P.arcL, 308 + (rl - 277), 393, 476, 168); x.drawImage(P.arcR, 784 + (278.5 - rr), 393, 472, 168);
-    const gw = x.createLinearGradient(0, 385, 0, 570); gw.addColorStop(0, 'rgba(255,255,255,.15)'); gw.addColorStop(1, 'rgba(0,0,0,.15)'); x.fillStyle = gw; x.fillRect(600, 385, 365, 185);
-    x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 16); x.globalAlpha = 0.45; x.fillRect(600, 401, 365, 6); x.globalAlpha = 1; x.fillRect(600, 552, 365, 18);
+        x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 16); x.globalAlpha = 0.45; x.fillRect(600, 401, 365, 6); x.globalAlpha = 1; x.fillRect(600, 552, 365, 18);
     x.restore();
     // 2. 카세트 몸체 (창·허브 자리가 뚫린 그림)
     x.drawImage(P.body, 0, 0, 1568, 1003);
@@ -315,6 +316,9 @@ export class TapeRenderer {
     this._upload(this.tex.art, c);
   }
 
+  // 누르기 판정용: 문·창의 네 모서리 (세계 좌표, 지금 열린 각도대로)
+  doorQuad(kind) { const T = TAPE, D = this._D || G.ident(), FY = T.Y0 + T.INSET, r = kind === 'win' ? T.WIN : T.DOOR, M = kind === 'win' && this._Cm ? this._Cm : D, y = FY - 0.001;
+    return [[r[0], r[3]], [r[2], r[3]], [r[2], r[1]], [r[0], r[1]]].map(([x, z]) => [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]); }
   setDisplay() {}                                                               // 숫자 표시창 없음 (형 2026-11-29: 디지털 냄새)
 
   // st: { finish, q (0..1 how far through the album), spinL, spinR (radians), playing, press, knob, lit, camera fields }
@@ -331,13 +335,16 @@ export class TapeRenderer {
     const fknob = G.chain(G.T(T.FKNOB[0], T.KY, T.FKNOB[1]), FACE, G.Rz(st.knob || 0));
     const lit = st.lit == null ? 1 : st.lit;
     const P = (k) => G.T(0, 0, k === st.press ? -0.0018 : 0);
+    // 카세트 문 (형 2026-12-01): 문 아래 경첩에서 앞으로 기울어 열림, 테이프는 문 속 받침에 실려 같이 나옴 → 위로 뽑아 꺼냄
+    const FYd = Y0 + T.INSET, D = G.chain(G.T(0, FYd, T.DOOR[1]), Rx(0.36 * Math.max(0, Math.min(1, st.door || 0))), G.T(0, -FYd, -T.DOOR[1]));
+    const lift = Math.max(0, Math.min(1, st.lift || 0)), Cm = G.chain(D, G.T(0, -0.004 * lift, 0.13 * lift * lift)), tapeIn = lift < 0.999; this._D = D; this._Cm = Cm;
     // [mesh, model, albedo, roughness, metalness, mode, emissive, coat/amb]
     const items = [
       [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
-      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.door, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bBay, I, F.col.map((v) => v * 0.86), 0.7, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], /* 뒤판 = 앞판과 같은 도장 (참고 사진) */
+      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.door, D, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bBay, I, F.col.map((v) => v * 0.86), 0.7, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], /* 뒤판 = 앞판과 같은 도장 (참고 사진) */
       [m.bJackMetal, I, [0.72, 0.72, 0.74], 0.25, 1, 0, off], [m.bRcaRed, I, [0.45, 0.04, 0.03], 0.5, 0, 0, off], [m.bRcaWhite, I, [0.75, 0.75, 0.73], 0.5, 0, 0, off], [m.bJackDark, I, [0.012, 0.012, 0.013], 0.6, 0, 0, off], [m.bDcPin, I, [0.7, 0.7, 0.72], 0.3, 1, 0, off],
       [m.bPortRim, I, F.col.map((v) => v * 0.8), 0.6, 0, 0, off, amb], [m.bPortTube, I, [0.01, 0.01, 0.011], 0.9, 0, 0, off], [m.bPortHole, I, [0.004, 0.004, 0.004], 0.95, 0, 0, off], /* 앞판·문은 같은 도장 */
-      [m.cavity, I, [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.shell, I, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face',
+      [m.cavity, I, [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.deckLamp, I, [0.80, 0.26, 0.035], 0.6, 0, 0, [0.26, 0.075, 0.010]], ...(tapeIn ? [[m.shell, Cm, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face'] : []),
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, G.T(T.SLD[0] + T.CAP_W / 2 + Math.max(0, Math.min(1, st.vol == null ? 0.5 : st.vol)) * (T.SLD[1] - T.SLD[0] - T.CAP_W), 0, 0), F.key, 0.6, 0, 0, off, [0, 0.35]],
       [m.led, I, [0.05, 0.015, 0.012], 0.3, 0, 0, st.playing ? [2.2, 0.25, 0.15] : off],
       ...m.keyN.flatMap((mk, k) => [[mk, P(k), F.key, 0.75, 0, 0, off, [0, 0.2]], [m.iconN[k], P(k), [0.42, 0.42, 0.42], 0.7, 0, 0, off]]),
@@ -347,7 +354,7 @@ export class TapeRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.slice(1)) { const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, I] : it === 'knob' ? [m.fknob, fknob] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const it of items.slice(1)) { const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
@@ -371,7 +378,7 @@ export class TapeRenderer {
       }
       if (it === 'face') { // 카세트 앞면 그림 (상세창과 같은 아리 실사)
         this.drawFace(q, st.spinL || 0, st.spinR || 0);
-        const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I);
+        const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm);
         gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(pu.uKind, 1);
         gl.uniform4f(pu.uRect, T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3]); gl.uniform1f(pu.uGlow, T.WIN[3]);
         gl.bindVertexArray(m.face.vao); gl.drawArrays(gl.TRIANGLES, 0, m.face.count);
@@ -392,8 +399,8 @@ export class TapeRenderer {
       gl.bindVertexArray(m.scale.vao); gl.drawArrays(gl.TRIANGLES, 0, m.scale.count);
       if (this._backCanvas) { this._upload(this.tex.back, this._backCanvas); this._backCanvas = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.activeTexture(gl.TEXTURE0); }
       gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform1i(u.uKind, 8); gl.uniform4f(u.uRect, T.X0 + T.WALL, T.BOTTOM + T.WALL, T.X1 - T.WALL, T.TOP - T.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count); gl.uniform1i(u.uKind, 6); /* 뒤판 인쇄 */
-      for (const [k, r] of [['lblVol', T.LBL_VOL], ['lblPlay', T.LBL_PLAY], ['lblDoor', T.LBL_DOOR]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
-      { const tdark = F.wood ? F.wood === 'walnut' : dark; gl.uniform1i(u.uKind, 7); gl.uniform3f(u.uBody, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02); gl.uniform1f(u.uGlow, tdark ? 0.85 : 0.88);
+      for (const [k, r] of [['lblVol', T.LBL_VOL], ['lblPlay', T.LBL_PLAY], ['lblDoor', T.LBL_DOOR]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniformMatrix4fv(u.uM, false, k === 'lblDoor' ? D : I); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
+      gl.uniformMatrix4fv(u.uM, false, I); { const tdark = F.wood ? F.wood === 'walnut' : dark; gl.uniform1i(u.uKind, 7); gl.uniform3f(u.uBody, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02); gl.uniform1f(u.uGlow, tdark ? 0.85 : 0.88);
         gl.bindTexture(gl.TEXTURE_2D, this.tex.lblTop); gl.uniform4f(u.uRect, T.LBL_TOP[0], T.LBL_TOP[1], T.LBL_TOP[2], T.LBL_TOP[3]); gl.bindVertexArray(m.lblTop.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lblTop.count); } gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); }
     gl.disable(gl.BLEND);
     // 3. 테이프 창 아크릴: ① 살짝 연기색으로 뒤를 거름(곱하기) ② 표면·깎은 면 반사를 더함 — 덧그린 띠 없이 실제 판의 성질만
@@ -401,7 +408,7 @@ export class TapeRenderer {
     /* 연기색 거름은 뺌 (형 2026-11-29: 탁해서 안이 잘 안 보임) — 깎은 테두리 반사만 */
     u = base.std.u; gl.useProgram(base.std.p); common(u);
     gl.blendFunc(gl.ONE, gl.ONE);
-    gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, off);
+    gl.uniformMatrix4fv(u.uM, false, D); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, off);
     gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
     gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 6, m.winGlass.count - 6); /* 앞면(첫 6점)은 빼고 깎은 네 테두리만: 가장자리에서만 아크릴이 보이게 */
     gl.depthMask(true); gl.disable(gl.BLEND);

@@ -4,8 +4,8 @@
 // 화면 아래 = 둥근 버튼 셋(⏻ 전원 · ◀ 이전 · ▶ 다음) · 오른쪽 아래 = 큰 볼륨 노브(좌우로 끌기·마우스 스크롤).
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
-import { antMeshes, antItems, antSeg } from './antenna.js?v=a1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
+import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const DAB = {
   X0: -0.135, X1: 0.135, Y0: -0.050, Y1: 0.050, BOTTOM: -0.072, TOP: 0.083, FLOOR: -0.080,
@@ -105,7 +105,7 @@ void main() {
 export class DabRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, DAB_FS); this.ant = antMeshes(gl, DAB.ANT_SEG, DAB.ANT_L, 0.006, 0.0028); this.antY = DAB.ANT_TILT[1]; this.antExt = 1;
+    this.prog = G.program(gl, STD_VS, DAB_FS); this.ant = antMeshes(gl, DAB.ANT_SEG, DAB.ANT_L, 0.0015, 0.0028); this.antExt = 1; /* 막대 밑동이 구슬 속에서 시작 (형 2026-12-01: 떨어져 보임) */
     const m = (d) => G.mesh(gl, d), L = G.lathe, R = DAB, FY = R.Y0 + R.INSET, IX0 = R.X0 + R.WALL, IX1 = R.X1 - R.WALL, IZ0 = R.BOTTOM + R.WALL, IZ1 = R.TOP - R.WALL; this.FY = FY;
     const [d0, dz0, d1, dz1] = R.DISP;
     this.m = {
@@ -186,11 +186,12 @@ export class DabRenderer {
       const l2 = d.title || ('FM ' + d.freq + (d.note ? '   ' + d.note : '')); x.font = '500 ' + Math.round(H * 0.27) + 'px ' + font; const w2 = x.measureText(l2).width; x.save(); x.beginPath(); x.rect(P, H * 0.52, W - 2 * P, H * 0.42); x.clip();
       if (w2 <= W - 2 * P) x.fillText(l2, P, H * 0.86); else { const span = w2 + W * 0.25, o = ((now - this.disp0) / 1000 * W * 0.08) % span; for (let X = P - o; X < W; X += span) x.fillText(l2, X, H * 0.86); }
       x.restore();
-    }
+    } else if (d.msg) { x.fillStyle = '#f6eef4'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '700 ' + Math.round(H * 0.34) + 'px ' + font; x.fillText(d.msg, W / 2, H * 0.52); } /* 켤 때·대기 글자 (형 2026-12-01) */
     this._upload(this.tex.disp, c);
   }
-  antM(ay) { return G.chain(G.T(DAB.ANT[0], DAB.ANT[1], DAB.TOP + 0.0065), G.Ry(ay), Rx(DAB.ANT_TILT[0])); }
-  antSeg(ay, ext) { return antSeg(this.ant, this.antM(ay), ext); }
+  antM(a) { return antFrame([DAB.ANT[0], DAB.ANT[1], DAB.TOP + 0.0067], G.ident(), a); }   // 윗면에 세운 밑동: 축 = +z
+  antDef() { const o = G.chain(G.Ry(DAB.ANT_TILT[1]), Rx(DAB.ANT_TILT[0])); return antFromDir(G.ident(), [o[8], o[9], o[10]]); }
+  antSeg(a, ext) { return antSeg(this.ant, this.antM(a), ext); }
   btnPos(i) { return [DAB.BTN[i][0], this.FY - DAB.BTN_H, DAB.BTN[i][1]]; }
   knobPos() { return [DAB.KNOB[0], this.FY + DAB.WELL_D - DAB.KNOB_D, DAB.KNOB[1]]; }
 
@@ -214,8 +215,8 @@ export class DabRenderer {
       [m.disp, I, F.col, F.rough ?? 0.8, F.metal || 0, F.mode || 0, F.col.map((v) => v * (F.emis || 0)), F.e2 || [0.0, 0.9]],   /* 깎인 경사면 = 앞판과 같은 재질 */
       [m.btn, btnM(0), F.key, 0.5, 0, 0, off, amb], [m.btn, btnM(1), F.key, 0.5, 0, 0, off, amb], [m.btn, btnM(2), F.key, 0.5, 0, 0, off, amb], [m.btn, btnM(3), F.key, 0.5, 0, 0, off, amb],
       [m.antBase, G.T(R.ANT[0], R.ANT[1], R.TOP - 0.0005), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]],
-      [m.antKnuckle, G.T(R.ANT[0], R.ANT[1], R.TOP + 0.003), [0.92, 0.92, 0.94], 0.3, 1, 0, off],
-      ...antItems(this.ant, this.antM(st.antY ?? this.antY), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.3, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
+      [m.antKnuckle, G.chain(this.antM(st.ant || this.antDef()), G.T(0, 0, -0.0037)), /* 구슬 관절이 막대와 같이 돎 */ [0.92, 0.92, 0.94], 0.3, 1, 0, off],
+      ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.3, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
       [m.knob, knobM, F.knob, F.kr, F.km, F.km ? 1 : 0, off, F.ke || amb], [m.knurl, knobM, F.knob.map((v) => v * 0.85), 0.5, F.km, 0, off, F.ke || amb], [m.knobDot, knobM, [0.02, 0.03, 0.08], 0.4, 0, 0, st.on ? [1.6, 2.6, 8.0] : [0, 0, 0]],
     ];
     const SZ = base.shadowSize || 2048;
@@ -235,7 +236,7 @@ export class DabRenderer {
     const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I);
     // 화면
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.disp); gl.uniform1i(pu.uTex, 0); gl.uniform1i(pu.uKind, 11);
-    gl.uniform4f(pu.uRect, R.DISP[0] + 0.0042, R.DISP[1] + 0.0042, R.DISP[2] - 0.0042, R.DISP[3] - 0.0042); gl.uniform1f(pu.uGlow, st.on ? 0.85 : 0);
+    gl.uniform4f(pu.uRect, R.DISP[0] + 0.0042, R.DISP[1] + 0.0042, R.DISP[2] - 0.0042, R.DISP[3] - 0.0042); gl.uniform1f(pu.uGlow, st.lit != null ? st.lit : st.on ? 0.85 : 0); /* lit: 켤 때 백라이트가 서서히 */
     gl.bindVertexArray(m.dispFace.vao); gl.drawArrays(gl.TRIANGLES, 0, m.dispFace.count);
     // 타공 + 버튼 아이콘 (흰색은 투명도로)
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);

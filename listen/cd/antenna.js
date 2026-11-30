@@ -18,3 +18,11 @@ export function antItems(A, M, ext, col, ro, me, off) {
 }
 // 막대 밑동·끝의 세계 좌표 (누르기 판정·끌기용)
 export function antSeg(A, M, ext) { const P = (z) => [M[8] * z + M[12], M[9] * z + M[13], M[10] * z + M[14]]; return [P(A.z0), P(antTipZ(A, ext) + A.tipR)]; }
+// 360° 돌기 (형 2026-12-01: 삐딱한 채 한 방향으로만 움직임) — 실제 안테나처럼 밑동 축으로 빙 돌고(sp) 관절에서 눕힘(tl)
+// P = 관절(구슬) 가운데, B = 밑동 축을 +z로 두는 틀 (윗면이면 그대로, 뒤판이면 +y를 보게)
+const Rz = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[1] = s; m[4] = -s; m[5] = c; return m; };
+const Ry = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; };
+export function antFrame(P, B, a) { return G.chain(G.T(P[0], P[1], P[2]), B, Rz(a.sp), Ry(a.tl)); }
+// 예전 기운 방향(세계 좌표 d)을 sp·tl로 바꿈
+export function antFromDir(B, d) { const l = [B[0] * d[0] + B[1] * d[1] + B[2] * d[2], B[4] * d[0] + B[5] * d[1] + B[6] * d[2], B[8] * d[0] + B[9] * d[1] + B[10] * d[2]];
+  return { sp: Math.atan2(l[1], l[0]), tl: Math.acos(Math.max(-1, Math.min(1, l[2]))) }; }

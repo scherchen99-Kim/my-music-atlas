@@ -4,9 +4,9 @@
 // 아래 = 왼쪽 VOLUME 노브 · 가운데 동조 표시등(초록 매직 아이) · 오른쪽 TUNING 노브. 노브 바깥선 = 스피커·눈금창 바깥선 (딱 맞춤).
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=lb1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
 import { STATIONS, BAND } from '../radio/tuner.js?v=wh1';
-import { antMeshes, antItems, antSeg } from './antenna.js?v=a1';
+import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const RADIO = {
   X0: -0.205, X1: 0.205, Y0: -0.080, Y1: 0.080, BOTTOM: -0.072, TOP: 0.108, FLOOR: -0.080,
@@ -113,7 +113,7 @@ void main() {
 export class RadioRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, RADIO_FS); this.ant = antMeshes(gl, RADIO.ANT_SEG, RADIO.ANT_L, 0.007, 0.003);
+    this.prog = G.program(gl, STD_VS, RADIO_FS); this.ant = antMeshes(gl, RADIO.ANT_SEG, RADIO.ANT_L, 0.0015, 0.003);
     const m = (d) => G.mesh(gl, d), L = G.lathe, R = RADIO, FY = R.Y0 + R.INSET, PT = 0.004;
     const IX0 = R.X0 + R.WALL, IX1 = R.X1 - R.WALL, IZ0 = R.BOTTOM + R.WALL, IZ1 = R.TOP - R.WALL, [g0, gz0, g1, gz1] = R.GRILLE, [d0, dz0, d1, dz1] = R.DIAL;
     this.FY = FY;
@@ -207,8 +207,9 @@ export class RadioRenderer {
     }
   }
   // 잡힌 방송: 눈금판 그 이름 뒤에 불 (형 2026-11-30) — 잡히는 순간 두 번 깜빡, 듣는 동안 은은하게
-  antM(ay) { const R = RADIO; return G.chain(G.T(R.ANT[0], R.Y1 - R.INSET + 0.008, R.ANT[1]), Ry(ay), Rx(-R.ANT_TILT[0]), G.T(0, 0, -0.006)); }
-  antSeg(ay, ext) { return antSeg(this.ant, this.antM(ay), ext); }
+  antM(a) { const R = RADIO; return antFrame([R.ANT[0], R.Y1 - R.INSET + 0.0081, R.ANT[1]], Rx(-Math.PI / 2), a); }   // 뒤판에 박힌 밑동: 축 = +y
+  antDef() { const o = G.chain(Ry(RADIO.ANT_TILT[1]), Rx(-RADIO.ANT_TILT[0])); return antFromDir(Rx(-Math.PI / 2), [o[8], o[9], o[10]]); }
+  antSeg(a, ext) { return antSeg(this.ant, this.antM(a), ext); }
   lightStation(i) { if (i === this.hlIdx) return; this.hlIdx = i; this.hlT0 = performance.now(); if (i < 0 || !this._names) return;
     const W = this._plateW, H = this._plateH, mm = this._mm, n = this._names[i], c = this._hlc || (this._hlc = Object.assign(document.createElement('canvas'), { width: W, height: H })), x = c.getContext('2d');
     x.clearRect(0, 0, W, H); x.font = this._plateF; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const tw = x.measureText(n.t).width;
@@ -250,8 +251,8 @@ export class RadioRenderer {
       [m.btn[0], pressM(0), F.key, 0.6, 0, 0, off, [0, 0.3]], [m.btn[1], pressM(1), F.key, 0.6, 0, 0, off, [0, 0.3]],
       [m.wheel, G.chain(G.T(0, FY + R.WR - R.WP, R.KZ - R.WH / 2), G.Rz(-(f - BAND[0]) * Math.PI / 6)), F.key, 0.45, 0, 0, off, [0.2, 0.35]], /* 1MHz = 30° 굴러감 */ /* 표시등은 휠 자리 때문에 뺌 (형 2026-11-30) */
       [m.antBase, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET, R.ANT[1]), Rx(-Math.PI / 2)), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]], [m.antRing, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET, R.ANT[1]), Rx(-Math.PI / 2)), [0.015, 0.015, 0.016], 0.85, 0, 0, off],
-      [m.antKnuckle, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET + 0.004, R.ANT[1]), Rx(-Math.PI / 2)), [0.92, 0.92, 0.94], 0.30, 1, 0, off],
-      ...antItems(this.ant, this.antM(st.antY ?? RADIO.ANT_TILT[1]), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.30, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
+      [m.antKnuckle, G.chain(this.antM(st.ant || this.antDef()), G.T(0, 0, -0.0041)), /* 구슬 관절이 막대와 같이 돎 */ [0.92, 0.92, 0.94], 0.30, 1, 0, off],
+      ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.30, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
       'cloth', 'plate',
     ];
     // 1. 그림자
