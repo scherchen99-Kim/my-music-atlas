@@ -6,7 +6,7 @@ import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
 import { CdRenderer, CD } from './cd/render-cd.js?v=tt1';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=ct3';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn1';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh1';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -46,9 +46,10 @@ function setModel(v) { model = v === 'vintage' ? 'vintage' : 'modern'; try { loc
 
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
-const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.7, y: 0.05 }; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
-let view = PHONE ? '' : 'front', camT = null; /* 아이폰은 FREE가 기본 (형 2026-11-30: 손가락으로 돌리고 키우는 게 장점) */ /* 열 때마다 FRONT로 시작 (형 2026-11-29: 각도도 FRONT가 기본) — 지난번 각도는 기억하지 않음 */
-const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.r45)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.r45)).el;
+const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.67, y: 0.10 } /* FREE 시작 = FRONT와 같은 자리 (형 2026-11-30) */; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
+const VSAVED = (() => { try { const v = localStorage.getItem('alListenView'); return ['front', 'top', 'r45', 'l45'].includes(v) ? v : ''; } catch (e) { return ''; } })(); /* 형 2026-11-30: 기본은 FREE(시작은 FRONT 자리), 고정 각도에서 닫았으면 그 각도로 열기 */
+let view = VSAVED ? (PHONE ? (VSAVED === 'front' ? 'phone' : 'ph_' + VSAVED) : VSAVED) : '', camT = null;
+const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).el;
 const restA = () => model === 'vintage' ? ALPHA_REST : ALPHA_REST_M; /* 스타일 1은 세로 거치 */
 const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false };
 let power = false; // START/STOP 버튼 = 모터 (형 2026-11-28): 켜면 판이 돌고, 끄면 천천히 멈춤 · 바늘이 판 위면 소리도 멈췄다가 다시 켜면 이어서
@@ -390,6 +391,7 @@ function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f
   { const locked = tuner.on && s && tuneTo == null && tuner.sig > 0.9 ? s.name : ''; /* 방송이 딱 잡히면 이름이 두 번 깜빡, 찾는 동안은 흐리게 (형 2026-11-30) */
     $('h-tt').classList.toggle('rseek', tuner.on && !locked);
     if (locked && locked !== rLock) { const i = STATIONS.indexOf(s); radioBlink($('h-tt')); radioBlink($('rlist') && $('rlist').querySelector('[data-r="' + i + '"]')); radioBlink($('tstrip') && $('tstrip').querySelector('[data-r="' + i + '"]')); }
+    if (radio) radio.lightStation(locked ? STATIONS.indexOf(s) : -1); /* 눈금판 그 이름 뒤에도 불 */
     rLock = locked; }
   $('h-tt').textContent = s ? s.name : 'FM ' + f;
   $('i-st').textContent = tuner.on ? 'ON AIR · FM ' + f + ' MHz' : 'RADIO OFF';
@@ -455,7 +457,11 @@ const release = () => {
   drag = null; canvas.style.cursor = 'grab';
 };
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { touches.delete(e.pointerId); release(); });
-canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (view) return; freeK = Math.max(0.35, Math.min(1.8, freeK * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); }, { passive: false });
+let rWheelAcc = 0;
+canvas.addEventListener('wheel', (e) => { e.preventDefault();
+  if (deck === 'radio' && radio && tuner) { const px = radioLow(e.clientX, e.clientY); if (px != null && Math.abs(px) < RADIO.WSX + 0.012) { /* 데스크탑: 튜닝 휠 위에서 마우스 휠을 굴리면 방송 한 칸씩 (형 2026-11-30) */
+    rWheelAcc += e.deltaY + e.deltaX; if (Math.abs(rWheelAcc) >= 40) { const dir = rWheelAcc > 0 ? 1 : -1; rWheelAcc = 0; const a = tuner.next(dir, tuneTo != null ? tuneTo : tuner.f); if (a != null) { tuneTo = a; if (!tuner.on) { if (tuner.vol < 0.05) tuner.setVol(0.5); tuner.power(true); } } radioHud(); } return; } }
+  if (view) return; freeK = Math.max(0.35, Math.min(1.8, freeK * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (!view) { freeK = 1; S.pan = [0, 0]; } }); // FREE: 두 번 누르면 원래대로
 canvas.addEventListener('contextmenu', (e) => e.preventDefault());
  // 두 번 누르면 원래 크기·자리
@@ -473,14 +479,14 @@ function close() {
 addEventListener('pagehide', () => { if (!ATLAS) stopAll(true, true); });
 $('close').addEventListener('click', close);
 $('rot-x') && $('rot-x').addEventListener('click', () => { try { AP() && AP().postMessage({ alListenClose: true }, O); } catch (e) {} }); // 아이폰 세로 안내에서 닫기: 음악은 그대로
-function setView(v) { if (PHONE && v === 'free') { view = ''; camT = null; freeK = 1; S.pan = [0, 0]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; } if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
+function setView(v) { try { localStorage.setItem('alListenView', v === 'free' ? 'free' : v); } catch (e) {} if (PHONE && v === 'free') { view = ''; camT = null; freeK = 1; S.pan = [0, 0]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; } if (PHONE) { const k = v === 'front' ? 'phone' : 'ph_' + v; if (!VIEWS[k]) return; view = k; camT = VIEWS[k]; document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); return; } // 아이폰 가로: 폰 화면에 맞춘 각도, 저장 안 함
   if (v === 'free') { view = ''; try { localStorage.setItem('alListenView', 'free'); } catch (e) {} document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === 'free')); return; }
   if (!VIEWS[v]) return; view = v; camT = VIEWS[v]; S.zoomT = 0; S.pan = [0, 0]; freeK = 1; pinchK = 1; try { localStorage.setItem('alListenView', v); } catch (e) {}
   document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v)); }
 if (PHONE) document.querySelectorAll('#lpm [data-m]').forEach((b) => { b.textContent = b.dataset.m === 'vintage' ? 'LP 2' : 'LP 1'; }); /* 아이폰: LP 1 · LP 2 (형 2026-11-30) */
 if ($('uitog')) $('uitog').addEventListener('click', () => document.documentElement.classList.toggle('ui-off')); /* 전체 숨김 (형 2026-11-30) */
 $('views').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setView(b.dataset.v); });
-document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === (PHONE ? 'free' : (view || 'free'))));
+document.querySelectorAll('#views button[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === (view ? (PHONE ? (view === 'phone' ? 'front' : view.replace('ph_', '')) : view) : 'free')));
 // 기계 전환 (아이폰 가로, 형 2026-11-29): 상세창 전환 아이콘과 같은 값(atlasDeckMode)을 돌림 · 3D는 아직 LP만 있어서 나머지는 한 줄 안내
 if (PHONE && $('dsw')) $('dsw').addEventListener('click', () => { const M = ['lp', 'classic', 'cd', 'tape', 'cover'], N = { lp: 'LP', classic: 'CLASSIC', cd: 'CD', tape: '카세트' }; let m = 'lp'; try { m = localStorage.getItem('atlasDeckMode'); } catch (e) {} if (m === 'lp' && model === 'vintage') m = 'classic'; m = M[(M.indexOf(m) + 1) % M.length]; try { localStorage.setItem('atlasDeckMode', m === 'classic' ? 'lp' : m); } catch (e) {}
   if (m === 'lp' || m === 'classic') setModel(m === 'classic' ? 'vintage' : 'modern');

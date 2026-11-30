@@ -136,6 +136,7 @@ export class RadioRenderer {
         return new Float32Array(v); })()),
       cloth: m(frontQuad(g0, gz0, g1, gz1, CLOTH)),
       plate: m(frontQuad(d0, dz0, d1, dz1, PLATE)),
+      hlq: m(frontQuad(d0, dz0, d1, dz1, PLATE - 0.00015)), // 잡힌 방송 이름 뒤 불빛
       needle: m(G.box(-0.0006, PLATE - 0.0030, dz0 + 0.0035, 0.0006, PLATE - 0.0022, dz1 - 0.0035)),
       glass: m((() => {                                                          // 눈금창 유리: 1.5mm 판, 네 모서리를 깎아 그 면이 빛을 받음 (카세트 창과 같은 방식)
         const o = 0.0015, c = 0.0012, h = 0.0015, b = [d0 - o, dz0 - o, d1 + o, dz1 + o], t = [b[0] + c, b[1] + c, b[2] - c, b[3] - c], yb = FY - 0.00005, yt = FY - h, v = [];
@@ -166,18 +167,19 @@ export class RadioRenderer {
       bPrint: m(backQuad(IX0, IZ0, IX1, IZ1, R.Y1 - R.INSET + 0.00025)),
     };
     void knurl;
-    this.tex = { lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
+    this.tex = { hl: gl.createTexture(), lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
     { // 눈금판 인쇄: 위 = 주파수 눈금·숫자, 아래 = 방송 이름 (옛 라디오의 도시 이름처럼). 글자는 종이 위 검정 (글자 원칙)
       const D = R.DIAL, PPM = 9000, W = Math.round((D[2] - D[0]) * PPM), H = Math.round((D[3] - D[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
       const X = (f) => (fx(f) - D[0]) * PPM, mm = PPM / 1000; x.fillStyle = '#000'; x.strokeStyle = '#000';
       const F = (w, s) => w + ' ' + Math.round(s * mm) + 'px Futura, "Futura PT", "Helvetica Neue", sans-serif';
       const top = 4.5 * mm; x.lineWidth = 0.25 * mm; x.beginPath(); x.moveTo(X(BAND[0]), top); x.lineTo(X(BAND[1]), top); x.stroke();
       for (let f = 88; f <= 108.001; f += 0.5) { const big = Math.abs(f - Math.round(f / 2) * 2) < 0.01, mid = !big && Math.abs(f - Math.round(f)) < 0.01; x.fillRect(X(f) - (big ? 0.18 : 0.12) * mm, top, (big ? 0.36 : 0.24) * mm, (big ? 3.0 : mid ? 2.0 : 1.2) * mm); }
-      x.font = F(500, 3.2); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 7.6 * mm);
-      x.font = F(600, 3.0); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 7.6 * mm); x.textAlign = 'right'; x.font = F(500, 2.4); x.fillText('MHz', W - 1.6 * mm, top + 7.6 * mm);
-      x.font = F(500, 2.0); x.textAlign = 'center';
-      STATIONS.forEach((s, i) => { const y = i % 2 ? 22.0 * mm : 16.8 * mm; x.fillRect(X(s.f) - 0.12 * mm, top + 8.6 * mm, 0.24 * mm, y - 2.3 * mm - (top + 8.6 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); });
-      x.font = F(400, 1.7); x.textAlign = 'left'; x.fillText('STEREO', 1.6 * mm, H - 3.0 * mm); x.textAlign = 'right'; x.fillText('LONG LIFE TUBE · 6E5', W - 1.6 * mm, H - 3.0 * mm);
+      /* 형 2026-11-30: 숫자·방송 이름이 안 보여 장식 같음 → 크고 굵게 (숫자 4.4mm, 이름 3.1mm), 맨 아래 작은 글씨는 뺌 */
+      x.font = F(600, 4.4); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 9.4 * mm);
+      x.font = F(700, 3.6); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 9.4 * mm); x.textAlign = 'right'; x.font = F(600, 2.8); x.fillText('MHz', W - 1.6 * mm, top + 9.4 * mm);
+      x.font = F(600, 3.1); x.textAlign = 'center'; this._names = [];
+      STATIONS.forEach((s, i) => { const y = i % 2 ? 26.6 * mm : 20.4 * mm; x.fillRect(X(s.f) - 0.15 * mm, top + 10.4 * mm, 0.3 * mm, y - 3.2 * mm - (top + 10.4 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase() }; });
+      this._plateW = W; this._plateH = H; this._plateF = F(600, 3.1); this._mm = mm;
       this._plateCanvas = c;
     }
     { // 앞판 글자 (카세트와 같은 Futura, 굵게)
@@ -203,6 +205,14 @@ export class RadioRenderer {
       this._backCanvas = c;
     }
   }
+  // 잡힌 방송: 눈금판 그 이름 뒤에 불 (형 2026-11-30) — 잡히는 순간 두 번 깜빡, 듣는 동안 은은하게
+  lightStation(i) { if (i === this.hlIdx) return; this.hlIdx = i; this.hlT0 = performance.now(); if (i < 0 || !this._names) return;
+    const W = this._plateW, H = this._plateH, mm = this._mm, n = this._names[i], c = this._hlc || (this._hlc = Object.assign(document.createElement('canvas'), { width: W, height: H })), x = c.getContext('2d');
+    x.clearRect(0, 0, W, H); x.font = this._plateF; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const tw = x.measureText(n.t).width;
+    const g = x.createRadialGradient(n.cx, n.y - 1.2 * mm, 0, n.cx, n.y - 1.2 * mm, tw * 0.7 + 3 * mm); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    x.save(); x.translate(n.cx, n.y - 1.2 * mm); x.scale(1, 0.32); x.translate(-n.cx, -(n.y - 1.2 * mm)); x.fillStyle = g; x.fillRect(0, 0, W, H); x.restore();
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fillText(n.t, n.cx, n.y); x.globalCompositeOperation = 'source-over'; /* 글자는 그대로 검정, 뒤만 밝게 */
+    this._upload(this.tex.hl, c); }
   clothTex(name) { // 천 사진(반복 깔기용) 불러오기 — 처음 한 번만
     if (!name) return null; this._cloth = this._cloth || {}; if (this._cloth[name] !== undefined) return this._cloth[name]; this._cloth[name] = null;
     const im = new Image(); im.onload = () => { const gl = this.gl, t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im); gl.generateMipmap(gl.TEXTURE_2D);
@@ -279,6 +289,8 @@ export class RadioRenderer {
       gl.uniform3f(pu.uBody, 0.85, 0.85, 0.85); gl.uniform1f(pu.uGlow, 0.38); /* 흰색은 투명도로 낮춤 (형 2026-11-30: 너무 튐) */ R.BTN.forEach(([a, b], i) => { gl.uniformMatrix4fv(pu.uM, false, pressM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); gl.uniform4f(pu.uRect, a, R.KEY_Z[0], b, R.KEY_Z[1]); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); }); gl.uniformMatrix4fv(pu.uM, false, I);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88);
       for (const [k, r] of [['lblVol', R.LBL_VOL], ['lblTune', R.LBL_TUNE], ['lblWh', R.LBL_WH]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(pu.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
+      if (this.hlIdx >= 0 && on) { const t = (performance.now() - this.hlT0) / 1000, a = t < 0.9 ? 0.5 - 0.5 * Math.cos(t / 0.9 * Math.PI * 4) : 0.55; /* 두 번 깜빡 뒤 은은하게 */
+        gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform3f(pu.uBody, 1.0, 0.72, 0.38); gl.uniform1f(pu.uGlow, a * glow); gl.bindTexture(gl.TEXTURE_2D, this.tex.hl); gl.uniform4f(pu.uRect, R.DIAL[0], R.DIAL[1], R.DIAL[2], R.DIAL[3]); gl.bindVertexArray(m.hlq.vao); gl.drawArrays(gl.TRIANGLES, 0, m.hlq.count); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
       gl.uniform1i(pu.uKind, 8); gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform4f(pu.uRect, R.X0 + R.WALL, R.BOTTOM + R.WALL, R.X1 - R.WALL, R.TOP - R.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.disable(gl.BLEND); }
     // 4. 눈금창 유리: 깎은 테두리 반사 + 앞면에 아주 옅은 반사
