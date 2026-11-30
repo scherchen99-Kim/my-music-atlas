@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=ph2'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm1'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb1';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE } from './cd/render-tape.js?v=an1';
@@ -257,14 +257,16 @@ let cue = null;
 function cueTo(r, idx) {
   if (cue && cue.raf) cancelAnimationFrame(cue.raf);
   const a0 = S.al, a1 = alphaForRadius(r), z0 = S.zt, t0 = performance.now(), LIFT = 350, MOVE = 400 + Math.abs(a1 - a0) * 2600, DROP = 450;
+  const now1 = DEMO && PHONE; /* 아이폰 데모: 누르는 순간에만 소리를 허락 → 소리는 바로, 바늘은 화면에서 그대로 움직임 (형 2026-11-30: 단순하게) */
+  if (now1) playAt(r);
   hold = { idx: idx == null ? -1 : idx, until: Date.now() + 30000 };
-  cue = { r, idx };
+  cue = { r, idx, now1 };
   const step = () => {
     const t = performance.now() - t0, e = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
     if (t < LIFT) { S.zt = z0 + (5e-3 - z0) * e(t / LIFT); }
     else if (t < LIFT + MOVE) { S.zt = 5e-3; S.al = a0 + (a1 - a0) * e((t - LIFT) / MOVE); }
     else if (t < LIFT + MOVE + DROP) { S.al = a1; S.zt = 5e-3 * (1 - e((t - LIFT - MOVE) / DROP)); }
-    else { S.al = a1; S.zt = 0; cue = null; playAt(r); return; }   // 바늘이 닿을 때 재생
+    else { S.al = a1; S.zt = 0; const was = cue; cue = null; if (!(was && was.now1)) playAt(r); return; }   // 바늘이 닿을 때 재생
     cue.raf = requestAnimationFrame(step);
   };
   cue.raf = requestAnimationFrame(step);
@@ -305,7 +307,8 @@ function volPump() {
   post('/rl/volume', { value: volCur, zone: now.selected || now.zone || '' });
   volLoop = setTimeout(volPump, 150); volHoldTill = Date.now() + 1800;
 }
-function setVolFromY(py) {
+const phoneVolNote = () => { if (!(DEMO && PHONE)) return; const n = $('dnote'); if (n) { n.textContent = '아이폰에선 볼륨을 옆 버튼으로 조절해요'; n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 2600); } }; /* 아이폰 데모: 웹에서 볼륨을 못 바꿈 — 만지는 순간 한 줄 (형 2026-11-30: 단순하게) */
+function setVolFromY(py) { phoneVolNote();
   const v = volInfo(); if (!v) return;
   vol = Math.max(0, Math.min(1, (py - (FAD.lo + 0.008)) / (FAD.hi - FAD.lo - 0.016))); volHoldTill = Date.now() + 2500;
   volGoal = Math.round(v.min + vol * (v.max - v.min));
@@ -314,7 +317,7 @@ function setVolFromY(py) {
 function toggleMotor() {
   power = !power; const zone = (now && (now.selected || now.zone)) || '', w = where();
   if (!power) { if (now && now.ok && now.state === 'playing') { post('/rl/control', { action: 'pause', zone }); now.state = 'paused'; } hold = null; } // 판이 멈추면 소리도 멈춤, 바늘은 그 자리
-  else if (w && !parked && !cue && S.zt < 1e-3 && now.state !== 'playing') setTimeout(() => { if (power && S.zt < 1e-3 && !parked) post('/rl/control', { action: 'play', zone }); }, 1200); // 판이 속도를 낸 뒤 이어서
+  else if (w && !parked && !cue && S.zt < 1e-3 && now.state !== 'playing') (DEMO && PHONE) ? post('/rl/control', { action: 'play', zone }) : setTimeout(() => { if (power && S.zt < 1e-3 && !parked) post('/rl/control', { action: 'play', zone }); }, 1200); /* 아이폰 데모: 누르는 순간 바로 */ // 판이 속도를 낸 뒤 이어서
 }
 // ---------- CD 플레이어 조작 (형 2026-11-29) ----------
 // 윗면 버튼 4개: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 / 판을 눌러도 재생·잠시 멈춤 / 오른쪽 손잡이 = 볼륨
@@ -339,7 +342,7 @@ function cdButton(i) { const w = where(), n = album ? album.tracks.length : 0; i
   if (i === 0) { const k = !w ? 0 : (w.pos > 3 ? w.idx : Math.max(0, w.idx - 1)); return playIdx(k, 0); }
   if (i === 3) { const k = !w ? 0 : Math.min(n - 1, w.idx + 1); return playIdx(k, 0); } }
 const knobAng = (p) => Math.atan2(p[1] - CD.KNOB[1], p[0] - CD.KNOB[0]);
-function setVol01(v01) { const v = volInfo(); if (!v) return; vol = Math.max(0, Math.min(1, v01)); volHoldTill = Date.now() + 2500; volGoal = Math.round(v.min + vol * (v.max - v.min)); if (!volLoop) { volCur = v.value; volPump(); } cdMsg = { t: 'VOL ' + Math.round(vol * 100), until: Date.now() + 1500 }; }
+function setVol01(v01) { phoneVolNote(); const v = volInfo(); if (!v) return; vol = Math.max(0, Math.min(1, v01)); volHoldTill = Date.now() + 2500; volGoal = Math.round(v.min + vol * (v.max - v.min)); if (!volLoop) { volCur = v.value; volPump(); } cdMsg = { t: 'VOL ' + Math.round(vol * 100), until: Date.now() + 1500 }; }
 function cdDown(e) {
   if (deck === 'radio') return radioDown(e);
   const b = cdBtnAt(e.clientX, e.clientY); if (b >= 0) { cdPress = { i: b, until: Date.now() + 180 }; cdButton(b); return true; } /* 누르면 잠깐 들어감 */

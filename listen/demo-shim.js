@@ -28,21 +28,16 @@ if (Q.get('demo') === '1') {
     tracks: ALBUMS.flatMap((x) => x.tracks.map((t) => ({ ...t, title: t.title + ' · ' + x.artist, cover: x.cover }))) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
-  let vac = null, vg = null; let idx = 0, stopped = true, want = false, vol = 60; /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
+  let idx = 0, stopped = true, want = false, vol = 60; /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
   let shown = ''; const load = (i) => { idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
   const atFrac = (f) => { const go = () => { au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
   // 소리 빛 (형 2026-11-30: 샘플이니 보여 주기 — 곡목 아래, 출처 줄 바로 위). 실제 소리를 나눠 낮은음→높은음 = 왼쪽→오른쪽
   let ac = null, an = null, fd = null;
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches; /* 휴대폰: 소리 빛 장치 안 씀 — 아이폰에서 잠기면 소리가 통째로 안 남 (형 2026-11-30) */
   const glowOn = () => { if (TOUCH) return; if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); } catch (e) { ac = null; } };
-  const play = () => { stopped = false; want = true; au.muted = false; if (vac && vac.state !== 'running') vac.resume(); glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
+  const play = () => { stopped = false; want = true; au.muted = false; glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
   load(0);
-  let autoNext = false;
-  au.addEventListener('playing', () => { if (!want || (document.hidden && !autoNext)) { au.pause(); if (document.hidden) want = false; } autoNext = false; }); /* 화면이 뒤에 있을 때 아이폰이 저절로 다시 틀면 멈춤 (형 2026-11-30: 앱 닫았는데 재즈가 나옴) — 곡이 끝나 다음 곡으로 넘어가는 건 허용 */
-  const killAll = () => { want = false; stopped = true; try { au.pause(); au.removeAttribute('src'); au.load(); } catch (e) {} try { if (navigator.mediaSession) { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } } catch (e) {} };
-  addEventListener('pagehide', killAll); document.addEventListener('freeze', killAll); /* 앱·탭을 닫으면 완전히 멈추고 아이폰 재생기 기억에서도 지움 */
-  try { if (navigator.mediaSession) navigator.mediaSession.setActionHandler('play', () => { if (document.hidden) return; play(); }); } catch (e) {} /* 아무도 안 틀었는데 소리가 나기 시작하면 바로 멈춤 */
-  au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { autoNext = true; load(idx + 1); play(); } else { stopped = true; load(0); } });
+  au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
   const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.artist, line3: A.title,
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
@@ -67,17 +62,12 @@ if (Q.get('demo') === '1') {
       return J({ ok: true });
     }
     if (p === '/rl/seek') { atFrac(b.fraction || 0); return J({ ok: true }); }
-    if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); au.volume = vol / 100; if (vg) vg.gain.value = vol / 100; return J({ ok: true }); }
+    if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); au.volume = vol / 100; return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') { load(b.index || 0); if ((b.fraction || 0) > 0.01) atFrac(b.fraction); play(); return J({ ok: true }); }
     if (p.startsWith('/rl/')) return J({ ok: false });
     return real(u, opt);
   };
   document.documentElement.classList.add('demo');
-  // 아이폰: 손가락으로 누른 순간에만 소리를 열어 줌 → 처음 만질 때 소리 길을 미리 열어 둠 (LP는 판이 돈 뒤 1.2초 있다 트니까)
-  let primed = false;
-  // 아이폰은 소리 요소 볼륨을 무시함 → 휴대폰에선 볼륨 장치(GainNode)를 거침. 누르는 순간 만들고, 누를 때마다 잠겼으면 깨움 (형 2026-11-30: LP 볼륨 안 먹음)
-  addEventListener('pointerdown', () => { if (!TOUCH) return; try { if (!vac) { vac = new (window.AudioContext || window.webkitAudioContext)(); const sN = vac.createMediaElementSource(au); vg = vac.createGain(); vg.gain.value = vol / 100; sN.connect(vg); vg.connect(vac.destination); } if (vac.state !== 'running') vac.resume(); } catch (e) {} }, { capture: true });
-  addEventListener('pointerdown', () => { if (primed) return; primed = true; if (!stopped) return; au.muted = true; const p = au.play(); const back = () => { if (!want) au.pause(); au.muted = false; }; if (p && p.then) p.then(back, () => { au.muted = false; primed = false; }); else back(); }, { capture: true });
   addEventListener('DOMContentLoaded', () => { // 아이폰 사파리: 홈 화면에 추가하면 전체 화면 — 처음 한 번만 한 줄
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let seen = false; try { seen = !!localStorage.getItem('alA2HS'); } catch (e) {}
     if (!ios || navigator.standalone || seen) return;

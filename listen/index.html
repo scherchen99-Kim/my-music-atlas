@@ -205,6 +205,8 @@ html.phone .credit{left:calc(env(safe-area-inset-left) + 113px)!important}
 html.phone .views>#col>.skins{grid-template-columns:24px 24px!important;grid-template-rows:24px 24px!important}
 html.phone .views .skins button,html.phone .views .skins button.on{width:24px!important;height:24px!important}
 html.phone .views::after{right:-3px!important}
+
+html.phone .dnote{right:auto!important;left:50%!important;translate:-50% 0;top:calc(env(safe-area-inset-top) + 12px)!important;font-size:12px!important;background:rgba(0,0,0,.6);padding:6px 12px;border-radius:8px} html.phone .dnote.on{opacity:1!important} /* 안내 한 줄: 위 가운데 */
 </style>
 </head>
 <body>
@@ -227,6 +229,6 @@ html.phone .views::after{right:-3px!important}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>휴대폰을 가로로 돌려 주세요</b><button type="button" id="rot-x">닫기</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=ph2"></script>
+<script type="module" src="./listen.js?v=sm1"></script>
 </body>
 </html>
