@@ -37,7 +37,8 @@ export class TvOverlay {
     if (e.data === YT.PlayerState.PLAYING) { const d = pl.getDuration ? pl.getDuration() : 0, c = this.ch[this.cur]; if (c && d > 0 && d < (c.min || 100)) { this._play(this.idx + 1); return; } /* 짧은 영상 건너뜀 */
       this.title = vd.title || ''; this.noCC(pl); this.playing = true; this.errs = 0; this.dead = false; this.needTap = false; this.wrap.classList.remove('tap'); this.wrap.classList.add('play'); }
     if (e.data === YT.PlayerState.ENDED) this._play(this.idx + 1); }
-  async tune(i) { this.cur = i; this.errs = 0; this.dead = false; const c = this.ch[i]; if (!c) return; const pl = await this._player(); if (this.cur !== i) return; this._play(0); }
+  preload() { this._player(); } /* TV 고르는 순간 플레이어를 미리 만들어 둠 (형 2026-12-01: 아이폰 첫 재생이 멈춰 있던 것 — 누른 순간에 바로 재생을 걸어야 함) */
+  async tune(i) { this.cur = i; this.errs = 0; this.dead = false; const c = this.ch[i]; if (!c) return; if (this._pl) { this._play(0); return; } /* 준비돼 있으면 누른 그 순간에 바로 */ const pl = await this._player(); if (this.cur !== i) return; this._play(0); }
   _play(k) { const pl = this._pl, c = this.ch[this.cur]; if (!pl || !c) return; this.idx = ((k % c.videos.length) + c.videos.length) % c.videos.length; this.want = c.videos[this.idx].id; this.loadAt = Date.now();
     this.title = ''; this.playing = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(this.vol); this._watch(); }
   _skip() { const c = this.ch[this.cur]; this.errs = (this.errs || 0) + 1; if (!c || this.errs >= c.videos.length) { this.dead = true; clearInterval(this._wt); try { this._pl.stopVideo(); } catch (e) {} return; } this._play(this.idx + 1); }

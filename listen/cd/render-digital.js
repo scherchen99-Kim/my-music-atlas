@@ -4,7 +4,7 @@
 // 화면 아래 = 둥근 버튼 셋(⏻ 전원 · ◀ 이전 · ▶ 다음) · 오른쪽 아래 = 큰 볼륨 노브(좌우로 끌기·마우스 스크롤).
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const DAB = {
@@ -80,7 +80,7 @@ function frontQuad(x0, z0, x1, z1, y) { const n = [0, -1, 0], A = [x0, y, z0], B
 const DAB_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
 uniform mat4 uM; uniform sampler2D uTex; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform vec3 uBody, uCloth;
-void main() {
+void mainK() {
   vec3 N = normalize(vN), c;
   if (uKind == 2) {                                   // 타공 스피커 (형 2026-11-30): 반듯한 줄, 가운데 둥근 영역은 큰 구멍 · 바깥은 작은 구멍
     vec2 lp = vec2(vO.x, vO.z) - uRect.xy, sz = uRect.zw - uRect.xy; float sp = 0.0044;
@@ -89,6 +89,7 @@ void main() {
     if (cell.x < 0.0 || cell.y < 0.0 || cell.x >= n.x || cell.y >= n.y) discard;
     float dc = length((cell + 0.5) * sp + off - sz * 0.5), rc = min(sz.x, sz.y) * 0.40, r = dc < rc ? 0.33 : 0.20;   // 구멍 반지름 (칸 대비)
     float px = fwidth(g.x) * 0.9, hole = 1.0 - smoothstep(r - px, r + px, length(f));
+    if (uToon > 1.5) { if (dc >= rc) discard; /* 선만: 가운데 동그라미 안 큰 구멍만 (형 2026-12-01) */ if (hole < 0.02) discard; o = vec4(vec3(0.92), hole * 0.12); return; } /* 선 말고 면으로, 투명도 12% (형 2026-12-01) */ /* 선만: 구멍 테두리만 흰 원 (형 2026-12-01) */
     if (hole < 0.02) discard;
     gAmb = 0.3; c = shade(vP, N, uCloth, 0.9, 0.0, 0.5); o = vec4(tone(c), hole); return;
   }
@@ -100,6 +101,15 @@ void main() {
   if (uKind == 7) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; } // 버튼 위 아이콘 (버튼 좌표 x,y)
   if (uKind == 6) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }
   o = vec4(1.0, 0.0, 1.0, 1.0);
+}
+void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+  if (uToon > 1.5) {
+    if (uKind == 6 || uKind == 7) o.rgb = vec3(0.92);
+    else if (uKind == 11) o.rgb = mix(vec3(0.168), vec3(0.92), smoothstep(0.55, 0.8, dot(o.rgb, vec3(0.299, 0.587, 0.114)))); /* 화면: 글자만 흰색 (형 2026-12-01) */
+    else if (false) o.rgb = vec3(0.168) + (1.0 - dot(o.rgb, vec3(0.299, 0.587, 0.114))) * vec3(0.9);
+    else if (uKind == 4) o = vec4(0.0);
+    else if (!(uKind == 2)) o.rgb = vec3(0.168);
+  }
 }`;
 
 export class DabRenderer {
@@ -205,7 +215,7 @@ export class DabRenderer {
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.005], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
     const B = DAB_FIN[st.finish] || DAB_FIN.walnut, F = FRONTS[B.front || 'black'], off = [0, 0, 0], amb = [0.15, 0.9], vol = st.vol == null ? 0.5 : st.vol;
     const btnM = (i) => G.chain(G.T(R.BTN[i][0], FY + (st.press === i ? 0.002 : 0), R.BTN[i][1]), FACE);
-    const knobM = G.chain(G.T(R.KNOB[0], FY + R.WELL_D, R.KNOB[1]), FACE, G.Rz(1.25 * Math.PI - vol * 1.5 * Math.PI));
+    const knobM = G.chain(G.T(R.KNOB[0], FY + R.WELL_D, R.KNOB[1]), FACE, G.Rz(Math.PI - vol * 5 / 3 * Math.PI) /* 6시(0) → 4시(100%) */ /* 0 = 6시, 50% = 12시 (형 2026-12-01) — 이 노브는 표시점이 +y에 있어 CD(+x)와 시작각이 다름 */);
     const items = [
       [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.02, 0.02, 0.022], 0.8, 0, 0, off],
       [m.body, I, B.col, 0.45, 0, B.wood ? 7 : 0, off, B.wood ? [0.25, 0.9] : [0.35, 0.9]], [m.well, I, F.col, F.rough ?? 0.8, F.metal || 0, F.mode === 6 ? 0 : (F.mode || 0), F.col.map((v) => v * (F.emis || 0)), F.e2 || [0.0, 0.9]], [m.panel, I, F.col, F.rough ?? 0.8, F.metal || 0, F.mode || 0, F.col.map((v) => v * (F.emis || 0)), F.e2 || [0.0, B.front === 'white' ? 1.4 : 0.7]], [m.back, I, [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0.1, 0.5]],   /* 뒤판: 검은 플라스틱 */
@@ -223,11 +233,13 @@ export class DabRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.slice(1)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+    const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1]]), [m.dispFace, I]] : null; /* 화면 면도 넣어 뒤쪽 선이 안 비치게 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    if (OL) { const THIN = new Set([m.bkGroove, m.bkLatch, m.bkRing, m.bkHole, m.bkUsb, m.bkScrew]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); { const wt = B.wood && base.woodTex ? base.woodTex(B.wood) : null; gl.uniform4f(u.uWoodBox, R.X0, R.X1, R.Y0, R.TOP); { const t = B.tint || [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, t[0], t[1], t[2], t[3]); } gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); } /* 원목 통 */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
@@ -247,6 +259,7 @@ export class DabRenderer {
     for (let i = 0; i < 4; i++) { gl.uniformMatrix4fv(pu.uM, false, btnM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); const s = R.BTN_R * 0.62; gl.uniform4f(pu.uRect, -s, -s, s, s); gl.bindVertexArray(m.ico.vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico.count); }
     if (st.on) { gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.uniform1i(pu.uKind, 4); gl.uniformMatrix4fv(pu.uM, false, knobM); gl.uniform4f(pu.uRect, 0, R.KNOB_R - 0.0055, 0, 0); gl.uniform3f(pu.uBody, 0.18, 0.32, 0.95); gl.uniform1f(pu.uGlow, 0.9); gl.bindVertexArray(m.knobGlow.vao); gl.drawArrays(gl.TRIANGLES, 0, m.knobGlow.count); gl.depthMask(true); }   /* 노브 LED 번짐: 켜져 있을 때만 */
     gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
+    if (OL) base.outline(OL, cam.vp, st.toon);
   }
 }
 

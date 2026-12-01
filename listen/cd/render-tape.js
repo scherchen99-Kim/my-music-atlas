@@ -5,7 +5,7 @@
 // 그 안에 4mm 들어가 끼운 앞판(도장) — 왼쪽 타공 스피커, 오른쪽 카세트 문(문 안에 실제 카세트), 오른쪽 아래 볼륨 노브.
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
@@ -62,13 +62,13 @@ float perim(vec2 q, vec2 h, float r) {                // 둥근 사각 둘레를
   if (a.y > a.x) { if (q.y > 0.0) return e.x + 2.0 * C + H + (e.x - q.x); return q.x >= 0.0 ? q.x : e.x + 4.0 * C + 2.0 * H + W + (q.x + e.x); }
   return q.x > 0.0 ? e.x + C + (q.y + e.y) : e.x + 3.0 * C + H + W + (e.y - q.y);
 }
-void main() {
+void mainK() {
   vec3 N = normalize(vN), c;
   if (uKind == 3) {                                   // 원목 통: 한 장의 무늬목이 윗면→옆면→아랫면으로 빙 감김, 앞뒤 테두리는 그 결이 접혀 들어옴
     vec2 q = vec2(vP.x, vP.z - uRect.x), h = uRect.yz; float r = uRect.w;
     vec2 d = abs(q) - h + r; float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
     vec2 wuv = vec2(perim(q, h, r), vP.y - N.y * sd);
-    vec3 wt = texture(uWood, wuv / 0.62 + 0.5).rgb; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol; /* uWoodSat: 나무 채도 (밝은 나무가 너무 노래서 0.6) */
+    vec3 wt = (uToon > 0.5 ? textureLod(uWood, wuv / 0.62 + 0.5, 9.0).rgb : texture(uWood, wuv / 0.62 + 0.5).rgb) /* 일러스트: 나뭇결 없이 그 나무의 평균 색 한 면 */; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol; /* uWoodSat: 나무 채도 (밝은 나무가 너무 노래서 0.6) */
     gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 8) {                                   // 뒤판 인쇄 (뒤에서 볼 때 왼쪽 = +x)
@@ -100,14 +100,24 @@ void main() {
     vec2 n = vec2(floor(sz.x / sp + 0.5), floor(sz.y / sp + 0.001)), o0 = vec2((sz.x - n.x * sp) * 0.5, sz.y - n.y * sp), /* 맨 윗줄을 위 끝에 붙임: 카세트 문 윗선과 줄 맞춤 (형 2026-11-29) */ g = (lp - o0) / sp, cell = floor(g), f = fract(g) - 0.5;
     if (any(lessThan(cell, vec2(0.0))) || any(greaterThanEqual(cell, n))) discard;
     float px = fwidth(g.x) * 0.9, hole = 1.0 - smoothstep(0.26 - px, 0.26 + px, length(f));
+    if (uToon > 1.5) { if (hole < 0.02) discard; o = vec4(vec3(0.92), hole * 0.12); return; } /* 선만: 디지털 라디오처럼 면으로 12% (형 2026-12-01) */
     if (hole < 0.02) discard;
     gAmb = 0.3; c = shade(vP, N, uCloth, 0.9, 0.0, 0.55); o = vec4(tone(c), hole); return;
   } else {                                            // 카세트 라벨: 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
     vec4 e = texture(uTex, uv); if (e.a < 0.5) discard;
+    if (uToon > 1.5) { o = vec4(e.rgb, 1.0); return; } /* 선만: 선 그림으로 따로 그린 앞면 그대로 (형 2026-12-01: 앨범 빼고 글자 정보만) */
     float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
   }
   o = vec4(tone(c), 1.0);
+}
+void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+  if (uToon > 1.5) {
+    if (uKind == 6 || uKind == 7 || uKind == 8) o.rgb = vec3(0.92);
+    else if (false) o.rgb = vec3(0.168) + (1.0 - dot(o.rgb, vec3(0.299, 0.587, 0.114))) * vec3(0.9);
+    else if (false) o = vec4(0.0);
+    else if (!(uKind == 2 || uKind == 1)) o.rgb = vec3(0.168);
+  }
 }`;
 
 // 뒤판 부품: 축(+z)으로 만든 모양을 뒤쪽(+y)을 보게 돌려 (x, y, z) 자리에 놓음
@@ -215,7 +225,7 @@ export class TapeRenderer {
       // 이름표: 모델·규격 (그럴싸한 가짜, 상표 없음)
       x.textAlign = 'left'; const L0 = U(0.60);
       x.font = F(600, 3.4); x.fillText('STEREO CASSETTE RECEIVER', L0, Z(0.020));
-      x.font = F(500, 2.4); x.fillText('MODEL  CR-62', L0, Z(0.0145));
+      /* 모델 번호 뺌 (형 2026-12-01: 상표·모델명 넣지 않기) */
       x.lineWidth = 0.3 * mm; x.beginPath(); x.moveTo(L0, Z(0.0115)); x.lineTo(U(0.955), Z(0.0115)); x.stroke();
       x.font = F(400, 2.0); [['POWER INPUT', 'DC 12V \u2393 1A'], ['TAPE SPEED', '4.76 cm/s'], ['FREQUENCY', '40 Hz \u2013 14 kHz'], ['OUTPUT', '2 \u00D7 5 W'], ['SERIAL NO.', '1129-0062']].forEach(([a, b], i) => { const zz = 0.0075 - i * 0.0036; x.fillText(a, L0, Z(zz)); x.fillText(b, U(0.78), Z(zz)); });
       // 주의 문구 상자
@@ -273,6 +283,30 @@ export class TapeRenderer {
     const im = this.img; if (im) { try { const t = document.createElement('canvas'); t.width = t.height = 16; const tx = t.getContext('2d'); tx.drawImage(im, 0, 0, 16, 16); const d = tx.getImageData(0, 0, 16, 16).data; let r = 0, g = 0, b = 0;
       for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; this.bg = [r / n, g / n, b / n]; } catch (e) {} }
     this.faceKey = '';
+  }
+  // 선만 모드 카세트 앞면 (형 2026-12-01): 앨범 그림 없이 가는 흰 선 + 글자 정보만
+  drawFaceLine(q, aL, aR) {
+    const key = ['L', Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist].join('|'); if (key === this.faceKey) return; this.faceKey = key;
+    const c = this.fc, x = c.getContext('2d'), k = c.width / 1568, BG = 'rgb(43,43,43)', W = 'rgba(235,235,230,.95)';
+    x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0);
+    const rr = (X, Y, w, h, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + w, Y, X + w, Y + h, r); x.arcTo(X + w, Y + h, X, Y + h, r); x.arcTo(X, Y + h, X, Y, r); x.arcTo(X, Y, X + w, Y, r); x.closePath(); };
+    x.fillStyle = BG; rr(8, 8, 1552, 987, 46); x.fill(); x.strokeStyle = W; x.lineWidth = 5; x.stroke();          // 몸체
+    x.lineWidth = 3.5; rr(103, 117, 1362, 587, 33); x.stroke();                                                       // 라벨
+    x.beginPath(); x.moveTo(330, 987); x.lineTo(392, 790); x.lineTo(1176, 790); x.lineTo(1238, 987); x.stroke();     // 아래 사다리꼴
+    for (const cx of [560, 1008]) { x.beginPath(); x.arc(cx, 900, 26, 0, Math.PI * 2); x.stroke(); }                  // 아래 구멍
+    const r0 = 110, Rm = 330, A = Rm * Rm - r0 * r0, rl = Math.sqrt(r0 * r0 + A * (1 - q)), rq = Math.sqrt(r0 * r0 + A * q);
+    x.save(); rr(604, 390, 355, 174, 6); x.clip(); x.lineWidth = 2.5; for (const [cx, r] of [[455, rl], [1103.5, rq]]) { x.beginPath(); x.arc(cx, 476, r, 0, Math.PI * 2); x.stroke(); } x.restore();   // 창 안: 감긴 테이프 둘레
+    x.lineWidth = 3.5; rr(604, 390, 355, 174, 6); x.stroke();                                                         // 가운데 창
+    x.beginPath(); x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.stroke();   // 알약 모양 창
+    for (const [cx, a] of [[455, aL], [1103.5, aR]]) {                                                               // 허브: 바퀴와 톱니 (돌아감)
+      x.beginPath(); x.arc(cx, 476, 58, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.arc(cx, 476, 26, 0, Math.PI * 2); x.stroke();
+      for (let i = 0; i < 6; i++) { const t = a + i * Math.PI / 3; x.beginPath(); x.moveTo(cx + Math.cos(t) * 26, 476 + Math.sin(t) * 26); x.lineTo(cx + Math.cos(t) * 42, 476 + Math.sin(t) * 42); x.stroke(); } }
+    const fit = (t, f, max) => { x.font = f; let s2 = String(t || ''); const o = s2; while (s2.length > 3 && x.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === o ? s2 : s2.replace(/\s+$/, '') + '…'; };
+    x.fillStyle = W; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+    x.fillText(fit(this.title, '700 62px Pretendard, -apple-system, sans-serif', 1150), 205, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, '500 42px Pretendard, -apple-system, sans-serif', 1150), 205, 284); /* 문 창 안쪽에 들어오게 */
+    x.globalAlpha = 0.8; x.lineWidth = 3; x.strokeStyle = W; rr(205, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText('A', 230, 673);
+    x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('C - 6 0', 1375, 672); x.globalAlpha = 1;
+    this._upload(this.tex.art, c);
   }
   drawFace(q, aL, aR) {
     const P = this.pics; if (!P.ok) { if (!this.faceInit) { this.faceInit = 1; const c = this.fc, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.fillRect(0, 0, c.width, c.height); this._upload(this.tex.art, c); } return; }
@@ -355,12 +389,14 @@ export class TapeRenderer {
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.slice(1)) { const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    const OL = st.toon ? items.slice(1).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : typeof it === 'string' ? null : [it[0], it[1]]).filter(Boolean) : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    if (OL) { const THIN = new Set([m.bScrews, m.bBay, m.bJackMetal, m.bRcaRed, m.bRcaWhite, m.bJackDark, m.bDcPin, m.bPortRim, m.bPortHole, m.bPortTube]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     let u = base.std.u;
     gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
     for (const it of items) {
@@ -377,7 +413,7 @@ export class TapeRenderer {
         gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
       }
       if (it === 'face') { // 카세트 앞면 그림 (상세창과 같은 아리 실사)
-        this.drawFace(q, st.spinL || 0, st.spinR || 0);
+        if (st.toon === 2) this.drawFaceLine(q, st.spinL || 0, st.spinR || 0); else { if (this.faceKey && this.faceKey[0] === 'L') this.faceKey = ''; this.drawFace(q, st.spinL || 0, st.spinR || 0); }
         const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm);
         gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(pu.uKind, 1);
         gl.uniform4f(pu.uRect, T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3]); gl.uniform1f(pu.uGlow, T.WIN[3]);
@@ -412,6 +448,7 @@ export class TapeRenderer {
     gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
     gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 6, m.winGlass.count - 6); /* 앞면(첫 6점)은 빼고 깎은 네 테두리만: 가장자리에서만 아크릴이 보이게 */
     gl.depthMask(true); gl.disable(gl.BLEND);
+    if (OL) base.outline(OL, cam.vp, st.toon);
   }
 }
 const PHONE_Q = () => new URLSearchParams(location.search).get('phone') === '1';

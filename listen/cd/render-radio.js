@@ -4,7 +4,7 @@
 // 아래 = 왼쪽 VOLUME 노브 · 가운데 동조 표시등(초록 매직 아이) · 오른쪽 TUNING 노브. 노브 바깥선 = 스피커·눈금창 바깥선 (딱 맞춤).
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=sl2';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 import { STATIONS, BAND } from '../radio/tuner.js?v=wh1';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
@@ -71,28 +71,29 @@ float perim(vec2 q, vec2 h, float r) {
   if (a.y > a.x) { if (q.y > 0.0) return e.x + 2.0 * C + H + (e.x - q.x); return q.x >= 0.0 ? q.x : e.x + 4.0 * C + 2.0 * H + W + (q.x + e.x); }
   return q.x > 0.0 ? e.x + C + (q.y + e.y) : e.x + 3.0 * C + H + W + (e.y - q.y);
 }
-void main() {
+void mainK() {
   vec3 N = normalize(vN), c;
   if (uKind == 3) {                                   // 원목 통 (카세트와 같은 방식: 한 장의 무늬목이 빙 감김)
     vec2 q = vec2(vP.x, vP.z - uRect.x), h = uRect.yz; float r = uRect.w;
     vec2 d = abs(q) - h + r; float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
     vec2 wuv = vec2(perim(q, h, r), vP.y - N.y * sd);
-    vec3 wt = texture(uWood, wuv / 0.62 + 0.5).rgb; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol;
+    vec3 wt = (uToon > 0.5 ? textureLod(uWood, wuv / 0.62 + 0.5, 9.0).rgb : texture(uWood, wuv / 0.62 + 0.5).rgb) /* 일러스트: 나뭇결 없이 그 나무의 평균 색 한 면 */; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol;
     gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 2 && uGlow > 0.5) {                    // 스피커 천 = 아리가 그린 천 사진을 반복해 깔기 (형 2026-11-30: 패턴이 확실히 보이게) — uRect.x 한 장 크기(m), uRect.y 밝기
-    vec3 t = texture(uTex, vec2(vO.x, vO.z) / uRect.x).rgb; gAmb = 0.6; c = shade(vP, N, pow(t, vec3(2.2)) * uRect.y, 0.95, 0.0, 0.85); o = vec4(tone(c), 1.0); return;
+    vec3 t = uToon > 0.5 ? textureLod(uTex, vec2(0.5), 9.0).rgb : texture(uTex, vec2(vO.x, vO.z) / uRect.x).rgb; /* 일러스트: 천 무늬 없이 그 천의 평균 색 한 면 (형 2026-12-01) */ gAmb = 0.6; c = shade(vP, N, pow(t, vec3(2.2)) * uRect.y, 0.95, 0.0, 0.85); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 2) {                                   // 스피커 천: 가로·세로 실이 엮인 평직, 멀리서는 고른 색
     vec2 p = vec2(vO.x, vO.z) / 0.00065, f = fract(p) - 0.5, cell = floor(p);
     float over = mod(cell.x + cell.y, 2.0), wx = 1.0 - smoothstep(0.30, 0.48, abs(f.y)), wz = 1.0 - smoothstep(0.30, 0.48, abs(f.x));
     float th = mix(wz, wx, over) * 0.55 + max(wx, wz) * 0.45, px = fwidth(p.x);
-    float v = mix(0.55 + 0.6 * th, 0.85, smoothstep(0.25, 0.7, px)) * (0.94 + 0.12 * hash(cell * 0.37));
+    float v = mix(0.55 + 0.6 * th, 0.85, smoothstep(0.25, 0.7, px)) * (0.94 + 0.12 * hash(cell * 0.37)); if (uToon > 0.5) v = 0.85;
     gAmb = 0.6; c = shade(vP, N, uCloth * v, 0.95, 0.0, 0.8); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 9) {                                   // 눈금판: 인쇄한 종이판, 켜면 뒤 전구가 비춤 (아래쪽이 조금 더 밝게)
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
     vec4 t = texture(uTex, uv); vec3 paper = vec3(0.62, 0.57, 0.46), ink = vec3(0.025, 0.022, 0.02);
+    if (uToon > 1.5) { o = vec4(mix(vec3(0.168), vec3(0.92), t.a), 1.0); return; } /* 선만: 인쇄(글자 칸)만 흰색, 켜짐·꺼짐 상관없이 (형 2026-12-01: 볼륨 내리면 하얗게 됨) */
     vec3 alb = mix(paper, ink, t.a);
     float lamp = uGlow * (0.75 + 0.25 * (1.0 - uv.y)) * (0.80 + 0.20 * (1.0 - pow(abs(uv.x - 0.5) * 2.0, 3.0)));
     gAmb = 0.6; c = shade(vP, N, alb, 0.7, 0.0, 0.6) + alb * vec3(1.0, 0.72, 0.38) * lamp * 1.25; o = vec4(tone(c), 1.0); return;
@@ -108,6 +109,14 @@ void main() {
   if (uKind == 8) { vec2 uv = vec2((uRect.z - vO.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }
   if (uKind == 6) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }
   o = vec4(1.0, 0.0, 1.0, 1.0);
+}
+void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+  if (uToon > 1.5) {
+    if (uKind == 6 || uKind == 8) o.rgb = vec3(0.92);
+    else if (uKind == 9) {} /* 눈금판은 위에서 직접 처리 */
+    else if (false) o = vec4(0.0);
+    else if (!(false)) o.rgb = vec3(0.168);
+  }
 }`;
 
 export class RadioRenderer {
@@ -197,7 +206,7 @@ export class RadioRenderer {
       const IXa = IX0, IXb = IX1, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZ1 - IZ0) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), U = (u) => u * W, Z = (z) => (IZ1 - z) * PPM, mm = PPM / 1000;
       x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.textBaseline = 'middle'; const F = (w, s) => w + ' ' + Math.round(s * mm) + 'px Futura, "Helvetica Neue", Helvetica, sans-serif';
       x.textAlign = 'left'; const L0 = U(0.30);
-      x.font = F(600, 3.4); x.fillText('FM STEREO RECEIVER', L0, Z(0.012)); x.font = F(500, 2.4); x.fillText('MODEL  R-58', L0, Z(0.006));
+      x.font = F(600, 3.4); x.fillText('FM STEREO RECEIVER', L0, Z(0.012)); /* 모델 번호 뺌 (형 2026-12-01: 상표·모델명 넣지 않기) */
       x.lineWidth = 0.3 * mm; x.beginPath(); x.moveTo(L0, Z(0.003)); x.lineTo(U(0.70), Z(0.003)); x.stroke();
       x.font = F(400, 2.0); [['FREQUENCY', 'FM 87.5 – 108 MHz'], ['POWER', 'AC 220V ~ 60Hz  14W'], ['OUTPUT', '2 × 4 W'], ['SERIAL NO.', '1130-0058']].forEach(([a, b], i) => { const zz = -0.002 - i * 0.0036; x.fillText(a, L0, Z(zz)); x.fillText(b, U(0.50), Z(zz)); });
       x.lineWidth = 0.35 * mm; x.strokeRect(L0, Z(-0.020), U(0.70) - L0, Z(-0.044) - Z(-0.020)); x.font = F(600, 2.4); x.textAlign = 'center'; x.fillText('CAUTION', (L0 + U(0.70)) / 2, Z(-0.025));
@@ -241,7 +250,7 @@ export class RadioRenderer {
     const F = RADIO_FIN[st.finish] || RADIO_FIN.walnut, off = [0, 0, 0], amb = [0.0, 0.9], on = !!st.on, glow = st.glow == null ? (on ? 1 : 0) : st.glow;
     const f = st.f || 93.9, vol = st.vol == null ? 0.5 : st.vol;
     const capM = G.T(R.SLD[0] + R.CAP_W / 2 + Math.max(0, Math.min(1, vol)) * (R.SLD[1] - R.SLD[0] - R.CAP_W), 0, 0), pressM = (i) => G.T(0, st.press === i ? 0.003 : 0, 0); /* 누르면 3mm 들어감 */
-    const aVol = 1.25 * Math.PI - vol * 1.5 * Math.PI, aTune = -(f - BAND[0]) / (BAND[1] - BAND[0]) * Math.PI * 2 * 3;   // 튜닝 노브: 끝에서 끝까지 세 바퀴
+    const aVol = -0.5 * Math.PI - vol * 2 * Math.PI, /* 0 = 6시 */ aTune = -(f - BAND[0]) / (BAND[1] - BAND[0]) * Math.PI * 2 * 3;   // 튜닝 노브: 끝에서 끝까지 세 바퀴
     const items = [
       [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
       'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off],
@@ -260,12 +269,14 @@ export class RadioRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.slice(1)) { if (typeof it === 'string' && it !== 'sleeve') continue; const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    const OL = st.toon ? items.slice(1).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'cloth' ? [m.cloth, I] : it === 'plate' ? [m.plate, I] : typeof it === 'string' || it[0] === m.needle ? null : it[0] === m.wheel ? [it[0], it[1], 0, null, 48] : [it[0], it[1]]).filter(Boolean) /* 바늘은 가늘어서 선을 두르면 굵은 검은 막대가 됨 → 선 없이 빨간 바늘 그대로 */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    if (OL) { const THIN = new Set([m.bVents, m.bScrews]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그리기
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     const stdOn = () => { const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); gl.uniform1f(u.uWoodOn, 0); return u; };
     const mine = (kind) => { const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, kind); return pu; };
     let u = stdOn();
@@ -304,5 +315,6 @@ export class RadioRenderer {
     gl.bindVertexArray(m.glass.vao); gl.drawArrays(gl.TRIANGLES, 6, m.glass.count - 6);
     gl.uniform1f(u.uCoat, 0.35); gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.depthMask(true); gl.disable(gl.BLEND);
+    if (OL) base.outline(OL, cam.vp, st.toon);
   }
 }

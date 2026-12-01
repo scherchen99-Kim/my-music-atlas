@@ -64,7 +64,7 @@ export class Tuner {
     const v = this.on && !this.hold ? this.vol * this.vol : 0;
     this.master.gain.setTargetAtTime(v, t, 0.03);
     this.sg.gain.setTargetAtTime(sig, t, 0.04);
-    this.ng.gain.setTargetAtTime(this.on && !this.hold ? 0.05 * (1 - sig) : 0, t, 0.04); /* 휠로 돌릴 땐 방송 사이 작은 잡음 (형 2026-11-30) */
+    this.ng.gain.setTargetAtTime(this.on && !this.hold ? 0.012 * (1 - sig) : 0, t, 0.04); /* 형 2026-12-01: 귀에 거슬림 → 0.05에서 아주 작게 (방송 잡히기 전 기다리는 동안에도 나는 소리) */ /* 휠로 돌릴 땐 방송 사이 작은 잡음 (형 2026-11-30) */
     if (this.direct || (this.au.crossOrigin == null && this.cur >= 0)) this.au.volume = Math.min(1, v * sig);   // WebAudio에 못 붙인 경우(사파리 HLS): 요소 볼륨으로
   }
   tick() { if (this.ac && this.on) this._apply(); this._meta(); }

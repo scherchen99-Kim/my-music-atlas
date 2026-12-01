@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=sl2';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=tn17';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=or1';
 import {
@@ -45,8 +45,8 @@ function liftStrip(pts, x0, x1, t) {
 }
 const VLBL = [-0.168, -0.183, 0.132, -0.148], MLBL = [-0.140, -0.1865, 0.020, -0.1580], MLBL2 = [0.214, -0.1865, 0.274, -0.1720], VLBL2 = [0.209, -0.1860, 0.279, -0.1715]; // VLBL2: 스타일 2 나무 위 VOLUME (볼륨 홈 앞 끝 아래) // MLBL: 스타일 1 인쇄 자리 (버튼 앞 PLAY·PAUSE·STOP, 오른쪽 33⅓ RPM) // 빈티지 상판 인쇄 자리 x0,y0,x1,y1 (형 2026-11-29: 가라드처럼 레터링)
 const TXT_FS = `#version 300 es
-precision highp float; in vec3 vP, vN, vO; out vec4 o; uniform sampler2D uTex; uniform vec4 uRect, uInk;
-void main() { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02 || vN.z < 0.5) discard; o = vec4(uInk.rgb, a * uInk.a); }`;
+precision highp float; in vec3 vP, vN, vO; out vec4 o; uniform sampler2D uTex; uniform vec4 uRect, uInk; uniform float uLine, uBack;
+void main() { vec2 uv = uBack > 0.5 ? vec2((uRect.z - vO.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)) : vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02 || (uBack > 0.5 ? vN.y < 0.5 : vN.z < 0.5)) discard; /* uBack: 뒷면 인쇄 (뒤에서 볼 때 왼쪽 = +x) */ o = uLine > 0.5 ? vec4(vec3(0.92), a * 0.9) : vec4(uInk.rgb, a * uInk.a); }`; /* 선만: 인쇄 글자 흰색 (형 2026-12-01) */
 export class Renderer {
   constructor(canvas) {
     const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
@@ -135,6 +135,33 @@ export class Renderer {
         gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    // 뒷면 (형 2026-12-01: LP도 뒷면 꾸밈) — 금도금 RCA L·R · 접지 단자 · 전원 잭 · 전원 스위치 · 나사 · 인쇄. 뒤에서 볼 때 왼쪽 = +x
+    { const toBack = (d, x, y, z) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i] + x; o[i + 1] = d[i + 2] + y; o[i + 2] = -d[i + 1] + z; o[i + 3] = d[i + 3]; o[i + 4] = d[i + 5]; o[i + 5] = -d[i + 4]; } return o; };
+      const set = (BY, ZC, k) => { const ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 40), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 32), B = (d, x, z = ZC) => toBack(d, x, BY, z);
+        const rca = (x) => B(L([[0.0036, 0.0060], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 40) /* 쇠 통은 테두리만 — 안쪽 색 절연체가 보이게 */, x);
+        const RC = [0.215, 0.190], GN = 0.160, DC = -0.090, SW = -0.125, scr = (x, z) => B(L([[0, 0.0010], [0.0020, 0.0009], [0.0028, 0.0004], [0.0030, 0], [0, 0]], 24), x, z);
+        return { rca: G.merge(...RC.map(rca)), rcaHole: G.merge(...RC.map((x) => B(disc(0.0016, 0.0091), x))), ringW: B(ring(0.0018, 0.0042, 0.00895), RC[0]), ringR: B(ring(0.0018, 0.0042, 0.00895), RC[1]), /* RCA 안쪽 절연체 = 흰색·빨강 (형 2026-12-01) */
+          gnd: G.merge(B(L([[0, 0.009], [0.0030, 0.009], [0.0030, 0.0075], [0.0022, 0.0075], [0.0022, 0.003], [0.0045, 0.003], [0.0045, 0], [0, 0]], 32), GN)),                       // 접지 나사 단자 (은색)
+          ...(k > 1 ? { dc: B(L([[0.0030, 0.0045], [0.0052, 0.0045], [0.0068, 0.0015], [0.0068, 0], [0.0030, 0]], 32), DC), /* 빈티지: 전원선이 바로 나오는 고무 부싱 (형 2026-12-01: 빈티지는 DC 안 씀) */
+            dcHole: G.tube((() => { const F = -0.1125 + 0.0026, P0 = [DC, BY + 0.002, ZC], C1 = [DC, BY + 0.030, ZC + 0.002], C2 = [DC + 0.004, BY + 0.040, F], P1 = [DC + 0.012, BY + 0.085, F], p = [];
+              for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; p.push([0, 1, 2].map((k) => u * u * u * P0[k] + 3 * u * u * t * C1[k] + 3 * u * t * t * C2[k] + t * t * t * P1[k])); }   // 뒤로 나와 무게로 처지며 바닥에 부드럽게 눕는 곡선
+              for (let i = 1; i <= 30; i++) { const y = BY + 0.085 + i * 0.03; p.push([DC + 0.012 + 0.018 * Math.sin(i * 0.35) * Math.min(1, i / 6), y, F]); } return p; })(), 0.0026, 14) } /* 전선: 자연스럽게 처져 바닥을 따라 살짝 구불구불 뒤로 (형 2026-12-01) */
+          : { dc: G.merge(B(ring(0.0040, 0.0058, 0.0025), DC)), dcHole: G.merge(B(disc(0.0040, 0.0002), DC), B(disc(0.0010, 0.0035), DC)) }),                                         // 전원 잭 + 가운데 핀
+          sw: G.rbox(SW - 0.0055, BY - 0.0001, SW + 0.0055, BY + 0.0035, ZC - 0.0080 * k, ZC + 0.0080 * k, 0.0010, 0.0004),                                                // 전원 스위치
+          screws: G.merge(...[[0.245, 1], [-0.160, 1], [0.040, 1]].map(([x]) => scr(x, ZC))) }; };
+      const a = set(0.190, -0.0555, 0.85), /* 형 2026-12-01: 윗판 마감선에서 떨어지게 4mm 내림 */ b = set(0.200, -0.074, 1.2);
+      for (const [p, s2] of [['lr', a], ['vr', b]]) for (const k in s2) this.m[p + k] = m(s2[k]);
+      const mk = (BY, z0, z1, x0, x1) => { const n = [0, 1, 0], y = BY + 0.0004, A = [x0, y, z0], Bq = [x1, y, z0], C = [x1, y, z1], D = [x0, y, z1]; return m(new Float32Array([...A, ...n, ...Bq, ...n, ...C, ...n, ...A, ...n, ...C, ...n, ...D, ...n])); };
+      this.m.lrPrint = mk(0.190, -0.066, -0.032, -0.175, 0.262); this.m.vrPrint = mk(0.200, -0.105, -0.034, -0.205, 0.285);
+      this.LRR = [-0.175, -0.066, 0.262, -0.032]; this.VRR = [-0.205, -0.105, 0.285, -0.034];
+      const paint = (R, ZC) => { const PPM = 9000, c = document.createElement('canvas'); c.width = Math.round((R[2] - R[0]) * PPM); c.height = Math.round((R[3] - R[1]) * PPM); const x = c.getContext('2d');
+        const P = (wx, wz) => [(R[2] - wx) * PPM, (R[3] - wz) * PPM], t = (s2, wx, wz, mm = 2.0, w = 600) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; const [px, py] = P(wx, wz); x.fillText(s2, px, py); };
+        x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '5px'; } catch (e) {}
+        const g = ZC > -0.06 ? 0.0078 : 0.0105; /* LP 1은 몸체 면이 얇아 글자를 단자에 바짝 (형 2026-12-01: 윗 글자가 면 안에) */ t('L', 0.215, ZC - g); t('R', 0.190, ZC - g); t('PHONO OUT', 0.2025, ZC + g, 1.7); t('GND', 0.160, ZC - g); if (ZC > -0.06) { t('DC IN', -0.090, ZC - g); t('12V ⎓ 1A', -0.090, ZC + g, 1.5, 500); } else { t('AC 220V ~ 60Hz', -0.090, ZC + g + 0.002, 1.6, 600); t('20W', -0.090, ZC - g - 0.002, 1.5, 500); } t('POWER', -0.125, ZC + g + 0.0008, 1.7); t('DESIGNED IN SEOUL', 0.040, ZC - g, 1.5, 500);
+        const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+        gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return tex; };
+      this.tex.lrear = paint(this.LRR, -0.0555); this.tex.vrear = paint(this.VRR, -0.074); }
     }
     { // 스타일 1 글자 (형 2026-11-29: 현대적인 가는 서체) — 버튼 앞 PLAY·PAUSE·STOP, 버튼 오른쪽 33⅓ RPM
       const PPM = 12000, W = Math.round((MLBL[2] - MLBL[0]) * PPM), H = Math.round((MLBL[3] - MLBL[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -232,6 +259,64 @@ export class Renderer {
   }
 
   // st: { thp, al, zt (stylus height above the disc), zoom, az, el, motor, rpm }
+  // 일러스트 모드 선 (형 2026-12-01: "면 + 선"): 부품마다 번호와 면 방향을 따로 한 장에 그린 뒤,
+  // 번호가 바뀌는 곳(부품 테두리)·면 방향이 꺾이는 곳(모서리)에만 검은 선을 그음 — 모든 기기가 같이 씀
+  outline(list, vp, mode, wipe) {
+    const gl = this.gl, c = this.canvas, w = c.width, h = c.height;
+    if (!this._ol) {
+      const ND_FS = `#version 300 es
+precision highp float; in vec3 vP, vN, vO; uniform float uId, uFac, uFn, uQ; uniform vec3 uBd; uniform mat4 uM; out vec4 o;
+void main() { vec3 n = normalize(vN); float id = uId; if (uFn > 0.5) n = vec3(0.0, -1.0, 0.0); /* 앞을 보는 한 면으로 침 — 좁은 경사면에 선이 겹치지 않게 */
+  if (uFac > 0.5 && abs(n.z) < 0.5) { float q = floor((atan(vO.y, vO.x) + 3.14159265) / 6.2831853 * uFac); n = normalize(mat3(uM) * vec3(0.0, -1.0, 0.0)); id += mod(q, 2.0) * 0.004; } /* 잔결이 많은 둘레(튜닝 휠): 결 대신 고른 간격의 가는 선 (형 2026-12-01) */
+  if (uBd.x > 0.0) { n = vec3(0.0, 0.0, 1.0); id += (step(uBd.x, vO.z) + step(uBd.y, vO.z) + step(uBd.z, vO.z)) * 0.004; } /* 둥근 단이 많은 부품(누름쇠): 꺾임 대신 정해 둔 높이에서만 고른 선 (형 2026-12-01) */
+  if (uQ > 0.5) { vec3 a = abs(n); n = a.x > a.y && a.x > a.z ? vec3(sign(n.x), 0.0, 0.0) : a.y > a.z ? vec3(0.0, sign(n.y), 0.0) : vec3(0.0, 0.0, sign(n.z)); } /* 상자 모양: 면 방향을 축으로 딱 잘라 — 작은 둥근 모서리를 가까이서 봐도 직각 선이 나오게 (형 2026-12-01) */
+  o = vec4(n * 0.5 + 0.5, id); }`;
+      const ED_VS = `#version 300 es
+const vec2 P[3] = vec2[3](vec2(-1.0, -1.0), vec2(3.0, -1.0), vec2(-1.0, 3.0));
+void main() { gl_Position = vec4(P[gl_VertexID], 0.0, 1.0); }`;
+      const BG_FS = `#version 300 es
+precision highp float; out vec4 o; void main() { o = vec4(0.168, 0.168, 0.168, 1.0); }`; /* 선만: 바탕색(LP 선만 모드와 같은 색)으로 한 번 덮음 */
+      const ED_FS = `#version 300 es
+precision highp float; uniform sampler2D uT; uniform float uPx; uniform vec4 uLC; out vec4 o;
+void main() {
+  ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uT, 0); vec4 c0 = texelFetch(uT, p, 0); float e = 0.0; int k = int(uPx);
+  float same = 0.0, a1 = -1.0;
+  for (int i = 0; i < 4; i++) { ivec2 d = i == 0 ? ivec2(k, 0) : i == 1 ? ivec2(-k, 0) : i == 2 ? ivec2(0, k) : ivec2(0, -k);
+    vec4 c1 = texelFetch(uT, clamp(p + d, ivec2(0), sz - 1), 0); if (k > 1 && c0.a > 0.0 && c1.a > 0.0) { d = d / k; c1 = texelFetch(uT, clamp(p + d, ivec2(0), sz - 1), 0); } /* 규칙 (형 2026-12-01): 배경과 맞닿는 바깥 윤곽선만 굵게, 안쪽 선은 전부 1칸 = 가늘게 */ vec4 c2 = texelFetch(uT, clamp(p + 2 * d, ivec2(0), sz - 1), 0);
+    if (i == 0) a1 = c1.a; if (abs(c1.a - a1) < 0.002) same += 1.0;
+    if (abs(c1.a - c0.a) > 0.002 && !(abs(c2.a - c0.a) < 0.002 && abs(c2.a - c1.a) > 0.002)) e = 1.0; }          // 부품 테두리: 사방 1칸 — 1칸짜리 잡티(옆 칸만 다르고 그 너머는 다시 같음)는 무시
+  if (same > 3.5 && abs(a1 - c0.a) > 0.002) discard;                                                              // 나 혼자 다른 한 점 = 잡티 (형 2026-12-01: 돌리면 흰 점)
+  for (int i = 0; i < 4; i++) { int kk = i < 2 ? k : 2 * k; ivec2 d = (i == 0 || i == 2) ? ivec2(kk, 0) : ivec2(0, kk); /* 1칸·2칸 둘 다 (한쪽으로만): 좁은 단도 넓은 단도 각도에 따라 선이 사라지지 않게 */                              // 모서리: 한쪽으로 2칸 — 아주 좁은 면을 건너 비교해 점선이 안 생기고 굵기는 테두리와 같게 (형 2026-12-01)
+    d = ivec2(sign(vec2(d))) * (i < 2 ? 1 : 2); vec4 c1 = texelFetch(uT, clamp(p + d, ivec2(0), sz - 1), 0); if (c0.a > 0.0 && abs(c1.a - c0.a) <= 0.002 && dot(c0.rgb * 2.0 - 1.0, c1.rgb * 2.0 - 1.0) < 0.8) e = 1.0; } /* 37° 넘게 꺾이면 선 (형 2026-12-01: 누름쇠 허리 단에 선이 안 보임) */
+  o = vec4(e);
+}`;
+      const CMP_FS = `#version 300 es
+precision highp float; uniform sampler2D uE; uniform vec4 uLC; out vec4 o;
+void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (texelFetch(uE, p, 0).r < 0.5) discard; float n = 0.0;
+  for (int y = -3; y <= 3; y++) for (int x = -3; x <= 3; x++) n += texelFetch(uE, clamp(p + ivec2(x, y), ivec2(0), sz - 1), 0).r;
+  if (n < 5.0) discard; /* 7x7: 가는 선이 한두 칸 끊겨도 이어서 남고, 작은 덩어리(4점 이하)는 버림 (형 2026-12-01: CD 옆 모서리 점선) */ o = uLC; }`; /* 둘째 단계: 둘레 5x5 안에 선 점이 5개 안 되면(혼자 튄 점·작은 덩어리) 버림 — 이어진 선만 남김 (형 2026-12-01: 돌리면 흰 잡티) */
+      this._ol = { nd: G.program(gl, STD_VS, ND_FS), ed: G.program(gl, ED_VS, ED_FS), bg: G.program(gl, ED_VS, BG_FS), cmp: G.program(gl, ED_VS, CMP_FS), fbo2: gl.createFramebuffer(), mask: gl.createTexture(), fbo: gl.createFramebuffer(), tex: gl.createTexture(), rb: gl.createRenderbuffer(), w: 0, h: 0, vao: gl.createVertexArray() };
+    }
+    const O = this._ol;
+    if (O.w !== w || O.h !== h) { O.w = w; O.h = h;
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, O.tex); /* 6번 칸에서 — 3번(그림자)을 덮어쓰지 않게 */ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, O.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, O.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, O.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, O.rb);
+      gl.bindTexture(gl.TEXTURE_2D, O.mask); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, O.fbo2); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, O.mask, 0); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, O.fbo); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    gl.useProgram(O.nd.p); gl.uniformMatrix4fv(O.nd.u.uVP, false, vp);
+    list.forEach(([mesh, M, back, grp, fac, fn, bd, thin, q], i) => { gl.uniform1f(O.nd.u.uQ, q ? 1 : 0); if (grp != null) i = grp; gl.uniform1f(O.nd.u.uFac, fac || 0); gl.uniform1f(O.nd.u.uFn, fn ? 1 : 0); gl.uniform3f(O.nd.u.uBd, bd ? bd[0] : 0, bd ? bd[1] : 0, bd ? bd[2] : 0); /* grp: 한 판으로 이어진 부품들은 같은 번호 — 이음매에 선이 안 생기게 */ if (!mesh) return; if (back) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(4, 8); } else gl.disable(gl.POLYGON_OFFSET_FILL); /* back: 위에 물건이 앉는 판(누름쇠 밑 CD 등) — 맞닿는 면에서 번호가 섞여 점선이 생기지 않게 살짝 뒤로 */ gl.uniform1f(O.nd.u.uId, thin ? 0.94 + (i % 12) * 0.004 : ((i * 37) % 250 + 5) / 255); /* thin: 0.94 넘는 번호 = 가는 선으로 그릴 작은 부품 */ gl.uniformMatrix4fv(O.nd.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); });
+    gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, O.fbo2); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.BLEND); /* 1단계: 선 자리 표시 */
+    gl.useProgram(O.ed.p); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, O.tex); gl.uniform1i(O.ed.u.uT, 6); gl.uniform1f(O.ed.u.uPx, Math.max(1, Math.round(w / Math.max(1, c.clientWidth) * 0.8))); gl.bindVertexArray(O.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    if (mode === 2 && wipe) { gl.disable(gl.BLEND); gl.useProgram(O.bg.p); gl.bindVertexArray(O.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.BLEND); } /* 선만 (형 2026-12-01): 화면·앨범 그림·불빛까지 다 지우고 선만 남김 */
+    gl.useProgram(O.cmp.p); gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, O.mask); gl.uniform1i(O.cmp.u.uE, 6); if (mode === 2) gl.uniform4f(O.cmp.u.uLC, 0.92, 0.92, 0.90, 0.95); else gl.uniform4f(O.cmp.u.uLC, 0.03, 0.03, 0.035, 0.9); /* 2단계: 이어진 선만 그림 · 선만 = 흰 선 */
+    gl.bindVertexArray(O.vao); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.activeTexture(gl.TEXTURE3);
+  }
   draw(st) {
     const gl = this.gl, c = this.canvas, m = this.m, I = G.ident(), info = this.info, ecc = info ? info.ecc : [0, 0];
     const dpr = Math.min(PHONE_Q ? 1.5 : 2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
@@ -249,7 +334,7 @@ export class Renderer {
     const items = [
       [m.floor, D, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, D, BLACK, 0.8, 0, 0, off],
       [m.body, D, (st.skin && st.skin.body) || BLACK, (st.skin && st.skin.rough) || 0.62, 0, st.skin && st.skin.wood ? 7 : 0, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : null], [m.plate, D, (st.skin && st.skin.plate) || [0.045, 0.047, 0.052], (st.skin && st.skin.rough) || 0.46, st.skin ? st.skin.metal : 0.75, st.skin && st.skin.wood ? 7 : 2, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : null], // Album Library: 몸체 색 (형 2026-11-28)
-      [m.aPlatter, spin, [0.035, 0.035, 0.038], 0.05, 0, 0, off, [1.0, 1.6]] /* 검정 아크릴: 광택 코팅 + 주변광 (형 2026-11-29) */, [m.aMat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
+      [m.aPlatter, spin, st.toon && st.skin && st.skin.body && (st.skin.body[0] + st.skin.body[1] + st.skin.body[2]) / 3 > 0.4 ? [0.50, 0.50, 0.52] : [0.035, 0.035, 0.038], /* 일러스트 + 밝은 몸체: 플래터 옆면을 밝은 회색으로 (형 2026-12-01) */ 0.05, 0, 0, off, [1.0, 1.6]] /* 검정 아크릴: 광택 코팅 + 주변광 (형 2026-11-29) */, [m.aMat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
       [m.spindle, I, CHROME, 0.14, 1, 1, off],
       [m.strobe, D, [0.02, 0.02, 0.022], 0.4, 0.5, 0, off], [m.lens, G.chain(D, lensM), [0.15, 0.01, 0.01], 0.3, 0, 0, [2.4 * on, 0.16 * on, 0.05 * on]],
       ...m.btnL.map((mb, k) => [mb, k === st.press ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off]), /* 누른 버튼 1.8mm 들어감 */ [m.slot, D, [0.004, 0.004, 0.004], 0.25, 0, 0, off],
@@ -267,7 +352,7 @@ export class Renderer {
       items.push([m.floor, G.T(0, 0, -0.0325), /* 받침 높이 85%에 맞춰 바닥도 올림 */ [0.020, 0.020, 0.022], 0.55, 0, 5, off],
         [m.vPlinth, I, wood, 0.40, 0, 7, off, [st.vwood === 'black' ? 0.25 : 0.40, st.vwood === 'black' ? 0.06 : 0.15]], /* 검정 나무 받침은 더 어둡게 (형 2026-11-29) */
         [m.vPlate, I, pc, 0.72, 0.25, 8, off, [0.0, 0.45]], /* 해머톤 도장: 광택 코팅 없음 (형 2026-11-29) */ [m.vArmBoard, I, [0.014, 0.014, 0.015], 0.45, 0, 0, off, [0.4, 0.3]],
-        [m.platter, spin, [0.50, 0.51, 0.53], 0.22, 1, 3, off], [m.vDots, spin, [0.015, 0.015, 0.016], 0.5, 0, 0, off], [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
+        [m.platter, spin, [0.50, 0.51, 0.53], 0.22, 1, 3, off], ...(st.toon ? [] : [[m.vDots, spin, [0.015, 0.015, 0.016], 0.5, 0, 0, off]]), /* 일러스트: 플래터 테두리 점(스트로브)은 오돌토돌해 보여 뺌 (형 2026-12-01) */ [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
         [m.spindle, I, CHROME, 0.14, 1, 1, off], /* 뒤쪽 사각 버튼은 기능이 없어 뺌 (형 2026-11-29) */ ...m.vBtn.map((mb, k) => [mb, k === st.press ? G.T(0, 0, -0.0025) : I, SILVER, 0.18, 1, 0, off]),
         [m.fader, G.T(0, st.faderY || 0, -0.0055), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, G.T(0, 0, -0.0055), [0.004, 0.004, 0.004], 0.25, 0, 0, off], // 나무 윗면에 딱 붙게
         [m.vLed1, st.press === 0 ? G.T(0, 0, -0.0025) : I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.vLed2, st.press === 1 ? G.T(0, 0, -0.0025) : I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)], [m.vLed3, st.press === 2 ? G.T(0, 0, -0.0025) : I, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])],
@@ -275,6 +360,8 @@ export class Renderer {
         [m.vTube, arm, SILVER, 0.12, 1, 1, off], [m.vRear, armV, SILVER, 0.12, 1, 1, off], [m.weight, armV, [0.025, 0.025, 0.027], 0.35, 0.6, 0, off], [m.dial, armV, CHROME, 0.28, 1, 0, off],
         [m.vCollar, head, CHROME, 0.18, 1, 1, off], [m.vShell, head, [0.010, 0.010, 0.011], 0.18, 0.2, 0, off], [m.vBadge, head, [0.75, 0.55, 0.18], 0.25, 1, 1, off], [m.vLift, head, [0.78, 0.58, 0.20], 0.25, 1, 0, off]);
     }
+    { const p = st.model === 'vintage' ? 'vr' : 'lr', off2 = [0, 0, 0]; items.push([m[p + 'rca'], I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off2, [0.3, 1.6]], [m[p + 'rcaHole'], I, [0.006, 0.006, 0.006], 0.9, 0, 0, off2], [m[p + 'ringW'], I, [0.80, 0.80, 0.78], 0.5, 0, 0, off2, [0.2, 1.0]], [m[p + 'ringR'], I, [0.60, 0.05, 0.04], 0.5, 0, 0, off2, [0.2, 1.0]],
+      [m[p + 'gnd'], I, [0.72, 0.72, 0.74], 0.3, 1, 0, off2], ...(p === 'vr' ? [[m.vrdc, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off2], [m.vrdcHole, I, [0.015, 0.015, 0.016], 0.55, 0, 0, off2, [0.3, 0.6]]] : [[m[p + 'dc'], I, [0.65, 0.65, 0.67], 0.3, 1, 0, off2], [m[p + 'dcHole'], I, [0.008, 0.008, 0.008], 0.9, 0, 0, off2]]), [m[p + 'sw'], I, [0.03, 0.03, 0.032], 0.5, 0, 0, off2], [m[p + 'screws'], I, [0.55, 0.55, 0.57], 0.35, 1, 0, off2]); this._rearN = 9; } /* 뒷면 (형 2026-12-01) */
     if (info) items.push([m.edge, discM, [0.008, 0.008, 0.008], 0.22, 0, 0, off]);
 
     // 1. shadow map from the key light
@@ -292,7 +379,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
-      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' ? 0 : on); /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
+      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' ? 0 : on); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;
     gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood || 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
@@ -303,20 +390,25 @@ export class Renderer {
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
     if (st.model === 'vintage') { // 상판 인쇄 글자 (해머톤 판 위 검정)
-      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.ident());
+      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniform1f(tu.uLine, st.toon === 2 ? 1 : 0); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.ident());
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, VLBL[0], VLBL[1], VLBL[2], VLBL[3]); gl.uniform4f(tu.uInk, 0.02, 0.02, 0.02, 0.82);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.bindVertexArray(this.m.vLbl.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.vLbl.count);
       gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl2); gl.uniform4f(tu.uRect, VLBL2[0], VLBL2[1], VLBL2[2], VLBL2[3]); gl.uniform4f(tu.uInk, 0.92, 0.90, 0.86, 0.85); /* 짙은 나무 위엔 밝은 글자 */ gl.bindVertexArray(this.m.vLbl2.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.vLbl2.count); gl.depthMask(true); gl.disable(gl.BLEND);
     } else { // 스타일 1 상판 글자: 어두운 상판엔 흰색, 밝은 상판엔 검정
       const pl = (st.skin && (st.skin.plate || st.skin.body)) || [0.012, 0.012, 0.013], lum = pl[0] * 0.3 + pl[1] * 0.59 + pl[2] * 0.11, dk = lum < 0.2 || (st.skin && st.skin.wood);
-      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.T(0, 0, MD));
+      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniform1f(tu.uLine, st.toon === 2 ? 1 : 0); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.T(0, 0, MD));
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, MLBL[0], MLBL[1], MLBL[2], MLBL[3]); gl.uniform4f(tu.uInk, dk ? 0.85 : 0.03, dk ? 0.85 : 0.03, dk ? 0.85 : 0.03, dk ? 0.7 : 0.8);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
       gl.bindVertexArray(this.m.mLbl.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.mLbl.count);
       gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl2); gl.uniform4f(tu.uRect, MLBL2[0], MLBL2[1], MLBL2[2], MLBL2[3]); gl.bindVertexArray(this.m.mLbl2.vao); gl.drawArrays(gl.TRIANGLES, 0, this.m.mLbl2.count); gl.depthMask(true); gl.disable(gl.BLEND);
     }
-    if (!info) return;
+    { const vin = st.model === 'vintage', R = vin ? this.VRR : this.LRR, wood = vin || (st.skin && st.skin.wood), bc = vin ? [0.2, 0.2, 0.2] : (st.skin && st.skin.body) || [0.012, 0.012, 0.013], dk = wood || bc[0] * 0.3 + bc[1] * 0.59 + bc[2] * 0.11 < 0.2;   // 뒷면 인쇄: 어두운 몸체(나무 포함)엔 흰색
+      const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniform1f(tu.uLine, st.toon === 2 ? 1 : 0); gl.uniform1f(tu.uBack, 1); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.ident());
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vin ? this.tex.vrear : this.tex.lrear); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, R[0], R[1], R[2], R[3]); gl.uniform4f(tu.uInk, dk ? 0.88 : 0.03, dk ? 0.88 : 0.03, dk ? 0.86 : 0.03, dk ? 0.8 : 0.85);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const pm = vin ? this.m.vrPrint : this.m.lrPrint; gl.bindVertexArray(pm.vao); gl.drawArrays(gl.TRIANGLES, 0, pm.count); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(tu.uBack, 0); }
+    const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1], 0, null, 0, false, null, /^(lr|vr)/.test(Object.keys(m).find((k) => m[k] === it[0]) || '')]), ...(info ? [[m.disc, discM]] : [])] : null; /* 일러스트 선 그을 부품들 */
+    if (!info) { if (OL) this.outline(OL, cam.vp, st.toon); return; }
     u = this.rec.u;
     gl.useProgram(this.rec.p); common(u); gl.uniformMatrix4fv(u.uM, false, discM);
     gl.uniform3fv(u.uWarp, info.warp); gl.uniform4fv(u.uScr, info.scr); gl.uniform1i(u.uNScr, info.nScr);
@@ -326,5 +418,6 @@ export class Renderer {
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
     });
     gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count);
+    if (OL) this.outline(OL, cam.vp, st.toon);
   }
 }
