@@ -267,6 +267,7 @@ export class Renderer {
       const ND_FS = `#version 300 es
 precision highp float; in vec3 vP, vN, vO; uniform float uId, uFac, uFn, uQ; uniform vec3 uBd; uniform mat4 uM; out vec4 o;
 void main() { vec3 n = normalize(vN); float id = uId; if (uFn > 0.5) n = vec3(0.0, -1.0, 0.0); /* 앞을 보는 한 면으로 침 — 좁은 경사면에 선이 겹치지 않게 */
+  if (uFac < -0.5) { float q = floor((atan(vO.y, vO.x) + 3.14159265) / 6.2831853 * -uFac); n = normalize(mat3(uM) * vec3(0.0, 0.0, 1.0)); id += mod(q, 2.0) * 0.004; } /* 노브 둘레 톱니: 톱니마다 선 대신 고른 간격의 가는 선 (형 2026-12-01) */
   if (uFac > 0.5 && abs(n.z) < 0.5) { float q = floor((atan(vO.y, vO.x) + 3.14159265) / 6.2831853 * uFac); n = normalize(mat3(uM) * vec3(0.0, -1.0, 0.0)); id += mod(q, 2.0) * 0.004; } /* 잔결이 많은 둘레(튜닝 휠): 결 대신 고른 간격의 가는 선 (형 2026-12-01) */
   if (uBd.x > 0.0) { n = vec3(0.0, 0.0, 1.0); id += (step(uBd.x, vO.z) + step(uBd.y, vO.z) + step(uBd.z, vO.z)) * 0.004; } /* 둥근 단이 많은 부품(누름쇠): 꺾임 대신 정해 둔 높이에서만 고른 선 (형 2026-12-01) */
   if (uQ > 0.5) { vec3 a = abs(n); n = a.x > a.y && a.x > a.z ? vec3(sign(n.x), 0.0, 0.0) : a.y > a.z ? vec3(0.0, sign(n.y), 0.0) : vec3(0.0, 0.0, sign(n.z)); } /* 상자 모양: 면 방향을 축으로 딱 잘라 — 작은 둥근 모서리를 가까이서 봐도 직각 선이 나오게 (형 2026-12-01) */

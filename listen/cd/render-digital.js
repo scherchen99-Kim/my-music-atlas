@@ -234,6 +234,7 @@ export class DabRenderer {
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.slice(1)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
     const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1]]), [m.dispFace, I]] : null; /* 화면 면도 넣어 뒤쪽 선이 안 비치게 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    if (OL) { const kn = OL.findIndex((e) => e[0] === m.knurl); if (kn >= 0) OL.splice(kn, 1); } /* 노브 톱니 90개는 선에서 뺌 — 노브 둘레 윤곽만 깔끔하게 (형 2026-12-01: 지저분) */
     if (OL) { const THIN = new Set([m.bkGroove, m.bkLatch, m.bkRing, m.bkHole, m.bkUsb, m.bkScrew]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);

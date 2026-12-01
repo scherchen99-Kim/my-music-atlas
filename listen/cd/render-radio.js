@@ -175,6 +175,11 @@ export class RadioRenderer {
       antRod: m(L((() => { const o = [[0, 0]]; let z = 0.007; R.ANT_SEG.forEach((r) => { o.push([r + 0.0004, z], [r + 0.0004, z + 0.0025], [r, z + 0.0030], [r, z + R.ANT_L]); z += R.ANT_L - 0.004; }); z += 0.004;
         for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; o.push([0.0030 * Math.sin(Math.max(a, 0.001)), z + 0.003 - 0.003 * Math.cos(a)]); } return o; })(), 28)),
       bPrint: m(backQuad(IX0, IZ0, IX1, IZ1, R.Y1 - R.INSET + 0.00025)),
+      ...(() => { // 전원선 (형 2026-12-01: 뒤에 전원 관련이 없음) — 진공관 라디오처럼 뒤판 아래 고무 부싱에서 바로 나와 바닥에 늘어짐 (LP 2와 같은 방식)
+        const BY = R.Y1 - R.INSET, X = -0.160, Z = -0.036, F = R.FLOOR + 0.0026, P0 = [X, BY + 0.002, Z], C1 = [X, BY + 0.030, Z + 0.002], C2 = [X - 0.004, BY + 0.040, F], P1 = [X - 0.012, BY + 0.085, F], p = [];
+        for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; p.push([0, 1, 2].map((k) => u * u * u * P0[k] + 3 * u * u * t * C1[k] + 3 * u * t * t * C2[k] + t * t * t * P1[k])); }
+        for (let i = 1; i <= 30; i++) p.push([X - 0.012 - 0.018 * Math.sin(i * 0.35) * Math.min(1, i / 6), BY + 0.085 + i * 0.03, F]);
+        return { bGrom: m(toBack(L([[0.0030, 0.0045], [0.0052, 0.0045], [0.0068, 0.0015], [0.0068, 0], [0.0030, 0]], 32), X, BY, Z)), bCord: m(G.tube(p, 0.0026, 14)) }; })(),
     };
     void knurl;
     this.tex = { hl: gl.createTexture(), lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
@@ -253,7 +258,7 @@ export class RadioRenderer {
     const aVol = -0.5 * Math.PI - vol * 2 * Math.PI, /* 0 = 6시 */ aTune = -(f - BAND[0]) / (BAND[1] - BAND[0]) * Math.PI * 2 * 3;   // 튜닝 노브: 끝에서 끝까지 세 바퀴
     const items = [
       [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
-      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off],
+      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], [m.bCord, I, [0.015, 0.015, 0.016], 0.55, 0, 0, off, [0.3, 0.6]],
       [m.wells, I, [0.012, 0.011, 0.010], 0.85, 0, 0, off],
       [m.needle, G.T(fx(f), 0, 0), [0.55, 0.04, 0.02], 0.4, 0, 0, on ? [0.9 * glow, 0.06 * glow, 0.02 * glow] : off],
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, capM, F.key, 0.6, 0, 0, off, [0, 0.35]],
