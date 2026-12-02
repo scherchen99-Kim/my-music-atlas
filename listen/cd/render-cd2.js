@@ -196,7 +196,7 @@ export class Cd2Renderer {
     const P = (i) => G.chain(G.T(T.BTN[i][0], FY - 0.001, T.BTN[i][1]), FACE, G.T(0, 0, i === st.press ? -0.0025 : 0));
     const woodCol = F.wood ? [0.18, 0.09, 0.05] : (F.col || [0.72, 0.66, 0.52]);
     const items = [
-      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, DARK, 0.7, 0, 0, off],
+      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, DARK, 0.7, 0, 0, off],
       [m.wood, I, ...PNL, [0.5, 1.6]], 
       [m.front, I, [0.035, 0.035, 0.038], 0.45, 0.4, 0, off, [0.4, 0.7]] /* 짙은 회색 덮개 */, [m.well, I, DARK, 0.8, 0, 0, off], [m.hub, G.T((T.LID[0] + T.LID[2]) / 2, (T.LID[1] + T.LID[3]) / 2, 0), [0.6, 0.6, 0.62], 0.3, 1, 1, off],
       ...(() => { // 픽업 (CD 1 것을 판 크기 비율로): 창 속 레일·모터·곡 진행만큼 움직이는 픽업·렌즈·케이블

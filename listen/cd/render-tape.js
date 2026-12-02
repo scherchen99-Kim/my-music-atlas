@@ -374,7 +374,7 @@ export class TapeRenderer {
     const lift = Math.max(0, Math.min(1, st.lift || 0)), Cm = G.chain(D, G.T(0, -0.004 * lift, 0.13 * lift * lift)), tapeIn = lift < 0.999; this._D = D; this._Cm = Cm;
     // [mesh, model, albedo, roughness, metalness, mode, emissive, coat/amb]
     const items = [
-      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
+      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
       'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.door, D, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bBay, I, F.col.map((v) => v * 0.86), 0.7, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], /* 뒤판 = 앞판과 같은 도장 (참고 사진) */
       [m.bJackMetal, I, [0.72, 0.72, 0.74], 0.25, 1, 0, off], [m.bRcaRed, I, [0.45, 0.04, 0.03], 0.5, 0, 0, off], [m.bRcaWhite, I, [0.75, 0.75, 0.73], 0.5, 0, 0, off], [m.bJackDark, I, [0.012, 0.012, 0.013], 0.6, 0, 0, off], [m.bDcPin, I, [0.7, 0.7, 0.72], 0.3, 1, 0, off],
       [m.bPortRim, I, F.col.map((v) => v * 0.8), 0.6, 0, 0, off, amb], [m.bPortTube, I, [0.01, 0.01, 0.011], 0.9, 0, 0, off], [m.bPortHole, I, [0.004, 0.004, 0.004], 0.95, 0, 0, off], /* 앞판·문은 같은 도장 */

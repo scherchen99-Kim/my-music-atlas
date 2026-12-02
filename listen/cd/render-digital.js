@@ -217,7 +217,7 @@ export class DabRenderer {
     const btnM = (i) => G.chain(G.T(R.BTN[i][0], FY + (st.press === i ? 0.002 : 0), R.BTN[i][1]), FACE);
     const knobM = G.chain(G.T(R.KNOB[0], FY + R.WELL_D, R.KNOB[1]), FACE, G.Rz(Math.PI - vol * 5 / 3 * Math.PI) /* 6시(0) → 4시(100%) */ /* 0 = 6시, 50% = 12시 (형 2026-12-01) — 이 노브는 표시점이 +y에 있어 CD(+x)와 시작각이 다름 */);
     const items = [
-      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.feet, I, [0.02, 0.02, 0.022], 0.8, 0, 0, off],
+      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, [0.02, 0.02, 0.022], 0.8, 0, 0, off],
       [m.body, I, B.col, 0.45, 0, B.wood ? 7 : 0, off, B.wood ? [0.25, 0.9] : [0.35, 0.9]], [m.well, I, F.col, F.rough ?? 0.8, F.metal || 0, F.mode === 6 ? 0 : (F.mode || 0), F.col.map((v) => v * (F.emis || 0)), F.e2 || [0.0, 0.9]], [m.panel, I, F.col, F.rough ?? 0.8, F.metal || 0, F.mode || 0, F.col.map((v) => v * (F.emis || 0)), F.e2 || [0.0, B.front === 'white' ? 1.4 : 0.7]], [m.back, I, [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0.1, 0.5]],   /* 뒤판: 검은 플라스틱 */
       [m.bkGroove, I, [0.008, 0.008, 0.009], 0.9, 0, 0, off], [m.bkLatch, I, [0.035, 0.035, 0.037], 0.5, 0, 0, off, [0.2, 0.5]],
       ...[[0.040, 1, 1], [0.024, 0.78, 1], [0.088 - 0.080, 0, 0]].flatMap(([z, sc, ring]) => { const M = G.chain(G.T(0.086, R.Y1 - R.INSET, z), Rx(-Math.PI / 2)); return sc ? [[m.bkRing, G.chain(M, scaleXY2(sc)), [0.70, 0.70, 0.72], 0.3, 0.6, 0, off, [0.3, 0.8]], [m.bkHole, G.chain(G.T(0.086, R.Y1 - R.INSET + 0.0011, z), Rx(-Math.PI / 2), scaleXY2(sc)), [0.005, 0.005, 0.006], 0.9, 0, 0, off]] : [[m.bkUsb, G.T(0.086, 0, z), [0.005, 0.005, 0.006], 0.8, 0, 0, off]]; }),   /* 전원 잭 · 이어폰 잭 · USB */

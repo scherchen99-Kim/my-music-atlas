@@ -211,7 +211,7 @@ export class TvRenderer {
     const DW = this.DW, dialM = (p, a) => G.chain(G.T(p[0], FY + DW - 0.0025, p[1]), FACE, G.Rz(a)), nch = st.nch || 10;
     const chA = TvRenderer.dialA(st.ch || 0, nch), volA = TvRenderer.dialA(Math.round((st.vol ?? 0.5) * 10), 11, Math.PI * 5 / 3, Math.PI / 6); /* 볼륨: 0 = 6시 → 10 = 4시 (형 2026-12-01) */ /* 볼륨: 0 = 6시 바로 옆, 5 = 12시 (형 2026-12-01) */
     const items = [
-      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off],
+      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
       [m.body, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2], [m.hood, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2] /* 몸통과 한 덩어리: 같은 색·같은 재질 */, [m.panel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]],
       [m.bezel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.funnel, I, blk, 1.0, 0, 0, off, [0.0, 0.15]], /* 무광: 아래 경사면 반사가 화면 감상에 방해 (형 2026-11-30) */ /* 경사면 = 앞판과 한 몸 (같은 검은 플라스틱·같은 재질, 형 2026-11-30) */ [m.spkHoles, I, [0.11, 0.11, 0.115], 0.8, 0, 0, off, [0.0, 1.0]], /* 판 없이 검은 앞판에 구멍만 (형 2026-11-30: 구멍은 살짝 밝게) */
       [m.dialFace, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.dialWall, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.dialFloor, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.plate, G.chain(G.T(T.CH[0], FY + DW, T.CH[1]), FACE), [0.035, 0.035, 0.037], 0.3, 0, 0, off, amb], [m.plateV, G.chain(G.T(T.VOL[0], FY + DW, T.VOL[1]), FACE), [0.035, 0.035, 0.037], 0.3, 0, 0, off, amb], /* 숫자판: 검은 바탕 · 흰 숫자 (형 참고 사진) */ /* 다이얼 판: 무광 은색 (숫자가 보이게) */

@@ -2,17 +2,17 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './demo-shim.js?v=sm8'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=lb64';
+import { Renderer } from './vinyl/render.js?v=lb64s';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an37';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c58';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k33';
-import { CdRenderer, CD } from './cd/render-cd.js?v=pk45';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn40';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an37s';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c58s';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k33s';
+import { CdRenderer, CD } from './cd/render-cd.js?v=pk45s';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn40s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d69';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t99';
-import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v18';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d69s';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t99s';
+import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v18s';
 import { TvOverlay } from './tv/overlay.js?v=t12';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,

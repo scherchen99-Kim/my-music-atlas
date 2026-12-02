@@ -112,7 +112,7 @@ export class Tv2Renderer {
     const legM = (lg) => G.chain(G.T(lg.x, lg.y, T.BOTTOM + 0.002), Ry(-lg.ax), Rx(lg.ay), G.T(0, 0, -this.LEG_L));   /* 다리 끝이 바깥으로 벌어지게 (형 2026-12-02: 안으로 모여서 넘어질 것 같음) */
     const scrOn = st.on && !st.play ? [0.010, 0.016, 0.028] : off, PN = [PANEL, metalPanel ? 0.3 : 0.55, metalPanel ? 0.7 : 0, metalPanel ? 6 : 0, PANEL.map((v) => v * (fin === 'black' ? 0 : 0.10)), [0.4, 1.6]];   /* 흰 판이 회색으로 죽지 않게 */
     const items = [
-      [m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off],
+      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
       [m.wood, I, WOODC, 0.45, 0, 7, off, [0.3, 0.9]], [m.back, I, [0.02, 0.02, 0.022], 0.6, 0, 0, off], [m.inner, I, DARK, 0.9, 0, 0, off],
       [m.panel, I, ...PN], [m.grlWall, I, PANEL.map((v) => v * 0.55), 0.6, 0, 0, off, [0.3, 0.6]], [m.bezel, I, ...PN], [m.glass, I, [0.010, 0.011, 0.013], 0.08, 0, 0, scrOn, [0.9, 0.2]],
       ...[[T.CH, chA], [T.VOL, volA]].flatMap(([p, a]) => { const F0 = G.chain(G.T(p[0], FY, p[1]), Rx(Math.PI / 2)), K = G.chain(F0, G.Rz(a)), MET = [0.80, 0.80, 0.82];   /* 노브 (형 2026-12-02 사진): 은색 테 · 어두운 홈 · 계단 노브 · 지느러미 */
