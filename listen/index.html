@@ -318,6 +318,27 @@ html.phone:not(.pt) .pp-sh{border-radius:16px 0 0 16px!important}
 html.phone,html.phone body{position:fixed;inset:0;overscroll-behavior:none;touch-action:none} html.phone .pp-sh{touch-action:pan-y} /* 아이폰 사파리: 페이지 확대·밀림 막기 — 가로로 돌리면 기기가 판 밑으로 밀리고 단추가 사라지던 것 (형 2026-12-02) */
 :root{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)} /* 아이폰 가로: 카메라 구멍(다이내믹 아일랜드) 자리 — 3D 기기 배치에 씀 */
 html.phone .uitog{display:none!important} /* 아이폰: 눈 단추 뺌 — 아래 판은 안 숨겨서 하는 일이 없음 (형 2026-12-02) */
+/* 앨범 단추·판 (형 2026-12-02): 아이폰 눈 자리에 앨범 아이콘, 출처 칸 + 아래 목록 */
+.albtn{display:none}
+html.phone .albtn{display:grid;place-items:center;position:fixed;z-index:31;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(20,20,22,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0;cursor:pointer}
+html.phone:not(.pt) .albtn{top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 14px)}
+.albtn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6}
+.al-sheet{display:none}
+.al-sheet.open{display:flex;align-items:flex-end;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35)}
+.al-sh{width:100%;max-height:74vh;display:flex;flex-direction:column;background:rgba(22,22,24,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
+.al-grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 12px}
+.al-src{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
+.al-src button{all:unset;text-align:center;padding:11px 0;border-radius:11px;font-size:14px;font-weight:600;letter-spacing:.04em;opacity:.6;cursor:pointer}
+.al-src button.on{background:rgba(255,255,255,.16);opacity:1}
+.al-list{overflow:auto;margin-top:12px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.al-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;cursor:pointer}
+.al-row.on{background:rgba(255,255,255,.1)}
+.al-cv{flex:none;width:56px;height:56px;border-radius:8px;overflow:hidden;background:#222}
+.al-cv img{width:100%;height:100%;object-fit:cover;display:block}
+.al-all{display:grid;grid-template-columns:1fr 1fr}
+.al-tx{min-width:0} .al-tx b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .al-tx i{display:block;font-style:normal;font-size:12px;opacity:.55;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.al-note{font-size:14px;opacity:.6;text-align:center;padding:28px 12px;margin:0}
+html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end} html.phone:not(.pt) .al-sh{width:min(380px,52vw);max-height:none;height:100%;border-radius:20px 0 0 20px;padding-top:calc(env(safe-area-inset-top) + 8px)} html.phone:not(.pt) .al-grab{display:none}
 </style>
 </head>
 <body>
@@ -340,6 +361,6 @@ html.phone .uitog{display:none!important} /* 아이폰: 눈 단추 뺌 — 아�
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t418"></script>
+<script type="module" src="./listen.js?v=t419"></script>
 </body>
 </html>

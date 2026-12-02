@@ -24,7 +24,10 @@ if (Q.get('demo') === '1') {
       tracks: T('latin/', [['Los Polacos', 230], ['Las inéditas ventajas del puerta', 198], ['Fotocopias', 130]]) },
   ];
   // 한 장의 컴필레이션 음반으로 이어 붙임 (형 2026-11-29: 장르별로 따로 보여 주지 말고 주욱 이어지게)
-  const A = { id: 'demo', title: 'Free Music Sampler', artist: 'Various Artists', year: '', format: 'MP3 · CC0 / Public Domain / CC BY 3.0',
+  window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
+  let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 한 장만 (없으면 전체 샘플러) */
+  const A = PICK ? { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) }
+    : { id: 'demo', title: 'Free Music Sampler', artist: 'Various Artists', year: '', format: 'MP3 · CC0 / Public Domain / CC BY 3.0',
     tracks: ALBUMS.flatMap((x) => x.tracks.map((t) => ({ ...t, title: t.title + ' · ' + x.artist, cover: x.cover }))) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';

@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=sm8'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm9'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb64s';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an37s';
@@ -651,6 +651,24 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   window.__landKOf = () => ({ tape2: 1.0 })[devKey()] || 1.3;   /* 가로 거리: 옆으로 긴 TAPE 2는 덜 물러나게 (형 2026-12-02: 너무 작음) */
   window.__ppTry = (x, y, k, el, az = 0) => { if (view) { const f = document.querySelector('#vw button[data-v=free]'); if (f) f.click(); } S.pan = [x, y]; freeK = k; camT = { az, el }; };   /* 점검용 */
   setInterval(() => { const k = devKey(); if (k !== ppKey) { ppKey = k; setTimeout(() => ppFocus(true), 60); } }, 300);   // 기기를 바꾸면 그 기기 조작부로
+  { /* 앨범 단추 (형 2026-12-02): 눈 자리에 앨범 아이콘 → 판이 올라오고, 위에 출처(Roon · Local · Demo), 고르면 같은 판 아래로 목록. 기기가 주인공이라 기기 화면 안에서 앨범을 가져옴 */
+    const ab = document.createElement('button'); ab.type = 'button'; ab.id = 'albtn'; ab.className = 'albtn'; ab.setAttribute('aria-label', 'Albums');
+    ab.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v2M20.5 12h-2"/></svg>'; document.body.appendChild(ab);
+    const al = document.createElement('div'); al.id = 'al-sheet'; al.className = 'al-sheet'; document.body.appendChild(al);
+    const SRC = [['roon', 'Roon'], ['local', 'Local'], ['demo', 'Demo']];
+    let src = 'demo'; try { src = localStorage.getItem('apAlSrc') || (DEMO ? 'demo' : 'roon'); } catch (e) {}
+    const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const body = () => { if (src === 'roon') return '<p class="al-note">Your Roon library appears here once Roon is connected.</p>'; if (src === 'local') return '<p class="al-note">Music files on this device will appear here.</p>';
+      const L = window.__demoAlbums || []; if (!L.length) return '<p class="al-note">No albums.</p>'; let cur = ''; try { cur = localStorage.getItem('apDemoAlbum') || ''; } catch (e) {}
+      return '<button class="al-row' + (!cur ? ' on' : '') + '" data-id=""><span class="al-cv al-all">' + L.slice(0, 4).map((x) => '<img alt="" src="' + esc(x.cover) + '">').join('') + '</span><span class="al-tx"><b>Free Music Sampler</b><i>All ' + L.length + ' albums</i></span></button>'
+        + L.map((x) => '<button class="al-row' + (cur === x.id ? ' on' : '') + '" data-id="' + esc(x.id) + '"><span class="al-cv"><img alt="" loading="lazy" src="' + esc(x.cover) + '"></span><span class="al-tx"><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + ' · ' + esc(x.genre) + '</i></span></button>').join(''); };
+    const draw = () => { al.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-src">' + SRC.map(([k, n]) => '<button data-src="' + k + '"' + (k === src ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="al-list">' + body() + '</div></div>'; };
+    ab.addEventListener('click', () => { draw(); al.classList.add('open'); });
+    al.addEventListener('click', (e) => { const sb = e.target.closest('[data-src]'); if (sb) { src = sb.dataset.src; try { localStorage.setItem('apAlSrc', src); } catch (x) {} draw(); return; }
+      const r = e.target.closest('.al-row'); if (r) { try { if (r.dataset.id) localStorage.setItem('apDemoAlbum', r.dataset.id); else localStorage.removeItem('apDemoAlbum'); } catch (x) {} al.classList.remove('open'); setTimeout(() => location.reload(), 120); return; } /* 고르면 그 앨범을 기기에 다시 올림 (데모: 새로 불러오기) */
+      if (!e.target.closest('.al-sh')) al.classList.remove('open'); });
+    setInterval(() => { ab.style.display = deck === 'lp' || deck === 'cd' || deck === 'tape' ? '' : 'none'; }, 300);   /* 라디오·TV는 앨범이 없음 */
+  }
   const sheet = document.createElement('div'); sheet.id = 'pp-sheet'; sheet.className = 'pp-sheet'; document.body.appendChild(sheet);   // 기기 고르기 판
   const DEVS = [...document.querySelectorAll('#lpm button, #cdm button, #tpm button, #radm button, #tvm button')].filter((b) => !b.closest('#tvm, #radm') || DEMO);   /* 모델 단추만: LP 1·2 · CD 1·2 · TAPE 1·2 · RADIO 1·2 · TV 1·2 */
   const devName = () => { const on = document.querySelector('#lpm button.on, #cdm button.on, #tpm button.on, #radm button.on, #tvm button.on'); return on ? on.textContent : deck.toUpperCase(); };
