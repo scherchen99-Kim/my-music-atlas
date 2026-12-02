@@ -8,6 +8,19 @@ import {
   ARM_LE, ARM_BETA, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M, R_DISC, R_LOCK, R_LEADIN, GROOVE_W, thetaForRadius, stylusXY,
 } from './geometry.js?v=rs1';
 
+/* 오래된 아이폰(최대 그림 4096px) 대비: 그보다 큰 글씨 그림은 올릴 때 줄여서 — 안 줄이면 그 글씨가 통째로 안 나옴 (코덱스 검사, 2026-12-02) */
+if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.prototype.__capTex) { const P = WebGL2RenderingContext.prototype, orig = P.texImage2D; P.__capTex = true;
+  P.texImage2D = function (...a) { const src = a.length === 6 ? a[5] : null, w = src && (src.width || src.videoWidth), h = src && (src.height || src.videoHeight);
+    if (w && h && (src instanceof HTMLCanvasElement || src instanceof HTMLImageElement)) { const M = this.__maxTex || (this.__maxTex = this.getParameter(this.MAX_TEXTURE_SIZE) || 4096);
+      if (w > M || h > M) { const k = M / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1, Math.floor(w * k)); c.height = Math.max(1, Math.floor(h * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); a[5] = c; } }
+    return orig.apply(this, a); }; }
+/* 옛 iOS(17~18.3)는 캔버스 글자 간격(letterSpacing)을 무시 → 한 글자씩 띄워 그림 (코덱스 검사, 2026-12-02) */
+if (typeof CanvasRenderingContext2D !== 'undefined' && !('letterSpacing' in CanvasRenderingContext2D.prototype)) { const P = CanvasRenderingContext2D.prototype, fT = P.fillText, sT = P.strokeText, mT = P.measureText;
+  Object.defineProperty(P, 'letterSpacing', { configurable: true, get() { return this.__ls || '0px'; }, set(v) { this.__ls = String(v); } });
+  const sp = (c) => parseFloat(c.__ls) || 0;
+  P.measureText = function (t) { const m = mT.call(this, t), s = sp(this); if (!s) return m; const w = m.width + s * String(t).length; return new Proxy(m, { get: (o, k) => (k === 'width' ? w : o[k]) }); };
+  const draw = (f) => function (t, x, y, ...r) { const s = sp(this); t = String(t); if (!s || t.length < 2) return f.call(this, t, x, y, ...r); const al = this.textAlign, W = this.measureText(t).width; let x0 = al === 'center' ? x - W / 2 : al === 'right' || al === 'end' ? x - W : x; this.textAlign = 'left'; for (const ch of t) { f.call(this, ch, x0, y); x0 += mT.call(this, ch).width + s; } this.textAlign = al; };
+  P.fillText = draw(fT); P.strokeText = draw(sT); }
 const MD = -0.010; /* 스타일 1: 몸체를 1cm 낮춰 플래터가 두꺼워 보이게 — 판·바늘·암 높이는 그대로 */
 const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = PHONE_Q ? 1024 : 2048; // 아이폰: 그림자 지도·화면 해상도를 낮춰 가볍게 (형 2026-11-29)
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
@@ -227,7 +240,7 @@ export class Renderer {
     const c = this.canvas, asp = c.width / c.height, z = st.zoom, zi = Math.max(0, z), [sx, sy] = stylusXY(st.al);
     const ae = st.aspEff || asp; // Album Library: 양쪽 정보창 사이 폭 기준으로 크기 맞춤
     const pn = st.pan || [0, 0]; // Album Library: 화면 이동
-    const at = st.at || [lerp(0.042, sx, zi) + pn[0], lerp(0, sy, zi) + pn[1], lerp(-0.015, 0, zi)], base = Math.max(0.95, 0.95 * 1.5 / ae);
+    const at = st.at || [lerp(0.042, sx, zi) + pn[0], lerp(0, sy, zi) + pn[1], lerp(-0.015, 0, zi)], base = Math.max(1.677 / Math.sqrt(ae), 0.95 * 1.5 / ae, 1.25); /* 면적 기준 (형 2026-12-02): 쓸 수 있는 화면 넓이에 비례해 기기 넓이가 정해짐 — 형 화면(폭/높이 1.25)에서 지금 크기, 아주 좁으면 가로 폭, 아주 넓어도 위아래는 안 넘게 */
     const dist = (st.distK || 1) * (st.dist || (z >= 0 ? lerp(base, 0.06, z) : base * Math.exp(-0.9 * z))), ce = Math.cos(st.el);   // z < 0 pulls back
     const eye = [at[0] + dist * ce * Math.sin(st.az), at[1] - dist * ce * Math.cos(st.az), at[2] + dist * Math.sin(st.el)];
     const v = G.lookAt(eye, at);

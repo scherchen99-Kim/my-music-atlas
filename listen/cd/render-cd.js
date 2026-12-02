@@ -6,6 +6,14 @@ import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
+/* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
+function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
+  if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
+  else if (k === 'pause') { const b = h * 0.3, g = h * 0.26; x.rect(cx - g / 2 - b, cy - h / 2, b, h); x.rect(cx + g / 2, cy - h / 2, b, h); }
+  else if (k === 'stop') { const s = h * 0.84; x.rect(cx - s / 2, cy - s / 2, s, s); }
+  else if (k === 'next' || k === 'prev') { const w = h * 0.62, d = k === 'next' ? 1 : -1; tri(cx - d * w, d, w); tri(cx, d, w); }
+  else if (k === 'pp') { const w = h * 0.8, b = h * 0.2, g = h * 0.18, sp = h * 0.32, tot = w + sp + b * 2 + g, x0 = cx - tot / 2; tri(x0, 1, w); x.rect(x0 + w + sp, cy - h / 2, b, h); x.rect(x0 + w + sp + b + g, cy - h / 2, b, h); }
+  x.fill(); }
 export const CD = {
   X0: -0.175, X1: 0.175, Y0: -0.145, Y1: 0.145, TOP: 0, BODY_TOP: -0.008, BOTTOM: -0.062, FLOOR: -0.080,
   D: [-0.030, 0.022], WELL: 0.103, R: 0.096, DISC_Z: -0.0034,
@@ -268,7 +276,7 @@ export class CdRenderer {
       if (d.msg) { g.font = '600 130px ' + vf; g.textAlign = 'center'; g.fillText(d.msg, W / 2, H / 2 + 4); }
       else { // 참고 사진(Audionet)처럼: 왼쪽 큰 ▶, 가운데 'Track' 위 곡 번호, 오른쪽 'Track Time' · 'min sec' 위 시간
         const stop = d.state === 'stop', tr = String(d.track || d.tracks || 0).padStart(2, '0'), tm = stop ? (d.total || '--:--') : (d.time || '0:00'); /* 멈춤엔 전체 시간 (형 2026-11-30) */
-        g.textAlign = 'center'; g.font = '400 150px ' + vf; g.fillText(d.state === 'play' ? '▶' : d.state === 'pause' ? '❚❚' : '■', W * 0.10, H * 0.69);
+        g.textAlign = 'center'; drawIcon(g, d.state === 'play' ? 'play' : d.state === 'pause' ? 'pause' : 'stop', W * 0.10, H * 0.69 - 52, 104);
         g.font = '500 62px ' + vf; g.fillText(stop ? 'Tracks' : 'Track', W * 0.33, H * 0.16); g.font = '500 190px ' + vf; g.fillText(tr, W * 0.33, H * 0.71);
         g.font = '500 62px ' + vf; g.fillText(stop ? 'Total Time' : 'Track Time', W * 0.72, H * 0.16); g.font = '500 190px ' + vf; g.fillText(tm, W * 0.72, H * 0.71); /* 형 2026-11-30: 위 글자와 숫자 사이 띄움 (0.24/0.66 → 0.16/0.71) */ /* 'min sec' 줄 빼고 Track과 같은 높이 한 줄 (형 2026-11-29) */
       }

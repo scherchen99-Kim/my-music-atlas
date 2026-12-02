@@ -4,11 +4,11 @@ export const STATIONS = [
   { f: 88.7, name: 'BR-Klassik', city: 'München', genre: 'Classical', url: 'https://dispatcher.rndfnk.com/br/brklassik/live/mp3/high' },
   { f: 90.3, name: 'Radio Swiss Jazz', city: 'Basel', genre: 'Jazz', url: 'https://stream.srg-ssr.ch/srgssr/rsj/aac/192', icy: 0, meta: 'https://livestreaming-node-1.srg-ssr.ch/srgssr/rsj/aac/192' },
   { f: 91.9, name: 'Radio Classique', city: 'Paris', genre: 'Classical', url: 'https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3', icy: 16000 },
-  { f: 93.9, name: 'CBS 음악FM', city: 'Seoul', genre: 'Music', url: 'https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8', hls: true },
-  { f: 94.5, name: 'YTN 라디오', city: 'Seoul', genre: 'News', url: 'https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8', hls: true },
+  { f: 93.9, name: 'CBS Music FM', city: 'Seoul', genre: 'Music', url: 'https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8', hls: true },
+  { f: 94.5, name: 'YTN Radio', city: 'Seoul', genre: 'News', url: 'https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8', hls: true },
   { f: 96.4, name: 'Classic FM Calm', city: 'London', genre: 'Classical', url: 'https://media-ice.musicradio.com/ClassicFMCalmMP3', icy: 0 },
-  { f: 98.1, name: 'CBS 표준FM', city: 'Seoul', genre: 'Talk', url: 'https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8', hls: true },
-  { f: 99.1, name: '국악방송', city: 'Seoul', genre: 'Gugak', url: 'https://mgugaklive.nowcdn.co.kr/gugakradio/gugakradio.stream/playlist.m3u8', hls: true }, /* OBS는 웹에서 안 열려 바꿈 (2026-11-30) */
+  { f: 98.1, name: 'CBS Standard FM', city: 'Seoul', genre: 'Talk', url: 'https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8', hls: true },
+  { f: 99.1, name: 'Gugak FM', city: 'Seoul', genre: 'Gugak', url: 'https://mgugaklive.nowcdn.co.kr/gugakradio/gugakradio.stream/playlist.m3u8', hls: true }, /* OBS는 웹에서 안 열려 바꿈 (2026-11-30) */
   { f: 101.6, name: 'Radio Swiss Classic', city: 'Zürich', genre: 'Classical', url: 'https://stream.srg-ssr.ch/srgssr/rsc_de/aac/192', icy: 0, meta: 'https://livestreaming-node-2.srg-ssr.ch/srgssr/rsc_de/aac/192' },
   { f: 103.3, name: 'Jazz Radio', city: 'Lyon', genre: 'Jazz', url: 'https://jazzradio.ice.infomaniak.ch/jazzradio-high.aac', icy: 16000 },
   { f: 105.1, name: 'KEXP', city: 'Seattle', genre: 'Indie', url: 'https://kexp.streamguys1.com/kexp160.aac', kexp: true },

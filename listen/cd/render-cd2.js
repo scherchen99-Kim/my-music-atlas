@@ -3,6 +3,14 @@
 // CD 1 렌더러의 판 그림·표시창·셰이더를 같이 씀. 상표·모델명 없음.
 import * as G from '../vinyl/gl-util.js';
 
+/* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
+function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
+  if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
+  else if (k === 'pause') { const b = h * 0.3, g = h * 0.26; x.rect(cx - g / 2 - b, cy - h / 2, b, h); x.rect(cx + g / 2, cy - h / 2, b, h); }
+  else if (k === 'stop') { const s = h * 0.84; x.rect(cx - s / 2, cy - s / 2, s, s); }
+  else if (k === 'next' || k === 'prev') { const w = h * 0.62, d = k === 'next' ? 1 : -1; tri(cx - d * w, d, w); tri(cx, d, w); }
+  else if (k === 'pp') { const w = h * 0.8, b = h * 0.2, g = h * 0.18, sp = h * 0.32, tot = w + sp + b * 2 + g, x0 = cx - tot / 2; tri(x0, 1, w); x.rect(x0 + w + sp, cy - h / 2, b, h); x.rect(x0 + w + sp + b + g, cy - h / 2, b, h); }
+  x.fill(); }
 export const CD2 = {
   X0: -0.200, X1: 0.200, /* 가로 40cm (형 2026-12-01) */ Y0: -0.150, Y1: 0.150, BOTTOM: -0.060, TOP: 0.100, FLOOR: -0.080,
   WALL: 0.012, INSET: 0, SIDE: 0.016,                          // 앞판 = 섀시 앞면 (형 2026-12-01: 윗면·앞면 한 섀시, 옆면만 원목 판)
@@ -117,7 +125,7 @@ export class Cd2Renderer {
     { const PPM = 6000, P = T.PRINT, c = document.createElement('canvas'); c.width = Math.round((P[2] - P[0]) * PPM); c.height = Math.round((P[3] - P[1]) * PPM); const x = c.getContext('2d');
       const at = (wx, wz) => [(wx - P[0]) * PPM, (P[3] - wz) * PPM], t = (s, wx, wz, mm, w = 600) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; const [px, py] = at(wx, wz); x.fillText(s, px, py); };
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '6px'; } catch (e) {}
-      [['◀◀', T.BTN[0][0]], ['▶❚❚', T.BTN[1][0]], ['■', T.BTN[2][0]], ['▶▶', T.BTN[3][0]]].forEach(([s, bx]) => t(s, bx, T.BTN[0][1] - 0.0125, 3.2, 500));
+      [['prev', T.BTN[0][0], 3.0], ['pp', T.BTN[1][0], 3.0], ['stop', T.BTN[2][0], 2.6], ['next', T.BTN[3][0], 3.0]].forEach(([k, bx, mm]) => { const [px, py] = at(bx, T.BTN[0][1] - 0.0135); drawIcon(x, k, px, py, mm * 0.001 * PPM); });
       t('VOLUME', T.KNOB[0], T.KNOB[1] + T.KNOB_R + 0.008, 2.6); t('INPUT', T.SEL[0], T.SEL[1] + T.SEL_R + 0.014, 2.6);
       [['CD', -0.75], ['LINE', -0.25], ['AUX', 0.25], ['PHONO', 0.75]].forEach(([tt, a]) => t(tt, T.SEL[0] + Math.sin(a) * (T.SEL_R + 0.007), T.SEL[1] + Math.cos(a) * (T.SEL_R + 0.007), 1.9, 500));
       t('PHONES', T.JACK[0], T.JACK[1] - 0.010, 2.0); t('POWER', T.PWR[0], T.PWR[1] + 0.0215, 2.2);
@@ -166,7 +174,7 @@ export class Cd2Renderer {
   setDisplay(d, title) { const key = JSON.stringify([d, title]); if (key === this._infoKey) return; this._infoKey = key; const c = this.ic || (this.ic = Object.assign(document.createElement('canvas'), { width: 1408, height: Math.round(1408 * (T.INFO[3] - T.INFO[1]) / (T.INFO[2] - T.INFO[0])) })), x = c.getContext('2d'), W = c.width, H = c.height;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.fillStyle = '#f06010'; x.textBaseline = 'middle'; const f = (px, w = 500) => { x.font = w + ' ' + px + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; };
     if (d && d.msg) { f(H * 0.55, 600); x.textAlign = 'center'; x.fillText(d.msg, W / 2, H / 2); }
-    else if (d) { const st = d.state === 'play' ? '▶' : d.state === 'pause' ? '❚❚' : '■'; f(H * 0.42, 600); x.textAlign = 'left'; x.fillText(st + '  ' + (d.track ? String(d.track).padStart(2, '0') : String(d.tracks || 0)), W * 0.03, H / 2);
+    else if (d) { f(H * 0.42, 600); x.textAlign = 'left'; drawIcon(x, d.state === 'play' ? 'play' : d.state === 'pause' ? 'pause' : 'stop', W * 0.03 + H * 0.15, H / 2, H * 0.3); x.fillText((d.track ? String(d.track).padStart(2, '0') : String(d.tracks || 0)), W * 0.03 + H * 0.5, H / 2);
       x.textAlign = 'right'; x.fillText(d.time || d.total || '', W * 0.97, H / 2); f(H * 0.40, 500); x.textAlign = 'center'; let t = String(title || ''); while (t.length > 3 && x.measureText(t).width > W * 0.56) t = t.slice(0, -2); x.fillText(t === String(title || '') ? t : t + '…', W / 2, H / 2); }
     this._infoDirty = true; if (!this.tex.info) this.tex.info = this.gl.createTexture(); }
   btnPos(i) { return i === 4 ? [T.PWR[0], this.FY - 0.006, T.PWR[1]] : [T.BTN[i][0], this.FY - 0.004, T.BTN[i][1]]; }

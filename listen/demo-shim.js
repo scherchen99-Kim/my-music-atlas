@@ -13,10 +13,10 @@ if (Q.get('demo') === '1') {
       tracks: T('jazz2/', [['Backbay Lounge', 267], ['Bossa Antigua', 283], ['Apero Hour', 283]]) },
     { id: 'demo-blue', genre: 'Blues · Piano', title: 'Vienna Blue', artist: 'Doc & Lena Selyanina', cover: D + 'blue/cover.jpg', year: 2009, lic: 'CC BY 3.0', src: 'https://archive.org/details/mt021',
       tracks: T('blue/', [['Vienna Blue', 352]]) }, /* 형 2026-11-30: 9·11·13·16번 삭제 */ /* 형 2026-11-30: 다시 살림 (피아노곡, 문제 아니었음) */
-    { id: 'demo-grieg', genre: 'Orchestral', title: 'Peer Gynt Suite No.1', artist: 'Musopen', cover: D + 'grieg/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: '표지: 아리',
+    { id: 'demo-grieg', genre: 'Orchestral', title: 'Peer Gynt Suite No.1', artist: 'Musopen', cover: D + 'grieg/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: Ari',
       tracks: T('grieg/', [['Grieg: Peer Gynt Suite No.1 – Morning Mood', 229]]) },
     { id: 'demo-strings', genre: 'Strings', title: 'String Quartets', artist: 'Musopen', cover: D + 'strings/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac',
-      art: '표지: 아리(ChatGPT)가 그린 그림', /* 이 녹음 모음엔 정식 표지가 없어 새로 그림 (형 2026-11-29) */
+      art: 'Cover: illustration by Ari (ChatGPT)', /* 이 녹음 모음엔 정식 표지가 없어 새로 그림 (형 2026-11-29) */
       tracks: T('strings/', [['Dvořák: String Quartet No.12 “American” – II. Lento', 471]]) },
     { id: 'demo-folk', genre: 'Acoustic', title: 'To Anywhere', artist: 'Zak Whitefield', cover: D + 'folk/cover.jpg', year: 2014, lic: 'Public Domain', src: 'https://archive.org/details/Hfr040-ZakWhitefield-ToAnywhere..',
       tracks: T('folk/', [['Companion', 205], ['Lullaby', 194], ['Paradise', 188, 4], ['Street Dreamers', 184, 5]]) },
@@ -36,7 +36,12 @@ if (Q.get('demo') === '1') {
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches; /* 휴대폰: 소리 빛 장치 안 씀 — 아이폰에서 잠기면 소리가 통째로 안 남 (형 2026-11-30) */
   const glowOn = () => { if (TOUCH) return; if (ac) { if (ac.state === 'suspended') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); const src = ac.createMediaElementSource(au); an = ac.createAnalyser(); an.fftSize = 2048; an.smoothingTimeConstant = 0.8; src.connect(an); an.connect(ac.destination); fd = new Uint8Array(an.frequencyBinCount); const sp = ac.createChannelSplitter(2); src.connect(sp); const aL = ac.createAnalyser(), aR = ac.createAnalyser(); aL.fftSize = aR.fftSize = 1024; sp.connect(aL, 0); sp.connect(aR, 1); const bL = new Float32Array(1024), bR = new Float32Array(1024); /* 레벨 미터용 왼·오른쪽 소리 크기 (형 2026-12-01) — 실제 나오는 소리를 잼 */
       const rms = (an2, b) => { an2.getFloatTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) q += b[i] * b[i]; return Math.sqrt(q / b.length); }; window.__demoLevel = () => (au.paused ? null : [rms(aL, bL), rms(aR, bR)]); } catch (e) { ac = null; } };
-  const play = () => { stopped = false; want = true; au.muted = false; glowOn(); const p = au.play(); if (p && p.catch) p.catch(() => {}); };
+  /* 아이폰 (형 2026-12-02: LP 바늘을 끌어 놓으면 무음) — 끌기는 '누름'으로 안 쳐서 소리가 막힘. 처음 톡 누르는 순간 소리 길을 열어 두고, 막혔으면 다음 톡에 바로 이어서 재생 */
+  let unlocked = false, pending = false, tip = null;
+  const showTip = (on) => { if (!TOUCH) return; /* 안내는 소리가 실제로 막혔을 때만 (2026-12-02 시뮬레이터: 처음 한 번만 띄우니 두 번째 방문부터 바늘을 내려도 무음에 안내도 없었음). 한 번 톡 누르면 그 방문 동안은 다시 안 막힘, 4초 뒤 사라짐 */ if (on && !tip) { tip = document.createElement('div'); tip.textContent = 'Tap once for sound'; tip.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:14px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(tip); } if (!on && tip) { tip.remove(); tip = null; } };
+  const onTap = () => { if (tip) showTip(false); /* 톡 누르면 안내는 무조건 사라짐 (형 2026-12-02: 안 사라짐) */ if (pending) { pending = false; play(); return; } if (unlocked || !au.paused) return; unlocked = true; const m = au.muted; au.muted = true; const p = au.play(); if (p && p.then) p.then(() => { if (!want) au.pause(); au.muted = m; }).catch(() => { unlocked = false; au.muted = m; }); };
+  if (TOUCH) { for (const t of ['touchend', 'pointerup', 'click']) addEventListener(t, onTap, true); }
+  const play = () => { stopped = false; want = true; au.muted = false; glowOn(); const p = au.play(); if (p && p.catch) p.then(() => { pending = false; showTip(false); }).catch(() => { if (TOUCH && want) { pending = true; showTip(true); clearTimeout(window.__tipT); window.__tipT = setTimeout(() => showTip(false), 4000); } }); }; /* 다시 막혀도 안내는 4초 뒤 사라짐 */
   load(0);
   au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
@@ -72,7 +77,7 @@ if (Q.get('demo') === '1') {
   addEventListener('DOMContentLoaded', () => { // 아이폰 사파리: 홈 화면에 추가하면 전체 화면 — 처음 한 번만 한 줄
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let seen = false; try { seen = !!localStorage.getItem('alA2HS'); } catch (e) {}
     if (!ios || navigator.standalone || seen) return;
-    const d = document.createElement('div'); d.className = 'a2hs'; d.innerHTML = '공유 버튼 → 홈 화면에 추가 하면 주소창 없이 전체 화면으로 열려요 <button aria-label="닫기">×</button>'; document.body.appendChild(d);
+    const d = document.createElement('div'); d.className = 'a2hs'; d.innerHTML = '<span>Share → Add to Home Screen for full screen</span><button aria-label="Close">×</button>'; document.body.appendChild(d);
     d.querySelector('button').addEventListener('click', () => { d.remove(); try { localStorage.setItem('alA2HS', '1'); } catch (e) {} });
   });
   addEventListener('DOMContentLoaded', () => {
