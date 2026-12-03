@@ -360,7 +360,7 @@ html:not(.phone):not(.mini) .albtn{display:grid;place-items:center;position:fixe
 html:not(.phone) .al-sheet.open{align-items:stretch;justify-content:flex-end} html:not(.phone) .al-sh{width:432px;max-height:none;border-radius:20px 0 0 20px;padding:18px 16px} html:not(.phone) .al-grab{display:none} html:not(.phone) .al-row:hover{background:rgba(255,255,255,.07)}
 .homebtn{position:fixed;z-index:31;left:24px;top:20px;width:40px;height:40px;border:0;background:none;padding:0;cursor:pointer}
 .homebtn svg{width:34px;height:34px;display:block;margin:auto}.homebtn circle,.homebtn path{fill:#fff}.homebtn .k{fill:#000}
-html.mini .homebtn{display:none} html:not(.phone) .help{padding-left:60px}
+html.mini .homebtn{display:none} html:not(.phone) .homebtn{width:200px;left:28px} html:not(.phone) .homebtn svg{width:200px;height:auto;margin:0} html:not(.phone) .help{padding-left:232px}
 html.phone .homebtn{left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px}
 html.phone:not(.pt) .homebtn{top:calc(env(safe-area-inset-top) + 12px);left:calc(env(safe-area-inset-left) + 14px)}
 html.phone .albtn{display:grid;place-items:center;position:fixed;z-index:31;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(20,20,22,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0;cursor:pointer}
@@ -405,6 +405,6 @@ html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t446"></script>
+<script type="module" src="./listen.js?v=t447"></script>
 </body>
 </html>
