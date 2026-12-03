@@ -27,6 +27,7 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;fon
 .dim,.pool,.beam{position:absolute;pointer-events:none}
 .dim{inset:0;z-index:0}
 .pool{z-index:0;background:radial-gradient(38% 48% at 40% 50%,rgba(255,255,255,0.15),rgba(255,255,255,0.099) 40%,rgba(255,255,255,0.030) 70%,transparent),radial-gradient(38% 48% at 60% 50%,rgba(255,255,255,0.15),rgba(255,255,255,0.099) 40%,rgba(255,255,255,0.030) 70%,transparent),radial-gradient(31% 48% at 32% 50%,rgba(255,255,255,0.09),rgba(255,255,255,0.059) 40%,rgba(255,255,255,0.018) 70%,transparent),radial-gradient(31% 48% at 68% 50%,rgba(255,255,255,0.09),rgba(255,255,255,0.059) 40%,rgba(255,255,255,0.018) 70%,transparent),radial-gradient(48% 48% at 50% 50%,rgba(255,255,255,0.10),rgba(255,255,255,0.066) 40%,rgba(255,255,255,0.020) 70%,transparent)}
+#tint{position:absolute;inset:0;z-index:0;mix-blend-mode:screen;pointer-events:none;display:none;transition:background-color .35s} /* 고른 배경색을 무대에 바로 — 검은 곳은 그 색, 조명은 그 위에 더해짐 (형 2026-12-04) */
 .beam{left:0;top:0;z-index:2;mix-blend-mode:screen}
 .cap b{font-size:25px;font-weight:800;letter-spacing:.14em;margin-right:-.14em;line-height:1}
 .cap span{margin-top:10px;font-size:13px;letter-spacing:.08em;margin-right:-.08em;opacity:.65;line-height:1}
@@ -38,7 +39,11 @@ html.h #hint{font-size:3.25vw}
 .cap i{font-style:normal} .cap i+i::before{content:' · '}
 /* 아이폰 세로 (형 2026-12-03: 좁은 화면에서 돌리지 말고 한 대씩 크게, 옆으로 밀기) — 데스크탑·가로는 원판 그대로 */
 html.h .cap b{font-size:5.5vw} html.h .cap span{margin-top:2.5vw;font-size:3.25vw;line-height:1.5;text-align:center;letter-spacing:.03em;margin-right:0} html.h .cap i{display:block} html.h .cap i+i::before{content:none}
-#dots{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh);display:none;justify-content:center;gap:3vw;z-index:84;pointer-events:none} html.h #dots{display:flex} #dots u{width:1.5vw;height:1.5vw;border-radius:50%;background:#fff;opacity:.25}
+#dots{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh);display:none;justify-content:center;gap:3vw;z-index:84;pointer-events:none} html.h #dots{display:flex;bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh + 46px)} #dots u{width:1.5vw;height:1.5vw;border-radius:50%;background:#fff;opacity:.25}
+/* 감상실 배경색 (형 2026-12-04: 기기 색과 헷갈리지 않게 첫 화면에서 따로 — 한 번 고르면 모든 기기에). 아이폰만. 값은 listen.js BGC·BGP 와 같게 */
+#bg{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 14px);z-index:3;display:none;align-items:center;border-radius:22px;border:1px solid transparent;touch-action:manipulation} #bg.ph{display:flex} html.h #bg{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 1.4vh)} /* 세로: 기기 점 아래 중앙 (형 2026-12-04) */
+#bg button{all:unset;width:36px;height:42px;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent} html.h .cap span{opacity:.85}
+#bg button i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)} #bg button.on i{outline:1.5px solid #fff;outline-offset:3px}
 </style></head><body>
 <svg id="s" class="logo" viewBox="44 62 390 110" xmlns="http://www.w3.org/2000/svg">
   <defs><clipPath id="row1"><rect x="140" y="60" width="300" height="52"/></clipPath><clipPath id="row2"><rect x="140" y="112" width="300" height="60"/></clipPath></defs>
@@ -55,6 +60,7 @@ html.h .cap b{font-size:5.5vw} html.h .cap span{margin-top:2.5vw;font-size:3.25v
   <g id="w2" clip-path="url(#row2)"><g class="lt"><path d="M151.97,153.99v-27.64c0-3,1.61-4.61,4.61-4.61h25.11c5.99,0,9.22,3.22,9.22,9.21v8.76c0,5.99-3.23,9.22-9.22,9.22h-10.37v5.06c0,3-1.61,4.61-4.61,4.61h-10.13C153.58,158.6,151.97,156.99,151.97,153.99ZM173.21,144.32h9.03c1.06,0,1.89-.83,1.89-1.89v-.37c0-1.06-.83-1.89-1.89-1.89h-9.03c-1.06,0-1.89.83-1.89,1.89v.37C171.32,143.49,172.15,144.32,173.21,144.32Z"/></g><g class="lt"><path d="M195.51,149.39v-23.04c0-3,1.62-4.61,4.61-4.61h10.14c3,0,4.61,1.61,4.61,4.61v14.28h13.59c3,0,4.61,1.61,4.61,4.61v8.75c0,3-1.61,4.61-4.61,4.61h-23.73C198.74,158.6,195.51,155.38,195.51,149.39Z"/></g><g class="lt"><path d="M237.68,153.99v-18.43c0-8.98,4.84-13.82,13.82-13.82h15.67c8.99,0,13.82,4.84,13.82,13.82v18.43c0,3-1.61,4.61-4.6,4.61h-10.14c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.13C239.29,158.6,237.68,156.99,237.68,153.99ZM261.64,139.34v-11.15c0-1.2-.64-1.84-1.84-1.84h-.92c-1.2,0-1.85.64-1.85,1.84v11.15H261.64Z"/></g><g class="lt"><path d="M298.04,153.99v-5.57c-8.11-.46-12.44-5.25-12.44-13.78v-8.29c0-3,1.61-4.61,4.61-4.61h10.14c2.99,0,4.61,1.61,4.61,4.61v15.66c0,1.2.64,1.85,1.84,1.85h.92c1.2,0,1.84-.65,1.84-1.85v-15.66c0-3,1.62-4.61,4.61-4.61h10.14c3,0,4.61,1.61,4.61,4.61v8.29c0,8.53-4.33,13.32-12.44,13.78v5.57c0,3-1.62,4.61-4.61,4.61h-9.22C299.66,158.6,298.04,156.99,298.04,153.99Z"/></g></g>
 </svg>
 <div id="stage"></div>
+<div id="bg" aria-label="Background"></div>
 <div id="veil"></div>
 <div id="hint">TAP TO PLAY</div>
 <div class="fade" id="fade"></div>
@@ -71,7 +77,7 @@ const CAT = [
 ];
 const N = CAT.length, STEP = Math.PI * 2 / N, stage = document.getElementById('stage');
 const mk = (n, c) => { const e = document.createElement(n); e.className = c; stage.appendChild(e); return e; };
-const dim = mk('div', 'dim'), pool = mk('div', 'pool'), beam = mk('canvas', 'beam');
+const dim = mk('div', 'dim'), pool = mk('div', 'pool'), tint = mk('div', ''), beam = mk('canvas', 'beam'); tint.id = 'tint'; var bgTint;
 /* 빛줄기: 양쪽 위 여러 곳에서 비스듬히 내려와 맨 앞 제품에서 만남 (형 2026-12-03). x=화면 가운데에서 떨어진 정도(화면 폭 비율) · t=닿는 자리(제품 폭 비율) · p=세기 */
 const LIGHTS = [{ x: -0.50, t: 0.10, p: 0.85 }, { x: -0.27, t: -0.10, p: 1 }, { x: 0.27, t: 0.10, p: 1 }, { x: 0.50, t: -0.10, p: 0.85 }];
 function drawBeam(vw, vh) { const q = 0.5, w = Math.round(vw * q), bh = Math.min(vh, G.fy + G.w0 * 0.12), h = Math.round(bh * q); beam.width = w; beam.height = h; beam.style.width = vw + 'px'; beam.style.height = bh + 'px';
@@ -107,7 +113,7 @@ function drawH() { const vw = SW(), cur = ((Math.round(pos) % N) + N) % N;   /* 
     o.d.style.visibility = o.sh.style.visibility = off ? 'hidden' : ''; o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 20 + Math.round((1 - q) * 10); o.d.style.filter = `brightness(${0.26 + 0.86 * lit})`;
     o.sh.style.opacity = lit; o.sh.style.width = z.sw * w + 'px'; o.sh.style.transform = `translate(${x - w / 2 + z.sl * w}px, ${y + z.st * w}px)`;
     o.t.style.transform = `translate(${x}px, ${G.fy + vw * 0.115}px)`; o.t.style.opacity = LT * Math.max(0, 1 - q * 1.8); dots.children[i].style.opacity = LT * (i === cur ? 1 : 0.28); }); }
-function draw() { if (H) { drawH(); return; } items.forEach((o) => { o.d.style.visibility = o.sh.style.visibility = ''; });
+function draw() { if (bgTint) bgTint(); if (H) { drawH(); return; } items.forEach((o) => { o.d.style.visibility = o.sh.style.visibility = ''; });
   items.forEach((o, i) => { const a = (i - pos) * STEP, c = Math.cos(a), s = (G.far - 1) / (G.far - c), x = G.cx + Math.sin(a) * G.R * s, y = G.hz + (G.fy - G.hz) * s;
     const z = SZ[CAT[i].k], w = G.w0 * CAT[i].w * s, h = w * z.h / z.w;
     o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 10 + Math.round(s * 100); const lt = Math.max(0, Math.min(1, (c - 0.35) / 0.6)), lit = LT * lt * lt * (3 - 2 * lt), far = 0.26 + 0.15 * (c + 0.81) / 1.12;   /* 빛 속 = 1.12, 옆 .41, 뒤 .26 */
@@ -133,6 +139,17 @@ addEventListener('resize', size); size(); if (window.ResizeObserver) { let sh = 
 let shown = performance.now();
 setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || document.hidden || start !== null) { shown = now; return; }
   if (now - shown > 4500 && (!touched || now - touched > 10000)) { shown = now; target = Math.round(target); choose(target + 1); } }, 250);
+/* 감상실 배경색: 늘 다 펼쳐 둠, 누르면 바로 바뀜 (형 2026-12-04) */
+(() => { const el = document.getElementById('bg'), rgb = { black: '9,9,10', charcoal: '42,42,45', navy: '22,38,79', purple: '55,32,84', burgundy: '84,19,31', green: '15,55,42', orange: '204,92,26' };
+  let cur = ''; try { cur = localStorage.getItem('alBg') || ''; } catch (e) {} if (!rgb[cur]) cur = '';
+  const draw = () => { el.innerHTML = ['', ...Object.keys(rgb)].map((k) => '<button data-k="' + k + '" aria-label="Background: ' + (k || 'auto') + '"' + (k === cur ? ' class="on"' : '') + '><i style="background:' + (k ? 'rgb(' + rgb[k] + ')' : 'conic-gradient(rgb(204,92,26) 0 25%,rgb(22,38,79) 25% 50%,rgb(55,32,84) 50% 75%,rgb(42,42,45) 75%)') + '"></i></button>').join(''); };
+  const AUTO = { lp: 'black', cd: 'orange', tape: 'navy', radio: 'purple', tv: 'charcoal' };
+  bgTint = () => { const on = PH || innerWidth <= 600; beam.style.display = pool.style.display = on ? 'none' : ''; if (on) stage.style.backgroundImage = 'none'; const c = rgb[cur || AUTO[CAT[((Math.round(pos) % N) + N) % N].k]]; tint.style.display = on ? 'block' : ''; tint.style.backgroundColor = on ? 'rgb(' + c + ')' : ''; document.documentElement.style.background = document.body.style.background = on ? 'rgb(' + c + ')' : ''; };   /* 기기별 색이면 넘길 때마다 그 기기 색 */
+  const fit = () => { el.classList.toggle('ph', PH || innerWidth <= 600); bgTint(); }; draw(); fit(); addEventListener('resize', fit);
+  el.addEventListener('pointerdown', (e) => { e.stopPropagation(); touched = performance.now(); }); el.addEventListener('pointerup', (e) => e.stopPropagation());
+  el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; touched = performance.now(); 
+    cur = b.dataset.k; try { if (cur) localStorage.setItem('alBg', cur); else localStorage.removeItem('alBg'); } catch (x) {} draw(); bgTint(); });
+})();
 /* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
 (() => {
 const MODE = +(/[?&]intro=(\d)/.exec(location.search) || [])[1] || 0;   /* 1: 홈이 그려지는 로고 · 2: 판이 왼쪽에서 굴러옴 */

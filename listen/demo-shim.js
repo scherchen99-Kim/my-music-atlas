@@ -59,8 +59,8 @@ if (Q.get('demo') === '1') {
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
   let idx = 0, stopped = true, want = false, vol = 60; /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
-  let shown = ''; const load = (i) => { idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
-  const atFrac = (f) => { const go = () => { au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
+  let shown = '', seekNo = 0; const load = (i) => { seekNo++; /* 새로 걸면 기다리던 예전 위치 이동은 버림 */ idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
+  const atFrac = (f) => { const my = ++seekNo, go = () => { if (my !== seekNo) return; au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
   // 소리 빛 (형 2026-11-30: 샘플이니 보여 주기 — 곡목 아래, 출처 줄 바로 위). 실제 소리를 나눠 낮은음→높은음 = 왼쪽→오른쪽
   let ac = null, an = null, fd = null;
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches; /* 휴대폰: 소리 빛 장치 안 씀 — 아이폰에서 잠기면 소리가 통째로 안 남 (형 2026-11-30) */
@@ -97,7 +97,7 @@ if (Q.get('demo') === '1') {
       else if (a === 'previous') { load(idx - 1); play(); }
       return J({ ok: true });
     }
-    if (p === '/rl/seek') { atFrac(b.fraction || 0); return J({ ok: true }); }
+    if (p === '/rl/seek') { const f = b.fraction || 0; if (f < 0.004) load(idx); else atFrac(f); /* 처음부터 = 곡을 새로 걸기: 위치 이동에 기대면 듣던 자리에서 나올 수 있음 (형 2026-12-04: LP 재생은 무조건 처음부터) */ return J({ ok: true }); }
     if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); au.volume = vol / 100; return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') { load(b.index || 0); if ((b.fraction || 0) > 0.01) atFrac(b.fraction); play(); return J({ ok: true }); }
     if (p.startsWith('/rl/')) return J({ ok: false });

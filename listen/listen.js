@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=sm21'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm22'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb65s';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an37s';
@@ -32,6 +32,12 @@ const MINI = Q.get('mini') === '1', NOWM = MINI || Q.get('now') === '1';
 if (MINI) document.documentElement.classList.add('mini');
 // 아이폰 가로(phone=1, 형 2026-11-29): 화면 가득 턴테이블만 — 보기·색·소리 메뉴 없이 아날로그 조작만, 세로로 돌리면 부모 창이 닫음(음악은 계속)
 const PHONE = Q.get('phone') === '1'; if (PHONE) document.documentElement.classList.add('phone');
+/* 아이폰: 바닥·지평선 없이 기기마다 단색 배경 (형 2026-12-04) — LP 검정 · CD 주황 · TAPE 남색 · RADIO 보라 · TV 진회색 */
+const BGC = { lp: [0.035, 0.035, 0.038], cd: [0.80, 0.36, 0.10], tape: [0.085, 0.15, 0.31], radio: [0.215, 0.125, 0.33], dab: [0.215, 0.125, 0.33], tv: [0.165, 0.165, 0.175] };
+/* COLOR 아래에서 고르면 모든 기기에 그 배경 하나로 (형 2026-12-04), AUTO = 기기마다 다르게 */
+const BGP = { black: BGC.lp, charcoal: BGC.tv, navy: BGC.tape, purple: BGC.radio, burgundy: [0.33, 0.075, 0.12], green: [0.06, 0.215, 0.165], orange: BGC.cd }; let bgPick = ''; try { bgPick = localStorage.getItem('alBg') || ''; } catch (e) {} if (!BGP[bgPick]) bgPick = '';
+const bgCss = (C) => 'rgb(' + C.map((v) => Math.round(v * 255)).join(',') + ')';
+if (PHONE && !MINI) { window.__shotBare = true; let bgD = ''; const P = WebGL2RenderingContext.prototype, o = P.clearColor; P.clearColor = function (r, g, b, al) { if (al !== 1) return o.call(this, r, g, b, al); let d = 'lp'; try { d = deck; } catch (e) {} const C = BGP[bgPick] || BGC[d] || BGC.lp, c = bgCss(C); if (c !== bgD) { bgD = c; document.documentElement.style.background = document.body.style.background = c; } return o.call(this, C[0], C[1], C[2], 1); }; }
 if (PHONE && Q.get('rot') === '1') document.documentElement.classList.add('rot'); // 세로 고정 폰: 부모 창이 눕혀서 띄움 → 돌려서 닫을 수 없으니 × 보임
 if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb'); // 노란 NOW PLAYING은 부모 창이 그림 (어두운 스킨에서도 노랗게)
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };
