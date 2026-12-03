@@ -649,13 +649,14 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   document.body.appendChild(pp);
   // 처음엔 조작부를 꽉 채워 보여 주고(가까이), 단추로 전체 ↔ 가까이 (형 2026-12-02) — 둘 다 FREE라 돌려 볼 수 있음
   const FOCUS = { 'lpmodern': [0.01, 0.01, 0.77, 1.50], 'lpvintage': [0.01, 0.01, 0.77, 1.50], 'cd1': [0, -0.02, 0.66, 0.75], 'cd2': [0, -0.06, 0.66, 0.45], 'tape1': [0.068, 0.0, 0.42, 0.66], /* 조작부만 과감히: 스피커 구멍은 버림 (형 2026-12-02) */ 'tape2': [0, -0.10, 0.68, 0.30], 'radio': [0, -0.04, 0.63, 0.28], 'dab': [0.062, -0.03, 0.40, 0.30], 'tv1': [0, -0.08, 0.64, 0.10], 'tv2': [0, -0.06, 0.60, 0.10] } /* 형 2026-12-02: 기기가 화면 폭을 꽉 채우게 */;   // [x, y(앞 -), 크기(작을수록 가까이), 내려다보는 각도] — 조작에 필요한 부분이 다 들어오게 (형 2026-12-02: 바늘 들어 판에 놓기·버튼까지)
+  const START = { 'lpmodern': [0.077, -0.037, 0.56, 0.56, -0.68], 'lpvintage': [0.047, -0.026, 0.46, 0.56, -0.68] };   /* 형 2026-12-03 원리: ① 뒤 지평선 수평(도는 각도 -0.68) ② 판에 빛이 비쳐 홈이 보임(낮게 0.56) ③ 카트리지와 재생 버튼이 다 들어옴. LP 들어간 첫 화면: 톤암·버튼을 비스듬히 크게 (형 2026-12-03: 위에서 보면 어두워 바늘 놓을 곳이 안 보임, 이 각도는 조명이 받음). [x, y, 크기, 내려다보는 각도, 도는 각도] — TOP 등 고정 각도는 FOCUS 그대로 */
   const devKey = () => deck === 'lp' ? 'lp' + model : deck === 'cd' ? 'cd' + cdModel : deck === 'tape' ? 'tape' + tapeModel : deck === 'tv' ? 'tv' + tvModel : deck;
   let ppClose = true, ppKey = '', tw = 0;
   const zm = document.createElement('button'); zm.id = 'pp-zm'; zm.className = 'pp-zm'; document.body.appendChild(zm);
   const zmIcon = () => { zm.innerHTML = ppClose ? '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full</span>' : '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Controls</span>'; };
   const ppFocus = (close) => { ppClose = close; zmIcon(); if (view) { const f = document.querySelector('#vw button[data-v=free]'); if (f) f.click(); }   // 둘 다 FREE
-    const F0 = FOCUS[devKey()] || [0, 0, 1, 0.6]; camT = { az: 0, el: close ? F0[3] : 0.62 };   /* 전체: 조금 비스듬히 위에서, 확실히 멀리 */   /* 가까이: 앞에서 조금 내려다보게 — 조작부가 정면으로 */
-    const F = FOCUS[devKey()] || [0, 0, 1], to = close ? [F[0], F[1], F[2]] : [0, 0, 1.5], from = [S.pan[0], S.pan[1], freeK], t0 = performance.now(); cancelAnimationFrame(tw);
+    const F0 = START[devKey()] || FOCUS[devKey()] || [0, 0, 1, 0.6]; camT = { az: close ? F0[4] || 0 : 0, el: close ? F0[3] : 0.62 };   /* 전체: 조금 비스듬히 위에서, 확실히 멀리 */   /* 가까이: 앞에서 조금 내려다보게 — 조작부가 정면으로 */
+    const F = F0, to = close ? [F[0], F[1], F[2]] : [0, 0, 1.5], from = [S.pan[0], S.pan[1], freeK], t0 = performance.now(); cancelAnimationFrame(tw);
     const step = (t) => { const u = Math.min(1, (t - t0) / 450), e = u * u * (3 - 2 * u); S.pan = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e]; freeK = from[2] + (to[2] - from[2]) * e; if (u < 1) tw = requestAnimationFrame(step); }; tw = requestAnimationFrame(step); };
   zm.style.display = 'none'; /* '전체' 단추 뺌 (형 2026-12-02: 처음 화면이 이미 전체 — 의미 없음). 가까이·멀리는 손가락으로 */
   const FULL = { 'lpmodern': [0.72, 0.62], 'lpvintage': [0.72, 0.62], 'cd1': [0.65, 0.50], 'cd2': [0.69, 0.45], 'tape1': [0.58, 0.45], 'tape2': [0.68, 0.42], 'radio': [0.63, 0.38], 'dab': [0.57, 0.40], 'tv1': [0.64, 0.22], 'tv2': [0.60, 0.22] };   // FREE 시작: [크기, 내려다보는 각도] — 화면 폭 가득
