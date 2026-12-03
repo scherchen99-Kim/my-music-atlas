@@ -3,7 +3,7 @@
 // 오른쪽: 카운터 창 · VU 미터 둘(뒤에서 불 켜짐) · 아래 테이프 선택 노브·스위치 둘·볼륨 노브·마이크 잭 둘.
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import * as G from '../vinyl/gl-util.js';
-import { TAPE } from './render-tape.js?v=an37s';
+import { TAPE } from './render-tape.js?v=an38s';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,
@@ -172,7 +172,8 @@ export class Tape2Renderer {
     const Cm = this._Cm = G.chain(D, G.T(0, -0.004 * lift, 0.12 * lift * lift), MM);
     const yF1 = TAPE.Y0 + TAPE.INSET + 0.004, MMS = G.chain(G.T(T.CAS_C[0], FY + 0.0105, T.CAS_C[1]), S3(k), G.T(-cx1, -yF1, -cz1)), CmS = G.chain(D, G.T(0, -0.004 * lift, 0.12 * lift * lift), MMS);   // TAPE 1 카세트 몸통·주황 판 (TAPE 1 좌표의 깊이까지 맞춤)
     const casH = (TAPE.CAS[3] - TAPE.CAS[1]) * k, casBodyM = G.chain(D, G.T(0, -0.004 * lift, 0.12 * lift * lift), G.T(T.CAS_C[0], FY + 0.0105, T.CAS_C[1]), (() => { const s = G.ident(); s[0] = T.CAS_W - 0.002; s[10] = casH - 0.002; return s; })());
-    const P = (i) => { const a = i === st.press ? 0.11 : i === st.latch ? 0.09 : 0, /* 재생 중엔 PLAY, 잠시 멈춤엔 PAUSE가 눌린 채로 (진짜 데크처럼) */ yp = FY + 0.004, zp = -0.047; return G.chain(G.T(0, yp, zp), Rx(a), G.T(0, -yp, -zp)); };   // 뒤 축으로 앞이 내려감
+    { /* 건반 눌림 (형 2026-12-04: 반응 좀 더) — 더 깊이, 빨리 내려갔다가 살짝 천천히 올라옴 */ const t = performance.now(), dt = Math.min(0.1, (t - (this._kt || t)) / 1000); this._kt = t; this._ka = this._ka || [0, 0, 0, 0, 0, 0]; for (let i = 0; i < 6; i++) { const to = i === st.press ? 0.24 : i === st.latch ? 0.15 : 0; this._ka[i] += (to - this._ka[i]) * (1 - Math.exp(-dt / (to > this._ka[i] ? 0.035 : 0.09))); } }
+    const P = (i) => { const a = this._ka[i] || 0, /* 재생 중엔 PLAY, 잠시 멈춤엔 PAUSE가 눌린 채로 (진짜 데크처럼) */ yp = FY + 0.004, zp = -0.047; return G.chain(G.T(0, yp, zp), Rx(a), G.T(0, -yp, -zp)); };   // 뒤 축으로 앞이 내려감
     const knobM = G.chain(G.T(T.KNOB[0], FY, T.KNOB[1]), FACE, G.Rz((st.knob || 0) - Math.PI / 2)), selM = G.chain(G.T(T.SEL[0], FY, T.SEL[1]), FACE, G.Rz(st.sel ? -0.6 : 0.6));   /* NORMAL(왼쪽) · CrO2(오른쪽) — 재미로 돌아감 (형 2026-12-02) */
     const pwrM = G.chain(G.T(T.PWR[0], FY, T.PWR[1]), FACE, Rx(st.power === false ? 0.45 : -0.45)) /* 켜짐 = 위(ON) (형 2026-12-02: 반대였음) */, togM = (i, on) => G.chain(G.T(T.TOG[i][0], FY, T.TOG[i][1]), FACE, Rx(on ? 0.4 : -0.4));
     const items = [
@@ -197,7 +198,7 @@ export class Tape2Renderer {
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.slice(1)) { if (it === 'face') continue; gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+    for (const it of items.filter((it) => it[0] !== m.floor)) { if (it === 'face') continue; gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -235,7 +236,7 @@ export class Tape2Renderer {
     if (toon !== 2) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0.6); gl.uniform1f(u.uAmb, 0);
       gl.bindVertexArray(m.vuGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.vuGlass.count); gl.depthMask(true); gl.disable(gl.BLEND); }
-    if (toon) { const REAR = new Set([m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.slice(1).filter((it) => it !== 'face').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
+    if (toon) { const REAR = new Set([m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => it !== 'face').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
     this.cam = cam; return cam;
   }
 }

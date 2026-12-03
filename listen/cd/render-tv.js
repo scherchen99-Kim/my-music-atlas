@@ -111,7 +111,7 @@ float rr(vec2 p, vec2 h, float r) { vec2 d = abs(p) - h + r; return length(max(d
 void mainK() {
   vec3 N = normalize(vN), c;
   if (uKind == 12) {                                  // 브라운관: 꺼지면 검은 회녹색 유리, 켜질 때 가로줄이 위아래로 펴짐, 채널 바꿀 때 눈발
-    vec2 h = (uRect.zw - uRect.xy) * 0.5, ctr = (uRect.xy + uRect.zw) * 0.5, p = vec2(vO.x, vO.z) - ctr, s0 = p / h; vec2 q = vec2(p.x / (1.0 + uBow.x * (1.0 - min(s0.y * s0.y, 1.0))), p.y / (1.0 + uBow.y * (1.0 - min(s0.x * s0.x, 1.0)))); if (rr(q, h, 0.0286) > 0.0) discard; p = q;   // 테두리 선이 바깥으로 휜 화면
+    vec2 h = (uRect.zw - uRect.xy) * 0.5, ctr = (uRect.xy + uRect.zw) * 0.5, p = vec2(vO.x, vO.z) - ctr, s0 = p / h; vec2 q = vec2(p.x / (1.0 + uBow.x * (1.0 - min(s0.y * s0.y, 1.0))), p.y / (1.0 + uBow.y * (1.0 - min(s0.x * s0.x, 1.0)))); if (rr(q, h, uBow.x > 0.0 ? 0.0286 : 0.002) > 0.0) discard; p = q;   // 테두리 선이 바깥으로 휜 화면
     vec2 uv = p / h; vec3 glass = vec3(0.075, 0.085, 0.080); /* 꺼진 브라운관: 회녹색 */
     float boot = 0.0; if (uBoot > 0.0) { float open = clamp((uBoot - 0.25) / 0.75, 0.0, 1.0), wide = clamp(uBoot / 0.25, 0.0, 1.0); boot = (1.0 - smoothstep(0.0, 0.02 + open, abs(uv.y))) * (1.0 - smoothstep(wide * 0.98, wide, abs(uv.x))) * (1.6 - open * 0.6); }
     float sn = 0.0; if (uSnow > 0.0) { vec2 q = floor(gl_FragCoord.xy / 2.0); sn = hash(q + floor(uTime * 60.0) * 13.1) * uSnow; sn *= 0.75 + 0.25 * sin(uv.y * 240.0 + uTime * 40.0); }
@@ -137,6 +137,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
   }
 }`;
 
+export const tvScreenProg = (gl) => G.program(gl, STD_VS, TV_FS);   /* TV 2도 같은 화면조정·눈발·켜짐 (형 2026-12-04 통일) */
 export class TvRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl; this.prog = G.program(gl, STD_VS, TV_FS);
@@ -228,8 +229,8 @@ export class TvRenderer {
     for (const lg of this.legs) items.push([m.legM, G.chain(G.T(lg.x, lg.y, T.FLOOR), Ry(-lg.ax), Rx(lg.ay), scaleZ(lg.l)), chrome, 0.2, 1, 0, off]); /* 크롬 다리 넷: 바닥에서 몸통 아래로 안쪽으로 모임 */
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.slice(1)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
-    const OL = st.toon ? [...items.slice(1).filter((it) => !(st.toon === 2 && it[0] === m.spkHoles)).map((it) => [it[0], it[1], 0, [m.panel, m.dialFace, m.bezel].includes(it[0]) ? 997 : it[0] === m.funnel ? 996 : (it[0] === m.hood || it[0] === m.body) ? 995 : null, 0, it[0] === m.funnel || it[0] === m.hood]), [m.glass, I, 0, 996, 0, true]] : null; /* 화면 둘레는 앞판 구멍 선 하나만 */ /* 경사면·유리는 한 덩어리 — 화면 둘레 선이 겹겹이 생기지 않게 (형 2026-12-01) */ /* 앞판과 다이얼 판은 한 장 — 사이 세로선 없앰 (형 2026-12-01) */ /* 선만: 앞 스피커 망 구멍은 뺌 (형 2026-12-01) */ /* 화면 유리도 넣어야 뒤쪽 부품 선이 비치지 않음 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
+    const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).filter((it) => !(st.toon === 2 && it[0] === m.spkHoles)).map((it) => [it[0], it[1], 0, [m.panel, m.dialFace, m.bezel].includes(it[0]) ? 997 : it[0] === m.funnel ? 996 : (it[0] === m.hood || it[0] === m.body) ? 995 : null, 0, it[0] === m.funnel || it[0] === m.hood]), [m.glass, I, 0, 996, 0, true]] : null; /* 화면 둘레는 앞판 구멍 선 하나만 */ /* 경사면·유리는 한 덩어리 — 화면 둘레 선이 겹겹이 생기지 않게 (형 2026-12-01) */ /* 앞판과 다이얼 판은 한 장 — 사이 세로선 없앰 (형 2026-12-01) */ /* 선만: 앞 스피커 망 구멍은 뺌 (형 2026-12-01) */ /* 화면 유리도 넣어야 뒤쪽 부품 선이 비치지 않음 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.spk, m.pocketW, m.pocketF, m.rcaS, m.rcaC, m.rcaH, m.vents]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     // 화면 빛 (형 2026-12-01): 화면이 내는 빛의 평균 색·밝기. 색 막대·눈발·켜질 때는 실제 그림의 평균, 영상은 유튜브 화면을 읽을 수 없어 중간 밝기 흰빛으로

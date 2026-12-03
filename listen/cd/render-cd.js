@@ -333,9 +333,9 @@ export class CdRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, base.shadowSize || 2048, base.shadowSize || 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const [mesh, M] of [...items.slice(1), [m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor), [m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     const REAR = new Set([m.rBay, m.rShell, m.rXlrIn, m.rPins, m.rRca, m.rRcaHole, m.rRingW, m.rRingR, m.rRingO, m.rOpt, m.rOptHole, m.rIec, m.rIecIn, m.rIecPins, m.rSw, m.rRock, m.rRock2, m.rScrews, m.rVents]); /* 뒷면 작은 부품: 가는 선 */
-    const OL = st.toon ? [...items.slice(1).map((it) => it[0] === m.puck ? [it[0], it[1], 0, null, 0, false, [0.0049, 0.0167, 0.0210]] : REAR.has(it[0]) ? [it[0], it[1], 0, null, 0, false, null, true] : (it[0] === m.body || it[0] === m.plateEdge || it[0] === m.glassLine) ? [it[0], it[1], 0, null, 0, false, null, false, true] : [it[0], it[1]]), [m.disc, spin, 1], [m.plate, I]] /* 누름쇠: 아래 턱·위 턱·윗모서리 세 줄만 · 유리 윗판도 넣어 그 아래 선이 비치지 않게 (형 2026-12-01) */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).map((it) => it[0] === m.puck ? [it[0], it[1], 0, null, 0, false, [0.0049, 0.0167, 0.0210]] : REAR.has(it[0]) ? [it[0], it[1], 0, null, 0, false, null, true] : (it[0] === m.body || it[0] === m.plateEdge || it[0] === m.glassLine) ? [it[0], it[1], 0, null, 0, false, null, false, true] : [it[0], it[1]]), [m.disc, spin, 1], [m.plate, I]] /* 누름쇠: 아래 턱·위 턱·윗모서리 세 줄만 · 유리 윗판도 넣어 그 아래 선이 비치지 않게 (형 2026-12-01) */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);

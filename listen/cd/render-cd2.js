@@ -223,7 +223,7 @@ export class Cd2Renderer {
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const [mesh, M] of [...items.slice(1), [cd.m.disc, spin], [m.lid, lidM]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor), [cd.m.disc, spin], [m.lid, lidM]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -271,6 +271,6 @@ export class Cd2Renderer {
     u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, lidM); gl.uniform3fv(u.uCol, [0.015, 0.015, 0.017]); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uRough, 0.06); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.3);
     gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, toon === 2 ? 1 : 0.72); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.bindVertexArray(m.lid.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lid.count); gl.disable(gl.BLEND);
     // 일러스트 선
-    if (toon) { const OL = [...items.slice(1).filter((it) => it[0] !== m.bVents).map((it) => [it[0], it[1], 0, null, 0, false, null, it[0] === m.btn || /^b[A-Z]/.test(Object.keys(m).find((k) => m[k] === it[0] || (Array.isArray(m[k]) && m[k].includes(it[0]))) || ''), (it[0] === m.wood || it[0] === m.front)]), [cd.m.disc, spin, 1], [m.lid, lidM]]; base.outline(OL, cam.vp, toon); }
+    if (toon) { const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => it[0] !== m.bVents).map((it) => [it[0], it[1], 0, null, 0, false, null, it[0] === m.btn || /^b[A-Z]/.test(Object.keys(m).find((k) => m[k] === it[0] || (Array.isArray(m[k]) && m[k].includes(it[0]))) || ''), (it[0] === m.wood || it[0] === m.front)]), [cd.m.disc, spin, 1], [m.lid, lidM]]; base.outline(OL, cam.vp, toon); }
   }
 }

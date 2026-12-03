@@ -273,8 +273,8 @@ export class RadioRenderer {
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.slice(1)) { if (typeof it === 'string' && it !== 'sleeve') continue; const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
-    const OL = st.toon ? items.slice(1).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'cloth' ? [m.cloth, I] : it === 'plate' ? [m.plate, I] : typeof it === 'string' || it[0] === m.needle ? null : it[0] === m.wheel ? [it[0], it[1], 0, null, 48] : [it[0], it[1]]).filter(Boolean) /* 바늘은 가늘어서 선을 두르면 굵은 검은 막대가 됨 → 선 없이 빨간 바늘 그대로 */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    for (const it of items.filter((it) => it[0] !== m.floor)) { if (typeof it === 'string' && it !== 'sleeve') continue; const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    const OL = st.toon ? items.filter((it) => it[0] !== m.floor).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'cloth' ? [m.cloth, I] : it === 'plate' ? [m.plate, I] : typeof it === 'string' || it[0] === m.needle ? null : it[0] === m.wheel ? [it[0], it[1], 0, null, 48] : [it[0], it[1]]).filter(Boolean) /* 바늘은 가늘어서 선을 두르면 굵은 검은 막대가 됨 → 선 없이 빨간 바늘 그대로 */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.bVents, m.bScrews]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그리기

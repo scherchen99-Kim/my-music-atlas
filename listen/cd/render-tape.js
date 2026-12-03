@@ -388,8 +388,8 @@ export class TapeRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.slice(1)) { const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
-    const OL = st.toon ? items.slice(1).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : typeof it === 'string' ? null : [it[0], it[1]]).filter(Boolean) : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    for (const it of items.filter((it) => it[0] !== m.floor)) { const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    const OL = st.toon ? items.filter((it) => it[0] !== m.floor).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'face' ? [m.face, Cm] : it === 'knob' ? [m.fknob, fknob] : typeof it === 'string' ? null : [it[0], it[1]]).filter(Boolean) : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.bScrews, m.bBay, m.bJackMetal, m.bRcaRed, m.bRcaWhite, m.bJackDark, m.bDcPin, m.bPortRim, m.bPortHole, m.bPortTube]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. beauty pass

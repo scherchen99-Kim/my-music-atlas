@@ -34,13 +34,14 @@ export class TvOverlay {
   // 영상은 하나씩 직접 불러 틂 (형 2026-11-30: 재생목록은 막힌 영상에서 조용히 멈추고 이전 채널 영상이 남아 나옴)
   _state(e) { const YT = window.YT; if (!YT) return; const pl = e.target; let vd = null; try { vd = pl.getVideoData(); } catch (x) {}
     if (!vd || vd.video_id !== this.want) return;                                   // 지금 고른 영상이 아니면 무시 (이전 채널 영상)
-    if (e.data === YT.PlayerState.PLAYING) { const d = pl.getDuration ? pl.getDuration() : 0, c = this.ch[this.cur]; if (c && d > 0 && d < (c.min || 100)) { this._play(this.idx + 1); return; } /* 짧은 영상 건너뜀 */
+    if (e.data === YT.PlayerState.PAUSED && this.playing) this.paused = true;
+    if (e.data === YT.PlayerState.PLAYING) { this.paused = false; const d = pl.getDuration ? pl.getDuration() : 0, c = this.ch[this.cur]; if (c && d > 0 && d < (c.min || 100)) { this._play(this.idx + 1); return; } /* 짧은 영상 건너뜀 */
       this.title = vd.title || ''; this.noCC(pl); this.playing = true; this.errs = 0; this.dead = false; this.needTap = false; this.wrap.classList.remove('tap'); this.wrap.classList.add('play'); }
     if (e.data === YT.PlayerState.ENDED) this._play(this.idx + 1); }
   preload() { this._player(); } /* TV 고르는 순간 플레이어를 미리 만들어 둠 (형 2026-12-01: 아이폰 첫 재생이 멈춰 있던 것 — 누른 순간에 바로 재생을 걸어야 함) */
   async tune(i) { this.cur = i; this.errs = 0; this.dead = false; const c = this.ch[i]; if (!c) return; if (this._pl) { this._play(0); return; } /* 준비돼 있으면 누른 그 순간에 바로 */ const pl = await this._player(); if (this.cur !== i) return; this._play(0); }
   _play(k) { const pl = this._pl, c = this.ch[this.cur]; if (!pl || !c) return; this.idx = ((k % c.videos.length) + c.videos.length) % c.videos.length; this.want = c.videos[this.idx].id; this.loadAt = Date.now();
-    this.title = ''; this.playing = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(this.vol); this._watch(); }
+    this.title = ''; this.playing = false; this.paused = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(this.vol); this._watch(); }
   _skip() { const c = this.ch[this.cur]; this.errs = (this.errs || 0) + 1; if (!c || this.errs >= c.videos.length) { this.dead = true; clearInterval(this._wt); try { this._pl.stopVideo(); } catch (e) {} return; } this._play(this.idx + 1); }
   // 매초 확인: 막힌 영상(오류 코드·다른 영상이 남음)은 다음으로, 오류 없이 멈춰 있으면 자동 재생이 막힌 것 → 화면을 한 번 누르게
   _watch() { clearInterval(this._wt); this._wt = setInterval(() => { const pl = this._pl; if (!pl || !this.on || this.dead) { clearInterval(this._wt); return; } if (this.playing) return;
@@ -49,8 +50,11 @@ export class TvOverlay {
       if (dt > 3000 && (st === -1 || st === 5) && !this.needTap) { this.needTap = true; this.wrap.classList.add('tap'); } }, 1000); }
   prog() { const pl = this.ready && this.p && this._pl; if (!pl || !this.playing) return null; try { return [pl.getCurrentTime(), pl.getDuration()]; } catch (e) { return null; } }
   noCC(pl) { const off = () => { try { pl.setOption('captions', 'track', {}); pl.unloadModule('captions'); pl.unloadModule('cc'); } catch (e) {} }; off(); setTimeout(off, 800); setTimeout(off, 2500); } /* 자막 선택 '없음' + 자막 기능 내림 (늦게 켜지는 경우까지) */ /* 유튜브 자동 자막 끔 (형 2026-11-30: 영상에 새긴 자막과 겹침) — 계정에서 '자막 항상 표시'여도 */
+  /* TV 2 화면 터치 조작 (형 2026-12-04): 멈춤·다시 / 이전 영상 */
+  async toggle() { await this._player(); const pl = this._pl; if (!this.want || this.dead) { this.dead = false; this.errs = 0; this._play(this.idx); return; } this.paused = !this.paused; try { if (this.paused) pl.pauseVideo(); else pl.playVideo(); } catch (e) {} }
+  async prev() { await this._player(); this._play(this.idx - 1); }
   async next() { await this._player(); this._play(this.idx + 1); }
-  async power(on) { this.on = on; if (!on) { this.needTap = false; clearTimeout(this._tt); clearInterval(this._wt); this.wrap.classList.remove('play', 'tap'); this.playing = false; const pl = this.p && await this.p; if (pl) pl.stopVideo(); } }
+  async power(on) { this.on = on; this.paused = false; if (!on) { this.needTap = false; clearTimeout(this._tt); clearInterval(this._wt); this.wrap.classList.remove('play', 'tap'); this.playing = false; const pl = this.p && await this.p; if (pl) pl.stopVideo(); } }
   async setVol(v) { this.vol = Math.round(Math.max(0, Math.min(1, v)) * 100); const pl = this.p && await this.p; if (pl) pl.setVolume(this.vol); }
   // 매 장면: 화면 네 모서리(px)에 맞춰 붙이기, 뒤에서 보면 숨김
   place(q, show) {

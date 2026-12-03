@@ -96,7 +96,7 @@ void mainK() {
   if (uKind == 4) { float r = length(vO.xy - uRect.xy); float g = exp(-r * r / (2.0 * 0.0020 * 0.0020)); if (g < 0.003) discard; o = vec4(uBody * g * uGlow, 1.0); return; }   // 노브 LED 번짐 (더하기)
   if (uKind == 11) {                                  // 화면: 검은 유리 + 빛나는 글자
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
-    vec3 e = texture(uTex, uv).rgb; gCoat = 0.35; c = uGlow > 0.0 ? shade(vP, N, vec3(0.004), 0.06, 0.0, 1.0) * 0.5 + pow(e, vec3(2.2)) * uGlow : shade(vP, N, vec3(0.020, 0.024, 0.030), 0.3, 0.0, 1.0); o = vec4(tone(c), 1.0); return;   /* 켜지면 파란 백라이트 LCD, 꺼지면 불 꺼진 LCD */
+    vec3 e = texture(uTex, uv).rgb; gCoat = 0.35; if (uToon > 1.5) { float t = uGlow > 0.0 ? 1.0 - smoothstep(0.15, 0.55, e.g) : 0.0; o = vec4(vec3(mix(0.1686, 0.92, t)), 1.0); return; } /* LINE: 창은 배경색, 글자만 흰색 */ c = uGlow > 0.0 ? shade(vP, N, vec3(0.004), 0.06, 0.0, 1.0) * 0.5 + pow(e, vec3(2.2)) * uGlow : shade(vP, N, vec3(0.020, 0.024, 0.030), 0.3, 0.0, 1.0); o = vec4(tone(c), 1.0); return;   /* 켜지면 연보라 백라이트 LCD (형 2026-12-04: 파랑 대신), 꺼지면 불 꺼진 LCD */
   }
   if (uKind == 7) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; } // 버튼 위 아이콘 (버튼 좌표 x,y)
   if (uKind == 6) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }
@@ -189,14 +189,14 @@ export class DabRenderer {
     x.font = '500 ' + Math.round(H * 0.27) + 'px ' + font; const tw = d.on && d.title ? x.measureText(d.title).width : 0, scroll = d.on && !!d.title && tw > W * 0.75;
     if (key === this.dispKey && (!scroll || now - (this.dispAt || 0) < 33)) return; if (key !== this.dispKey) this.disp0 = now; this.dispKey = key; this.dispAt = now;
     // 파란 백라이트 창 + 또렷한 글자 두 줄 (형 2026-11-30: 도트는 못 읽음 → 바로 읽히는 게 먼저)
-    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#2b46d8'); g.addColorStop(1, '#2238c4'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#bda4fa'); g.addColorStop(1, '#a98cf2'); x.fillStyle = g; x.fillRect(0, 0, W, H);
     if (d.on) {
-      const P = W * 0.05; x.fillStyle = '#f6eef4'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
+      const P = W * 0.05; x.fillStyle = '#0d0a14'; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
       x.font = '700 ' + Math.round(H * 0.33) + 'px ' + font; let nm = d.name || ''; while (nm.length > 2 && x.measureText(nm).width > W - 2 * P) nm = nm.slice(0, -1); x.fillText(nm, P, H * 0.45);
       const l2 = d.title || ('FM ' + d.freq + (d.note ? '   ' + d.note : '')); x.font = '500 ' + Math.round(H * 0.27) + 'px ' + font; const w2 = x.measureText(l2).width; x.save(); x.beginPath(); x.rect(P, H * 0.52, W - 2 * P, H * 0.42); x.clip();
       if (w2 <= W - 2 * P) x.fillText(l2, P, H * 0.86); else { const span = w2 + W * 0.25, o = ((now - this.disp0) / 1000 * W * 0.08) % span; for (let X = P - o; X < W; X += span) x.fillText(l2, X, H * 0.86); }
       x.restore();
-    } else if (d.msg) { x.fillStyle = '#f6eef4'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '700 ' + Math.round(H * 0.34) + 'px ' + font; x.fillText(d.msg, W / 2, H * 0.52); } /* 켤 때·대기 글자 (형 2026-12-01) */
+    } else if (d.msg) { x.fillStyle = '#0d0a14'; x.textBaseline = 'middle'; x.textAlign = 'center'; x.font = '700 ' + Math.round(H * 0.34) + 'px ' + font; x.fillText(d.msg, W / 2, H * 0.52); } /* 켤 때·대기 글자 (형 2026-12-01) */
     this._upload(this.tex.disp, c);
   }
   antM(a) { return antFrame([DAB.ANT[0], DAB.ANT[1], DAB.TOP + 0.0067], G.ident(), a); }   // 윗면에 세운 밑동: 축 = +z
@@ -232,8 +232,8 @@ export class DabRenderer {
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.slice(1)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
-    const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1]]), [m.dispFace, I]] : null; /* 화면 면도 넣어 뒤쪽 선이 안 비치게 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
+    for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+    const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).map((it) => [it[0], it[1]]), [m.dispFace, I]] : null; /* 화면 면도 넣어 뒤쪽 선이 안 비치게 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const kn = OL.findIndex((e) => e[0] === m.knurl); if (kn >= 0) OL.splice(kn, 1); } /* 노브 톱니 90개는 선에서 뺌 — 노브 둘레 윤곽만 깔끔하게 (형 2026-12-01: 지저분) */
     if (OL) { const THIN = new Set([m.bkGroove, m.bkLatch, m.bkRing, m.bkHole, m.bkUsb, m.bkScrew]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
