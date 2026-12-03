@@ -15,8 +15,6 @@ if (Q.get('demo') === '1') {
       tracks: T('mozart40/', [['I. Molto allegro', 359], ['II. Andante', 456], ['III. Menuetto. Allegretto', 273], ['IV. Allegro assai', 285]]) },
     { id: 'demo-italian', genre: 'Orchestral', title: 'Mendelssohn: Symphony No.4 “Italian”', artist: 'Czech National Symphony Orchestra', cover: D + 'italian/cover.jpg?v=2', year: 2012, lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
       tracks: T('italian/', [['I. Allegro vivace', 463], ['II. Andante con moto', 348], ['III. Con moto moderato', 426], ['IV. Saltarello. Presto', 368]]) },
-    { id: 'demo-schubert664', genre: 'Piano', title: 'Schubert: Piano Sonata in A major, D.664', artist: 'Paul Pitman, piano', cover: D + 'schubert664/cover.jpg?v=2', year: 2012, lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
-      tracks: T('schubert664/', [['I. Allegro moderato', 466], ['II. Andante', 291], ['III. Allegro', 348]]) },
     { id: 'demo-goldberg', genre: 'Classical', title: 'Bach: Goldberg Variations, BWV 988', artist: 'Kimiko Ishizaka, piano', cover: D + 'cover-full.jpg', year: 2012, lic: 'CC0', src: 'https://archive.org/details/OpenGoldbergVariations',
       tracks: T('', [['Aria', 299], ['Variatio 1', 115], ['Variatio 2', 123], ['Variatio 3 · Canone all’Unisono', 116]]) },
     { id: 'demo-artfugue', genre: 'Classical', title: 'Bach: The Art of the Fugue, BWV 1080', artist: 'Kimiko Ishizaka, piano', cover: D + 'artfugue/cover.jpg', year: 2017, lic: 'CC0', src: 'https://archive.org/details/pandacd-715-js-bach-the-art-of-the-fugue-kunst-der-fuge-bwv-1080',
@@ -53,7 +51,10 @@ if (Q.get('demo') === '1') {
   ALBUMS.sort((a, b) => gi(a) - gi(b) || a.title.localeCompare(b.title, 'en'));
   window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, group: groupOf(x.genre), n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
   let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 (처음엔 첫 장) */
-  PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id;
+  PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id; window.__demoArtist = PICK.artist;
+  /* 아이폰 윗줄용 작곡가 풀네임 + 작품 (형 2026-12-03). 앨범 제목이 작품이 아닌 두 장(쇼팽·사티)은 작곡가만 */
+  const FULL = { Bach: 'Johann Sebastian Bach', Chopin: 'Frédéric Chopin', 'Dvořák': 'Antonín Dvořák', Grieg: 'Edvard Grieg', Mendelssohn: 'Felix Mendelssohn', Mozart: 'Wolfgang Amadeus Mozart', Satie: 'Erik Satie' };
+  { const m = PICK.title.match(/^([^:]+): (.+)$/), f = m && FULL[m[1]]; window.__demoWork = f ? f + (['demo-chopin', 'demo-satie'].includes(PICK.id) ? '' : ': ' + m[2]) : ''; }
   const A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
