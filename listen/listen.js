@@ -654,9 +654,10 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   let ppClose = true, ppKey = '', tw = 0;
   const zm = document.createElement('button'); zm.id = 'pp-zm'; zm.className = 'pp-zm'; document.body.appendChild(zm);
   const zmIcon = () => { zm.innerHTML = ppClose ? '<svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>Full</span>' : '<svg viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Controls</span>'; };
-  const ppFocus = (close) => { ppClose = close; zmIcon(); if (view) { const f = document.querySelector('#vw button[data-v=free]'); if (f) f.click(); }   // 둘 다 FREE
+  const ppFocus = (close, snap) => { ppClose = close; zmIcon(); if (view) { const f = document.querySelector('#vw button[data-v=free]'); if (f) f.click(); }   // 둘 다 FREE
     const F0 = START[devKey()] || FOCUS[devKey()] || [0, 0, 1, 0.6]; camT = { az: close ? F0[4] || 0 : 0, el: close ? F0[3] : 0.62 };   /* 전체: 조금 비스듬히 위에서, 확실히 멀리 */   /* 가까이: 앞에서 조금 내려다보게 — 조작부가 정면으로 */
     const F = F0, to = close ? [F[0], F[1], F[2]] : [0, 0, 1.5], from = [S.pan[0], S.pan[1], freeK], t0 = performance.now(); cancelAnimationFrame(tw);
+    if (snap) { S.az = camT.az; S.el = camT.el; camT = null; S.pan = [to[0], to[1]]; freeK = to[2]; S.distK = S.shiftY = null; return; }   /* 기기를 바꿀 때는 움직임 없이 바로 그 각도 (형 2026-12-03) */
     const step = (t) => { const u = Math.min(1, (t - t0) / 450), e = u * u * (3 - 2 * u); S.pan = [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e]; freeK = from[2] + (to[2] - from[2]) * e; if (u < 1) tw = requestAnimationFrame(step); }; tw = requestAnimationFrame(step); };
   zm.style.display = 'none'; /* '전체' 단추 뺌 (형 2026-12-02: 처음 화면이 이미 전체 — 의미 없음). 가까이·멀리는 손가락으로 */
   const FULL = { 'lpmodern': [0.72, 0.62], 'lpvintage': [0.72, 0.62], 'cd1': [0.65, 0.50], 'cd2': [0.69, 0.45], 'tape1': [0.58, 0.45], 'tape2': [0.68, 0.42], 'radio': [0.63, 0.38], 'dab': [0.57, 0.40], 'tv1': [0.64, 0.22], 'tv2': [0.60, 0.22] };   // FREE 시작: [크기, 내려다보는 각도] — 화면 폭 가득
@@ -664,7 +665,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   window.__focusOf = () => FOCUS[devKey()] || [0, 0, 1, 0.6];
   window.__landKOf = () => ({ tape2: 1.0 })[devKey()] || 1.3;   /* 가로 거리: 옆으로 긴 TAPE 2는 덜 물러나게 (형 2026-12-02: 너무 작음) */
   window.__ppTry = (x, y, k, el, az = 0) => { if (view) { const f = document.querySelector('#vw button[data-v=free]'); if (f) f.click(); } S.pan = [x, y]; freeK = k; camT = { az, el }; };   /* 점검용 */
-  setInterval(() => { const k = devKey(); if (k !== ppKey) { ppKey = k; setTimeout(() => ppFocus(true), 60); } }, 300);   // 기기를 바꾸면 그 기기 조작부로
+  window.__ppSnap = () => { const k = devKey(); if (k !== ppKey) { ppKey = k; ppFocus(true, true); if (deck === 'lp' && parked) S.al = restA(); /* 톤암도 새 모델 거치 자리로 바로 */ } };   /* 매 장면 그리기 전에 확인 → 옛 각도가 한 장면도 안 보임 */   // 기기를 바꾸면 그 기기 조작부로
   const DEVS = [...document.querySelectorAll('#lpm button, #cdm button, #tpm button, #radm button, #tvm button')].filter((b) => !b.closest('#tvm, #radm') || DEMO);   /* 모델 단추만: LP 1·2 · CD 1·2 · TAPE 1·2 · RADIO 1·2 · TV 1·2 */
   const devName = () => { const on = document.querySelector('#lpm button.on, #cdm button.on, #tpm button.on, #radm button.on, #tvm button.on'); return on ? on.textContent : deck.toUpperCase(); };
   const ARC = (a0, a1, r = 40) => { const p = (a) => [50 + r * Math.cos(a), 50 + r * Math.sin(a)]; const [x0, y0] = p(a0), [x1, y1] = p(a1); return 'M' + x0.toFixed(2) + ' ' + y0.toFixed(2) + ' A' + r + ' ' + r + ' 0 ' + (a1 - a0 > Math.PI ? 1 : 0) + ' 1 ' + x1.toFixed(2) + ' ' + y1.toFixed(2); };
@@ -940,6 +941,7 @@ function tick() {
   if (miniPaused) { last = performance.now(); return; }
   if (PHONE) { const n = performance.now(); if (n - lastDraw < 31) return; lastDraw = n; } // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
   const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (window.__ppSnap) window.__ppSnap();
   S.zoom += (S.zoomT - S.zoom) * 0.12;
   { const v = volInfo(); if (v && !volLoop && Date.now() > volHoldTill && !(drag && drag.type === 'fader')) vol = (v.value - v.min) / (v.max - v.min);
     const ty = vol == null ? 0 : (FAD.lo + 0.008 + vol * (FAD.hi - FAD.lo - 0.016)) - FAD.y0; S.faderY = S.faderY == null ? ty : S.faderY + (ty - S.faderY) * Math.min(1, dt * 12); }
