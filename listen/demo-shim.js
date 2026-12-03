@@ -6,29 +6,35 @@ if (Q.get('demo') === '1') {
   const D = '/demo/audio/';
   const T = (dir, list) => list.map(([title, secs, n], i) => ({ title, secs, src: D + dir + String(n || i + 1).padStart(2, '0') + '.mp3' })); // n = 파일 번호 (중간 곡을 빼도 파일은 그대로)
   const ALBUMS = [ // 장르별 무료 음반 (형 2026-11-29) — 모두 Internet Archive, 권리는 lic에
-    { id: 'demo', genre: 'Classical', title: 'Goldberg Variations, BWV 988', artist: 'Kimiko Ishizaka', cover: D + 'cover-full.jpg', year: 2012, lic: 'CC0', src: 'https://archive.org/details/OpenGoldbergVariations',
-      tracks: T('', [['J.S. Bach: Goldberg Variations, BWV 988 – Aria', 299], ['J.S. Bach: Goldberg Variations, BWV 988 – Variatio 1', 115], ['J.S. Bach: Goldberg Variations, BWV 988 – Variatio 2', 123], ['J.S. Bach: Goldberg Variations, BWV 988 – Variatio 3 · Canone all’Unisono', 116]]) }, /* 형 2026-11-30: 작곡가·작품명 붙임 (그리그·드보르자크와 같은 꼴) */
+    /* 형 2026-12-03: 샘플러(전체 잇기) 없앰 — 한 작품(3~4곡) = 독립 앨범 한 장, 악장은 모두 */
+    { id: 'demo-grieg', genre: 'Orchestral', title: 'Grieg: Peer Gynt Suite No.1', artist: 'Musopen', cover: D + 'grieg1/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('grieg1/', [['I. Morning Mood', 229], ['II. Åse’s Death', 274], ['III. Anitra’s Dance', 240], ['IV. In the Hall of the Mountain King', 154]]) },
+    { id: 'demo-dvorak12', genre: 'Strings', title: 'Dvořák: String Quartet No.12 “American”', artist: 'Musopen', cover: D + 'dvorak12/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('dvorak12/', [['I. Allegro ma non troppo', 476], ['II. Lento', 472], ['III. Molto vivace', 250], ['IV. Finale. Vivace ma non troppo', 352]]) },
+    { id: 'demo-mozart40', genre: 'Orchestral', title: 'Mozart: Symphony No.40 in G minor, K.550', artist: 'Musopen', cover: D + 'mozart40/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('mozart40/', [['I. Molto allegro', 359], ['II. Andante', 456], ['III. Menuetto. Allegretto', 273], ['IV. Allegro assai', 285]]) },
+    { id: 'demo-italian', genre: 'Orchestral', title: 'Mendelssohn: Symphony No.4 “Italian”', artist: 'Musopen', cover: D + 'italian/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('italian/', [['I. Allegro vivace', 463], ['II. Andante con moto', 348], ['III. Con moto moderato', 426], ['IV. Saltarello. Presto', 368]]) },
+    { id: 'demo-schubert664', genre: 'Piano', title: 'Schubert: Piano Sonata in A major, D.664', artist: 'Musopen', cover: D + 'schubert664/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('schubert664/', [['I. Allegro moderato', 466], ['II. Andante', 291], ['III. Allegro', 348]]) },
+    { id: 'demo-lark', genre: 'Strings', title: 'Haydn: String Quartet in D major “The Lark”', artist: 'Musopen', cover: D + 'lark/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('lark/', [['I. Allegro moderato', 372], ['II. Adagio cantabile', 292], ['III. Menuetto. Allegretto', 227], ['IV. Finale. Vivace', 92]]) },
+    { id: 'demo-borodin2', genre: 'Strings', title: 'Borodin: String Quartet No.2 in D major', artist: 'Musopen', cover: D + 'borodin2/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: illustration by Ari (ChatGPT)',
+      tracks: T('borodin2/', [['I. Allegro moderato', 541], ['II. Scherzo. Allegro', 337], ['III. Notturno. Andante', 547], ['IV. Finale. Andante – Vivace', 434]]) },
+    { id: 'demo-goldberg', genre: 'Classical', title: 'Bach: Goldberg Variations, BWV 988', artist: 'Kimiko Ishizaka', cover: D + 'cover-full.jpg', year: 2012, lic: 'CC0', src: 'https://archive.org/details/OpenGoldbergVariations',
+      tracks: T('', [['Aria', 299], ['Variatio 1', 115], ['Variatio 2', 123], ['Variatio 3 · Canone all’Unisono', 116]]) },
     { id: 'demo-jazz', genre: 'Jazz', title: 'Teh Jazzes', artist: 'Kevin MacLeod', cover: D + 'jazz2/cover.jpg', year: 2017, lic: 'CC BY 4.0', src: 'https://archive.org/details/KevinMacLeod_2019-04_Discography',
       photo: { by: 'William P. Gottlieb, 52nd Street 1948 (Library of Congress, Public Domain)', src: 'https://commons.wikimedia.org/wiki/File:52nd_Street,_New_York,_by_Gottlieb,_1948.jpg' }, /* 표지 = 퍼블릭 도메인 사진 (정식 표지가 없는 음반) */
       tracks: T('jazz2/', [['Backbay Lounge', 267], ['Bossa Antigua', 283], ['Apero Hour', 283]]) },
-    { id: 'demo-blue', genre: 'Blues · Piano', title: 'Vienna Blue', artist: 'Doc & Lena Selyanina', cover: D + 'blue/cover.jpg', year: 2009, lic: 'CC BY 3.0', src: 'https://archive.org/details/mt021',
-      tracks: T('blue/', [['Vienna Blue', 352]]) }, /* 형 2026-11-30: 9·11·13·16번 삭제 */ /* 형 2026-11-30: 다시 살림 (피아노곡, 문제 아니었음) */
-    { id: 'demo-grieg', genre: 'Orchestral', title: 'Peer Gynt Suite No.1', artist: 'Musopen', cover: D + 'grieg/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac', art: 'Cover: Ari',
-      tracks: T('grieg/', [['Grieg: Peer Gynt Suite No.1 – Morning Mood', 229]]) },
-    { id: 'demo-strings', genre: 'Strings', title: 'String Quartets', artist: 'Musopen', cover: D + 'strings/cover.jpg', year: '', lic: 'Public Domain', src: 'https://archive.org/details/MusopenCollectionAsFlac',
-      art: 'Cover: illustration by Ari (ChatGPT)', /* 이 녹음 모음엔 정식 표지가 없어 새로 그림 (형 2026-11-29) */
-      tracks: T('strings/', [['Dvořák: String Quartet No.12 “American” – II. Lento', 471]]) },
     { id: 'demo-folk', genre: 'Acoustic', title: 'To Anywhere', artist: 'Zak Whitefield', cover: D + 'folk/cover.jpg', year: 2014, lic: 'Public Domain', src: 'https://archive.org/details/Hfr040-ZakWhitefield-ToAnywhere..',
       tracks: T('folk/', [['Companion', 205], ['Lullaby', 194], ['Paradise', 188, 4], ['Street Dreamers', 184, 5]]) },
     { id: 'demo-latin', genre: 'Latin', title: 'Roles y Oficios', artist: 'Orquesta de Perros', cover: D + 'latin/cover.jpg', year: '', lic: 'CC BY 3.0', src: 'https://archive.org/details/OrquestaDePerros-RolesYOficios',
       tracks: T('latin/', [['Los Polacos', 230], ['Las inéditas ventajas del puerta', 198], ['Fotocopias', 130]]) },
   ];
-  // 한 장의 컴필레이션 음반으로 이어 붙임 (형 2026-11-29: 장르별로 따로 보여 주지 말고 주욱 이어지게)
   window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
-  let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 한 장만 (없으면 전체 샘플러) */
-  const A = PICK ? { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) }
-    : { id: 'demo', title: 'Free Music Sampler', artist: 'Various Artists', year: '', format: 'MP3 · CC0 / Public Domain / CC BY 3.0',
-    tracks: ALBUMS.flatMap((x) => x.tracks.map((t) => ({ ...t, title: t.title + ' · ' + x.artist, cover: x.cover }))) };
+  let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 (처음엔 첫 장) */
+  PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id;
+  const A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
   let idx = 0, stopped = true, want = false, vol = 60; /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;

@@ -1,12 +1,12 @@
 <!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Listening Room — Demo</title>
+<title>Analog Play</title>
 <script>
 /* 형 2026-11-30: 아이폰에서 잘림 → 휴대폰이면 휴대폰 화면(phone=1)으로, 카카오톡 안 브라우저면 사파리로 열기 */
 (function () {
   var ua = navigator.userAgent, small = Math.min(screen.width, screen.height) < 600 && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
-  var url = location.origin + '/listen/index.html?demo=1&id=demo' + (small ? '&phone=1' : '');
+  var url = location.origin + '/play/intro/index.html'; /* 로고 → 첫 화면 (형 2026-12-03) */
   if (/KAKAOTALK/i.test(ua)) { location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); setTimeout(function () { location.replace(url); }, 1500); return; }
   location.replace(url);
 })();
 </script>
-</head><body style="background:#111;color:#fff;font:14px -apple-system,sans-serif"><a href="/listen/index.html?demo=1&amp;id=demo" style="color:#fff">Listening Room demo</a></body></html>
+</head><body style="background:#111;color:#fff;font:14px -apple-system,sans-serif"><a href="/play/intro/index.html" style="color:#fff">Analog Play</a></body></html>
