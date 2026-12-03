@@ -31,6 +31,8 @@ if (Q.get('demo') === '1') {
     { id: 'demo-latin', genre: 'Latin', title: 'Roles y Oficios', artist: 'Orquesta de Perros', cover: D + 'latin/cover.jpg', year: '', lic: 'CC BY 3.0', src: 'https://archive.org/details/OrquestaDePerros-RolesYOficios',
       tracks: T('latin/', [['Los Polacos', 230], ['Las inéditas ventajas del puerta', 198], ['Fotocopias', 130]]) },
   ];
+  /* 순서: 클래식은 작곡가 이름순(A→Z, 바흐가 맨 앞), 그다음 다른 장르 제목순 (형 2026-12-03) */
+  const OTHER = ['Jazz', 'Acoustic', 'Latin']; ALBUMS.sort((a, b) => OTHER.includes(a.genre) - OTHER.includes(b.genre) || a.title.localeCompare(b.title, 'en'));
   window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
   let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 (처음엔 첫 장) */
   PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id;
