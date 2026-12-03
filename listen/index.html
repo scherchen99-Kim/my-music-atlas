@@ -360,7 +360,7 @@ html:not(.phone):not(.mini) .albtn{display:grid;place-items:center;position:fixe
 html:not(.phone) .al-sheet.open{align-items:stretch;justify-content:flex-end} html:not(.phone) .al-sh{width:432px;max-height:none;border-radius:20px 0 0 20px;padding:18px 16px} html:not(.phone) .al-grab{display:none} html:not(.phone) .al-row:hover{background:rgba(255,255,255,.07)}
 .homebtn{position:fixed;z-index:31;left:24px;top:20px;width:40px;height:40px;border:0;background:none;padding:0;cursor:pointer}
 .homebtn svg{width:34px;height:34px;display:block;margin:auto}.homebtn circle,.homebtn path{fill:#fff}.homebtn .k{fill:#000}
-html.mini .homebtn{display:none} html:not(.phone) .homebtn{width:200px;left:28px} html:not(.phone) .homebtn svg{width:200px;height:auto;margin:0} html:not(.phone) .help{padding-left:232px}
+html.mini .homebtn{display:none} html:not(.phone) .homebtn{width:200px;left:28px} html:not(.phone) .homebtn svg{width:200px;height:auto;margin:0} html.demo:not(.phone) .help{padding-left:232px} html:not(.phone):not(.mini):not(.demo) .help{top:30px;bottom:auto;left:28px;right:150px} /* Atlas 안의 감상실도 안내 글은 위로 — 아래는 모델 아이콘과 겹침 (형 2026-12-03) */
 html.phone .homebtn{left:calc(env(safe-area-inset-left) + 10px);top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px}
 html.phone:not(.pt) .homebtn{top:calc(env(safe-area-inset-top) + 12px);left:calc(env(safe-area-inset-left) + 14px)}
 html.phone .albtn{display:grid;place-items:center;position:fixed;z-index:31;right:calc(env(safe-area-inset-right) + 10px);top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(20,20,22,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0;cursor:pointer}
