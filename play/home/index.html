@@ -8,7 +8,10 @@
 html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;font-family:Pretendard,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
 .logo{position:fixed;left:50%;top:8vh;transform:translateX(-50%);width:min(31vw,58vh);height:auto;z-index:5;pointer-events:none}
 @media (orientation:portrait){.logo{top:calc(env(safe-area-inset-top) + 13vh);width:min(76vw,44vh)}}
+.logo{overflow:visible}
 .logo .lt path{fill:#fff}
+.gv{fill:none;stroke:#fff;stroke-width:.56}
+#veil{position:fixed;inset:0;background:#000;z-index:4;display:none}
 /* 무대: 아리 무채색 빈 무대 (형 2026-12-03: 고리 선 없음, 우리 3D처럼 흰 조명) — 그림자는 따로(-sh.png): 조명·기기 크기로 바닥 가려짐을 계산한 것, 늘 모든 기기 아래에 깔림 */
 #stage{position:fixed;inset:0;background:center/cover no-repeat}
 .dev{position:absolute;left:0;top:0;transform-origin:50% 100%;will-change:transform,filter}
@@ -28,21 +31,22 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;fon
 @media (orientation:portrait) and (max-width:500px){.cap b{font-size:20px}}
 @media (orientation:landscape) and (max-height:500px){.cap b{font-size:17px}.cap span{font-size:10.5px;margin-top:5px}}
 </style></head><body>
-<svg class="logo" viewBox="44 62 390 110" xmlns="http://www.w3.org/2000/svg">
-  
+<svg id="s" class="logo" viewBox="44 62 390 110" xmlns="http://www.w3.org/2000/svg">
+  <defs><clipPath id="row1"><rect x="140" y="60" width="300" height="52"/></clipPath><clipPath id="row2"><rect x="140" y="112" width="300" height="60"/></clipPath></defs>
   <g id="disc">
-    
-    
-    <circle cx="96.26" cy="116.51" r="47.01" fill="#fff"/>
+    <g id="grooves"><circle class="gv" cx="96.26" cy="116.51" r="23.08"/><circle class="gv" cx="96.26" cy="116.51" r="25.73"/><circle class="gv" cx="96.26" cy="116.51" r="28.39"/><circle class="gv" cx="96.26" cy="116.51" r="31.05"/><circle class="gv" cx="96.26" cy="116.51" r="33.71"/><circle class="gv" cx="96.26" cy="116.51" r="36.38"/><circle class="gv" cx="96.26" cy="116.51" r="39.04"/><circle class="gv" cx="96.26" cy="116.51" r="41.69"/><circle class="gv" cx="96.26" cy="116.51" r="44.35"/></g>
+    <circle id="trace" cx="96.26" cy="116.51" r="47.01" fill="none" stroke="#fff" stroke-width=".9"/>
+    <circle id="body" cx="96.26" cy="116.51" r="0" fill="#fff"/>
     <g id="spin">
-      <circle cx="96.26" cy="116.51" r="20.41" fill="#000"/>
+      <circle id="label" cx="96.26" cy="116.51" r="0" fill="#000"/>
       <path id="arrow" d="M90.74,107.6l14.87,8.91-14.87,8.9V107.6Z" fill="#fff"/>
     </g>
   </g>
-  <g id="w1"><g class="lt"><path d="M151.97,106.98v-18.43c0-8.99,4.84-13.82,13.82-13.82h15.67c8.99,0,13.83,4.83,13.83,13.82v18.43c0,3-1.62,4.61-4.61,4.61h-10.14c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.13C153.58,111.59,151.97,109.98,151.97,106.98ZM175.93,92.33v-11.15c0-1.2-.64-1.85-1.84-1.85h-.92c-1.2,0-1.85.65-1.85,1.85v11.15H175.93Z"/></g><g class="lt"><path d="M199.89,106.98v-23.04c0-5.99,3.23-9.21,9.22-9.21h24.88c5.99,0,9.22,3.22,9.22,9.21v23.04c0,3-1.61,4.61-4.61,4.61h-10.14c-2.99,0-4.61-1.61-4.61-4.61v-25.8c0-1.2-.64-1.85-1.84-1.85h-.92c-1.2,0-1.84.65-1.84,1.85v25.8c0,3-1.62,4.61-4.61,4.61h-10.14C201.51,111.59,199.89,109.98,199.89,106.98Z"/></g><g class="lt"><path d="M247.82,106.98v-18.43c0-8.99,4.83-13.82,13.82-13.82h15.67c8.98,0,13.82,4.83,13.82,13.82v18.43c0,3-1.61,4.61-4.61,4.61h-10.13c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.14C249.43,111.59,247.82,109.98,247.82,106.98ZM271.78,92.33v-11.15c0-1.2-.65-1.85-1.84-1.85h-.93c-1.19,0-1.84.65-1.84,1.85v11.15H271.78Z"/></g><g class="lt"><path d="M295.74,102.38v-23.05c0-2.99,1.61-4.6,4.61-4.6h10.14c2.99,0,4.6,1.61,4.6,4.6v14.29h13.6c2.99,0,4.61,1.61,4.61,4.61v8.75c0,3-1.62,4.61-4.61,4.61h-23.73C298.97,111.59,295.74,108.37,295.74,102.38Z"/></g><g class="lt"><path d="M337.9,88.55c0-8.99,4.84-13.82,13.83-13.82h15.67c8.98,0,13.82,4.83,13.82,13.82v9.22c0,8.98-4.84,13.82-13.82,13.82h-15.67c-8.99,0-13.83-4.84-13.83-13.82V88.55ZM359.1,106.98h.92c1.2,0,1.85-.64,1.85-1.84v-23.96c0-1.2-.65-1.85-1.85-1.85h-.92c-1.2,0-1.84.65-1.84,1.85v23.96C357.26,106.34,357.9,106.98,359.1,106.98Z"/></g><g class="lt"><path d="M407.25,97.77v-.92c0-1.2.65-1.85,1.85-1.85h15.44c2.99,0,4.6,1.61,4.6,4.61v2.77c0,5.99-3.22,9.21-9.21,9.21h-20.28c-8.98,0-13.82-4.84-13.82-13.82v-9.22c0-8.99,4.84-13.82,13.82-13.82h15.67c8.98,0,13.82,4.01,13.82,11.52,0,2.99-1.61,4.6-4.6,4.6h-10.14c-3,0-4.61-1.61-4.61-4.6v-5.07c0-1.2-.65-1.85-1.84-1.85h-.93c-1.19,0-1.84.65-1.84,1.85v23.96c0,1.2.65,1.84,1.84,1.84h.93c1.19,0,1.84-.64,1.84-1.84v-5.53h-.69C407.9,99.61,407.25,98.96,407.25,97.77Z"/></g></g>
-  <g id="w2"><g class="lt"><path d="M151.97,153.99v-27.64c0-3,1.61-4.61,4.61-4.61h25.11c5.99,0,9.22,3.22,9.22,9.21v8.76c0,5.99-3.23,9.22-9.22,9.22h-10.37v5.06c0,3-1.61,4.61-4.61,4.61h-10.13C153.58,158.6,151.97,156.99,151.97,153.99ZM173.21,144.32h9.03c1.06,0,1.89-.83,1.89-1.89v-.37c0-1.06-.83-1.89-1.89-1.89h-9.03c-1.06,0-1.89.83-1.89,1.89v.37C171.32,143.49,172.15,144.32,173.21,144.32Z"/></g><g class="lt"><path d="M195.51,149.39v-23.04c0-3,1.62-4.61,4.61-4.61h10.14c3,0,4.61,1.61,4.61,4.61v14.28h13.59c3,0,4.61,1.61,4.61,4.61v8.75c0,3-1.61,4.61-4.61,4.61h-23.73C198.74,158.6,195.51,155.38,195.51,149.39Z"/></g><g class="lt"><path d="M237.68,153.99v-18.43c0-8.98,4.84-13.82,13.82-13.82h15.67c8.99,0,13.82,4.84,13.82,13.82v18.43c0,3-1.61,4.61-4.6,4.61h-10.14c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.13C239.29,158.6,237.68,156.99,237.68,153.99ZM261.64,139.34v-11.15c0-1.2-.64-1.84-1.84-1.84h-.92c-1.2,0-1.85.64-1.85,1.84v11.15H261.64Z"/></g><g class="lt"><path d="M298.04,153.99v-5.57c-8.11-.46-12.44-5.25-12.44-13.78v-8.29c0-3,1.61-4.61,4.61-4.61h10.14c2.99,0,4.61,1.61,4.61,4.61v15.66c0,1.2.64,1.85,1.84,1.85h.92c1.2,0,1.84-.65,1.84-1.85v-15.66c0-3,1.62-4.61,4.61-4.61h10.14c3,0,4.61,1.61,4.61,4.61v8.29c0,8.53-4.33,13.32-12.44,13.78v5.57c0,3-1.62,4.61-4.61,4.61h-9.22C299.66,158.6,298.04,156.99,298.04,153.99Z"/></g></g>
+  <g id="w1" clip-path="url(#row1)"><g class="lt"><path d="M151.97,106.98v-18.43c0-8.99,4.84-13.82,13.82-13.82h15.67c8.99,0,13.83,4.83,13.83,13.82v18.43c0,3-1.62,4.61-4.61,4.61h-10.14c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.13C153.58,111.59,151.97,109.98,151.97,106.98ZM175.93,92.33v-11.15c0-1.2-.64-1.85-1.84-1.85h-.92c-1.2,0-1.85.65-1.85,1.85v11.15H175.93Z"/></g><g class="lt"><path d="M199.89,106.98v-23.04c0-5.99,3.23-9.21,9.22-9.21h24.88c5.99,0,9.22,3.22,9.22,9.21v23.04c0,3-1.61,4.61-4.61,4.61h-10.14c-2.99,0-4.61-1.61-4.61-4.61v-25.8c0-1.2-.64-1.85-1.84-1.85h-.92c-1.2,0-1.84.65-1.84,1.85v25.8c0,3-1.62,4.61-4.61,4.61h-10.14C201.51,111.59,199.89,109.98,199.89,106.98Z"/></g><g class="lt"><path d="M247.82,106.98v-18.43c0-8.99,4.83-13.82,13.82-13.82h15.67c8.98,0,13.82,4.83,13.82,13.82v18.43c0,3-1.61,4.61-4.61,4.61h-10.13c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.14C249.43,111.59,247.82,109.98,247.82,106.98ZM271.78,92.33v-11.15c0-1.2-.65-1.85-1.84-1.85h-.93c-1.19,0-1.84.65-1.84,1.85v11.15H271.78Z"/></g><g class="lt"><path d="M295.74,102.38v-23.05c0-2.99,1.61-4.6,4.61-4.6h10.14c2.99,0,4.6,1.61,4.6,4.6v14.29h13.6c2.99,0,4.61,1.61,4.61,4.61v8.75c0,3-1.62,4.61-4.61,4.61h-23.73C298.97,111.59,295.74,108.37,295.74,102.38Z"/></g><g class="lt"><path d="M337.9,88.55c0-8.99,4.84-13.82,13.83-13.82h15.67c8.98,0,13.82,4.83,13.82,13.82v9.22c0,8.98-4.84,13.82-13.82,13.82h-15.67c-8.99,0-13.83-4.84-13.83-13.82V88.55ZM359.1,106.98h.92c1.2,0,1.85-.64,1.85-1.84v-23.96c0-1.2-.65-1.85-1.85-1.85h-.92c-1.2,0-1.84.65-1.84,1.85v23.96C357.26,106.34,357.9,106.98,359.1,106.98Z"/></g><g class="lt"><path d="M407.25,97.77v-.92c0-1.2.65-1.85,1.85-1.85h15.44c2.99,0,4.6,1.61,4.6,4.61v2.77c0,5.99-3.22,9.21-9.21,9.21h-20.28c-8.98,0-13.82-4.84-13.82-13.82v-9.22c0-8.99,4.84-13.82,13.82-13.82h15.67c8.98,0,13.82,4.01,13.82,11.52,0,2.99-1.61,4.6-4.6,4.6h-10.14c-3,0-4.61-1.61-4.61-4.6v-5.07c0-1.2-.65-1.85-1.84-1.85h-.93c-1.19,0-1.84.65-1.84,1.85v23.96c0,1.2.65,1.84,1.84,1.84h.93c1.19,0,1.84-.64,1.84-1.84v-5.53h-.69C407.9,99.61,407.25,98.96,407.25,97.77Z"/></g></g>
+  <g id="w2" clip-path="url(#row2)"><g class="lt"><path d="M151.97,153.99v-27.64c0-3,1.61-4.61,4.61-4.61h25.11c5.99,0,9.22,3.22,9.22,9.21v8.76c0,5.99-3.23,9.22-9.22,9.22h-10.37v5.06c0,3-1.61,4.61-4.61,4.61h-10.13C153.58,158.6,151.97,156.99,151.97,153.99ZM173.21,144.32h9.03c1.06,0,1.89-.83,1.89-1.89v-.37c0-1.06-.83-1.89-1.89-1.89h-9.03c-1.06,0-1.89.83-1.89,1.89v.37C171.32,143.49,172.15,144.32,173.21,144.32Z"/></g><g class="lt"><path d="M195.51,149.39v-23.04c0-3,1.62-4.61,4.61-4.61h10.14c3,0,4.61,1.61,4.61,4.61v14.28h13.59c3,0,4.61,1.61,4.61,4.61v8.75c0,3-1.61,4.61-4.61,4.61h-23.73C198.74,158.6,195.51,155.38,195.51,149.39Z"/></g><g class="lt"><path d="M237.68,153.99v-18.43c0-8.98,4.84-13.82,13.82-13.82h15.67c8.99,0,13.82,4.84,13.82,13.82v18.43c0,3-1.61,4.61-4.6,4.61h-10.14c-3,0-4.61-1.61-4.61-4.61v-10.04h-4.61v10.04c0,3-1.61,4.61-4.61,4.61h-10.13C239.29,158.6,237.68,156.99,237.68,153.99ZM261.64,139.34v-11.15c0-1.2-.64-1.84-1.84-1.84h-.92c-1.2,0-1.85.64-1.85,1.84v11.15H261.64Z"/></g><g class="lt"><path d="M298.04,153.99v-5.57c-8.11-.46-12.44-5.25-12.44-13.78v-8.29c0-3,1.61-4.61,4.61-4.61h10.14c2.99,0,4.61,1.61,4.61,4.61v15.66c0,1.2.64,1.85,1.84,1.85h.92c1.2,0,1.84-.65,1.84-1.85v-15.66c0-3,1.62-4.61,4.61-4.61h10.14c3,0,4.61,1.61,4.61,4.61v8.29c0,8.53-4.33,13.32-12.44,13.78v5.57c0,3-1.62,4.61-4.61,4.61h-9.22C299.66,158.6,298.04,156.99,298.04,153.99Z"/></g></g>
 </svg>
 <div id="stage"></div>
+<div id="veil"></div>
 <div class="fade" id="fade"></div>
 <script>
 /* Analog Play 첫 화면 (형 2026-12-02): 형이 아리와 만든 원판 시안(Music_Atlas_Carousel.html)을 뼈대로 — 대표 카테고리 5개만(모델이 늘어도 그대로), 영어 제목, 고리 돌려 고르기.
@@ -71,22 +75,22 @@ function drawBeam(vw, vh) { const q = 0.5, w = Math.round(vw * q), bh = Math.min
 const items = CAT.map((c) => { const sh = document.createElement('img'); sh.className = 'sh'; sh.alt = ''; sh.src = 'cat/' + c.k + '-sh.png?v=7'; stage.appendChild(sh); const d = document.createElement('div'); d.className = 'dev'; d.innerHTML = '<img alt="" src="cat/' + c.k + '.webp?v=7">'; stage.appendChild(d); const t = document.createElement('div'); t.className = 'cap'; t.innerHTML = '<b>' + c.n + '</b><span>' + c.s + '</span>'; stage.appendChild(t); return { d, sh, t }; });
 /* 자리: 한 카메라로 본 원판. 크기 s = 거리 비(앞 = 1), 바닥 높이도 같은 s 로 정해져 크기와 위치가 늘 맞음 (형 2026-12-03)
    far: 카메라~원판 중심 거리 / 원판 반지름, hz: 눈높이선, fy: 맨 앞 발 높이, w0: 맨 앞 기기 너비, R: 원판 반지름, sky: 무대 그림의 바닥 끝선을 놓을 높이 */
-let G = {}, W = 0;
+let G = {}, W = 0, LT = 1;   /* LT: 무대 조명 0~1 (로고 시작 화면에서 켜짐) */
 function size() { const vw = innerWidth, vh = innerHeight, land = vw > vh, U = land ? Math.min(vw, vh * 1.78) : Math.min(vw, vh * 0.62); W = U;
   G = land ? { cx: vw / 2, hz: vh * 0.285, fy: vh * 0.782, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.43 } : { cx: vw / 2, hz: vh * 0.375, fy: vh * 0.728, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.42 };
   const A = land ? 1672 / 941 : 941 / 1672, bh = Math.max(vh * 1.25, vw / A);   /* 무대 그림: 바닥 끝선(그림의 50%)이 sky 에 오게 */
   stage.style.backgroundImage = 'url(cat/' + (land ? 'stage2' : 'stage2-p') + '.jpg)'; stage.style.backgroundSize = bh * A + 'px ' + bh + 'px'; stage.style.backgroundPosition = '50% ' + Math.max(vh - bh, Math.min(0, vh * G.sky - bh * 0.5)) + 'px';
-  const pw = G.w0 * 2.7, ph = pw * 0.23; pool.style.cssText = `width:${pw}px;height:${ph}px;left:${G.cx - pw / 2}px;top:${G.fy - ph * 0.56}px`;
+  const pw = G.w0 * 2.7, ph = pw * 0.23; pool.style.cssText = `width:${pw}px;height:${ph}px;left:${G.cx - pw / 2}px;top:${G.fy - ph * 0.56}px;opacity:${LT}`;
   dim.style.background = `radial-gradient(${G.w0 * 1.45}px ${G.w0 * 0.60}px at ${G.cx}px ${G.fy}px, rgba(0,0,0,.08), rgba(0,0,0,.60) 48%, rgba(0,0,0,.93))`;
   drawBeam(vw, vh); draw(); }
 let pos = 0, target = 0, start = null, dragged = false, anim = 0;
 function draw() {
   items.forEach((o, i) => { const a = (i - pos) * STEP, c = Math.cos(a), s = (G.far - 1) / (G.far - c), x = G.cx + Math.sin(a) * G.R * s, y = G.hz + (G.fy - G.hz) * s;
     const z = SZ[CAT[i].k], w = G.w0 * CAT[i].w * s, h = w * z.h / z.w;
-    o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 10 + Math.round(s * 100); const lt = Math.max(0, Math.min(1, (c - 0.35) / 0.6)), lit = lt * lt * (3 - 2 * lt), far = 0.26 + 0.15 * (c + 0.81) / 1.12;   /* 빛 속 = 1.12, 옆 .41, 뒤 .26 */
+    o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 10 + Math.round(s * 100); const lt = Math.max(0, Math.min(1, (c - 0.35) / 0.6)), lit = LT * lt * lt * (3 - 2 * lt), far = 0.26 + 0.15 * (c + 0.81) / 1.12;   /* 빛 속 = 1.12, 옆 .41, 뒤 .26 */
     o.d.style.filter = `brightness(${far + (1.12 - far) * lit})`; o.sh.style.opacity = 0.35 + 0.65 * lit;
     o.sh.style.width = z.sw * w + 'px'; o.sh.style.transform = `translate(${x - w / 2 + z.sl * w}px, ${y + z.st * w}px)`;   /* 그림자: 기기 왼쪽 끝·발끝 기준 */
-    o.t.style.transform = `translate(${x}px, ${y + G.w0 * (innerWidth > innerHeight ? 0.05 : 0.065) * s}px) scale(${s})`; o.t.style.opacity = Math.max(0, Math.min(1, innerWidth > innerHeight ? (c - 0.6) / 0.36 : (c - 0.82) / 0.16)); });
+    o.t.style.transform = `translate(${x}px, ${y + G.w0 * (innerWidth > innerHeight ? 0.05 : 0.065) * s}px) scale(${s})`; o.t.style.opacity = LT * Math.max(0, Math.min(1, innerWidth > innerHeight ? (c - 0.6) / 0.36 : (c - 0.82) / 0.16)); });
 }
 function choose(next, slow = true) { target = next; cancelAnimationFrame(anim); const from = pos, t0 = performance.now();
   const f = (now) => { const t = Math.min((now - t0) / (slow ? 800 : 520), 1); pos = from + (target - from) * (slow ? t * t * t * (t * (6 * t - 15) + 10) : 1 - (1 - t) ** 3); draw(); if (t < 1) anim = requestAnimationFrame(f); }; anim = requestAnimationFrame(f); }
@@ -101,4 +105,73 @@ function enter() { const c = CAT[((Math.round(target) % N) + N) % N], o = items[
   const small = Math.min(screen.width, screen.height) < 600 && navigator.maxTouchPoints > 0; setTimeout(() => { location.href = '../../listen/index.html?demo=1&id=demo' + (small ? '&phone=1' : '') + '&deck=' + c.deck; }, 520); }
 try { const s = CAT.findIndex((c) => c.k === localStorage.getItem('apHomeCat')); if (s > 0) pos = target = s; } catch (e) {}
 addEventListener('resize', size); size();
+/* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
+(() => {
+const ON = /[?&]intro=1/.test(location.search) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = (id) => document.getElementById(id), CX = 96.26, CY = 116.51, SHIFT = 142.7;
+const cl = (x) => Math.max(0, Math.min(1, x)), seg = (t, a, b) => cl((t - a) / (b - a));
+const eo = (u) => 1 - Math.pow(1 - u, 3), eio = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+const back = (u) => { const c = 1.7; return 1 + (c + 1) * Math.pow(u - 1, 3) + c * Math.pow(u - 1, 2); };
+const gv = [...document.querySelectorAll('.gv')].reverse(), lts = [...document.querySelectorAll('.lt')];
+const C = 2 * Math.PI * 47.01; $('trace').style.strokeDasharray = C;
+gv.forEach((c) => { c.L = 2 * Math.PI * c.r.baseVal.value; c.style.strokeDasharray = c.L; });
+function logo(t) {
+  /* 1. 바깥 테두리를 바늘처럼 한 바퀴 (0–0.55s) */
+  const a = eio(seg(t, 0, .55)); $('trace').style.strokeDashoffset = C * (1 - a); $('trace').style.opacity = 1 - seg(t, 1.0, 1.2);
+  /* 2. 안쪽으로 홈이 차례로 (0.25–0.95s) */
+  gv.forEach((c, i) => { const u = eo(seg(t, .25 + i * .05, .55 + i * .05)); c.style.strokeDashoffset = c.L * (1 - u); c.style.opacity = .32 * (1 - seg(t, 1.05, 1.3)); });
+  /* 3. 판이 가운데서 차오름 (0.85–1.25s) */
+  $('body').setAttribute('r', 47.01 * eo(seg(t, .85, 1.25)));
+  /* 4. 라벨 구멍 + ▶ (1.1–1.5s) */
+  $('label').setAttribute('r', 20.41 * back(seg(t, 1.1, 1.42)) * (seg(t, 1.1, 1.42) > 0 ? 1 : 0));
+  const ap = back(seg(t, 1.25, 1.55)); $('arrow').setAttribute('transform', `translate(${CX} ${CY}) scale(${Math.max(0, ap)}) translate(${-CX} ${-CY})`);
+  /* 판 회전: 빠르게 돌다 ▶가 바로 서며 멈춤 (1.1–2.2s) */
+  const sp = -720 * (1 - eo(seg(t, 1.1, 2.2))); $('spin').setAttribute('transform', `rotate(${sp} ${CX} ${CY})`);
+  /* 5. 판이 왼쪽 제자리로 (2.0–2.6s), 처음엔 가운데·크게 */
+  const m = eio(seg(t, 2.0, 2.6)), k = 1.55 - .55 * m, dx = SHIFT * (1 - m);
+  $('disc').setAttribute('transform', `translate(${dx} 0) translate(${CX} ${CY}) scale(${k}) translate(${-CX} ${-CY})`);
+  /* 6. 글자가 아래에서 한 자씩 (2.25–3.1s) */
+  lts.forEach((g, i) => { const u = eo(seg(t, 2.25 + i * .055, 2.7 + i * .055)); g.setAttribute('transform', `translate(0 ${(1 - u) * 64})`); });
+}
+if (!ON) { logo(99); return; }
+const veil = $('veil'), L = $('s'); let t0 = 0, go = 0, over = false, ready = false;
+function lights(v) { LT = v; pool.style.opacity = beam.style.opacity = v; draw(); }
+/* u: 로고 자리 0=가운데 · 1=첫 화면 제자리 */
+function place(u) { L.style.transform = 'translateX(-50%)'; if (u >= 1) return; const r = L.getBoundingClientRect(), k0 = Math.min(innerWidth * .78, 520) / r.width, dy = innerHeight / 2 - (r.top + r.height / 2);
+  L.style.transform = `translate(-50%, ${dy * (1 - u)}px) scale(${1 + (k0 - 1) * (1 - u)})`; }
+function end() { over = true; logo(99); place(1); veil.style.display = 'none'; lights(1); }
+function frame(now) { if (over) return; const t = (now - t0) / 1000; logo(t);
+  if (!go && t > 3.3 && (ready || t > 6)) go = now;   /* 기기 그림이 다 온 뒤에 걷힘 */
+  const g = go ? (now - go) / 1000 : 0;
+  place(eio(seg(g, 0, 1.15))); veil.style.opacity = 1 - eio(seg(g, .45, 1.5)); lights(eio(seg(g, 1.0, 2.2)));
+  if (g >= 2.2) end(); else requestAnimationFrame(frame); }
+let AC = null;
+function noiseBuf(ac, sec, pops) { const n = Math.round(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.35;
+  for (let k = 0; k < pops * sec; k++) { const p = Math.floor(Math.random() * (n - 200)), a = (Math.random() < .5 ? -1 : 1) * (.6 + Math.random() * .4); for (let j = 0; j < 120; j++) d[p + j] += a * Math.exp(-j / 18); }
+  return b; }
+function sound() {
+  try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+  if (AC.state !== 'running') { const asked = performance.now(); AC.resume().then(() => { if (performance.now() - asked < 250) sound(); }).catch(() => {}); return; }   /* 아이폰: 손대기 전엔 소리 잠김 — 눌러서 다시 볼 때부터 남 */
+  const ac = AC, lag = (performance.now() - t0) / 1000, T = ac.currentTime + 0.02 - Math.max(0, lag), out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  const src = (buf, at, dur, f, gains) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; fl.type = f[0]; fl.frequency.value = f[1]; fl.Q.value = f[2] || .7;
+    g.gain.setValueAtTime(0, at); gains.forEach(([dt, v]) => g.gain.linearRampToValueAtTime(v, at + dt)); s.connect(fl).connect(g).connect(out); s.start(at); s.stop(at + dur); };
+  /* 1. 테두리 긁기 */ src(noiseBuf(ac, .7, 0), T, .7, ['bandpass', 3200, 1.2], [[.08, .05], [.5, .04], [.65, 0]]);
+  /* 2. 도는 동안 판 잡음 */ src(noiseBuf(ac, 1.2, 14), T + 1.05, 1.2, ['highpass', 1400], [[.25, .09], [1.0, .07], [1.15, 0]]);
+  /* 3. 바늘 '툭' — 낮은 울림 + 짧은 딸깍 */
+  { const o = ac.createOscillator(), g = ac.createGain(), at = T + 2.16; o.type = 'sine'; o.frequency.setValueAtTime(78, at); o.frequency.exponentialRampToValueAtTime(38, at + .22);
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(.55, at + .006); g.gain.exponentialRampToValueAtTime(.001, at + .3); o.connect(g).connect(out); o.start(at); o.stop(at + .32); }
+  src(noiseBuf(ac, .05, 0), T + 2.16, .05, ['highpass', 2200], [[.002, .3], [.03, 0]]);
+  /* 4. 홈 소리 잦아듦 */ src(noiseBuf(ac, 1.8, 9), T + 2.2, 1.8, ['bandpass', 2400, .6], [[.05, .06], [1.0, .045], [1.75, 0]]);
+}
+const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) {} };
+/* 도는 동안 누르면 바로 첫 화면으로 (기기는 안 눌림) */
+for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, (e) => { if (over) return; e.stopImmediatePropagation(); if (n === 'pointerdown') unlock(); if (n !== 'pointerdown') end(); }, true);
+veil.style.display = 'block'; history.replaceState(null, '', location.pathname); lights(0);
+Promise.all([...document.querySelectorAll('#stage img')].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { const b = new Image(); b.onload = b.onerror = r; b.src = stage.style.backgroundImage.slice(5, -2); }))).then(() => { ready = true; });
+t0 = performance.now(); sound(); logo(0); place(0); requestAnimationFrame(frame);
+window.__intro = { at: (s, g) => { over = true; logo(s); place(eio(seg(g, 0, 1.15))); veil.style.opacity = 1 - eio(seg(g, .45, 1.5)); lights(eio(seg(g, 1.0, 2.2))); } };   /* 점검용 */
+})();
+/* 뒤로 가기로 돌아왔을 때 검은 채로 남지 않게 */
+addEventListener('pageshow', (e) => { if (!e.persisted) return; document.getElementById('fade').classList.remove('on'); items.forEach((o) => { o.d.style.transition = ''; }); draw(); });
 </script></body></html>
