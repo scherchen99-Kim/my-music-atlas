@@ -6,12 +6,13 @@
 <style>
 @font-face{font-family:'Pretendard';font-weight:45 920;font-display:swap;src:local('Pretendard Variable'),url(../../listen/PretendardVariable.woff2) format('woff2')}
 html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;font-family:Pretendard,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
-.logo{position:fixed;left:50%;top:8vh;transform:translateX(-50%);width:min(31vw,58vh);height:auto;z-index:5;pointer-events:none}
-@media (orientation:portrait){.logo{top:calc(env(safe-area-inset-top) + 13vh);width:min(76vw,44vh)}}
+.logo{position:fixed;left:50%;top:16vh;transform:translateX(-50%);width:min(31vw,58vh);height:auto;z-index:5;pointer-events:none}
+@media (orientation:portrait){.logo{top:calc(env(safe-area-inset-top) + 22vh);width:min(76vw,44vh)}}
 .logo{overflow:visible}
 .logo .lt path{fill:#fff}
 .gv{fill:none;stroke:#fff;stroke-width:.56}
-#veil{position:fixed;inset:0;background:#000;z-index:4;display:none}
+#hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9vh);z-index:6;display:none;opacity:0;transition:opacity .5s;text-align:center;font-size:13px;letter-spacing:.2em;margin-right:-.2em;pointer-events:none}
+#veil{cursor:pointer;position:fixed;inset:0;background:#000;z-index:4;display:none}
 /* 무대: 아리 무채색 빈 무대 (형 2026-12-03: 고리 선 없음, 우리 3D처럼 흰 조명) — 그림자는 따로(-sh.png): 조명·기기 크기로 바닥 가려짐을 계산한 것, 늘 모든 기기 아래에 깔림 */
 #stage{position:fixed;inset:0;background:center/cover no-repeat}
 .dev{position:absolute;left:0;top:0;transform-origin:50% 100%;will-change:transform,filter}
@@ -47,6 +48,7 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;fon
 </svg>
 <div id="stage"></div>
 <div id="veil"></div>
+<div id="hint">TAP TO PLAY</div>
 <div class="fade" id="fade"></div>
 <script>
 /* Analog Play 첫 화면 (형 2026-12-02): 형이 아리와 만든 원판 시안(Music_Atlas_Carousel.html)을 뼈대로 — 대표 카테고리 5개만(모델이 늘어도 그대로), 영어 제목, 고리 돌려 고르기.
@@ -107,7 +109,8 @@ try { const s = CAT.findIndex((c) => c.k === localStorage.getItem('apHomeCat'));
 addEventListener('resize', size); size();
 /* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
 (() => {
-const ON = /[?&]intro=1/.test(location.search) && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MODE = +(/[?&]intro=(\d)/.exec(location.search) || [])[1] || 0;   /* 1: 홈이 그려지는 로고 · 2: 판이 왼쪽에서 굴러옴 */
+const ON = MODE > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (id) => document.getElementById(id), CX = 96.26, CY = 116.51, SHIFT = 142.7;
 const cl = (x) => Math.max(0, Math.min(1, x)), seg = (t, a, b) => cl((t - a) / (b - a));
 const eo = (u) => 1 - Math.pow(1 - u, 3), eio = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
@@ -133,15 +136,35 @@ function logo(t) {
   /* 6. 글자가 아래에서 한 자씩 (2.25–3.1s) */
   lts.forEach((g, i) => { const u = eo(seg(t, 2.25 + i * .055, 2.7 + i * .055)); g.setAttribute('transform', `translate(0 ${(1 - u) * 64})`); });
 }
+/* 2번 (형 2026-12-03): LP가 왼쪽에서 통통 굴러와 '툭' 부딪히고 되돌아 흔들리다 섬, 부딪힌 힘으로 글자가 차례로 튀어 오름. 회전 = 간 거리 ÷ 반지름 (미끄러지지 않음) */
+/* 화면 왼쪽 끝에 반쯤 서서 까딱이다가, 누르면 뒤로 물러섰다(BACK초) 소리와 함께 달려 나옴 (형 2026-12-03: 누르면 시작 — 브라우저는 눌러야 소리가 남) */
+const HIT = 1.3, R0 = 47.01, BUMP = 8.6, BACK = .42; let marks = null, from = null;
+const edge = () => { const w = L.getBoundingClientRect().width; return -((innerWidth - w) / 2 * 390 / w + CX - 44); };   /* 판 중심이 화면 왼쪽 끝에 오는 자리 */
+function spring(u) { return u <= 0 ? 0 : 1 - Math.exp(-5.2 * u) * Math.cos(11 * u); }
+function roll(t, idle) {
+  logo(99); if (!marks) { marks = document.createElementNS('http://www.w3.org/2000/svg', 'g'); let s = '';   /* 구르는 게 보이게 판 위 홈 조각 — 멈추면 사라져 로고 그대로 */
+    [43, 39, 35, 31, 27].forEach((r, i) => [0, 180].forEach((b) => { const a = (b + i * 9) * Math.PI / 180, z = a + 1.15; s += `<path d="M${CX + r * Math.cos(a)} ${CY + r * Math.sin(a)}A${r} ${r} 0 0 1 ${CX + r * Math.cos(z)} ${CY + r * Math.sin(z)}" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>`; }));
+    marks.innerHTML = s; $('spin').insertBefore(marks, $('label')); }
+  const S = -edge() + 112; let x, y = 0; t -= BACK;
+  if (idle != null) { x = from = edge() + 5 * Math.sin(idle * 2.4); t = -1; }
+  else if (t < 0) { const u = 1 + t / BACK, s = from == null ? edge() : from; x = s + (-S - s) * u * u * (3 - 2 * u); }
+  else if (t < HIT) { const u = t / HIT; x = BUMP - (S + BUMP) * (1 - u) * (1 - .4 * u); y = t < .62 ? -44 * Math.abs(Math.sin(Math.PI * Math.sqrt(t / .62) * 1)) * (1 - t / .62) : 0; if (t > .62 && t < .86) y = -11 * Math.sin(Math.PI * (t - .62) / .24); }
+  else { const q = t - HIT, e = Math.exp(-4 * q); x = e * (BUMP * Math.cos(7 * q) - 34 * Math.sin(7 * q)); if (q > 1.5) x *= Math.max(0, 1 - (q - 1.5) / .3); }
+  $('disc').setAttribute('transform', `translate(${x} ${y})`); $('spin').setAttribute('transform', `rotate(${x / R0 * 180 / Math.PI} ${CX} ${CY})`);
+  marks.style.opacity = .34 * (1 - seg(t, HIT + .5, HIT + 1.3));
+  lts.forEach((g, i) => { const w = i < 6 ? i : i - 6 + .7, k = spring(t - HIT - w * .075), b = g.getBBox(), cx = b.x + b.width / 2, by = b.y + b.height, tilt = (i % 2 ? 1 : -1) * 16 * (1 - k);
+    g.setAttribute('transform', k ? `translate(0 ${(1 - k) * 62}) rotate(${tilt} ${cx} ${by})` : 'translate(0 90)'); });
+}
+const show = MODE === 2 ? roll : logo, LEN = MODE === 2 ? 3.0 + BACK : 3.3;
 if (!ON) { logo(99); return; }
-const veil = $('veil'), L = $('s'); let t0 = 0, go = 0, over = false, ready = false;
+const veil = $('veil'), L = $('s'); let t0 = 0, go = 0, over = false, ready = false, wait = MODE === 2;
 function lights(v) { LT = v; pool.style.opacity = beam.style.opacity = v; draw(); }
 /* u: 로고 자리 0=가운데 · 1=첫 화면 제자리 */
-function place(u) { L.style.transform = 'translateX(-50%)'; if (u >= 1) return; const r = L.getBoundingClientRect(), k0 = Math.min(innerWidth * .78, 520) / r.width, dy = innerHeight / 2 - (r.top + r.height / 2);
-  L.style.transform = `translate(-50%, ${dy * (1 - u)}px) scale(${1 + (k0 - 1) * (1 - u)})`; }
-function end() { over = true; logo(99); place(1); veil.style.display = 'none'; lights(1); }
-function frame(now) { if (over) return; const t = (now - t0) / 1000; logo(t);
-  if (!go && t > 3.3 && (ready || t > 6)) go = now;   /* 기기 그림이 다 온 뒤에 걷힘 */
+function place(u) { L.style.transform = 'translateX(-50%)'; if (u >= 1) return; const r = L.getBoundingClientRect(), dy = innerHeight / 2 - (r.top + r.height / 2);
+  L.style.transform = `translate(-50%, ${dy * (1 - u)}px)`; }   /* 크기는 처음부터 메인과 똑같이 (형 2026-12-03: 올라가며 커져 보임) */
+function end() { over = true; $('hint') && $('hint').remove(); if (marks) marks.remove(); logo(99); $('w1').setAttribute('clip-path', 'url(#row1)'); place(1); veil.style.display = 'none'; lights(1); }
+function frame(now) { if (over) return; if (wait) { roll(0, Math.max(0, now - t0) / 1000); place(0); requestAnimationFrame(frame); return; } const t = Math.max(0, (now - t0) / 1000); show(t);
+  if (!go && t > LEN && (ready || t > 6)) go = now;   /* 기기 그림이 다 온 뒤에 걷힘 */
   const g = go ? (now - go) / 1000 : 0;
   place(eio(seg(g, 0, 1.15))); veil.style.opacity = 1 - eio(seg(g, .45, 1.5)); lights(eio(seg(g, 1.0, 2.2)));
   if (g >= 2.2) end(); else requestAnimationFrame(frame); }
@@ -153,9 +176,16 @@ function noiseBuf(ac, sec, pops) { const n = Math.round(ac.sampleRate * sec), b 
 function sound() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   if (AC.state !== 'running') { const asked = performance.now(); AC.resume().then(() => { if (performance.now() - asked < 250) sound(); }).catch(() => {}); return; }   /* 아이폰: 손대기 전엔 소리 잠김 — 눌러서 다시 볼 때부터 남 */
-  const ac = AC, lag = (performance.now() - t0) / 1000, T = ac.currentTime + 0.02 - Math.max(0, lag), out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
+  const ac = AC, lag = (performance.now() - t0) / 1000, out = ac.createGain(); let T = ac.currentTime + 0.02 - Math.max(0, lag); out.gain.value = .9; out.connect(ac.destination);
   const src = (buf, at, dur, f, gains) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; fl.type = f[0]; fl.frequency.value = f[1]; fl.Q.value = f[2] || .7;
     g.gain.setValueAtTime(0, at); gains.forEach(([dt, v]) => g.gain.linearRampToValueAtTime(v, at + dt)); s.connect(fl).connect(g).connect(out); s.start(at); s.stop(at + dur); };
+  if (MODE === 2) { T += BACK;   /* 구르는 소리(낮게 웅웅, 점점 커짐) → 통 → 툭 → 글자 톡톡톡 */
+    const knock = (at, f, v, d) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * .5, at + d); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .005); g.gain.exponentialRampToValueAtTime(.001, at + d); o.connect(g).connect(out); o.start(at); o.stop(at + d + .02); };
+    /* 또르르: 잡음 없이, 판이 1/12 바퀴 돌 때마다 나무 구슬 같은 작은 소리 + 아주 낮은 울림 (형 2026-12-03: 거친 소리 싫음) */
+    { const D = -edge() + 112 + BUMP; let last = 0, k = 0; for (let m = 1; m < 1290; m++) { const u = m / 1000 / HIT, a = D * (1 - (1 - u) * (1 - .4 * u)) / R0, c = Math.floor(a / (Math.PI / 6)); if (c > last) { last = c; knock(T + m / 1000, 300 + 14 * (k % 2) + 90 * u, .05 + .07 * u, .09); k++; } }
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(72, T); o.frequency.linearRampToValueAtTime(104, T + 1.28); g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(.12, T + 1.0); g.gain.linearRampToValueAtTime(0, T + 1.34); o.connect(g).connect(out); o.start(T); o.stop(T + 1.36); }
+    knock(T + .62, 110, .22, .14); knock(T + .86, 100, .1, .1); knock(T + 1.3, 96, .6, .3); knock(T + 1.3, 240, .18, .12);
+    for (let i = 0; i < 10; i++) { const w = i < 6 ? i : i - 6 + .7; knock(T + 1.4 + w * .075, 520 + i * 34, .16, .08); } return; }
   /* 1. 테두리 긁기 */ src(noiseBuf(ac, .7, 0), T, .7, ['bandpass', 3200, 1.2], [[.08, .05], [.5, .04], [.65, 0]]);
   /* 2. 도는 동안 판 잡음 */ src(noiseBuf(ac, 1.2, 14), T + 1.05, 1.2, ['highpass', 1400], [[.25, .09], [1.0, .07], [1.15, 0]]);
   /* 3. 바늘 '툭' — 낮은 울림 + 짧은 딸깍 */
@@ -166,11 +196,14 @@ function sound() {
 }
 const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) {} };
 /* 도는 동안 누르면 바로 첫 화면으로 (기기는 안 눌림) */
-for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, (e) => { if (over) return; e.stopImmediatePropagation(); if (n === 'pointerdown') unlock(); if (n !== 'pointerdown') end(); }, true);
+for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, (e) => { if (over) return; e.stopImmediatePropagation(); if (n === 'pointerdown') { unlock(); return; }
+  if (n === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+  if (wait) { wait = false; hint.style.opacity = 0; t0 = performance.now(); sound(); return; } end(); }, true);
 veil.style.display = 'block'; history.replaceState(null, '', location.pathname); lights(0);
+const hint = $('hint'); if (wait) { hint.style.display = 'block'; setTimeout(() => { if (wait) hint.style.opacity = .5; }, 500); } else hint.remove();
 Promise.all([...document.querySelectorAll('#stage img')].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { const b = new Image(); b.onload = b.onerror = r; b.src = stage.style.backgroundImage.slice(5, -2); }))).then(() => { ready = true; });
-t0 = performance.now(); sound(); logo(0); place(0); requestAnimationFrame(frame);
-window.__intro = { at: (s, g) => { over = true; logo(s); place(eio(seg(g, 0, 1.15))); veil.style.opacity = 1 - eio(seg(g, .45, 1.5)); lights(eio(seg(g, 1.0, 2.2))); } };   /* 점검용 */
+t0 = performance.now(); if (wait) roll(0, 0); else { sound(); show(0); } place(0); requestAnimationFrame(frame);
+window.__intro = { at: (s, g) => { over = true; show(s); place(eio(seg(g, 0, 1.15))); veil.style.opacity = 1 - eio(seg(g, .45, 1.5)); lights(eio(seg(g, 1.0, 2.2))); } };   /* 점검용 */
 })();
 /* 뒤로 가기로 돌아왔을 때 검은 채로 남지 않게 */
 addEventListener('pageshow', (e) => { if (!e.persisted) return; document.getElementById('fade').classList.remove('on'); items.forEach((o) => { o.d.style.transition = ''; }); draw(); });
