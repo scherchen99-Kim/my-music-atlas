@@ -111,7 +111,7 @@ if (Q.get('demo') === '1') {
     d.querySelector('button').addEventListener('click', () => { d.remove(); try { localStorage.setItem('alA2HS', '1'); } catch (e) {} });
   });
   addEventListener('DOMContentLoaded', () => {
-    const cv = document.createElement('canvas'); cv.className = 'glow'; const cr = document.querySelector('.credit'); (cr ? cr.parentNode : document.body).insertBefore(cv, cr); const g = cv.getContext('2d');
+    const cv = document.createElement('canvas'); cv.className = 'glow'; (document.querySelector('.info .np') || document.body).appendChild(cv); /* NOW PLAYING 위 선 = 소리 빛의 바닥 선 (형 2026-12-03) */ const g = cv.getContext('2d');
     const COL = [[255, 80, 190], [190, 90, 255], [40, 170, 255], [80, 220, 255], [255, 255, 255], [150, 230, 200], [120, 120, 255], [200, 110, 255]]; // 분홍 → 보라 → 파랑 → 하늘 → 흰빛 → 민트 → 남보라
     const N = COL.length, lv = new Float32Array(N);
     const edges = Array.from({ length: N + 1 }, (_, i) => Math.round(40 * Math.pow(16000 / 40, i / N))); // 40Hz~16kHz를 귀에 맞게 고르게
@@ -127,13 +127,13 @@ if (Q.get('demo') === '1') {
       }
       const W = cv.width, H = cv.height, base = H - 2 * dpr; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < N; i++) {
-        const x = (i + 0.5) / N * W, r = W / N * 1.25, ht = (0.06 + 0.94 * lv[i]) * (base - 2), [R, G, B] = COL[i];
+        const x = W * (0.1 + 0.8 * (i + 0.5) / N), r = W / N * 1.15, ht = (0.06 + 0.94 * lv[i]) * (base - 2), [R, G, B] = COL[i];
         g.save(); g.translate(x, base); g.scale(1, ht / r);
         const gr = g.createRadialGradient(0, 0, 0, 0, 0, r); gr.addColorStop(0, `rgba(${R},${G},${B},${0.55 + 0.4 * lv[i]})`); gr.addColorStop(0.5, `rgba(${R},${G},${B},${0.18 + 0.2 * lv[i]})`); gr.addColorStop(1, `rgba(${R},${G},${B},0)`);
         g.fillStyle = gr; g.beginPath(); g.arc(0, 0, r, Math.PI, 2 * Math.PI); g.fill(); g.restore();
       }
-      const ln = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i < N; i++) { const [R, G, B] = COL[i], a = 0.25 + 0.75 * lv[i]; ln.addColorStop((i + 0.5) / N, `rgba(${Math.min(255, R + 60 * a)},${Math.min(255, G + 60 * a)},${Math.min(255, B + 60 * a)},${a})`); }
-      ln.addColorStop(0, 'rgba(255,255,255,0)'); ln.addColorStop(1, 'rgba(255,255,255,0)');
+      const ln = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i < N; i++) { const [R, G, B] = COL[i], a = 0.6 + 0.4 * lv[i]; ln.addColorStop((i + 0.5) / N, `rgba(${Math.min(255, R + 60 * a)},${Math.min(255, G + 60 * a)},${Math.min(255, B + 60 * a)},${a})`); }
+      
       g.fillStyle = ln; g.fillRect(0, base - 1 * dpr, W, 2 * dpr); g.globalCompositeOperation = 'source-over';
       requestAnimationFrame(frame);
     };
