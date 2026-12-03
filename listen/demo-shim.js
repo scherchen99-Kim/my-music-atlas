@@ -37,8 +37,6 @@ if (Q.get('demo') === '1') {
     /* 형 2026-12-03: 표지 있는 무료 음반 여섯 장 (1·3·4·5·9·10번) */
     { id: 'demo-endofline', genre: 'Jazz', title: 'End of Line', artist: 'Quantum Jazz', cover: D + 'endofline/cover.jpg', year: 2011, lic: 'CC BY-SA 3.0', src: 'https://archive.org/details/End_of_Line-11636',
       tracks: T('endofline/', [['If I Can’t Dance It’s Not My Revolution', 484], ['Jingle Jazz', 485], ['All About The Sun', 346], ['Passing Fields', 453]]) },
-    { id: 'demo-cafejazz', genre: 'Jazz', title: 'Café jazz', artist: 'Pigamma sound', cover: D + 'cafejazz/cover.jpg', year: 2015, lic: 'CC BY-SA 3.0', src: 'https://archive.org/details/jamendo-154052',
-      tracks: T('cafejazz/', [['Il resto lo sai tu', 232], ['Notte miracolo (al Caffè jazz)', 244], ['Per poterti dimenticare', 230], ['Alassio caffé lounge', 343]]) },
     { id: 'demo-stars', genre: 'Acoustic', title: 'Addressed to the Stars', artist: 'Josh Woodward', cover: D + 'stars/cover.jpg', year: 2016, lic: 'CC BY 4.0', src: 'https://archive.org/details/pandacd-706-addressed-to-the-stars',
       tracks: T('stars/', [['Release', 231], ['Knock', 174], ['After the Flames', 194], ['My Favorite Regret', 267]]) },
     { id: 'demo-golley', genre: 'Acoustic', title: 'Weaving the Pieces', artist: 'Sarah Golley', cover: D + 'golley/cover.jpg', year: 2016, lic: 'CC BY 3.0', src: 'https://archive.org/details/pandacd-4879-weaving-the-pieces',
