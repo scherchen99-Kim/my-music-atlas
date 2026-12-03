@@ -9,6 +9,9 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;fon
 .logo{position:fixed;left:50%;top:16vh;transform:translateX(-50%);width:min(31vw,58vh);height:auto;z-index:5;pointer-events:none}
 @media (orientation:portrait){.logo{top:calc(env(safe-area-inset-top) + 22vh);width:min(76vw,44vh)}}
 .logo{overflow:visible}
+/* 로고는 원판 한가운데: 뒤·옆 기기보다 앞, 맨 앞 기기보다 뒤 (형 2026-12-03) */
+#stage>.logo{z-index:82}
+@media (orientation:portrait){#stage>.logo{z-index:68}}
 .logo .lt path{fill:#fff}
 .gv{fill:none;stroke:#fff;stroke-width:.56}
 #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9vh);z-index:6;display:none;opacity:0;transition:opacity .5s;text-align:center;font-size:13px;letter-spacing:.2em;margin-right:-.2em;pointer-events:none}
@@ -79,13 +82,16 @@ const items = CAT.map((c) => { const sh = document.createElement('img'); sh.clas
    far: 카메라~원판 중심 거리 / 원판 반지름, hz: 눈높이선, fy: 맨 앞 발 높이, w0: 맨 앞 기기 너비, R: 원판 반지름, sky: 무대 그림의 바닥 끝선을 놓을 높이 */
 let G = {}, W = 0, LT = 1;   /* LT: 무대 조명 0~1 (로고 시작 화면에서 켜짐) */
 function size() { const vw = innerWidth, vh = innerHeight, land = vw > vh, U = land ? Math.min(vw, vh * 1.78) : Math.min(vw, vh * 0.62); W = U;
-  G = land ? { cx: vw / 2, hz: vh * 0.285, fy: vh * 0.782, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.43 } : { cx: vw / 2, hz: vh * 0.375, fy: vh * 0.728, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.42 };
+  G = land ? { cx: vw / 2, hz: vh * 0.355, fy: vh * 0.852, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.50 } : { cx: vw / 2, hz: vh * 0.407, fy: vh * 0.760, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.452 };
   const A = land ? 1672 / 941 : 941 / 1672, bh = Math.max(vh * 1.25, vw / A);   /* 무대 그림: 바닥 끝선(그림의 50%)이 sky 에 오게 */
   stage.style.backgroundImage = 'url(cat/' + (land ? 'stage2' : 'stage2-p') + '.jpg)'; stage.style.backgroundSize = bh * A + 'px ' + bh + 'px'; stage.style.backgroundPosition = '50% ' + Math.max(vh - bh, Math.min(0, vh * G.sky - bh * 0.5)) + 'px';
   const pw = G.w0 * 2.7, ph = pw * 0.23; pool.style.cssText = `width:${pw}px;height:${ph}px;left:${G.cx - pw / 2}px;top:${G.fy - ph * 0.56}px;opacity:${LT}`;
   dim.style.background = `radial-gradient(${G.w0 * 1.45}px ${G.w0 * 0.60}px at ${G.cx}px ${G.fy}px, rgba(0,0,0,.08), rgba(0,0,0,.60) 48%, rgba(0,0,0,.93))`;
-  drawBeam(vw, vh); draw(); }
+  drawBeam(vw, vh); logoY(); draw(); }
 let pos = 0, target = 0, start = null, dragged = false, anim = 0;
+const LG = document.getElementById('s');
+/* 로고 자리 고정 (형 2026-12-03): 어느 기기가 앞에 와도 그대로. 가장 키 큰 TV 바로 위가 발끝 */
+function logoY() { LG.style.top = innerHeight * (innerWidth > innerHeight ? 0.443 : 0.46) - LG.clientWidth * 110 / 390 + 'px'; }
 function draw() {
   items.forEach((o, i) => { const a = (i - pos) * STEP, c = Math.cos(a), s = (G.far - 1) / (G.far - c), x = G.cx + Math.sin(a) * G.R * s, y = G.hz + (G.fy - G.hz) * s;
     const z = SZ[CAT[i].k], w = G.w0 * CAT[i].w * s, h = w * z.h / z.w;
@@ -110,7 +116,7 @@ addEventListener('resize', size); size();
 /* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
 (() => {
 const MODE = +(/[?&]intro=(\d)/.exec(location.search) || [])[1] || 0;   /* 1: 홈이 그려지는 로고 · 2: 판이 왼쪽에서 굴러옴 */
-const ON = MODE > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const L0 = document.getElementById('s'), ON = MODE > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $ = (id) => document.getElementById(id), CX = 96.26, CY = 116.51, SHIFT = 142.7;
 const cl = (x) => Math.max(0, Math.min(1, x)), seg = (t, a, b) => cl((t - a) / (b - a));
 const eo = (u) => 1 - Math.pow(1 - u, 3), eio = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
@@ -156,13 +162,13 @@ function roll(t, idle) {
     g.setAttribute('transform', k ? `translate(0 ${(1 - k) * 62}) rotate(${tilt} ${cx} ${by})` : 'translate(0 90)'); });
 }
 const show = MODE === 2 ? roll : logo, LEN = MODE === 2 ? 3.0 + BACK : 3.3;
-if (!ON) { logo(99); return; }
+if (!ON) { logo(99); stage.appendChild(L0); return; }
 const veil = $('veil'), L = $('s'); let t0 = 0, go = 0, over = false, ready = false, wait = MODE === 2;
 function lights(v) { LT = v; pool.style.opacity = beam.style.opacity = v; draw(); }
 /* u: 로고 자리 0=가운데 · 1=첫 화면 제자리 */
 function place(u) { L.style.transform = 'translateX(-50%)'; if (u >= 1) return; const r = L.getBoundingClientRect(), dy = innerHeight / 2 - (r.top + r.height / 2);
   L.style.transform = `translate(-50%, ${dy * (1 - u)}px)`; }   /* 크기는 처음부터 메인과 똑같이 (형 2026-12-03: 올라가며 커져 보임) */
-function end() { over = true; $('hint') && $('hint').remove(); if (marks) marks.remove(); logo(99); $('w1').setAttribute('clip-path', 'url(#row1)'); place(1); veil.style.display = 'none'; lights(1); }
+function end() { over = true; $('hint') && $('hint').remove(); if (marks) marks.remove(); logo(99); $('w1').setAttribute('clip-path', 'url(#row1)'); stage.appendChild(L); place(1); veil.style.display = 'none'; lights(1); }
 function frame(now) { if (over) return; if (wait) { roll(0, Math.max(0, now - t0) / 1000); place(0); requestAnimationFrame(frame); return; } const t = Math.max(0, (now - t0) / 1000); show(t);
   if (!go && t > LEN && (ready || t > 6)) go = now;   /* 기기 그림이 다 온 뒤에 걷힘 */
   const g = go ? (now - go) / 1000 : 0;
