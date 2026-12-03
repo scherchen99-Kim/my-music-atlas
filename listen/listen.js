@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './demo-shim.js?v=sm14'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm16'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb64s';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an37s';
@@ -685,7 +685,7 @@ if (PHONE || (DEMO && !MINI)) { /* 앨범 단추 — 데스크탑도 (형 2026-1
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     const body = () => { if (src === 'roon') return '<p class="al-note">Your Roon library appears here once Roon is connected.</p>'; if (src === 'local') return '<p class="al-note">Music files on this device will appear here.</p>';
       const L = window.__demoAlbums || []; if (!L.length) return '<p class="al-note">No albums.</p>'; const cur = window.__demoCur || '';
-      return L.map((x) => '<button class="al-row' + (cur === x.id ? ' on' : '') + '" data-id="' + esc(x.id) + '"><span class="al-cv"><img alt="" loading="lazy" src="' + esc(x.cover) + '"></span><span class="al-tx"><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + ' · ' + esc(x.genre) + '</i></span></button>').join(''); };
+      return L.map((x, i) => (i && L[i - 1].group === x.group ? '' : '<h3 class="al-gr">' + esc(x.group) + '</h3>') + '<button class="al-row' + (cur === x.id ? ' on' : '') + '" data-id="' + esc(x.id) + '"><span class="al-cv"><img alt="" loading="lazy" src="' + esc(x.cover) + '"></span><span class="al-tx"><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + '</i></span></button>').join(''); };
     const draw = () => { al.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-src">' + SRC.map(([k, n]) => '<button data-src="' + k + '"' + (k === src ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="al-list">' + body() + '</div></div>'; };
     ab.addEventListener('click', () => { draw(); al.classList.add('open'); });
     al.addEventListener('click', (e) => { const sb = e.target.closest('[data-src]'); if (sb) { src = sb.dataset.src; try { localStorage.setItem('apAlSrc', src); } catch (x) {} draw(); return; }

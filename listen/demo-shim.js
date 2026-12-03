@@ -34,10 +34,26 @@ if (Q.get('demo') === '1') {
       tracks: T('folk/', [['Companion', 205], ['Lullaby', 194], ['Paradise', 188, 4], ['Street Dreamers', 184, 5]]) },
     { id: 'demo-latin', genre: 'Latin', title: 'Roles y Oficios', artist: 'Orquesta de Perros', cover: D + 'latin/cover.jpg', year: '', lic: 'CC BY 3.0', src: 'https://archive.org/details/OrquestaDePerros-RolesYOficios',
       tracks: T('latin/', [['Los Polacos', 230], ['Las inéditas ventajas del puerta', 198], ['Fotocopias', 130]]) },
+    /* 형 2026-12-03: 표지 있는 무료 음반 여섯 장 (1·3·4·5·9·10번) */
+    { id: 'demo-endofline', genre: 'Jazz', title: 'End of Line', artist: 'Quantum Jazz', cover: D + 'endofline/cover.jpg', year: 2011, lic: 'CC BY-SA 3.0', src: 'https://archive.org/details/End_of_Line-11636',
+      tracks: T('endofline/', [['If I Can’t Dance It’s Not My Revolution', 484], ['Jingle Jazz', 485], ['All About The Sun', 346], ['Passing Fields', 453]]) },
+    { id: 'demo-cafejazz', genre: 'Jazz', title: 'Café jazz', artist: 'Pigamma sound', cover: D + 'cafejazz/cover.jpg', year: 2015, lic: 'CC BY-SA 3.0', src: 'https://archive.org/details/jamendo-154052',
+      tracks: T('cafejazz/', [['Il resto lo sai tu', 232], ['Notte miracolo (al Caffè jazz)', 244], ['Per poterti dimenticare', 230], ['Alassio caffé lounge', 343]]) },
+    { id: 'demo-stars', genre: 'Acoustic', title: 'Addressed to the Stars', artist: 'Josh Woodward', cover: D + 'stars/cover.jpg', year: 2016, lic: 'CC BY 4.0', src: 'https://archive.org/details/pandacd-706-addressed-to-the-stars',
+      tracks: T('stars/', [['Release', 231], ['Knock', 174], ['After the Flames', 194], ['My Favorite Regret', 267]]) },
+    { id: 'demo-golley', genre: 'Acoustic', title: 'Weaving the Pieces', artist: 'Sarah Golley', cover: D + 'golley/cover.jpg', year: 2016, lic: 'CC BY 3.0', src: 'https://archive.org/details/pandacd-4879-weaving-the-pieces',
+      tracks: T('golley/', [['Structures of Us', 397], ['Have You None?', 116], ['Venom', 363], ['Autumn Aspirations', 326]]) },
+    { id: 'demo-pianopaint', genre: 'Piano Solo', title: 'Piano Paintings', artist: 'Lena Selyanina, piano', cover: D + 'pianopaint/cover.jpg', year: 2009, lic: 'CC BY 3.0', src: 'https://archive.org/details/mt022',
+      tracks: T('pianopaint/', [['Footsteps', 375], ['Spring', 452], ['Spirit of St. Louis', 198], ['An Empty Stage', 173]]) },
+    { id: 'demo-sele', genre: 'Instrumental', title: 'Sele', artist: 'Jahzzar', cover: D + 'sele/cover.jpg', year: 2013, lic: 'CC BY-SA 3.0', src: 'https://archive.org/details/Jahzzar_Sele',
+      tracks: T('sele/', [['Eve', 158], ['Family Tree', 157], ['Snowman', 141], ['Good Night', 84]]) },
   ];
-  /* 순서: 클래식은 작곡가 이름순(A→Z, 바흐가 맨 앞), 그다음 다른 장르 제목순 (형 2026-12-03) */
-  const OTHER = ['Jazz', 'Acoustic', 'Latin']; ALBUMS.sort((a, b) => OTHER.includes(a.genre) - OTHER.includes(b.genre) || a.title.localeCompare(b.title, 'en'));
-  window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
+  /* 장르별 묶음 (형 2026-12-03): 클래식 → 재즈 → … 순서, 묶음 안은 제목순(클래식은 작곡가 A→Z). 새 장르는 GROUPS에 추가, 없으면 맨 뒤 */
+  const GROUPS = ['Classical', 'Jazz', 'Acoustic', 'Latin', 'Instrumental'];
+  const groupOf = (g) => (['Strings', 'Orchestral', 'Piano'].includes(g) ? 'Classical' : g === 'Piano Solo' ? 'Instrumental' : g);
+  const gi = (x) => { const n = GROUPS.indexOf(groupOf(x.genre)); return n < 0 ? GROUPS.length : n; };
+  ALBUMS.sort((a, b) => gi(a) - gi(b) || a.title.localeCompare(b.title, 'en'));
+  window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, group: groupOf(x.genre), n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
   let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 (처음엔 첫 장) */
   PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id;
   const A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) };
