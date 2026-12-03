@@ -645,7 +645,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     /* 재생 단추는 없음 (형 2026-12-02: 아날로그 플레이 — 재생은 위 기기에서 직접) */
     + '<button class="t t-ic t-dev" data-a="dev" id="pp-dev"></button>' /* 형 2026-12-03: 곡목 한 줄, 네 칸 한 줄, 글자 대신 아이콘 */
     + '<button class="t t-ic t-view" data-a="view" id="pp-view"></button><button class="t t-ic t-look" data-a="look" id="pp-look"></button>'
-    + '<button class="t t-ic t-col" data-a="col" id="pp-col1"><span id="pp-cdot" style="display:grid"></span></button>' + '<div class="t t-opt" id="pp-opt"></div>';   /* 색: 지금 색 하나만 크게, 누르면 큰 색판 (형 2026-12-02: 손가락으로 누르기 힘듦) */
+    + '<button class="t t-ic t-col" data-a="col" id="pp-col1"><b>COLOR</b></button>' + '<div class="t t-opt" id="pp-opt"></div>';   /* 색: 지금 색 하나만 크게, 누르면 큰 색판 (형 2026-12-02: 손가락으로 누르기 힘듦) */
   document.body.appendChild(pp);
   // 처음엔 조작부를 꽉 채워 보여 주고(가까이), 단추로 전체 ↔ 가까이 (형 2026-12-02) — 둘 다 FREE라 돌려 볼 수 있음
   const FOCUS = { 'lpmodern': [0.01, 0.01, 0.77, 1.50], 'lpvintage': [0.01, 0.01, 0.77, 1.50], 'cd1': [0, -0.02, 0.66, 0.75], 'cd2': [0, -0.06, 0.66, 0.45], 'tape1': [0.068, 0.0, 0.42, 0.66], /* 조작부만 과감히: 스피커 구멍은 버림 (형 2026-12-02) */ 'tape2': [0, -0.10, 0.68, 0.30], 'radio': [0, -0.04, 0.63, 0.28], 'dab': [0.062, -0.03, 0.40, 0.30], 'tv1': [0, -0.08, 0.64, 0.10], 'tv2': [0, -0.06, 0.60, 0.10] } /* 형 2026-12-02: 기기가 화면 폭을 꽉 채우게 */;   // [x, y(앞 -), 크기(작을수록 가까이), 내려다보는 각도] — 조작에 필요한 부분이 다 들어오게 (형 2026-12-02: 바늘 들어 판에 놓기·버튼까지)
@@ -696,7 +696,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
       : tab === 'look' ? vis('#look button[data-t]').map((b) => it('lk:' + b.dataset.t, b.textContent, on(b), lookSvg(b.dataset.t)))
       : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), colSvg(b.getAttribute('style'))));
     const h = L.join(''); if (h + tab === optKey) return; optKey = h + tab; const el = $('pp-opt'); el.innerHTML = h;
-    el.style.setProperty('--n', L.length); el.style.setProperty('--i', ['dev', 'view', 'look', 'col'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); };
+    el.style.setProperty('--n', L.length); el.dataset.n = L.length; el.dataset.tab = tab; el.style.setProperty('--i', ['dev', 'view', 'look', 'col'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); };
   $('pp-opt').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; e.stopPropagation(); const [k, v] = b.dataset.o.split(':');
     if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else { const o = document.querySelectorAll('#skins button')[+v]; if (o) o.click(); }
     setTimeout(drawOpt, 60); });
@@ -713,14 +713,14 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     v_r45: '<path d="M8.5 12.6L2.5 8.4 14.5 5l7 3.8zM2.5 8.4v5.8l6 4.6v-6.2M8.5 18.8l13-4.4V8.8"/>',
     v_l45: '<path d="M15.5 12.6l6-4.2L9.5 5l-7 3.8zM21.5 8.4v5.8l-6 4.6v-6.2M15.5 18.8l-13-4.4V8.8"/>' };
   const devType = (n) => Object.keys(IC).slice(0, 5).find((k) => String(n).toUpperCase().startsWith(k)) || ({ lp: 'LP', cd: 'CD', tape: 'TAPE', radio: 'RADIO', dab: 'RADIO', tv: 'TV' })[deck] || 'LP';
-  const setIc = (id, k, lab) => { const el = $(id); if (el.dataset.k === k && el.getAttribute('aria-label') === lab) return; el.dataset.k = k; el.setAttribute('aria-label', lab); if (k[0] === 'l') { el.innerHTML = lookSvg(k.slice(2)); return; } el.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + (IC[k] || IC.v_free) + '</svg>'; };
+  const setIc = (id, k, lab) => { const el = $(id); if (el.dataset.k === k && el.getAttribute('aria-label') === lab) return; el.dataset.k = k; el.setAttribute('aria-label', lab); /* 위 네 칸은 글자, 아래 선택지는 아이콘 (형 2026-12-03: 모두 아이콘이면 뭐가 뭔지 모름) */ el.innerHTML = '<b></b>'; el.firstChild.textContent = id === 'pp-dev' ? k : lab.toUpperCase(); };
   let lastT = '', lastCol = '';
   setInterval(() => { const t = (deck === 'tv' || RAD()) ? $('h-tt').textContent : [window.__demoWork, $('i-nt').textContent || $('h-tt').textContent].filter(Boolean).join(' · ');   /* 윗줄: 작곡가 풀네임 · 곡명 (형 2026-12-03) */
     if (t !== lastT) { lastT = t; const el = $('pp-t'); el.textContent = t; el.parentNode.classList.toggle('flow', el.scrollWidth > el.parentNode.clientWidth); el.style.setProperty('--d', Math.max(8, t.length * 0.28) + 's'); } /* 긴 곡목은 흘러감 */
     { const al = (deck !== 'tv' && !RAD() && window.__demoArtist) || $('h-al').textContent;   /* 아랫줄: 연주자 */ if ($('pp-al').textContent !== al) $('pp-al').textContent = al; }   /* 음반 이름은 지금 곡 칸 위 줄로 (형 2026-12-02: 타이틀 위치 애매) */
     const sp = $('h-tm').querySelectorAll('span'); $('pp-tm').textContent = sp.length ? sp[sp.length - 1].textContent : ''; $('pp-bar').style.width = $('i-bar').style.width;
     const vo = document.querySelector('#vw button.on'), lo = document.querySelector('#look button.on'); setIc('pp-dev', devType(devName()), devName()); setIc('pp-view', 'v_' + (vo ? vo.dataset.v : 'free'), vo ? vo.textContent : 'FREE'); setIc('pp-look', 'l_' + (lo ? lo.dataset.t : '0'), lo ? lo.textContent : '3D');
-    { const on = document.querySelector('#skins button.on') || document.querySelector('#skins button'); if (on) { const st = on.getAttribute('style') || '', cd = $('pp-cdot'); if (cd.dataset.k !== st) { cd.dataset.k = st; cd.innerHTML = colSvg(st); } $('pp-col1').setAttribute('aria-label', 'Color: ' + (on.title || '')); } } drawOpt();
+    { const on = document.querySelector('#skins button.on') || document.querySelector('#skins button'); if (on) { $('pp-col1').setAttribute('aria-label', 'Color: ' + (on.title || '')); } } drawOpt();
   }, 400); } /* 아이폰 세로 (형 2026-12-02: 돌리지 않고 세로로 쓰는 게 기본) */
 if (PHONE) document.querySelectorAll('#cdm [data-cm]').forEach((b) => { b.textContent = 'CD ' + b.dataset.cm; }); if (PHONE) document.querySelectorAll('#tpm [data-tm]').forEach((b) => { b.textContent = 'TAPE ' + b.dataset.tm; }); if (PHONE) document.querySelectorAll('#tvm [data-vm]').forEach((b) => { b.textContent = 'TV ' + b.dataset.vm; }); if (PHONE) document.querySelectorAll('#lpm [data-m]').forEach((b) => { b.textContent = b.dataset.m === 'vintage' ? 'LP 2' : 'LP 1'; }); if (PHONE) document.querySelectorAll('#radm [data-d]').forEach((b) => { b.textContent = b.dataset.d === 'dab' ? 'RADIO 2' : 'RADIO 1'; }); /* 아이폰: LP 1 · LP 2 (형 2026-11-30) */
 if (PHONE || (DEMO && !MINI)) { /* 앨범 단추 — 데스크탑도 (형 2026-12-03: 작품별 독립 앨범을 고르게) */ /* 앨범 단추 (형 2026-12-02): 눈 자리에 앨범 아이콘 → 판이 올라오고, 위에 출처(Roon · Local · Demo), 고르면 같은 판 아래로 목록. 기기가 주인공이라 기기 화면 안에서 앨범을 가져옴 */
@@ -910,7 +910,7 @@ if (!PHONE && !MINI && $('mdl')) { /* 데스크탑 (형 2026-12-03): 윗줄은 �
     const id = { lp: 'lpm', cd: 'cdm', tape: 'tpm', radio: 'radm', dab: 'radm', tv: 'tvm' }[on.dataset.grp || on.dataset.d], bs = id ? [...document.querySelectorAll('#' + id + ' button')] : [];
     const k = id + bs.map((b) => b.classList.contains('on') ? 1 : 0).join('') + on.offsetLeft; if (k === mk) return; mk = k; mp.style.display = bs.length > 1 ? '' : 'none';
     mp.innerHTML = bs.map((b, i) => '<button type="button" data-i="' + i + '" aria-label="Model ' + (i + 1) + '" title="' + (b.title || '') + '" class="' + (b.classList.contains('on') ? 'on' : '') + '">' + micSvg(id, i) + '</button>').join(''); mp.dataset.id = id;
-    const V = $('views').getBoundingClientRect(), B = on.getBoundingClientRect(); mp.style.left = Math.max(0, B.left + B.width / 2 - V.left - mp.offsetWidth / 2) + 'px'; };
+    const V = $('views').getBoundingClientRect(), B = on.getBoundingClientRect(); mp.style.left = Math.max(8 - V.left, B.left + B.width / 2 - V.left - mp.offsetWidth / 2) + 'px'; };
   mp.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const o = document.querySelectorAll('#' + mp.dataset.id + ' button')[+b.dataset.i]; if (o) o.click(); setTimeout(sync, 30); });
   $('deck').addEventListener('click', () => setTimeout(sync, 30)); addEventListener('resize', () => { mk = ''; sync(); }); setInterval(sync, 400); sync(); }
 for (const id of ['deck', 'mdl']) if ($(id)) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.closest('#one')) return; e.stopPropagation(); // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
