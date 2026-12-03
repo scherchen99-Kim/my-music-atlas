@@ -315,6 +315,7 @@ html.phone .pp .t{border-radius:14px!important}   /* 칸 모서리 덜 둥글게
 html.phone .pp-zm{border-radius:14px!important}
 html.phone .pp-sh button{border-radius:10px!important} html.phone .pp-sh{border-radius:16px 16px 0 0!important}
 html.phone:not(.pt) .pp-sh{border-radius:16px 0 0 16px!important}
+#pgrad{display:none} html.phone.pt:not(.mini) #pgrad{display:block;position:fixed;left:0;right:0;bottom:0;height:290px;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.9) 0%,rgba(0,0,0,.8) 35%,rgba(0,0,0,.5) 65%,rgba(0,0,0,0) 100%)} /* 곡목·버튼 바탕: 아래에서 위로 어둡게 (형 2026-12-03) */
 html.phone,html.phone body{position:fixed;inset:0;overscroll-behavior:none;touch-action:none} html.phone .pp-sh{touch-action:pan-y} /* 아이폰 사파리: 페이지 확대·밀림 막기 — 가로로 돌리면 기기가 판 밑으로 밀리고 단추가 사라지던 것 (형 2026-12-02) */
 :root{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px)} /* 아이폰 가로: 카메라 구멍(다이내믹 아일랜드) 자리 — 3D 기기 배치에 씀 */
 html.phone .uitog{display:none!important} /* 아이폰: 눈 단추 뺌 — 아래 판은 안 숨겨서 하는 일이 없음 (형 2026-12-02) */
@@ -387,6 +388,7 @@ html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end}
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="pgrad"></div>
 <aside class="info" id="info">
  <img class="cv" id="i-cv" alt="">
  <div class="ar" id="h-al"></div>
@@ -405,6 +407,6 @@ html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t467"></script>
+<script type="module" src="./listen.js?v=t468"></script>
 </body>
 </html>
