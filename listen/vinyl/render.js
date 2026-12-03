@@ -95,7 +95,7 @@ export class Renderer {
       slot: m(G.rbox(0.2385, -0.170, 0.2495, -0.050, DECK_Z, DECK_Z + 0.0005, 0.002, 0.0002)),
       btnL: [m(G.rbox(-0.128, -0.174, -0.106, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006)), m(G.rbox(-0.100, -0.174, -0.078, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006)), m(G.rbox(-0.072, -0.174, -0.050, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006))], /* 스타일 1 버튼 셋을 따로 — 누르면 그 버튼만 들어감 (형 2026-11-29) */ /* 스타일 1 버튼 셋 같은 크기·아이콘 없음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
       bLed1: m(G.merge(at(led, -0.124, -0.168, DECK_Z + 0.003))), bLed2: m(G.merge(at(led, -0.096, -0.168, DECK_Z + 0.003))), bLed3: m(G.merge(at(led, -0.068, -0.168, DECK_Z + 0.003))),
-      vLed1: m(G.merge(at(led, -0.150, -0.168, DECK_Z + 0.0045))), vLed2: m(G.merge(at(led, -0.122, -0.168, DECK_Z + 0.0045))), vLed3: m(G.merge(at(led, -0.094, -0.168, DECK_Z + 0.0045))),
+      vLed1: m(G.merge(at(led, -0.150, -0.161, DECK_Z + 0.0045))), vLed2: m(G.merge(at(led, -0.122, -0.161, DECK_Z + 0.0045))), vLed3: m(G.merge(at(led, -0.094, -0.161, DECK_Z + 0.0045))),
       ledStart: m(G.merge(at(led, -0.132, -0.1635, DECK_Z + 0.004))), led33: m(G.merge(at(led, -0.084, -0.180, DECK_Z + 0.003))),
       led45: m(G.merge(at(led, -0.056, -0.180, DECK_Z + 0.003))), ledPitch: m(G.merge(at(led, 0.229, -0.110, DECK_Z))),
       postV: m(G.merge(at(L([[0.0035, DECK_Z - 0.012], [0.0035, restZv - 0.003], [0.007, restZv - 0.003], [0.007, restZv], [0, restZv]], 20), rxv, ryv))), postM: m(G.merge(at(L([[0.0035, DECK_Z - 0.012], [0.0035, restZ - 0.003], [0.007, restZ - 0.003], [0.007, restZ], [0, restZ]], 20), rxm, rym))), /* 거치대 기둥: 빈티지 / 스타일 1 */
