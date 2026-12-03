@@ -321,5 +321,6 @@ export class RadioRenderer {
     gl.uniform1f(u.uCoat, 0.35); gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.depthMask(true); gl.disable(gl.BLEND);
     if (OL) base.outline(OL, cam.vp, st.toon);
+    if (st.toon === 2) { const su = base.std.u, nd = items.find((it) => it[0] === m.needle); gl.useProgram(base.std.p); gl.uniformMatrix4fv(su.uVP, false, cam.vp); gl.uniformMatrix4fv(su.uM, false, nd[1]); gl.uniform4f(su.uFlat, 0.92, 0.92, 0.92, 1); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(m.needle.vao); gl.drawArrays(gl.TRIANGLES, 0, m.needle.count); gl.depthFunc(gl.LESS); gl.uniform4f(su.uFlat, 0, 0, 0, 0); } /* 선만: 고른 방송 자리 바늘을 흰 선으로 (형 2026-12-04) */
   }
 }

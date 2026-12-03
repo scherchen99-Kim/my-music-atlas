@@ -2,13 +2,13 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './demo-shim.js?v=sm22'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=lb65s';
+import { Renderer } from './vinyl/render.js?v=lb66s';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an37s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c58s';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k33s';
-import { CdRenderer, CD } from './cd/render-cd.js?v=pk45s';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn40s';
+import { CdRenderer, CD } from './cd/render-cd.js?v=pk46s';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn41s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d69s';
 import { TvRenderer, TV } from './cd/render-tv.js?v=t99s';
@@ -37,7 +37,18 @@ const BGC = { lp: [0.035, 0.035, 0.038], cd: [0.80, 0.36, 0.10], tape: [0.085, 0
 /* COLOR 아래에서 고르면 모든 기기에 그 배경 하나로 (형 2026-12-04), AUTO = 기기마다 다르게 */
 const BGP = { black: BGC.lp, charcoal: BGC.tv, navy: BGC.tape, purple: BGC.radio, burgundy: [0.33, 0.075, 0.12], green: [0.06, 0.215, 0.165], orange: BGC.cd }; let bgPick = ''; try { bgPick = localStorage.getItem('alBg') || ''; } catch (e) {} if (!BGP[bgPick]) bgPick = '';
 const bgCss = (C) => 'rgb(' + C.map((v) => Math.round(v * 255)).join(',') + ')';
-if (PHONE && !MINI) { window.__shotBare = true; let bgD = ''; const P = WebGL2RenderingContext.prototype, o = P.clearColor; P.clearColor = function (r, g, b, al) { if (al !== 1) return o.call(this, r, g, b, al); let d = 'lp'; try { d = deck; } catch (e) {} const C = BGP[bgPick] || BGC[d] || BGC.lp, c = bgCss(C); if (c !== bgD) { bgD = c; document.documentElement.style.background = document.body.style.background = c; } return o.call(this, C[0], C[1], C[2], 1); }; }
+if (PHONE && !MINI) { window.__shotBare = true; let bgD = ''; const P = WebGL2RenderingContext.prototype, o = P.clearColor; P.clearColor = function (r, g, b, al) { if (al !== 1) return o.call(this, r, g, b, al); let d = 'lp'; try { d = deck; } catch (e) {} const C = BGP[bgPick] || BGC[d] || BGC.lp, c = bgCss(C); if (c !== bgD) { bgD = c; document.documentElement.style.background = document.body.style.background = c; } let ln = false; try { ln = toon === 2; } catch (e) {} if (ln) { if (!lineGL) queueMicrotask(linePost); lineGL = this; return o.call(this, LINE_P, LINE_P, LINE_P, 1); } return o.call(this, C[0], C[1], C[2], 1); }; }
+/* LINE: 기기 면 = 배경색 (형 2026-12-04). 선 그림은 짙은 회색(43/255) 면 + 흰 선이라, 한 장면을 다 그린 뒤 회색은 배경색·흰색은 흰색이 되게 화면 전체를 세 번 덧칠: 빼기 → 늘리기 → 스크린. 아이폰만 */
+var lineGL, lineProg; var LINE_P = 43 / 255;
+function linePost() { const gl = lineGL; lineGL = null; if (!gl || gl.isContextLost()) return; let d = 'lp'; try { d = deck; } catch (e) {} const C = BGP[bgPick] || BGC[d] || BGC.lp;
+  if (!lineProg) { const sh = (t, x) => { const q = gl.createShader(t); gl.shaderSource(q, x); gl.compileShader(q); return q; }; const p = gl.createProgram();
+    gl.attachShader(p, sh(gl.VERTEX_SHADER, '#version 300 es\nvoid main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(v*2.0-1.0,0.0,1.0);}'));
+    gl.attachShader(p, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float;uniform vec3 uC;out vec4 o;void main(){o=vec4(uC,1.0);}')); gl.linkProgram(p); lineProg = { p, u: gl.getUniformLocation(p, 'uC'), vao: gl.createVertexArray() }; }
+  const dt = gl.isEnabled(gl.DEPTH_TEST), cf = gl.isEnabled(gl.CULL_FACE), st = gl.isEnabled(gl.SCISSOR_TEST), G = gl.canvas, K = LINE_P + 3 / 255, M = 1 / (0.92 - K) - 1;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, G.width, G.height); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.SCISSOR_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.useProgram(lineProg.p); gl.bindVertexArray(lineProg.vao);
+  const pass = (r, g, b, eq, sf, df) => { gl.blendEquation(eq); gl.blendFunc(sf, df); gl.uniform3f(lineProg.u, r, g, b); gl.drawArrays(gl.TRIANGLES, 0, 3); };
+  pass(K, K, K, gl.FUNC_REVERSE_SUBTRACT, gl.ONE, gl.ONE); pass(M, M, M, gl.FUNC_ADD, gl.DST_COLOR, gl.ONE); pass(C[0], C[1], C[2], gl.FUNC_ADD, gl.ONE, gl.ONE_MINUS_SRC_COLOR);
+  gl.disable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ZERO); gl.depthMask(true); gl.bindVertexArray(null); if (dt) gl.enable(gl.DEPTH_TEST); if (cf) gl.enable(gl.CULL_FACE); if (st) gl.enable(gl.SCISSOR_TEST); }
 if (PHONE && Q.get('rot') === '1') document.documentElement.classList.add('rot'); // 세로 고정 폰: 부모 창이 눕혀서 띄움 → 돌려서 닫을 수 없으니 × 보임
 if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb'); // 노란 NOW PLAYING은 부모 창이 그림 (어두운 스킨에서도 노랗게)
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };

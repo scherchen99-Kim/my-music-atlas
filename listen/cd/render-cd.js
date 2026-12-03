@@ -77,6 +77,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
     else if (uKind == 1) o.rgb = mix(vec3(0.168), vec3(0.92), smoothstep(0.22, 0.5, dot(o.rgb, vec3(0.299, 0.587, 0.114)))); /* 표시창: 글자만 흰색 (형 2026-12-01) */
     else if (false) o.rgb = vec3(0.168) + (1.0 - dot(o.rgb, vec3(0.299, 0.587, 0.114))) * vec3(0.9);
     else if (uKind == 4) o = vec4(0.0);
+    else if (uKind == 0) { float r = length(vO.xy), an = atan(vO.y, vO.x), s = max(uSmear * 0.3, 1e-3), ln = vO.x > 0.0 && abs(vO.y) < fwidth(vO.y) * 1.1 ? 1.0 : 0.0, on = step(0.0365, r) * step(r, 0.0938) /* 라벨 끝 → 판 가장자리 한 줄: 판이 도는 게 보이게, 돌 땐 뒤로 옅게 번짐 (형 2026-12-04: LP처럼) */; o.rgb = mix(vec3(0.168), vec3(0.92), on * max(ln, 0.28 * smoothstep(0.05, 0.4, uSmear) * exp(-an * an / (2.0 * s * s)))); }
     else if (!(uKind == 3)) o.rgb = vec3(0.168);
   }
 }`;
