@@ -218,7 +218,7 @@ function noiseBuf(ac, sec, pops) { const n = Math.round(ac.sampleRate * sec), b 
   return b; }
 function sound() {
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-  if (AC.state !== 'running') { const asked = performance.now(); AC.resume().then(() => { if (performance.now() - asked < 250) sound(); }).catch(() => {}); return; }   /* 아이폰: 손대기 전엔 소리 잠김 — 눌러서 다시 볼 때부터 남 */
+  if (AC.state !== 'running') { const asked = performance.now(); AC.resume().then(() => { if (performance.now() - asked < 600) sound(); }).catch(() => {}); return; }   /* 아이폰: 손대기 전엔 소리 잠김 — 눌러서 다시 볼 때부터 남 */
   const ac = AC, lag = (performance.now() - t0) / 1000, out = ac.createGain(); let T = ac.currentTime + 0.02 - Math.max(0, lag); out.gain.value = .9; out.connect(ac.destination);
   const src = (buf, at, dur, f, gains) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; fl.type = f[0]; fl.frequency.value = f[1]; fl.Q.value = f[2] || .7;
     g.gain.setValueAtTime(0, at); gains.forEach(([dt, v]) => g.gain.linearRampToValueAtTime(v, at + dt)); s.connect(fl).connect(g).connect(out); s.start(at); s.stop(at + dur); };
@@ -237,11 +237,13 @@ function sound() {
   src(noiseBuf(ac, .05, 0), T + 2.16, .05, ['highpass', 2200], [[.002, .3], [.03, 0]]);
   /* 4. 홈 소리 잦아듦 */ src(noiseBuf(ac, 1.8, 9), T + 2.2, 1.8, ['bandpass', 2400, .6], [[.05, .06], [1.0, .045], [1.75, 0]]);
 }
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} /* 아이폰 무음 스위치가 켜져 있어도 나게 (형 2026-12-04: 소리 전체 안 남) */
 const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) {} };
 /* 도는 동안 누르면 바로 첫 화면으로 (기기는 안 눌림) */
 for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, (e) => { if (over) return; e.stopImmediatePropagation(); if (n === 'pointerdown') { unlock(); return; }
   if (n === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
   if (wait) { wait = false; hint.style.opacity = 0; t0 = performance.now(); sound(); return; } end(); }, true);
+for (const n of ['touchend', 'click']) addEventListener(n, () => { if (!over) unlock(); }, { capture: true, passive: true }); /* 아이폰: 소리 허락은 손을 뗄 때(touchend·click) 남 */
 veil.style.display = 'block'; history.replaceState(null, '', location.pathname); lights(0);
 const hint = $('hint'); if (wait) { hint.style.display = 'block'; setTimeout(() => { if (wait) hint.style.opacity = .5; }, 500); } else hint.remove();
 Promise.all([...document.querySelectorAll('#stage img')].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { const b = new Image(); b.onload = b.onerror = r; b.src = stage.style.backgroundImage.slice(5, -2); }))).then(() => { ready = true; });

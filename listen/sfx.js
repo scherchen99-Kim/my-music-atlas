@@ -63,6 +63,7 @@ export function renderPiece(name) {
 }
 export const SFX_NAMES = Object.keys(PIECES);
 export function createSfx({ phone, getAC }) {
+  try { if (phone && navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} /* 아이폰 무음 스위치가 켜져 있어도 음악처럼 나게 (형 2026-12-04) */
   let ac = null, out = null, wait = null; const bufs = {};
   const make = () => { if (ac) return ac; ac = getAC(); if (ac) { out = ac.createGain(); out.gain.value = phone ? 0.8 : 0.4; out.connect(ac.destination); } return ac; };
   const fire = (name) => { const b = bufs[name] || (bufs[name] = (() => { const d = renderPiece(name), x = ac.createBuffer(1, d.length, SR); x.getChannelData(0).set(d); return x; })()); const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = /^(on|off)Dab/.test(name) ? 1 : 0.985 + Math.random() * 0.03; /* 매번 똑같지 않게 */ s.connect(out); s.start(); api.n++; api.last = name; };
