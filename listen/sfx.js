@@ -69,7 +69,7 @@ export function createSfx({ phone, getAC }) { return phone ? phoneSfx() : deskSf
 /* 아이폰 (형 2026-12-04: 음악은 나오는데 효과음만 안 남) — WebAudio를 쓰지 않고 음악과 똑같은 소리 요소로 짧은 조각을 틈. 음악 요소는 건드리지 않음 */
 function phoneSfx() {
   const els = {}; let wait = null, ok = false; /* ok: 손짓 한 번으로 소리 허락을 받음 */
-  const el = (k) => els[k] || (els[k] = (() => { const a = new Audio(); a.preload = 'auto'; a.src = wavUrl(renderPiece(k), SR, 0.8); return a; })());
+  const el = (k) => els[k] || (els[k] = (() => { const a = new Audio(); a.preload = 'auto'; a.src = wavUrl(renderPiece(k), SR, 0.26); return a; })());
   const fire = (k, auto) => { const a = el(k); try { if (a.currentTime > 0) a.currentTime = 0; } catch (e) {} const p = a.play(); if (p) p.then(() => { ok = true; api.n++; api.last = k; if (wait && wait.k === k) wait = null; }).catch(() => { if (!auto) wait = { k, t: Date.now() }; }); };
   /* 손가락이 닿는 순간엔 허락이 안 날 수 있음 → 그때는 손을 뗄 때 냄 */
   const up = () => { const w = wait; if (!w) return; wait = null; if (Date.now() - w.t < 900) fire(w.k, true); };
@@ -79,7 +79,7 @@ function phoneSfx() {
 }
 function deskSfx(getAC) {
   let ac = null, out = null, wait = null; const bufs = {};
-  const make = () => { if (ac) return ac; ac = getAC(); if (ac) { out = ac.createGain(); out.gain.value = 0.4; out.connect(ac.destination); } return ac; };
+  const make = () => { if (ac) return ac; ac = getAC(); if (ac) { out = ac.createGain(); out.gain.value = 0.2; out.connect(ac.destination); } return ac; };
   const fire = (name) => { const b = bufs[name] || (bufs[name] = (() => { const d = renderPiece(name), x = ac.createBuffer(1, d.length, SR); x.getChannelData(0).set(d); return x; })()); const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = /^(on|off)Dab/.test(name) ? 1 : 0.985 + Math.random() * 0.03; /* 매번 똑같지 않게 */ s.connect(out); s.start(); api.n++; api.last = name; };
   const go = () => { if (!ac || ac.state !== 'running' || !wait) return; const w = wait; wait = null; if (Date.now() - w.t < 900) fire(w.k); };
   const wake = () => { if (!make()) return; if (!ac._w) { ac._w = 1; ac.addEventListener('statechange', go); } if (ac.state !== 'running') ac.resume().then(() => { go(); setTimeout(go, 60); }).catch(() => {}); else go(); };

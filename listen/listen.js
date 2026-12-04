@@ -14,7 +14,7 @@ import { DabRenderer, DAB } from './cd/render-digital.js?v=d73s';
 import { TvRenderer, TV } from './cd/render-tv.js?v=t101s';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v20s';
 import { TvOverlay } from './tv/overlay.js?v=t13';
-import { createSfx } from './sfx.js?v=5';
+import { createSfx } from './sfx.js?v=6';
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
