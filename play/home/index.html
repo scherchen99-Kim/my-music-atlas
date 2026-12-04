@@ -143,7 +143,7 @@ setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || d
 /* 감상실 배경색: 늘 다 펼쳐 둠, 누르면 바로 바뀜 (형 2026-12-04) */
 (() => { const el = document.getElementById('bg'), rgb = { black: '9,9,10', blue: '21,104,220', red: '214,15,28', orange: '198,80,8', green: '18,128,60', purple: '120,64,238', pink: '208,42,104' }, dev = { lp: '9,9,10', cd: '204,92,26', tape: '22,38,79', radio: '55,32,84', tv: '42,42,45' }; /* 대표색 = 앱들이 자주 쓰는 색 (형 2026-12-04), dev = 기기마다 다른 색 */
   let cur = ''; try { cur = localStorage.getItem('alBg') || ''; } catch (e) {} if (!rgb[cur]) cur = '';
-  const draw = () => { el.innerHTML = ['', ...Object.keys(rgb)].map((k) => '<button data-k="' + k + '" aria-label="Background: ' + (k || 'auto') + '"' + (k === cur ? ' class="on"' : '') + '><i style="background:' + (k ? 'rgb(' + rgb[k] + ')' : 'conic-gradient(rgb(204,92,26) 0 25%,rgb(22,38,79) 25% 50%,rgb(55,32,84) 50% 75%,rgb(42,42,45) 75%)') + '"></i></button>').join(''); };
+  const draw = () => { el.innerHTML = Object.keys(rgb).map((k) => '<button data-k="' + k + '" aria-label="Background: ' + (k || 'auto') + '"' + (k === cur ? ' class="on"' : '') + '><i style="background:' + (k ? 'rgb(' + rgb[k] + ')' : 'conic-gradient(rgb(204,92,26) 0 25%,rgb(22,38,79) 25% 50%,rgb(55,32,84) 50% 75%,rgb(42,42,45) 75%)') + '"></i></button>').join(''); };
   bgTint = () => { const on = PH || innerWidth <= 600; beam.style.display = pool.style.display = on ? 'none' : ''; if (on) stage.style.backgroundImage = 'none'; const c = rgb[cur] || dev[CAT[((Math.round(pos) % N) + N) % N].k]; tint.style.display = on ? 'block' : ''; tint.style.backgroundColor = on ? 'rgb(' + c + ')' : ''; document.documentElement.style.setProperty('--bgc', on ? 'rgb(' + c + ')' : '#000'); document.documentElement.style.background = document.body.style.background = on ? 'rgb(' + c + ')' : ''; };   /* 기기별 색이면 넘길 때마다 그 기기 색 */
   const fit = () => { el.classList.toggle('ph', PH || innerWidth <= 600); bgTint(); }; draw(); fit(); addEventListener('resize', fit);
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); touched = performance.now(); }); el.addEventListener('pointerup', (e) => e.stopPropagation());
@@ -216,10 +216,19 @@ function noiseBuf(ac, sec, pops) { const n = Math.round(ac.sampleRate * sec), b 
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * 0.35;
   for (let k = 0; k < pops * sec; k++) { const p = Math.floor(Math.random() * (n - 200)), a = (Math.random() < .5 ? -1 : 1) * (.6 + Math.random() * .4); for (let j = 0; j < 120; j++) d[p + j] += a * Math.exp(-j / 18); }
   return b; }
-function sound() {
+/* 아이폰 (형 2026-12-04): 인트로 소리도 음악처럼 소리 요소로 — 미리 한 조각으로 만들어 두고 누를 때 틂 */
+function wavUrl(d, sr, k) { const n = d.length, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i] * k)) * 32767, true); return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })); }
+const TCH = matchMedia('(pointer: coarse)').matches; let clip = null, want = 0;
+if (TCH) try { const oc = new OfflineAudioContext(1, 44100 * 5, 44100); score(oc, 0.02); oc.startRendering().then((b) => { clip = new Audio(); clip.preload = 'auto'; clip.src = wavUrl(b.getChannelData(0), 44100, 1); }).catch(() => {}); } catch (e) {}
+function clipPlay() { if (!clip || over) return; try { clip.currentTime = Math.max(0, (performance.now() - t0) / 1000); } catch (e) {} const p = clip.play(); if (p) p.then(() => { want = 0; }).catch(() => {}); }
+if (TCH) for (const n of ['touchend', 'click']) addEventListener(n, () => { if (want && performance.now() - want < 900) clipPlay(); }, { capture: true, passive: true });   /* 손을 뗄 때 허락이 남 */
+function sound() { if (TCH) { if (clip) { want = performance.now(); clipPlay(); } return; }
   try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
   if (AC.state !== 'running') { const asked = performance.now(); AC.resume().then(() => { if (performance.now() - asked < 600) sound(); }).catch(() => {}); return; }   /* 아이폰: 손대기 전엔 소리 잠김 — 눌러서 다시 볼 때부터 남 */
-  const ac = AC, lag = (performance.now() - t0) / 1000, out = ac.createGain(); let T = ac.currentTime + 0.02 - Math.max(0, lag); out.gain.value = .9; out.connect(ac.destination);
+  score(AC, AC.currentTime + 0.02 - Math.max(0, (performance.now() - t0) / 1000)); }
+function score(ac, T) { const out = ac.createGain(); out.gain.value = .9; out.connect(ac.destination);
   const src = (buf, at, dur, f, gains) => { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf; fl.type = f[0]; fl.frequency.value = f[1]; fl.Q.value = f[2] || .7;
     g.gain.setValueAtTime(0, at); gains.forEach(([dt, v]) => g.gain.linearRampToValueAtTime(v, at + dt)); s.connect(fl).connect(g).connect(out); s.start(at); s.stop(at + dur); };
   if (MODE === 2) { T += BACK;   /* 구르는 소리(낮게 웅웅, 점점 커짐) → 통 → 툭 → 글자 톡톡톡 */
@@ -237,13 +246,11 @@ function sound() {
   src(noiseBuf(ac, .05, 0), T + 2.16, .05, ['highpass', 2200], [[.002, .3], [.03, 0]]);
   /* 4. 홈 소리 잦아듦 */ src(noiseBuf(ac, 1.8, 9), T + 2.2, 1.8, ['bandpass', 2400, .6], [[.05, .06], [1.0, .045], [1.75, 0]]);
 }
-try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {} /* 아이폰 무음 스위치가 켜져 있어도 나게 (형 2026-12-04: 소리 전체 안 남) */
-const unlock = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) {} };
+const unlock = () => { if (TCH) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state !== 'running') AC.resume(); } catch (e) {} };
 /* 도는 동안 누르면 바로 첫 화면으로 (기기는 안 눌림) */
 for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, (e) => { if (over) return; e.stopImmediatePropagation(); if (n === 'pointerdown') { unlock(); return; }
   if (n === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
   if (wait) { wait = false; hint.style.opacity = 0; t0 = performance.now(); sound(); return; } end(); }, true);
-for (const n of ['touchend', 'click']) addEventListener(n, () => { if (!over) unlock(); }, { capture: true, passive: true }); /* 아이폰: 소리 허락은 손을 뗄 때(touchend·click) 남 */
 veil.style.display = 'block'; history.replaceState(null, '', location.pathname); lights(0);
 const hint = $('hint'); if (wait) { hint.style.display = 'block'; setTimeout(() => { if (wait) hint.style.opacity = .5; }, 500); } else hint.remove();
 Promise.all([...document.querySelectorAll('#stage img')].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { const b = new Image(); b.onload = b.onerror = r; b.src = stage.style.backgroundImage.slice(5, -2); }))).then(() => { ready = true; });

@@ -350,6 +350,12 @@ html.phone .pp .t-ic.on{background:rgba(255,255,255,.2)!important;-webkit-backdr
 .mpill button,html.phone .pp .t-opt button{position:relative;background:none!important;box-shadow:none!important;border:0!important}
 html.phone .pp .t-opt button.on,html.phone .pp .t-opt button[data-o^=l].on{opacity:1} html.phone .pp .t-opt button[data-o^=l]{opacity:.5}
 .mpill button.on::after,html.phone .pp .t-opt button.on::after{content:"";position:absolute;left:50%;bottom:-3px;width:14px;height:1.5px;margin-left:-7px;border-radius:1px;background:#fff}
+/* 위에서부터 선택 아이콘 · 기능 버튼 · 곡목, 누른 칸은 안 커지고 위에 아이콘만 (형 2026-12-04) */
+html.phone .pp,html.phone.pt .pp,html.phone:not(.pt) .pp{grid-template-rows:44px 54px 60px!important;pointer-events:none} html.phone .pp .t,html.phone .pp .t-opt button{pointer-events:auto}
+html.phone .pp .t-now,html.phone:not(.pt) .pp .t-now{grid-row:3!important}
+html.phone .pp .t-opt,html.phone:not(.pt) .pp .t-opt{grid-row:1/2!important;top:0!important;padding:0!important;background:none!important;border-radius:0!important;pointer-events:none!important}
+html.phone .pp .t-opt button.on::after{bottom:1px}
+html.phone .pp .t-ic.on{border-radius:14px!important;margin-bottom:0!important;padding:0!important} html.phone:not(.pt) .pp .t-ic.on{padding:0!important}
 /* 데스크탑 아래 줄: 기기를 바꿔도 칸 길이·자리 고정 (형 2026-12-03: 들쭉날쭉) — 안 쓰는 것은 흐리게 자리만 */
 html:not(.phone):not(.mini) .views #col{width:181px;justify-content:center}
 html:not(.phone):not(.mini).deck-cd #sndi{display:flex!important;opacity:.35;pointer-events:none} html:not(.phone):not(.mini).deck-cd #snd{display:flex;gap:4px}
@@ -406,6 +412,6 @@ html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end}
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t496"></script>
+<script type="module" src="./listen.js?v=t498"></script>
 </body>
 </html>
