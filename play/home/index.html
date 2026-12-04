@@ -45,6 +45,12 @@ html.h .cap b{font-size:5.5vw} html.h .cap span{margin-top:2.5vw;font-size:3.25v
 #bg{position:fixed;right:calc(env(safe-area-inset-right,0px) + 14px);top:calc(env(safe-area-inset-top,0px) + 14px);z-index:3;display:none;align-items:center;border-radius:22px;border:1px solid transparent;touch-action:manipulation} #bg.ph{display:flex} html.h #bg{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 1.4vh)} /* 세로: 기기 점 아래 중앙 (형 2026-12-04) */
 #bg button{all:unset;width:36px;height:42px;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent} html.h .cap span{opacity:.85}
 #bg button i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)} #bg button.on i{outline:1.5px solid #fff;outline-offset:3px}
+/* 처음 한 번 안내 (형 2026-12-04): 기기 양옆 화살표 + SWIPE TO SELECT, 5초 뒤나 손대면 사라짐. 아이폰 세로만 */
+#guide{display:none;position:fixed;inset:0;z-index:86;pointer-events:none;opacity:0;transition:opacity .6s} html.h #guide{display:block} html.h #guide.on{opacity:1}
+#guide svg{position:absolute;width:26px;height:26px;margin-top:-13px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round} #guide svg:first-child{left:9px;animation:gl 1.3s ease-in-out infinite alternate} #guide svg:nth-child(2){right:9px;animation:gr 1.3s ease-in-out infinite alternate}
+@keyframes gl{from{transform:translateX(5px)}to{transform:translateX(-3px)}} @keyframes gr{from{transform:translateX(-5px)}to{transform:translateX(3px)}}
+#guide b{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh + 66px);text-align:center;font-size:3.25vw;font-weight:500;letter-spacing:.2em;margin-right:-.2em;line-height:1}
+@media (max-height:600px){#guide b{bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh + 57px);font-size:10px!important}} /* 작은 아이폰 */
 </style></head><body>
 <svg id="s" class="logo" viewBox="44 62 390 110" xmlns="http://www.w3.org/2000/svg">
   <defs><clipPath id="row1"><rect x="140" y="60" width="300" height="52"/></clipPath><clipPath id="row2"><rect x="140" y="112" width="300" height="60"/></clipPath></defs>
@@ -64,6 +70,7 @@ html.h .cap b{font-size:5.5vw} html.h .cap span{margin-top:2.5vw;font-size:3.25v
 <div id="bg" aria-label="Background"></div>
 <div id="veil"></div>
 <div id="hint">TAP TO PLAY</div>
+<div id="guide"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg><b>SWIPE TO SELECT</b></div>
 <div class="fade" id="fade"></div>
 <script>
 /* Analog Play 첫 화면 (형 2026-12-02): 형이 아리와 만든 원판 시안(Music_Atlas_Carousel.html)을 뼈대로 — 대표 카테고리 5개만(모델이 늘어도 그대로), 영어 제목, 고리 돌려 고르기.
@@ -140,6 +147,12 @@ addEventListener('resize', size); size(); if (window.ResizeObserver) { let sh = 
 let shown = performance.now();
 setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || document.hidden || start !== null) { shown = now; return; }
   if (now - shown > 4500 && (!touched || now - touched > 10000)) { shown = now; target = Math.round(target); choose(target + 1); } }, 250);
+/* 처음 안내: 인트로를 거쳐 왔거나 이 창에서 처음일 때만 (감상실에서 돌아올 땐 안 나옴) */
+(() => { const g = document.getElementById('guide'); let seen = ''; try { seen = sessionStorage.getItem('apGuide'); } catch (e) {} if (seen && !/[?&]intro=[12]/.test(location.search)) return;
+  let t0 = 0; const off = () => { clearInterval(iv); g.classList.remove('on'); };
+  const iv = setInterval(() => { if (!H || LT < 1 || document.hidden) return; const now = performance.now();
+    if (!t0) { t0 = now; shown = now; try { sessionStorage.setItem('apGuide', '1'); } catch (e) {} g.querySelectorAll('svg').forEach((v) => { v.style.top = G.fy - G.w0 * 0.22 + 'px'; }); g.classList.add('on'); } else if (now - t0 > 5000) off(); }, 200);
+  addEventListener('pointerdown', () => { if (t0) off(); }); })();
 /* 감상실 배경색: 늘 다 펼쳐 둠, 누르면 바로 바뀜 (형 2026-12-04) */
 (() => { const el = document.getElementById('bg'), rgb = { black: '9,9,10', blue: '21,104,220', red: '214,15,28', orange: '198,80,8', green: '18,128,60', purple: '120,64,238', pink: '208,42,104' }, dev = { lp: '9,9,10', cd: '204,92,26', tape: '22,38,79', radio: '55,32,84', tv: '42,42,45' }; /* 대표색 = 앱들이 자주 쓰는 색 (형 2026-12-04), dev = 기기마다 다른 색 */
   let cur = ''; try { cur = localStorage.getItem('alBg') || ''; } catch (e) {} if (!rgb[cur]) cur = '';
