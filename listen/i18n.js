@@ -64,6 +64,13 @@ const D = {
   'First track · Pause · Stop': ['첫 곡 · 일시정지 · 정지', '最初の曲 · 一時停止 · 停止', '第一首 · 暂停 · 停止', 'Primera pista · Pausa · Parar'],
   'Volume': ['볼륨', '音量', '音量', 'Volumen'],
   'Pick an album': ['앨범 고르기', 'アルバムを選ぶ', '选择专辑', 'Elegir un álbum'],
+  /* 아이폰 가로: 홈 화면 추가 안내 (2026-12-05) */
+  'Add to Home Screen': ['홈 화면에 추가', 'ホーム画面に追加', '添加到主屏幕', 'Añadir a pantalla de inicio'],
+  'Landscape opens full screen from the Home Screen icon.': ['홈 화면 아이콘으로 열면 가로가 전체 화면으로 나와요.', 'ホーム画面のアイコンから開くと横向きが全画面になります。', '从主屏幕图标打开，横屏即为全屏。', 'Desde el icono de inicio, el modo horizontal ocupa toda la pantalla.'],
+  'Tap Share at the top right': ['오른쪽 위 공유 버튼 누르기', '右上の共有をタップ', '点按右上角的“共享”', 'Toca Compartir arriba a la derecha'],
+  'Scroll down, choose Add to Home Screen': ['조금 내려서 홈 화면에 추가 고르기', '少し下にスクロールして「ホーム画面に追加」', '向下滑动，选择“添加到主屏幕”', 'Desliza hacia abajo y elige Añadir a pantalla de inicio'],
+  'Open Analog Play from the Home Screen': ['홈 화면의 Analog Play로 열기', 'ホーム画面の Analog Play から開く', '从主屏幕打开 Analog Play', 'Abre Analog Play desde la pantalla de inicio'],
+  'Not now': ['나중에', '後で', '以后再说', 'Ahora no'],
   /* 아이폰 투토리얼 (2026-12-04) */
   'Tap a dot to see what it does': ['점을 누르면 설명이 나와요', '点をタップすると説明が出ます', '点按圆点查看说明', 'Toca un punto para ver qué hace'],
   'Tap ? again to close': ['? 를 다시 누르면 닫혀요', 'もう一度 ? で閉じる', '再点 ? 关闭', 'Toca ? otra vez para cerrar'],
