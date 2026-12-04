@@ -5,7 +5,7 @@ import './demo-shim.js?v=sm23'; /* ?demo=1: 서버 없이 무료 음원으로 �
 import { Renderer } from './vinyl/render.js?v=lb66s';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c59s';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c60';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k36s';
 import { CdRenderer, CD } from './cd/render-cd.js?v=pk47s';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
@@ -415,7 +415,9 @@ function tapeDoorTap(k) { const T = tapeDoor;
 // 재생·앞뒤 곡을 누르면 문이 닫히면서 재생 — 빈 자리면 테이프를 넣고 닫음 (형 2026-12-03: CD 2 뚜껑과 같은 동작)
 function tapeShut() { const T = tapeDoor; if (deck !== 'tape' || tapeReady() || (T2ON() && tape2S.off)) return; clearTimeout(T.tm); if (T.has && T.l < 0.5) { T.open = false; T.shut = false; } else { T.open = true; T.has = true; T.shut = true; } }
 // TAPE 고르면 (형 2026-12-01): 빈 문이 열리고 → 테이프가 꽂히고 → 문이 닫힘
+const liveNow = () => { const w = where(); return !!(w && now && now.state === 'playing'); };   /* 음악 나오는 중 (형 2026-12-04): 다른 기기로 바꾸면 시작 장면·효과음 없이 바로 재생 상태 */
 function tapeIntro() { const T = tapeDoor, t2 = T2ON(); T.seen = true; Object.assign(T, { open: false, has: false, shut: false, d: 0, l: 1 }); clearTimeout(T.tm); clearTimeout(T.tm2);
+  if (liveNow()) { Object.assign(T, { has: true, d: 0, l: 0, _pd: null, _pl: null }); tape2S.off = false; return; }
   if (t2) { tape2S.off = true; T.tm2 = setTimeout(() => { if (T2ON()) { tape2S.off = false; powerSnd(true, true); } }, 300); } /* TAPE 2 (형 2026-12-02): 전원 레버가 먼저 켜지고(미터 불) → EJECT 눌려 열림 */
   T.tm = setTimeout(() => { if (T2ON()) { cdPress = { i: 0, until: Date.now() + 320 }; snd('t2key', true); } T.open = true; T.has = true; T.shut = true; }, t2 ? 1000 : 350); }
 // CD 고르면 (형 2026-12-01): 빈 자리(픽업 보임) → 판이 내려앉고 → 누름쇠가 내려앉음
@@ -431,7 +433,7 @@ function radioIntroAt() { const t = performance.now() - rIntro.t0; if (t < 0 || 
   return { f, glow: Math.max(tuner.on ? 1 : 0, Math.min(1, t / 700)), sig }; }
 // LP 고르면 (형 2026-12-01): 빈 플래터(매트) → 판이 내려와 스핀들에 꽂힘 — 바늘이 판 위에 있을 땐(재생 중) 안 함
 function lpUp() { const u = Math.max(0, Math.min(1, (performance.now() - lpLoad.t0 - 400) / 1000)); return 0.32 * (1 - u) ** 3; }
-function cdIntro() { cdLoad.seen = true; cdLoad.t0 = performance.now(); }
+function cdIntro() { cdLoad.seen = true; if (liveNow()) { cdLoad.t0 = -1e9; cd1Off = false; cd2S.open = false; cd2S.off = false; cd2S.l = 0; return; } cdLoad.t0 = performance.now(); }
 function cdDrop() { const t = performance.now() - cdLoad.t0, e = (u) => { u = Math.max(0, Math.min(1, u)); return 1 - (1 - u) ** 3; };
   return { discUp: 0.24 * (1 - e((t - 400) / 900)), puckUp: 0.30 * (1 - e((t - 1250) / 750)) }; }
 let cd1Off = false;   /* CD 1 전원 (형 2026-12-01) */
