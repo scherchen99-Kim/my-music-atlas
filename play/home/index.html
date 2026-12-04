@@ -13,6 +13,7 @@ html,body{margin:0;height:100%;background:#0a0a0b;color:#fff;overflow:hidden;fon
 #stage>.logo{z-index:82}
 @media (orientation:portrait){#stage>.logo{z-index:68}}
 .logo .lt path{fill:#fff}
+#label{fill:#000;transition:fill .35s} #stage #label{fill:var(--bgc,#000)} /* 로고 가운데 = 고른 바탕색 (형 2026-12-04) */
 .gv{fill:none;stroke:#fff;stroke-width:.56}
 #hint{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 9vh);z-index:6;display:none;opacity:0;transition:opacity .5s;text-align:center;font-size:13px;letter-spacing:.2em;margin-right:-.2em;pointer-events:none}
 #veil{cursor:pointer;position:fixed;inset:0;background:#000;z-index:4;display:none}
@@ -143,7 +144,7 @@ setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || d
 (() => { const el = document.getElementById('bg'), rgb = { black: '9,9,10', blue: '21,104,220', red: '214,15,28', orange: '198,80,8', green: '18,128,60', purple: '120,64,238', pink: '208,42,104' }, dev = { lp: '9,9,10', cd: '204,92,26', tape: '22,38,79', radio: '55,32,84', tv: '42,42,45' }; /* 대표색 = 앱들이 자주 쓰는 색 (형 2026-12-04), dev = 기기마다 다른 색 */
   let cur = ''; try { cur = localStorage.getItem('alBg') || ''; } catch (e) {} if (!rgb[cur]) cur = '';
   const draw = () => { el.innerHTML = ['', ...Object.keys(rgb)].map((k) => '<button data-k="' + k + '" aria-label="Background: ' + (k || 'auto') + '"' + (k === cur ? ' class="on"' : '') + '><i style="background:' + (k ? 'rgb(' + rgb[k] + ')' : 'conic-gradient(rgb(204,92,26) 0 25%,rgb(22,38,79) 25% 50%,rgb(55,32,84) 50% 75%,rgb(42,42,45) 75%)') + '"></i></button>').join(''); };
-  bgTint = () => { const on = PH || innerWidth <= 600; beam.style.display = pool.style.display = on ? 'none' : ''; if (on) stage.style.backgroundImage = 'none'; const c = rgb[cur] || dev[CAT[((Math.round(pos) % N) + N) % N].k]; tint.style.display = on ? 'block' : ''; tint.style.backgroundColor = on ? 'rgb(' + c + ')' : ''; document.documentElement.style.background = document.body.style.background = on ? 'rgb(' + c + ')' : ''; };   /* 기기별 색이면 넘길 때마다 그 기기 색 */
+  bgTint = () => { const on = PH || innerWidth <= 600; beam.style.display = pool.style.display = on ? 'none' : ''; if (on) stage.style.backgroundImage = 'none'; const c = rgb[cur] || dev[CAT[((Math.round(pos) % N) + N) % N].k]; tint.style.display = on ? 'block' : ''; tint.style.backgroundColor = on ? 'rgb(' + c + ')' : ''; document.documentElement.style.setProperty('--bgc', on ? 'rgb(' + c + ')' : '#000'); document.documentElement.style.background = document.body.style.background = on ? 'rgb(' + c + ')' : ''; };   /* 기기별 색이면 넘길 때마다 그 기기 색 */
   const fit = () => { el.classList.toggle('ph', PH || innerWidth <= 600); bgTint(); }; draw(); fit(); addEventListener('resize', fit);
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); touched = performance.now(); }); el.addEventListener('pointerup', (e) => e.stopPropagation());
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; touched = performance.now(); 
