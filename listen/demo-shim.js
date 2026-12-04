@@ -2,7 +2,7 @@
 // 감상실 코드는 그대로 두고, 감상실이 묻는 주소(/rl/now, /rl/control, /api/play …)에 이 파일이 대신 답함.
 // 음원: The Open Goldberg Variations — Kimiko Ishizaka, CC0 1.0 (https://archive.org/details/OpenGoldbergVariations)
 const Q = new URLSearchParams(location.search);
-if (Q.get('demo') === '1') {
+{ /* 데모 앨범 목록은 언제나 (형 2026-12-04: Roon·Local로 올린 뒤 Demo 칸이 비던 것) — 가로채기는 ?demo=1 일 때만 */
   const D = '/demo/audio/';
   const T = (dir, list) => list.map(([title, secs, n], i) => ({ title, secs, src: D + dir + String(n || i + 1).padStart(2, '0') + '.mp3' })); // n = 파일 번호 (중간 곡을 빼도 파일은 그대로)
   const ALBUMS = [ // 장르별 무료 음반 (형 2026-11-29) — 모두 Internet Archive, 권리는 lic에
@@ -50,6 +50,7 @@ if (Q.get('demo') === '1') {
   const gi = (x) => { const n = GROUPS.indexOf(groupOf(x.genre)); return n < 0 ? GROUPS.length : n; };
   ALBUMS.sort((a, b) => gi(a) - gi(b) || a.title.localeCompare(b.title, 'en'));
   window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, group: groupOf(x.genre), n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
+  if (Q.get('demo') === '1') {
   let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 (처음엔 첫 장) */
   PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id; window.__demoArtist = PICK.artist;
   /* 아이폰 윗줄용 작곡가 풀네임 + 작품 (형 2026-12-03). 앨범 제목이 작품이 아닌 두 장(쇼팽·사티)은 작곡가만 */
@@ -86,6 +87,7 @@ if (Q.get('demo') === '1') {
     let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}
     let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
     if (p.startsWith('/api/album/demo')) return coverReady.then(() => J(A));
+    if (p === '/api/albums' && /[?&]local=1/.test(String(u))) return real(u, opt);   /* 앨범 판 Local 칸: 진짜 목록 (형 2026-12-04) */
     if (p === '/api/albums') return coverReady.then(() => J({ albums: [A] }));
     if (p === '/rl/now') return J(now());
     if (p === '/rl/tracks') return J({ ok: true, album: A.title, artist: A.artist, tracks: A.tracks.map((t) => ({ title: t.title })) });
@@ -102,6 +104,7 @@ if (Q.get('demo') === '1') {
     if (p === '/rl/seek') { const f = b.fraction || 0; if (f < 0.004) load(idx); else atFrac(f); /* 처음부터 = 곡을 새로 걸기: 위치 이동에 기대면 듣던 자리에서 나올 수 있음 (형 2026-12-04: LP 재생은 무조건 처음부터) */ return J({ ok: true }); }
     if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); au.volume = vol / 100; return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') { load(b.index || 0); if ((b.fraction || 0) > 0.01) atFrac(b.fraction); play(); return J({ ok: true }); }
+    if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play') return real(u, opt);   /* 앨범 판의 Roon 칸 (형 2026-12-04): 진짜 Roon으로 — 집 연결이 없으면 실패해서 안내만 나옴 */
     if (p.startsWith('/rl/')) return J({ ok: false });
     return real(u, opt);
   };
@@ -144,4 +147,5 @@ if (Q.get('demo') === '1') {
   addEventListener('DOMContentLoaded', () => { // 출처: 다섯 음반 모두 (CC BY는 표기가 조건)
     const c = document.querySelector('.credit'); if (c) { c.innerHTML = '<a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a>'; return; } /* 형 2026-11-30: 출처는 새 창에 — 화면을 덮고 버튼을 가렸음 */ if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
   });
+}
 }

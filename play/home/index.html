@@ -143,7 +143,7 @@ function tap(e) { let hit = -1, z = -1; items.forEach((o, i) => { const r = o.d.
 function enter() { gone = true; const c = CAT[((Math.round(target) % N) + N) % N], o = items[((Math.round(target) % N) + N) % N].d; try { localStorage.setItem('apHomeCat', c.k); localStorage.setItem('alListenDeck', c.deck); } catch (x) {}
   o.style.transition = 'transform .55s cubic-bezier(.5,0,.2,1)'; o.style.transform += ' scale(1.5)'; document.getElementById('fade').classList.add('on');
   const small = Math.min(screen.width, screen.height) < 600 && navigator.maxTouchPoints > 0; setTimeout(() => { location.href = '../../listen/index.html?demo=1&id=demo' + (small ? '&phone=1' : '') + '&deck=' + c.deck; }, 520); }
-try { const s = CAT.findIndex((c) => c.k === localStorage.getItem('apHomeCat')); if (s > 0) pos = target = s; } catch (e) {}
+/* 첫 화면은 항상 LP (형 2026-12-04) — 마지막 고른 기기 기억 안 함 */
 addEventListener('resize', size); size(); if (window.ResizeObserver) { let sh = stage.clientHeight, sw = stage.clientWidth; new ResizeObserver(() => { if ((PH || innerWidth <= 600) && (stage.clientHeight !== sh || stage.clientWidth !== sw)) { sh = stage.clientHeight; sw = stage.clientWidth; size(); } }).observe(stage); }
 /* 아이폰 세로: 가만두면 4.5초마다 저절로 다음 기기. 손대면 멈췄다가 10초 뒤 다시 */
 let shown = performance.now();
