@@ -1,0 +1,159 @@
+/* 화면 글자 번역 (형 2026-12-04: 해외 사람도 쓰게 — 설정 창 Language를 감상실 전체가 따라감)
+   방법: 영어 원문과 똑같은 글자(글자·title·aria-label·placeholder·data-lab)만 사전대로 바꿈 → 음반 이름·연주자는 사전에 없으니 그대로.
+   기기·보기 단추(LP, CD, FREE, ILLUST …)는 기기 표기처럼 영어 그대로 둠. 새로 생기는 글자는 MutationObserver로 따라 바꿈 */
+const L = ['ko', 'ja', 'zh', 'es'];
+/* 원문: [한국어, 日本語, 中文, Español] */
+const D = {
+  /* 상태·정보 */
+  'STOPPED': ['정지', '停止中', '已停止', 'DETENIDO'],
+  'PAUSED': ['일시정지', '一時停止', '已暂停', 'EN PAUSA'],
+  'NOW PLAYING': ['지금 재생 중', '再生中', '正在播放', 'REPRODUCIENDO'],
+  'LISTENING ROOM': ['감상실', 'リスニングルーム', '聆听室', 'SALA DE ESCUCHA'],
+  'Nothing playing': ['재생 중인 곡 없음', '再生していません', '没有正在播放', 'Nada en reproducción'],
+  'Listen on Vinyl ›': ['LP로 듣기 ›', 'レコードで聴く ›', '用黑胶聆听 ›', 'Escuchar en vinilo ›'],
+  'Credits': ['출처', 'クレジット', '版权信息', 'Créditos'],
+  'Rotate your phone': ['휴대폰을 돌려 주세요', 'スマートフォンを回転してください', '请旋转手机', 'Gira tu teléfono'],
+  'Tap the screen once': ['화면을 한 번 눌러 주세요', '画面を一度タップしてください', '请轻点屏幕一次', 'Toca la pantalla una vez'],
+  'This browser does not support 3D (WebGL2).': ['이 브라우저는 3D(WebGL2)를 지원하지 않습니다.', 'このブラウザは 3D（WebGL2）に対応していません。', '此浏览器不支持 3D（WebGL2）。', 'Este navegador no admite 3D (WebGL2).'],
+  'On iPhone, use the side buttons for volume': ['아이폰에서는 옆 버튼으로 볼륨을 조절하세요', 'iPhone では側面ボタンで音量を調整します', '在 iPhone 上请用侧边按钮调节音量', 'En iPhone, usa los botones laterales para el volumen'],
+  'Load an album with the 3D button in album details': ['앨범 정보의 3D 버튼으로 앨범을 올려 주세요', 'アルバム詳細の 3D ボタンでアルバムを読み込んでください', '请在专辑详情中用 3D 按钮载入专辑', 'Carga un álbum con el botón 3D en los detalles del álbum'],
+  'Slide VOLUME or pick a station': ['VOLUME을 밀거나 방송국을 고르세요', 'VOLUME を動かすか局を選んでください', '推动 VOLUME 或选择电台', 'Desliza VOLUME o elige una emisora'],
+  'Press the red button or pick a channel': ['빨간 버튼을 누르거나 채널을 고르세요', '赤いボタンを押すかチャンネルを選んでください', '按红色按钮或选择频道', 'Pulsa el botón rojo o elige un canal'],
+  'This channel is not available now': ['지금은 이 채널을 볼 수 없습니다', '現在このチャンネルは利用できません', '此频道暂时不可用', 'Este canal no está disponible ahora'],
+  'Static · searching': ['잡음 · 찾는 중', 'ノイズ · 検索中', '杂音 · 搜索中', 'Estática · buscando'],
+  /* Roon 연결 안내 */
+  'For Roon users': ['Roon 사용자용', 'Roon ユーザー向け', '适用于 Roon 用户', 'Para usuarios de Roon'],
+  'Get the connector app ↗': ['연결 프로그램 받기 ↗', '接続アプリを入手 ↗', '获取连接程序 ↗', 'Obtener la app de conexión ↗'],
+  'The connector app is not running': ['연결 프로그램이 실행되고 있지 않습니다', '接続アプリが起動していません', '连接程序未运行', 'La app de conexión no está en ejecución'],
+  "Open 'The Classical Atlas Roon' from Applications. If you don't have it, download and install it.": ["응용 프로그램에서 'The Classical Atlas Roon'을 여세요. 없으면 내려받아 설치하세요.", "アプリケーションから 'The Classical Atlas Roon' を開いてください。ない場合はダウンロードしてインストールしてください。", "请从“应用程序”打开 'The Classical Atlas Roon'。如果没有，请下载并安装。", "Abre 'The Classical Atlas Roon' desde Aplicaciones. Si no la tienes, descárgala e instálala."],
+  'Allow access in Roon': ['Roon에서 접근을 허용하세요', 'Roon でアクセスを許可してください', '请在 Roon 中允许访问', 'Permite el acceso en Roon'],
+  "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.": ["Roon → 설정 → 확장 프로그램에서 'The Classical Atlas' 옆 'Enable'을 누르세요.", "Roon → 設定 → エクステンション で 'The Classical Atlas' の横の 'Enable' を押してください。", "在 Roon → 设置 → 扩展 中，点击 'The Classical Atlas' 旁的 'Enable'。", "En Roon → Ajustes → Extensiones, pulsa 'Enable' junto a 'The Classical Atlas'."],
+  'Update the connector app': ['연결 프로그램을 업데이트하세요', '接続アプリを更新してください', '请更新连接程序', 'Actualiza la app de conexión'],
+  'Download and reinstall once. Later updates are automatic.': ['한 번만 내려받아 다시 설치하세요. 이후 업데이트는 자동입니다.', '一度だけダウンロードして再インストールしてください。以後の更新は自動です。', '请下载并重新安装一次，之后会自动更新。', 'Descárgala y reinstálala una vez. Las siguientes actualizaciones son automáticas.'],
+  'Album not found in Roon': ['Roon에서 앨범을 찾지 못했습니다', 'Roon でアルバムが見つかりません', '在 Roon 中未找到该专辑', 'No se encontró el álbum en Roon'],
+  'The tonearm is back on its rest. Find and play this album in Roon directly.': ['톤암이 제자리로 돌아갔습니다. Roon에서 이 앨범을 직접 찾아 재생하세요.', 'トーンアームは元の位置に戻りました。Roon でこのアルバムを直接探して再生してください。', '唱臂已回到原位。请在 Roon 中直接查找并播放此专辑。', 'El brazo volvió a su soporte. Busca y reproduce este álbum directamente en Roon.'],
+  'Playback stopped. Find and play this album in Roon directly.': ['재생이 멈췄습니다. Roon에서 이 앨범을 직접 찾아 재생하세요.', '再生を停止しました。Roon でこのアルバムを直接探して再生してください。', '播放已停止。请在 Roon 中直接查找并播放此专辑。', 'La reproducción se detuvo. Busca y reproduce este álbum directamente en Roon.'],
+  'Roon is not connected.': ['Roon이 연결되어 있지 않습니다.', 'Roon に接続されていません。', 'Roon 未连接。', 'Roon no está conectado.'],
+  /* 앨범 고르기 */
+  'Albums': ['앨범', 'アルバム', '专辑', 'Álbumes'],
+  'Local': ['내 파일', 'ローカル', '本地', 'Local'],
+  'Demo': ['데모', 'デモ', '演示', 'Demo'],
+  'Reload': ['새로고침', '再読み込み', '刷新', 'Recargar'],
+  'Grid': ['격자', 'グリッド', '网格', 'Cuadrícula'],
+  'Covers': ['표지', 'ジャケット', '封面', 'Portadas'],
+  'List': ['목록', 'リスト', '列表', 'Lista'],
+  'Sort': ['정렬', '並べ替え', '排序', 'Ordenar'],
+  'Genre': ['장르', 'ジャンル', '流派', 'Género'],
+  'All genres': ['모든 장르', 'すべてのジャンル', '全部流派', 'Todos los géneros'],
+  'Recently added': ['최근 추가', '最近追加', '最近添加', 'Añadidos recientemente'],
+  'Recently Added': ['최근 추가', '最近追加', '最近添加', 'Añadidos recientemente'],
+  'Title A–Z': ['제목 가나다순', 'タイトル順', '按标题', 'Título A–Z'],
+  'Artist A–Z': ['아티스트 가나다순', 'アーティスト順', '按艺术家', 'Artista A–Z'],
+  'Search': ['검색', '検索', '搜索', 'Buscar'],
+  'Search Roon': ['Roon 검색', 'Roon を検索', '搜索 Roon', 'Buscar en Roon'],
+  'Search favorites and Roon': ['즐겨찾기와 Roon 검색', 'お気に入りと Roon を検索', '搜索收藏和 Roon', 'Buscar en favoritos y Roon'],
+  'In Roon': ['Roon에서', 'Roon 内', 'Roon 中', 'En Roon'],
+  'No albums.': ['앨범이 없습니다.', 'アルバムがありません。', '没有专辑。', 'No hay álbumes.'],
+  'No albums found.': ['앨범을 찾지 못했습니다.', 'アルバムが見つかりません。', '未找到专辑。', 'No se encontraron álbumes.'],
+  'No matches in favorites.': ['즐겨찾기에 맞는 앨범이 없습니다.', 'お気に入りに一致するものがありません。', '收藏中没有匹配项。', 'Sin coincidencias en favoritos.'],
+  'No music files yet.': ['아직 음악 파일이 없습니다.', 'まだ音楽ファイルがありません。', '还没有音乐文件。', 'Aún no hay archivos de música.'],
+  'Could not read music files.': ['음악 파일을 읽지 못했습니다.', '音楽ファイルを読み込めませんでした。', '无法读取音乐文件。', 'No se pudieron leer los archivos de música.'],
+  'Loading…': ['불러오는 중…', '読み込み中…', '加载中…', 'Cargando…'],
+  'How to use': ['사용법', '使い方', '使用方法', 'Cómo usar'],
+  'Back to top': ['맨 위로', 'トップへ', '回到顶部', 'Volver arriba'],
+  /* 장르 (기본 장르 나무) */
+  'Classical': ['클래식', 'クラシック', '古典', 'Clásica'], 'Symphonies': ['교향곡', '交響曲', '交响曲', 'Sinfonías'], 'Orchestral': ['관현악', '管弦楽', '管弦乐', 'Orquestal'],
+  'Concertos': ['협주곡', '協奏曲', '协奏曲', 'Conciertos'], 'Chamber': ['실내악', '室内楽', '室内乐', 'Cámara'], 'Solo': ['독주', '独奏', '独奏', 'Solo'], 'Vocal': ['성악', '声楽', '声乐', 'Vocal'],
+  'Jazz': ['재즈', 'ジャズ', '爵士', 'Jazz'], 'Soundtrack': ['영화음악', 'サウンドトラック', '原声', 'Bandas sonoras'], 'Pop / Rock': ['팝 / 록', 'ポップ / ロック', '流行 / 摇滚', 'Pop / Rock'],
+  'Korean': ['한국 음악', '韓国音楽', '韩国音乐', 'Coreana'], 'Electronic': ['전자음악', 'エレクトロニック', '电子', 'Electrónica'], 'World': ['월드', 'ワールド', '世界音乐', 'Música del mundo'],
+  /* 창·단추 설명 */
+  'Close': ['닫기', '閉じる', '关闭', 'Cerrar'], 'Home': ['처음으로', 'ホーム', '首页', 'Inicio'], 'Play': ['재생', '再生', '播放', 'Reproducir'], 'Next': ['다음', '次へ', '下一首', 'Siguiente'], 'Previous': ['이전', '前へ', '上一首', 'Anterior'],
+  'Hide text': ['글자 숨기기', '文字を隠す', '隐藏文字', 'Ocultar texto'], 'Hide / show text': ['글자 숨기기 / 보이기', '文字の表示 / 非表示', '隐藏 / 显示文字', 'Ocultar / mostrar texto'],
+  'Show cover large': ['표지 크게 보기', 'ジャケットを大きく表示', '放大显示封面', 'Ver portada grande'],
+  'LP Turntable': ['LP 턴테이블', 'レコードプレーヤー', '黑胶唱机', 'Tocadiscos'], 'CD Player': ['CD 플레이어', 'CD プレーヤー', 'CD 播放机', 'Reproductor de CD'],
+  'Cassette': ['카세트', 'カセット', '磁带', 'Casete'], 'Radio': ['라디오', 'ラジオ', '收音机', 'Radio'],
+  'Modern': ['모던', 'モダン', '现代', 'Moderno'], 'Vintage (wood plinth)': ['빈티지(나무 받침)', 'ヴィンテージ（木製キャビネット）', '复古（木质底座）', 'Vintage (base de madera)'],
+  'Solid wood · top-loading': ['원목 · 위로 넣기', '無垢材 · トップローディング', '实木 · 顶部装碟', 'Madera maciza · carga superior'],
+  'Radio Cassette': ['라디오 카세트', 'ラジカセ', '收录机', 'Radiocasete'], 'Cassette Deck': ['카세트 데크', 'カセットデッキ', '卡座', 'Pletina de casete'],
+  'Table Radio': ['탁상 라디오', '卓上ラジオ', '台式收音机', 'Radio de mesa'], 'Digital Radio': ['디지털 라디오', 'デジタルラジオ', '数字收音机', 'Radio digital'],
+  '70s TV': ['70년대 TV', '70年代テレビ', '70年代电视', 'TV de los 70'], 'Retro Modern TV': ['레트로 모던 TV', 'レトロモダンテレビ', '复古现代电视', 'TV retro moderna'],
+  'One model': ['모델 하나', '1モデル', '单一型号', 'Un modelo'], 'Model 1': ['모델 1', 'モデル 1', '型号 1', 'Modelo 1'], 'Model 2': ['모델 2', 'モデル 2', '型号 2', 'Modelo 2'],
+  'Back to the starting view · drag to rotate freely': ['처음 화면으로 · 끌어서 자유롭게 돌리기', '最初の視点に戻る · ドラッグで自由に回転', '回到初始视角 · 拖动自由旋转', 'Volver a la vista inicial · arrastra para girar'],
+  'Background': ['배경', '背景', '背景', 'Fondo'], 'Black': ['검정', '黒', '黑色', 'Negro'], 'Navy': ['네이비', 'ネイビー', '藏青', 'Azul marino'], 'Blue': ['파랑', '青', '蓝色', 'Azul'],
+  'Green': ['초록', '緑', '绿色', 'Verde'], 'Orange': ['주황', 'オレンジ', '橙色', 'Naranja'], 'Purple': ['보라', '紫', '紫色', 'Morado'], 'White': ['흰색', '白', '白色', 'Blanco'],
+  'Realistic': ['실사', 'リアル', '写实', 'Realista'], 'Illustration (fill + line)': ['일러스트(색 + 선)', 'イラスト（塗り + 線）', '插画（填色 + 线条）', 'Ilustración (relleno + línea)'], 'Lines only': ['선만', '線のみ', '仅线条', 'Solo líneas'],
+  'Walnut': ['월넛', 'ウォルナット', '胡桃木', 'Nogal'], 'Cherry': ['체리', 'チェリー', '樱桃木', 'Cerezo'], 'Bubinga': ['부빙가', 'ブビンガ', '巴花木', 'Bubinga'], 'Cream': ['크림', 'クリーム', '奶油色', 'Crema'], 'Grey': ['회색', 'グレー', '灰色', 'Gris'],
+  'Light Wood': ['밝은 나무', 'ライトウッド', '浅色木', 'Madera clara'], 'Matte White': ['무광 흰색', 'マットホワイト', '哑光白', 'Blanco mate'],
+  'Music only': ['음악만', '音楽のみ', '仅音乐', 'Solo música'], "Mix in needle and surface noise (through this computer's speakers)": ['바늘·판 잡음 섞기(이 컴퓨터 스피커로)', '針音とレコードノイズを加える（このコンピュータのスピーカーで）', '混入唱针与唱片噪声（通过本机扬声器）', 'Añadir ruido de aguja y superficie (por los altavoces de este ordenador)'],
+  /* 아래 칸 이름 (data-lab) */
+  'Device': ['기기', '機器', '设备', 'Equipo'], 'View': ['보기', '視点', '视角', 'Vista'], 'Look': ['스타일', 'スタイル', '风格', 'Estilo'], 'Model': ['모델', 'モデル', '型号', 'Modelo'], 'Color': ['색상', 'カラー', '颜色', 'Color'], 'Sound': ['소리', 'サウンド', '声音', 'Sonido'],
+  'COLOR': ['색상', 'カラー', '颜色', 'COLOR'], 'Full': ['전체', '全体', '全部', 'Completo'],
+  /* 기기별 사용법 */
+  "Drop the needle to play · lift to stop · Front buttons from left: track start · pause · stop · Right slider: volume · With VINYL, needle sounds play through this computer's speakers · In FREE, scroll to zoom, right-drag to move":
+    ['바늘을 내리면 재생 · 들면 정지 · 앞 버튼 왼쪽부터: 곡 처음 · 일시정지 · 정지 · 오른쪽 슬라이더: 볼륨 · VINYL을 켜면 바늘 소리가 이 컴퓨터 스피커로 나옵니다 · FREE에서 스크롤은 확대, 오른쪽 끌기는 이동',
+     '針を下ろすと再生 · 上げると停止 · 前面ボタン左から: 曲の頭 · 一時停止 · 停止 · 右のスライダー: 音量 · VINYL では針音がこのコンピュータのスピーカーから鳴ります · FREE ではスクロールでズーム、右ドラッグで移動',
+     '放下唱针开始播放 · 抬起停止 · 前面按钮从左起: 回到曲首 · 暂停 · 停止 · 右侧推杆: 音量 · 开启 VINYL 时唱针声从本机扬声器播放 · 在 FREE 中滚动缩放，右键拖动平移',
+     'Baja la aguja para reproducir · levántala para parar · Botones frontales desde la izquierda: inicio de pista · pausa · parar · Deslizador derecho: volumen · Con VINYL, el sonido de la aguja sale por los altavoces de este ordenador · En FREE, desplaza para ampliar y arrastra con el botón derecho para mover'],
+  'Top buttons: ◀◀ previous · ▶❚❚ play/pause · ■ stop · ▶▶ next · Tap the disc to play/pause · Drag the front knob right for louder, left for softer':
+    ['위 버튼: ◀◀ 이전 · ▶❚❚ 재생/일시정지 · ■ 정지 · ▶▶ 다음 · 디스크를 누르면 재생/일시정지 · 앞 손잡이를 오른쪽으로 끌면 크게, 왼쪽은 작게',
+     '上のボタン: ◀◀ 前へ · ▶❚❚ 再生/一時停止 · ■ 停止 · ▶▶ 次へ · ディスクをタップで再生/一時停止 · 前面のつまみを右へドラッグで大きく、左で小さく',
+     '顶部按钮: ◀◀ 上一首 · ▶❚❚ 播放/暂停 · ■ 停止 · ▶▶ 下一首 · 点按光盘播放/暂停 · 向右拖动前面旋钮音量变大，向左变小',
+     'Botones superiores: ◀◀ anterior · ▶❚❚ reproducir/pausa · ■ parar · ▶▶ siguiente · Toca el disco para reproducir/pausar · Arrastra la perilla frontal a la derecha para subir, a la izquierda para bajar'],
+  'Top buttons: ◀◀ previous · ▶❚❚ play/pause · ■ stop · ▶▶ next · Slider under the door: right for louder, left for softer · Door: tap to open, tap the tape to remove it, tap the empty door to insert and close':
+    ['위 버튼: ◀◀ 이전 · ▶❚❚ 재생/일시정지 · ■ 정지 · ▶▶ 다음 · 문 아래 슬라이더: 오른쪽은 크게, 왼쪽은 작게 · 문: 누르면 열림, 테이프를 누르면 꺼냄, 빈 문을 누르면 넣고 닫음',
+     '上のボタン: ◀◀ 前へ · ▶❚❚ 再生/一時停止 · ■ 停止 · ▶▶ 次へ · 扉の下のスライダー: 右で大きく、左で小さく · 扉: タップで開く、テープをタップで取り出し、空の扉をタップで入れて閉じる',
+     '顶部按钮: ◀◀ 上一首 · ▶❚❚ 播放/暂停 · ■ 停止 · ▶▶ 下一首 · 仓门下方推杆: 向右变大，向左变小 · 仓门: 点按打开，点按磁带取出，点按空仓门放入并关闭',
+     'Botones superiores: ◀◀ anterior · ▶❚❚ reproducir/pausa · ■ parar · ▶▶ siguiente · Deslizador bajo la tapa: derecha para subir, izquierda para bajar · Tapa: toca para abrir, toca la cinta para sacarla, toca la tapa vacía para meterla y cerrar'],
+  'VOLUME slider: slide right to turn on and raise, far left turns off · TUNING wheel: swipe to find stations · ◀ ▶: previous/next station · Or pick a station from the list':
+    ['VOLUME 슬라이더: 오른쪽으로 밀면 켜지고 커짐, 맨 왼쪽은 꺼짐 · TUNING 휠: 밀어서 방송국 찾기 · ◀ ▶: 이전/다음 방송국 · 또는 목록에서 방송국 선택',
+     'VOLUME スライダー: 右へで電源オン・音量アップ、左端でオフ · TUNING ホイール: スワイプで選局 · ◀ ▶: 前/次の局 · またはリストから局を選択',
+     'VOLUME 推杆: 向右推开机并调大，推到最左关机 · TUNING 拨轮: 滑动搜索电台 · ◀ ▶: 上一个/下一个电台 · 或从列表选择电台',
+     'Deslizador VOLUME: a la derecha enciende y sube, al extremo izquierdo apaga · Rueda TUNING: desliza para buscar emisoras · ◀ ▶: emisora anterior/siguiente · O elige una emisora de la lista'],
+  '⏻ power · ■ stop · ◀ ▶ previous/next station · Turn the big knob or scroll for volume · Or pick a station from the list':
+    ['⏻ 전원 · ■ 정지 · ◀ ▶ 이전/다음 방송국 · 큰 손잡이를 돌리거나 스크롤해서 볼륨 · 또는 목록에서 방송국 선택',
+     '⏻ 電源 · ■ 停止 · ◀ ▶ 前/次の局 · 大きなつまみを回すかスクロールで音量 · またはリストから局を選択',
+     '⏻ 电源 · ■ 停止 · ◀ ▶ 上一个/下一个电台 · 转动大旋钮或滚动调节音量 · 或从列表选择电台',
+     '⏻ encendido · ■ parar · ◀ ▶ emisora anterior/siguiente · Gira la perilla grande o desplaza para el volumen · O elige una emisora de la lista'],
+  'Red button: on/off · Silver button: next video · Top dial: tap for next channel, drag or scroll to step · Bottom dial: drag or scroll for volume · Or pick a channel from the list':
+    ['빨간 버튼: 켜기/끄기 · 은색 버튼: 다음 영상 · 위 다이얼: 누르면 다음 채널, 끌거나 스크롤해서 한 칸씩 · 아래 다이얼: 끌거나 스크롤해서 볼륨 · 또는 목록에서 채널 선택',
+     '赤ボタン: 電源 · 銀ボタン: 次の動画 · 上のダイヤル: タップで次のチャンネル、ドラッグかスクロールで1つずつ · 下のダイヤル: ドラッグかスクロールで音量 · またはリストからチャンネルを選択',
+     '红色按钮: 开/关 · 银色按钮: 下一个视频 · 上方旋钮: 点按切到下一频道，拖动或滚动逐个切换 · 下方旋钮: 拖动或滚动调节音量 · 或从列表选择频道',
+     'Botón rojo: encender/apagar · Botón plateado: siguiente vídeo · Dial superior: toca para el siguiente canal, arrastra o desplaza para avanzar · Dial inferior: arrastra o desplaza para el volumen · O elige un canal de la lista']
+};
+/* 숫자가 들어간 글자 */
+const P = [
+  [/^([\d,]+) albums$/, ['$1장', '$1 枚', '$1 张专辑', '$1 álbumes']],
+  [/^([\d,]+) tracks · (.+)$/, ['$1곡 · $2', '$1 曲 · $2', '$1 首 · $2', '$1 pistas · $2']],
+  [/^Color: (.+)$/, ['색상: $1', 'カラー: $1', '颜色: $1', 'Color: $1']]
+];
+/* 음반 내용 칸은 건드리지 않음 */
+const SKIP = '#h-al,#h-tt,#i-nt,#list,.lb-al,.al-row,.al-tx,#pp-t,#pp-al,script,style,svg,#st';
+
+const ORIG = new WeakMap(); /* 바꾸기 전 영어 원문 — 다시 English로 돌릴 때 씀 */
+const lang = () => (window.__apLang ? window.__apLang() : 'en');
+/* 거꾸로 사전: 이미 번역된 글자를 앱이 기억해 뒀다가 다시 쓸 때(예: LP 사용법) 영어로 되돌려 다시 번역 */
+const REV = {}; for (const k in D) for (const v of D[k]) if (v !== k && !(v in REV)) REV[v] = k;
+const tr = (s, i) => { let k = s.trim(); if (!k) return null; if (!D[k] && REV[k]) { s = s.replace(k, REV[k]); k = REV[k]; if (i < 0) return s; } if (i < 0) return null; const d = D[k]; if (d) return s.replace(k, d[i]);
+  for (const [re, out] of P) if (re.test(k)) return s.replace(k, k.replace(re, out[i]));
+  const g = s.match(/^([\s\u00a0]*)(.+?)(\s\s+[\d,]+)$/); if (g && D[g[2]]) return g[1] + D[g[2]][i] + g[3]; /* 장르 칸: '이름  개수' */
+  return null; };
+const ATTR = ['title', 'aria-label', 'placeholder', 'data-lab'];
+let busy = false;
+function apply(root) { const i = L.indexOf(lang()); busy = true;
+  try {
+    const doText = (n) => { const p = n.parentElement; if (!p || p.closest(SKIP)) return; let o = ORIG.get(n); if (o == null || (n.nodeValue !== o.out)) { o = { en: n.nodeValue, out: n.nodeValue }; } const v = tr(o.en, i); const want = v == null ? o.en : v; if (n.nodeValue !== want) n.nodeValue = want; o.out = want; ORIG.set(n, o); };
+    const doEl = (e) => { if (e.closest(SKIP)) return; let m = ORIG.get(e); if (!m) { m = {}; ORIG.set(e, m); }
+      for (const a of ATTR) { if (!e.hasAttribute(a)) continue; const cur = e.getAttribute(a); let o = m[a]; if (!o || cur !== o.out) o = m[a] = { en: cur, out: cur }; const v = tr(o.en, i); const want = v == null ? o.en : v; if (cur !== want) e.setAttribute(a, want); o.out = want; } };
+    if (root.nodeType === 3) return doText(root);
+    if (root.nodeType !== 1) return;
+    doEl(root); root.querySelectorAll('[title],[aria-label],[placeholder],[data-lab]').forEach(doEl);
+    const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n; while ((n = tw.nextNode())) doText(n);
+  } finally { busy = false; } }
+
+const all = () => { html.lang = lang(); apply(document.body); };
+const html = document.documentElement;
+new MutationObserver((ms) => { if (busy) return; for (const m of ms) { if (m.type === 'characterData') apply(m.target); else if (m.type === 'attributes') apply(m.target); else m.addedNodes.forEach((x) => apply(x)); if (m.type === 'childList' && m.target.nodeType === 1 && !m.addedNodes.length) {} } })
+  .observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ATTR });
+addEventListener('aplang', all);
+if (document.readyState === 'loading') addEventListener('DOMContentLoaded', all); else all();
+window.__i18n = { apply, tr, D, lang }; /* 점검용 */

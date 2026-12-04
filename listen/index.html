@@ -426,6 +426,61 @@ html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end}
 html.toon-light #info,html.toon-light #info *,html.toon-light #list,html.toon-light #list *,html.toon-light .help,html.toon-light .credit a{color:#000!important;text-shadow:none!important}
 html.toon-light .homebtn,html.toon-light #close,html.toon-light #uitog,html.toon-light #albtn,html.toon-light .mpill,html.toon-light .lb-top-btn{filter:invert(1)}
 html.toon-light .views .isl::before{color:#000} html.toon-light #look .tbg button.on::after{background:#000} html.toon-light #look .tbg button::before{box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+
+/* 설정 창 (형 2026-12-04): ⚙ 단추는 앨범 단추 왼쪽, 창은 오른쪽 판(아이폰은 전체). 모서리·그림자 없음 */
+.stbtn{position:fixed;z-index:30;right:176px;top:20px;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.04);display:grid;place-items:center;padding:0;cursor:pointer}
+.stbtn svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+html.mini .stbtn{display:none}
+html.phone .stbtn{z-index:31;right:calc(env(safe-area-inset-right) + 62px);top:calc(env(safe-area-inset-top) + 6px);width:44px;height:44px;border-color:rgba(255,255,255,.22);background:rgba(20,20,22,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+html.phone:not(.pt) .stbtn{top:calc(env(safe-area-inset-top) + 12px);right:calc(env(safe-area-inset-right) + 66px)}
+html.toon-light .stbtn{filter:invert(1)}
+.st{position:fixed;z-index:60;top:0;right:0;bottom:0;width:400px;max-width:100%;background:rgba(14,14,16,.97);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border-left:1px solid rgba(255,255,255,.12);color:#fff;display:flex;flex-direction:column;transform:translateX(102%);transition:transform .28s ease;font:14px/1.4 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+.st.open{transform:none}
+html.phone .st{width:100%;border-left:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.st-top{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 12px}
+.st-top b{font-size:17px;font-weight:600;letter-spacing:.02em}
+.st-x{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:none;display:grid;place-items:center;cursor:pointer;padding:0}
+.st-x svg{width:16px;height:16px;stroke:#fff;stroke-width:1.8;fill:none}
+.st-body{flex:1;overflow:auto;padding:0 20px 30px;-webkit-overflow-scrolling:touch}
+.st section{padding:16px 0 18px;border-top:1px solid rgba(255,255,255,.12)}
+.st h3{margin:0 0 12px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.st h4{margin:14px 0 6px;font-size:13px;font-weight:600;color:#fff}
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
+.st-row>span{color:rgba(255,255,255,.85)}
+.st-row>i,.st-f i{font-style:normal;color:rgba(255,255,255,.5);font-size:12px}
+.st-note{margin:4px 0;font-size:12px;color:rgba(255,255,255,.5)}
+.st-seg{display:flex;border:1px solid rgba(255,255,255,.25)}
+.st-seg button{border:0;background:none;color:rgba(255,255,255,.7);font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
+.st-seg button+button{border-left:1px solid rgba(255,255,255,.25)}
+.st-seg button.on{background:#fff;color:#000}
+.st-b{border:1px solid rgba(255,255,255,.3);background:none;color:#fff;font:inherit;font-size:12px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.st-b:disabled{opacity:.35;cursor:default}
+.st-f{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.st-f span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:rgba(255,255,255,.85)}
+.st-f>button:not(.st-b){border:0;background:none;color:rgba(255,255,255,.5);font-size:18px;line-height:1;padding:0 4px;cursor:pointer}
+.st-add{display:flex;gap:8px;margin:10px 0 6px}
+.st-add input{flex:1;min-width:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.2);color:#fff;font:inherit;font-size:13px;padding:7px 10px;outline:none}
+.st-add input::placeholder{color:rgba(255,255,255,.35)}
+.st-off{opacity:.45;pointer-events:none}
+html.solo #close{display:none!important}
+html.solo:not(.phone) .stbtn{right:22px}html.solo:not(.phone) .uitog{right:74px}html.solo:not(.phone):not(.mini) .albtn{right:126px} /* 설정은 맨 오른쪽 (형 2026-12-04) */
+/* 사용법 ? (형 2026-12-04): 위쪽 긴 안내 줄은 숨기고 ? 단추로 — 데스크탑 */
+html:not(.phone) .help{display:none!important}
+.hpbtn{position:fixed;z-index:30;top:20px;right:228px;width:40px;height:40px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+html.solo .hpbtn{right:178px}
+.hpbtn svg{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.hpbtn:hover{opacity:.7} html.mini .hpbtn,html.phone .hpbtn{display:none} html.toon-light .hpbtn,html.toon-light .hppop{filter:invert(1)}
+.hppop{position:fixed;z-index:59;top:66px;right:22px;width:360px;max-width:calc(100vw - 44px);background:rgba(14,14,16,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.14);color:#fff;padding:16px 18px 14px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;display:none}
+.hppop.on{display:block}
+.hppop b{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:rgba(255,255,255,.55);margin-bottom:8px}
+.hppop ul{margin:0;padding:0;list-style:none}.hppop li{padding:5px 0;color:rgba(255,255,255,.88);border-top:1px solid rgba(255,255,255,.08)}.hppop li:first-child{border-top:0}
+/* 오른쪽 위 단추: 원 테두리 빼고 아이콘만 크게 (형 2026-12-04) — 데스크탑 */
+html:not(.phone) .stbtn,html:not(.phone) .uitog,html:not(.phone):not(.mini) .albtn{border:0!important;background:none!important}
+html:not(.phone) .stbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .albtn svg{width:26px!important;height:26px!important}
+html:not(.phone) .stbtn:hover,html:not(.phone) .uitog:hover,html:not(.phone) .albtn:hover{opacity:.7}
+html.phone .stbtn{right:calc(env(safe-area-inset-right) + 10px)!important}html.phone:not(.pt) .stbtn{right:calc(env(safe-area-inset-right) + 14px)!important}html.phone .albtn{right:calc(env(safe-area-inset-right) + 62px)!important}html.phone:not(.pt) .albtn{right:calc(env(safe-area-inset-right) + 66px)!important}
+.st-sel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.25);color:#fff;font:inherit;font-size:13px;padding:6px 10px;border-radius:0;outline:none}.st-sel option{color:#000}
+.st-r{display:flex;align-items:center;gap:10px}.st-r i{font-style:normal;color:rgba(255,255,255,.5);font-size:12px}.st-fl{margin:4px 0 8px;padding-left:2px}
 </style>
 </head>
 <body>
@@ -448,6 +503,6 @@ html.toon-light .views .isl::before{color:#000} html.toon-light #look .tbg butto
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t526"></script>
+<script type="module" src="./listen.js?v=t537"></script>
 </body>
 </html>

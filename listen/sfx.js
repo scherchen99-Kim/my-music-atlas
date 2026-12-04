@@ -67,24 +67,27 @@ function wavUrl(d, sr, k) { const n = d.length, v = new DataView(new ArrayBuffer
   for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, d[i] * k)) * 32767, true); return URL.createObjectURL(new Blob([v.buffer], { type: 'audio/wav' })); }
 export function createSfx({ phone, getAC }) { return phone ? phoneSfx() : deskSfx(getAC); }
 /* 아이폰 (형 2026-12-04: 음악은 나오는데 효과음만 안 남) — WebAudio를 쓰지 않고 음악과 똑같은 소리 요소로 짧은 조각을 틈. 음악 요소는 건드리지 않음 */
+/* 효과음 크기 (형 2026-12-04 설정 창): 0 Off · 1 Low · 2 Mid(지금 크기) · 3 High */
+const LV = [0, 0.5, 1, 1.8];
+export const sfxLevel = () => { const v = +localStorage.getItem('apSfx'); return localStorage.getItem('apSfx') === null || !(v >= 0 && v <= 3) ? 2 : v; };
 function phoneSfx() {
   const els = {}; let wait = null, ok = false; /* ok: 손짓 한 번으로 소리 허락을 받음 */
-  const el = (k) => els[k] || (els[k] = (() => { const a = new Audio(); a.preload = 'auto'; a.src = wavUrl(renderPiece(k), SR, 0.26); return a; })());
+  const el = (k) => { const id = k + sfxLevel(); return els[id] || (els[id] = (() => { const a = new Audio(); a.preload = 'auto'; a.src = wavUrl(renderPiece(k), SR, Math.min(0.9, 0.26 * LV[sfxLevel()])); return a; })()); }; /* 아이폰은 볼륨을 못 바꿔서 크기를 파일에 넣음 */
   const fire = (k, auto) => { const a = el(k); try { if (a.currentTime > 0) a.currentTime = 0; } catch (e) {} const p = a.play(); if (p) p.then(() => { ok = true; api.n++; api.last = k; if (wait && wait.k === k) wait = null; }).catch(() => { if (!auto) wait = { k, t: Date.now() }; }); };
   /* 손가락이 닿는 순간엔 허락이 안 날 수 있음 → 그때는 손을 뗄 때 냄 */
   const up = () => { const w = wait; if (!w) return; wait = null; if (Date.now() - w.t < 900) fire(w.k, true); };
   for (const t of ['touchend', 'click']) addEventListener(t, up, { capture: true, passive: true });
-  const api = { n: 0, last: '', state: () => ok, play(k, auto) { if (!PIECES[k]) return; try { if (auto && !ok) return; if (!auto && !ok) wait = { k, t: Date.now() }; fire(k, auto); } catch (e) {} } };
+  const api = { n: 0, last: '', state: () => ok, play(k, auto) { if (!PIECES[k] || !sfxLevel()) return; try { if (auto && !ok) return; if (!auto && !ok) wait = { k, t: Date.now() }; fire(k, auto); } catch (e) {} } };
   return api;
 }
 function deskSfx(getAC) {
   let ac = null, out = null, wait = null; const bufs = {};
   const make = () => { if (ac) return ac; ac = getAC(); if (ac) { out = ac.createGain(); out.gain.value = 0.2; out.connect(ac.destination); } return ac; };
-  const fire = (name) => { const b = bufs[name] || (bufs[name] = (() => { const d = renderPiece(name), x = ac.createBuffer(1, d.length, SR); x.getChannelData(0).set(d); return x; })()); const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = /^(on|off)Dab/.test(name) ? 1 : 0.985 + Math.random() * 0.03; /* 매번 똑같지 않게 */ s.connect(out); s.start(); api.n++; api.last = name; };
+  const fire = (name) => { const b = bufs[name] || (bufs[name] = (() => { const d = renderPiece(name), x = ac.createBuffer(1, d.length, SR); x.getChannelData(0).set(d); return x; })()); const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = /^(on|off)Dab/.test(name) ? 1 : 0.985 + Math.random() * 0.03; /* 매번 똑같지 않게 */ out.gain.value = 0.2 * LV[sfxLevel()]; s.connect(out); s.start(); api.n++; api.last = name; };
   const go = () => { if (!ac || ac.state !== 'running' || !wait) return; const w = wait; wait = null; if (Date.now() - w.t < 900) fire(w.k); };
   const wake = () => { if (!make()) return; if (!ac._w) { ac._w = 1; ac.addEventListener('statechange', go); } if (ac.state !== 'running') ac.resume().then(() => { go(); setTimeout(go, 60); }).catch(() => {}); else go(); };
   const api = { n: 0, last: '', state: () => ac && ac.state,
-    play(name, auto) { if (!PIECES[name]) return; try { /* auto = 누른 게 아니라 저절로 나는 소리: 허락 전이면 건너뜀 */
+    play(name, auto) { if (!PIECES[name] || !sfxLevel()) return; try { /* auto = 누른 게 아니라 저절로 나는 소리: 허락 전이면 건너뜀 */
       if (auto && !(navigator.userActivation && navigator.userActivation.hasBeenActive)) return; if (!make()) return; if (ac.state === 'running') fire(name); else { wait = { k: name, t: Date.now() }; wake(); } } catch (e) {} } };
   return api;
 }
