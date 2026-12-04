@@ -16,7 +16,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v20s';
 import { TvOverlay } from './tv/overlay.js?v=t13';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=5'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=4'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=9'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -879,17 +879,56 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     if (!ATLAS && parent === window) { document.documentElement.classList.add('solo'); /* 혼자 열린 감상실 (형 2026-12-04): 왼쪽 Analog Play 로고가 처음으로 가는 길 → 오른쪽 × 는 겹쳐서 뺌. Atlas 안에서 열릴 때만 × */ const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'homebtn'; hb.setAttribute('aria-label', 'Home'); hb.innerHTML = PHONE ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4.35" class="k"/><path d="M10.83 10.1l3.16 1.9-3.16 1.9z"/></svg>' : '<svg viewBox="527.5 133 372 38"><path d="M528.21,163.19v-14.67c0-7.15,3.85-11.01,11-11.01h12.47c7.16,0,11.01,3.86,11.01,11.01v14.67c0,2.39-1.29,3.67-3.67,3.67h-8.07c-2.38,0-3.67-1.28-3.67-3.67v-8h-3.67v8c0,2.39-1.28,3.67-3.66,3.67h-8.08C529.49,166.86,528.21,165.58,528.21,163.19ZM547.28,151.53v-8.88c0-.95-.51-1.47-1.47-1.47h-.73c-.95,0-1.47.52-1.47,1.47v8.88H547.28Z"/><path d="M566.35,163.19v-18.34c0-4.77,2.57-7.34,7.34-7.34h19.8c4.77,0,7.34,2.57,7.34,7.34v18.34c0,2.39-1.28,3.67-3.67,3.67h-8.07c-2.38,0-3.67-1.28-3.67-3.67v-20.54c0-.95-.51-1.47-1.46-1.47h-.74c-.95,0-1.47.52-1.47,1.47v20.54c0,2.39-1.28,3.67-3.66,3.67h-8.07C567.63,166.86,566.35,165.58,566.35,163.19Z"/><path d="M604.49,163.19v-14.67c0-7.15,3.85-11.01,11-11.01h12.48c7.15,0,11,3.86,11,11.01v14.67c0,2.39-1.28,3.67-3.67,3.67h-8.07c-2.38,0-3.67-1.28-3.67-3.67v-8h-3.66v8c0,2.39-1.29,3.67-3.67,3.67h-8.07C605.77,166.86,604.49,165.58,604.49,163.19ZM623.56,151.53v-8.88c0-.95-.51-1.47-1.46-1.47h-.74c-.95,0-1.46.52-1.46,1.47v8.88H623.56Z"/><path d="M642.63,159.52v-18.34c0-2.38,1.29-3.67,3.67-3.67h8.07c2.38,0,3.67,1.29,3.67,3.67v11.37h10.82c2.38,0,3.67,1.29,3.67,3.67v6.97c0,2.39-1.29,3.67-3.67,3.67h-18.89C645.2,166.86,642.63,164.29,642.63,159.52Z"/><path d="M729.92,155.86v-.74c0-.95.51-1.47,1.47-1.47h12.28c2.39,0,3.67,1.29,3.67,3.67v2.2c0,4.77-2.56,7.34-7.33,7.34h-16.14c-7.16,0-11.01-3.85-11.01-11v-7.34c0-7.15,3.85-11.01,11.01-11.01h12.47c7.15,0,11,3.2,11,9.17,0,2.39-1.28,3.67-3.67,3.67h-8.07c-2.38,0-3.66-1.28-3.66-3.67v-4.03c0-.95-.52-1.47-1.47-1.47h-.73c-.96,0-1.47.52-1.47,1.47v19.07c0,.96.51,1.47,1.47,1.47h.73c.95,0,1.47-.51,1.47-1.47v-4.4h-.55C730.43,157.32,729.92,156.81,729.92,155.86Z"/><path d="M758.34,163.19v-22.01c0-2.38,1.28-3.67,3.67-3.67h19.99c4.77,0,7.33,2.57,7.33,7.34v6.97c0,4.77-2.56,7.34-7.33,7.34h-8.26v4.03c0,2.39-1.28,3.67-3.66,3.67h-8.07C759.62,166.86,758.34,165.58,758.34,163.19ZM775.25,155.49h7.19c.84,0,1.5-.66,1.5-1.51v-.29c0-.84-.66-1.5-1.5-1.5h-7.19c-.85,0-1.51.66-1.51,1.5v.29C773.74,154.83,774.4,155.49,775.25,155.49Z"/><path d="M793,159.52v-18.34c0-2.38,1.28-3.67,3.66-3.67h8.07c2.39,0,3.67,1.29,3.67,3.67v11.37h10.82c2.39,0,3.67,1.29,3.67,3.67v6.97c0,2.39-1.28,3.67-3.67,3.67h-18.89C795.56,166.86,793,164.29,793,159.52Z"/><path d="M826.55,163.19v-14.67c0-7.15,3.85-11.01,11.01-11.01h12.47c7.15,0,11,3.86,11,11.01v14.67c0,2.39-1.28,3.67-3.66,3.67h-8.08c-2.38,0-3.66-1.28-3.66-3.67v-8h-3.67v8c0,2.39-1.29,3.67-3.67,3.67h-8.07C827.84,166.86,826.55,165.58,826.55,163.19ZM845.63,151.53v-8.88c0-.95-.52-1.47-1.47-1.47h-.73c-.96,0-1.47.52-1.47,1.47v8.88H845.63Z"/><path d="M874.6,163.19v-4.44c-6.46-.36-9.91-4.18-9.91-10.96v-6.61c0-2.38,1.29-3.67,3.67-3.67h8.07c2.39,0,3.67,1.29,3.67,3.67v12.47c0,.96.51,1.47,1.47,1.47h.73c.95,0,1.47-.51,1.47-1.47v-12.47c0-2.38,1.28-3.67,3.67-3.67h8.07c2.38,0,3.66,1.29,3.66,3.67v6.61c0,6.78-3.44,10.6-9.9,10.96v4.44c0,2.39-1.28,3.67-3.67,3.67h-7.33C875.88,166.86,874.6,165.58,874.6,163.19Z"/><circle cx="692.71" cy="151.95" r="18.38"/><circle cx="692.71" cy="151.95" r="7.98" class="k"/><path d="M690.55,148.47l5.82,3.48-5.82,3.48V148.47Z"/></svg>'; /* 데스크탑은 형의 가로형 로고 (2026-12-03) */ document.body.appendChild(hb); hb.addEventListener('click', close); }   /* 로고 판 = 첫 화면으로 (형 2026-12-03) */
 }
 if ($('uitog')) $('uitog').addEventListener('click', () => document.documentElement.classList.toggle('ui-off'));
-if (!PHONE && !MINI) { /* 사용법 ? 단추 (형 2026-12-04): 위쪽 긴 안내 줄 대신 ? 에 손대면 지금 기기 사용법 — 글은 .help(번역된 것) 그대로 한 줄씩 */
+if (!PHONE && !MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 화면이 어두워지고 바늘·버튼·슬라이더 바로 위에 설명. 아무 데나 누르면 닫힘. 글은 영어 원문 → i18n이 번역 */
   const qb = document.createElement('button'); qb.type = 'button'; qb.id = 'hpbtn'; qb.className = 'hpbtn'; qb.setAttribute('aria-label', 'How to use'); qb.title = 'How to use';
   qb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.4 9.3a2.7 2.7 0 0 1 5.2 1c0 1.8-2.6 2.3-2.6 4"/><path d="M12 17.3v.01"/></svg>';
-  const qp = document.createElement('div'); qp.id = 'hppop'; qp.className = 'hppop'; document.body.append(qb, qp);
-  let pin = false;
-  const show = () => { const h = document.querySelector('.help'); const t = h ? h.textContent.trim() : ''; if (!t) return; const it = []; t.split(' · ').forEach((x) => { const p = it[it.length - 1]; if (p && p.includes(':') && !x.includes(':') && x.length <= 12) it[it.length - 1] = p + ' · ' + x; else it.push(x); }); /* '앞 버튼: 곡 처음 · 일시정지 · 정지'는 한 줄로 */ qp.innerHTML = '<b>How to use</b><ul>' + it.map(() => '<li></li>').join('') + '</ul>'; qp.querySelectorAll('li').forEach((li, i) => { li.textContent = it[i]; }); qp.classList.add('on'); };
-  const hide = () => { if (!pin) qp.classList.remove('on'); };
-  qb.addEventListener('mouseenter', show); qb.addEventListener('mouseleave', hide);
-  qb.addEventListener('click', (e) => { e.stopPropagation(); pin = !pin || !qp.classList.contains('on'); if (pin) show(); else qp.classList.remove('on'); });
-  addEventListener('click', (e) => { if (pin && !e.target.closest('#hppop')) { pin = false; qp.classList.remove('on'); } });
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') { pin = false; qp.classList.remove('on'); } });
+  const tu = document.createElement('div'); tu.id = 'tut'; tu.className = 'tut'; document.body.append(qb, tu);
+  /* 기기 부품 자리 (3D 좌표) — 모든 기기·모델 (형 2026-12-04). [자리, 제목, 설명, 말풍선 방향] */
+  const mid = (...ps) => ps[0].map((_, k) => ps.reduce((a, p) => a + p[k], 0) / ps.length);
+  const BTNS = '◀◀ Previous · ▶❚❚ Play/Pause · ■ Stop · ▶▶ Next', VOLD = 'Drag right for louder, left for softer';
+  const parts = () => { try {
+    if (deck === 'lp') { const [sx, sy] = stylusXY(S.al);
+      return [[[sx, sy, 0.016], 'Tonearm', 'Drag it onto the record to play. Lift it to stop.', 'above'],
+        [[bxo() - 0.089, byo() - 0.168, btnZ()], 'Buttons', 'First track · Pause · Stop', 'below'],
+        [[0.244, FAD.y0 + (S.faderY || 0), fadZ()], 'Volume', 'Slide to change the volume', 'right']]; }
+    if (deck === 'cd' && CD2ON()) return [[mid(...[0, 1, 2, 3].map((k) => cd2.btnPos(k))), 'Buttons', BTNS, 'below'], [cd2.btnPos(4), 'Power', 'Turn on or off', 'left'],
+      [mid(...cd2.lidQuad()), 'Lid', 'Tap to open or close', 'above'], [cd2.knobPos(), 'Volume', VOLD, 'right']];
+    if (deck === 'cd') return [[mid(...CD.BTN_X.map((x) => [x, CD.BTN_Y, CD.BTN_Z])), 'Buttons', BTNS, 'above'], [[CD.D[0], CD.D[1], CD.DISC_Z], 'Disc', 'Tap to play or pause', 'above'],
+      [[CD.PWR[0], CD.Y0 - 0.004, CD.PWR[1]], 'Power', 'Turn on or off', 'left'], [[CD.FKNOB[0], CD.Y0 - (CD.FKNOB_D || 0.018), CD.FKNOB[1]], 'Volume', VOLD, 'right']];
+    if (deck === 'tape' && T2ON()) return [[mid(...[0, 1, 2, 3, 4, 5].map((k) => tape2.keyPos(k))), 'Keys', 'Eject · Rewind · Play · Fast-forward · Pause · Stop', 'below'],
+      [mid(...tape2.doorQuad('door')), 'Door', 'Tap to open. Tap the tape to take it out.', 'above'], [tape2.pwrPos(), 'Power', 'Turn on or off', 'left'], [tape2.knobPos(), 'Volume', VOLD, 'right']];
+    if (deck === 'tape') return [[mid(...TAPE.BTN_X.map((x) => [x, TAPE.BTN_Y, TAPE.BTN_Z])), 'Buttons', BTNS, 'left'],
+      [mid(...tape.doorQuad('door')), 'Door', 'Tap to open. Tap the tape to take it out.', 'above'], [[(TAPE.SLD[0] + TAPE.SLD[1]) / 2, TAPE.KY - 0.004, TAPE.SLD[2]], 'Volume', 'Slide right for louder, left for softer', 'below']];
+    if (deck === 'radio' && radio) { const R = RADIO, at = (x) => [x, radio.FY, R.KZ];
+      return [[at((R.SLD[0] + R.SLD[1]) / 2), 'Volume', 'Slide right to turn on and raise. Far left turns it off.', 'below'], [at(0), 'Tuning', 'Swipe to find stations', 'above'],
+        [at((R.BTN[R.BTN.length - 1][0] + R.BTN[R.BTN.length - 1][1]) / 2), '◀ ▶', 'Previous / next station', 'below']]; }
+    if (deck === 'dab' && dab) return [[mid(dab.btnPos(0), dab.btnPos(3)), 'Buttons', '⏻ Power · ■ Stop · ◀ ▶ Station', 'left'], [dab.knobPos(), 'Volume', 'Turn the knob or scroll', 'right']];
+    if (deck === 'tv' && tvR) { const o = [[tvR.chPos(), 'Channel', 'Tap for the next channel. Drag or scroll to step.', 'right'], [tvR.volPos(), 'Volume', 'Drag or scroll', 'right']];
+      if (tvModel !== 2) o.unshift([tvR.btnPos(0), 'Power', 'Red button: on / off', 'below'], [tvR.btnPos(1), 'Next video', 'Silver button', 'left']); return o; }
+  } catch (e) {} return []; };
+  /* 화면 단추 (모든 기기 공통) */
+  const uiL = () => [['#albtn', 'Albums', 'Pick an album', 'below far2'], ['#uitog', 'Text', 'Show or hide the text on screen', 'below far'], ['#stbtn', 'Settings', 'Language · sources · sound', 'below'], [deck === 'tv' ? '#tvlist' : deck === 'radio' || deck === 'dab' ? '#rlist' : '#list', ...(deck === 'tv' ? ['Channels', 'Tap a channel to watch'] : deck === 'radio' || deck === 'dab' ? ['Stations', 'Tap a station to listen'] : ['Tracks', 'Tap a track to play it']), 'left'],
+    ['#deck', 'Device', 'Switch the player', 'above'], ['#vw', 'View', 'Camera angle. Drag to rotate, scroll to zoom, right-drag to move.', 'above'], ['#look', 'Look', '3D, illustration or lines', 'above'],
+    ['#col', 'Color', 'Change the body color', 'above'], ['#sndi', 'Sound', 'Original: music only. Vinyl: adds needle and surface noise.', 'above far']];
+  const draw = () => { const W = innerWidth, H = innerHeight, out = [], holes = [];
+    for (const [P, t, d, side] of parts()) { const c = cdToScreen(P); if (c && c[0] > 0 && c[0] < W && c[1] > 0 && c[1] < H) { out.push([c[0], c[1], t, d, side]); holes.push([c[0], c[1], 30, 30]); } }
+    for (const [q, t, d, side] of uiL()) { const e = document.querySelector(q); if (!e) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') continue; /* 고정 위치 단추는 offsetParent가 없음 */
+      const cx = r.left + r.width / 2, cy = q === '#list' ? r.top + Math.min(r.height, 120) / 2 : q === '#rlist' || q === '#tvlist' ? r.top + 24 : r.top + r.height / 2; /* 라디오·TV 목록은 기기 말풍선과 안 겹치게 맨 위 줄에 */
+      holes.push(q === '#rlist' || q === '#tvlist' ? [cx, r.top + r.height / 2, r.width / 2 + 16, r.height / 2 + 16] : [cx, cy, r.width / 2 + 16, (q === '#list' ? Math.min(r.height, 120) : r.height) / 2 + 16]);
+      out.push(side.startsWith('below') ? [cx, r.bottom + 4, t, d, side] : side === 'left' ? [r.left - 6, cy, t, d, side] : [cx, r.top - 4, t, d, side]); }
+    /* 스포트라이트: 어두운 막에 부품 자리만 둥글게 뚫음 */
+    const m = holes.map(([x, y, rx, ry]) => 'radial-gradient(' + Math.round(rx) + 'px ' + Math.round(ry) + 'px at ' + Math.round(x) + 'px ' + Math.round(y) + 'px, transparent 70%, #000 100%)').join(',');
+    tu.innerHTML = '<div class="tut-dim"></div><p class="tut-x">Tap anywhere to close</p>' + out.map(([x, y, t, d, sd], k) => '<div class="tut-i ' + sd + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;--k:' + k + '"><i></i><em></em><span><b></b><small></small></span></div>').join('');
+    { const dm = tu.querySelector('.tut-dim'); dm.style.webkitMaskImage = dm.style.maskImage = m || 'none'; dm.style.webkitMaskComposite = 'source-in'; dm.style.maskComposite = 'intersect'; } /* 구멍은 어두운 막에만 */
+    tu.querySelectorAll('.tut-i').forEach((el, k) => { el.querySelector('b').textContent = out[k][2]; el.querySelector('small').textContent = out[k][3]; });
+    requestAnimationFrame(() => tu.querySelectorAll('.tut-i span').forEach((sp) => { const r = sp.getBoundingClientRect(); const dx = r.left < 12 ? 12 - r.left : r.right > W - 12 ? W - 12 - r.right : 0; if (dx) sp.style.marginLeft = dx + 'px'; })); /* 화면 밖으로 안 나가게 — 번역이 끝난 다음 재기 */ };
+  const open = () => { document.documentElement.classList.add('tut-on'); tu.classList.add('on'); draw(); };
+  const close = () => { document.documentElement.classList.remove('tut-on'); tu.classList.remove('on'); };
+  qb.addEventListener('click', (e) => { e.stopPropagation(); tu.classList.contains('on') ? close() : open(); });
+  tu.addEventListener('click', close);
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+  addEventListener('resize', () => { if (tu.classList.contains('on')) draw(); });
+  addEventListener('aplang', () => { if (tu.classList.contains('on')) draw(); });
 } /* 전체 숨김 (형 2026-11-30) */
 // 일러스트 모드 (형 2026-12-01 시안): 같은 3D를 납작한 면 색으로 — 지금은 LP만
 let toon = (() => { try { return +(localStorage.getItem('alListenToon') || 0) || 0; } catch (e) { return 0; } })(); /* 0 = 3D · 1 = 일러스트(면+선) · 2 = 선만 (형 2026-12-01) */
