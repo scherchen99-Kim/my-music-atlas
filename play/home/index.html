@@ -98,7 +98,7 @@ const SW = () => PH ? stage.clientWidth || innerWidth : innerWidth;
 let G = {}, W = 0, LT = 1, H = false; const LG = document.getElementById('s');   /* LT: 무대 조명 0~1 (로고 시작 화면에서 켜짐) */
 function size() { const vw = SW(), vh = PH || innerWidth <= 600 ? stage.clientHeight || innerHeight : innerHeight, /* 아이폰 사파리: innerHeight 는 막대 높이를 빼지 않을 때가 있음 */ land = vw > vh; H = !land && (PH || vw <= 600); document.documentElement.classList.toggle('h', H); LG.style.width = H ? vw * 0.62 + 'px' : ''; const U = land ? Math.min(vw, vh * 1.78) : Math.min(vw, vh * 0.62); W = U;
   G = land ? { cx: vw / 2, hz: vh * 0.355, fy: vh * 0.852, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.50 } : { cx: vw / 2, hz: vh * 0.407, fy: vh * 0.760, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.452 };
-  if (H) { G.fy = vh * 0.69; G.w0 = vw * 0.80; G.sky = 0.54; G.lt = vh * 0.14; }
+  if (H) { G.fy = vh * 0.655; G.w0 = vw * 0.80; G.sky = 0.54; G.lt = vh * 0.14; }
   const A = land ? 1672 / 941 : 941 / 1672, bh = Math.max(vh * 1.25, vw / A);   /* 무대 그림: 바닥 끝선(그림의 50%)이 sky 에 오게 */
   stage.style.backgroundImage = 'url(cat/' + (land ? 'stage2' : 'stage2-p') + '.jpg)'; stage.style.backgroundSize = bh * A + 'px ' + bh + 'px'; stage.style.backgroundPosition = '50% ' + Math.max(vh - bh, Math.min(0, vh * G.sky - bh * 0.5)) + 'px';
   const pw = G.w0 * 2.7, ph = pw * 0.23; pool.style.cssText = `width:${pw}px;height:${ph}px;left:${G.cx - pw / 2}px;top:${G.fy - ph * 0.56}px;opacity:${LT}`;
@@ -113,7 +113,7 @@ function drawH() { const vw = SW(), cur = ((Math.round(pos) % N) + N) % N;   /* 
     const lit = LT * (1 - q) * (1 - q) * (1 + 2 * q);
     o.d.style.visibility = o.sh.style.visibility = off ? 'hidden' : ''; o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 20 + Math.round((1 - q) * 10); o.d.style.filter = `brightness(${0.26 + 0.86 * lit})`;
     o.sh.style.opacity = lit; o.sh.style.width = z.sw * w + 'px'; o.sh.style.transform = `translate(${x - w / 2 + z.sl * w}px, ${y + z.st * w}px)`;
-    o.t.style.transform = `translate(${x}px, ${G.fy + vw * 0.115}px)`; o.t.style.opacity = LT * Math.max(0, 1 - q * 1.8); dots.children[i].style.opacity = LT * (i === cur ? 1 : 0.28); }); }
+    o.t.style.transform = `translate(${x}px, ${G.fy + vw * 0.085}px)`; o.t.style.opacity = LT * Math.max(0, 1 - q * 1.8); dots.children[i].style.opacity = LT * (i === cur ? 1 : 0.28); }); }
 function draw() { if (bgTint) bgTint(); if (H) { drawH(); return; } items.forEach((o) => { o.d.style.visibility = o.sh.style.visibility = ''; });
   items.forEach((o, i) => { const a = (i - pos) * STEP, c = Math.cos(a), s = (G.far - 1) / (G.far - c), x = G.cx + Math.sin(a) * G.R * s, y = G.hz + (G.fy - G.hz) * s;
     const z = SZ[CAT[i].k], w = G.w0 * CAT[i].w * s, h = w * z.h / z.w;
