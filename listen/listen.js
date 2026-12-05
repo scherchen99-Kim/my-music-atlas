@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=1'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './demo-shim.js?v=sm30'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm31'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb69';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
@@ -215,7 +215,9 @@ async function useAlbum(a) {
 // ---------- playback state from Roon ----------
 let alias = '', aliasWait = null, endSeen = 0; // Roon 쪽 음반 이름이 우리 이름과 다를 때, 우리가 튼 직후 바뀐 이름을 같은 음반으로 기억
 function mine() { return !!(now && now.ok && album && ((album.key && now.site && now.site.key === album.key) || norm(now.line3) === norm(album.title) || (album.roonAlbum && norm(now.line3) === norm(album.roonAlbum)) || (alias && norm(now.line3) === alias))); }
-function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음 */ if (!PHONE || MINI || ATLAS || !(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; let pk = 0; try { pk = +sessionStorage.getItem('apPick') || 0; } catch (e) {} if (Date.now() - pk < 20000) return false; const k = 'apFollow:' + now.line3; try { if (Date.now() - (+sessionStorage.getItem(k) || 0) < 60000) return false; sessionStorage.setItem(k, String(Date.now())); } catch (e) {} const u = new URL(location.href); ['demo', 'rp', 'id', 'mv'].forEach((q) => u.searchParams.delete(q)); u.searchParams.set('now', '1'); u.searchParams.set('deck', deck); location.replace(u); return true; }
+function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음 */ if (!PHONE || MINI || ATLAS) return false; if (DEMO) { followDemo(); return false; } if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
+async function followDemo() { /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && d.zone === 'demo' && d.state === 'playing') return; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); if (n && n.ok && n.state === 'playing' && n.line3 && !/^demo:/.test(String(n.albumId || ''))) followGo(n.line3); } catch (e) {} }
+function followGo(line3) { let pk = 0; try { pk = +sessionStorage.getItem('apPick') || 0; } catch (e) {} if (Date.now() - pk < 20000) return false; const k = 'apFollow:' + line3; try { if (Date.now() - (+sessionStorage.getItem(k) || 0) < 60000) return false; sessionStorage.setItem(k, String(Date.now())); } catch (e) {} const u = new URL(location.href); ['demo', 'rp', 'id', 'mv'].forEach((q) => u.searchParams.delete(q)); u.searchParams.set('now', '1'); u.searchParams.set('deck', deck); location.replace(u); return true; }
 function where() { // { idx, frac } of the playing track, or null
   if (!mine()) return null;
   const R = RLT[norm(now.line3)], l1 = norm(now.line1); let idx = -1;

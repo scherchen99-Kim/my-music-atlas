@@ -90,7 +90,7 @@ const Q = new URLSearchParams(location.search);
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
     can: { prev: true, next: true, pause: true, play: true } });
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
-  const real = window.fetch.bind(window);
+  const real = window.fetch.bind(window); window.apRealFetch = real; /* 데모 중에도 진짜 Roon 상태를 볼 수 있게 (형 2026-12-05) */
   /* 데모 곡도 DAC로 (형 2026-12-06): 출력이 'DAC · Roon'이고 재생할 곳이 이 컴퓨터 출력(Mac · …)이면 Analog Play Connect의 재생기로 보냄.
      Roon 존이면 Roon은 데모 파일을 못 트니 이 기기에서 재생하고 그 순간 한 줄 알림 */
   let ext = '', extAt = 0;   /* 지금 Connect로 트는 중이면 그 주소 */
