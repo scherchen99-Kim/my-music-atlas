@@ -10,6 +10,7 @@
 
 <script>/* 그리기 전에 모드 표시부터: 메인 미니 칸이 로딩 중에 버튼줄·휴대폰 안내를 잠깐 보이던 것 (형 2026-11-29) */(function(){var q=new URLSearchParams(location.search),h=document.documentElement;if(q.get('mini')==='1')h.classList.add('mini');if(q.get('mini')==='1'&&q.get('lb')==='0')h.classList.add('nolb');if(q.get('phone')==='1'){h.classList.add('phone');if(innerHeight>innerWidth)h.classList.add('pt');}if(q.get('phone')==='1'&&q.get('rot')==='1')h.classList.add('rot');/* 형 2026-12-05: 데모로 열 때 Roon 앨범으로 넘어갈지 정하기 전엔 안 그림 — 데모가 한 번 그려졌다 바뀌며 껌뻑이던 것. 최대 3초 */try{var d=q.get('deck')||localStorage.getItem('alListenDeck')||'lp';if(q.get('demo')==='1'&&q.get('mini')!=='1'&&/^(lp|cd|tape)$/.test(d)&&localStorage.getItem('apConn')){h.classList.add('ap-wait');setTimeout(function(){h.classList.remove('ap-wait');},3000);}}catch(e){}})();</script>
 <style>html.ap-wait body>*{visibility:hidden!important}</style>
+<style>/* 한 줄 알림 (형 2026-12-05): 위 단추 줄 아래 가운데, 4.5초 */.aptoast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 74px);transform:translateX(-50%);z-index:70;max-width:min(86vw,520px);width:max-content;text-align:center;padding:10px 16px;border-radius:12px;background:rgba(0,0,0,.78);color:#fff;font-size:13px;line-height:1.5;pointer-events:none;opacity:0;transition:opacity .25s;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}.aptoast.on{opacity:1}.aptoast span{opacity:.7}.aptoast b{font-weight:600}</style>
 <style>/* 기기 두 묶음 (형 2026-12-05): 다른 묶음 단추는 안 보임 */html.grp-m #deck [data-d=radio],html.grp-m #deck [data-d=dab],html.grp-m #deck [data-d=tv],html.grp-m #radm,html.grp-m #tvm,html.grp-b #deck [data-d=lp],html.grp-b #deck [data-d=cd],html.grp-b #deck [data-d=tape],html.grp-b #lpm,html.grp-b #cdm,html.grp-b #tpm{display:none!important}</style>
 <style>
 @font-face{font-family:'Pretendard';font-weight:45 920;font-display:swap;src:local('Pretendard Variable'),url(./PretendardVariable.woff2) format('woff2')}
@@ -650,6 +651,6 @@ html.phone.cv-on:not(.pt) .pp .t-now{justify-content:flex-start!important} html.
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t648"></script>
+<script type="module" src="./listen.js?v=t649"></script>
 </body>
 </html>

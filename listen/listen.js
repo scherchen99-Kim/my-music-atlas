@@ -16,8 +16,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t104s';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t14';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=21'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=18'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=22'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=19'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -292,7 +292,12 @@ async function playAt(r) { endSeen = 0;
   return playIdx(idx, frac);
 }
 // 그 곡·그 지점부터 재생 (바늘·CD 버튼 공통)
-async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
+window.apAlbumKind = () => { if (DEMO || !album) return { kind: DEMO ? 'demo' : '' }; const z = (now && (now.selected || now.zone)) || ''; return { kind: album.kind === 'roon' || album.pend || (NOWM && now && !now.local) ? 'roon' : album.id ? 'file' : '', zone: z }; };
+function devNote() { /* '이 기기'를 골라 둔 채 스트리밍·폴더 앨범을 틀면: 실제로 어디서 나오는지 한 줄 (형 2026-12-05) */ let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') return; const k = window.apAlbumKind(); if (k.kind !== 'roon' && k.kind !== 'file') return;
+  let d = $('aptoast'); if (!d) { d = document.createElement('div'); d.id = 'aptoast'; d.className = 'aptoast'; document.body.appendChild(d); }
+  d.innerHTML = '<div>' + (k.kind === 'roon' ? 'Streaming albums play only through Roon.' : 'Folder albums play through Analog Play Connect.') + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under DAC · Roon.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
+  d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
+async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return; devNote();
   const zone = (now && (now.selected || now.zone)) || ''; parked = false; power = true;
   hold = { idx, frac, until: Date.now() + 20000 }; // Roon이 실제로 그 위치를 알려 줄 때까지 바늘은 놓은 자리
   const w = where();
