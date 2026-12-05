@@ -4,7 +4,9 @@
    찾은 주소는 apConn에 적어 둠 → 감상실이 다시 열릴 때 바로 씀. 127.0.0.1 찾기는 사용자가 Roon을 고를 때만(브라우저 허용 창 때문) */
 const O = location.origin, HOME = location.port === '8800';
 const MOB = /iPhone|iPad|iPod|Android/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const LOCAL = 'http://127.0.0.1:8796', RELAY = 'https://analog-play-relay.classicalatlas.workers.dev/api';
+/* 자동 점검용 (형 2026-12-05): localhost에서 apTestConn이 있으면 진짜 Connect·중계소 대신 가짜 Connect만 씀 — 형 Roon을 절대 안 건드림. 공개 주소에선 작동 안 함 */
+const TEST = (() => { try { return /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? localStorage.getItem('apTestConn') || '' : ''; } catch (e) { return ''; } })();
+const LOCAL = TEST || 'http://127.0.0.1:8796', RELAY = TEST || 'https://analog-play-relay.classicalatlas.workers.dev/api';
 const f0 = window.fetch.bind(window);
 const hello = (b, ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return f0(b + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()).then((j) => (j && j.app === 'analogplay-connect' ? j : null)).catch(() => null); };
 window.apHome = HOME;
