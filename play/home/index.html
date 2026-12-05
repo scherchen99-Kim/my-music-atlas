@@ -109,6 +109,7 @@ let G = {}, W = 0, LT = 1, H = false; const LG = document.getElementById('s');  
 function size() { const vw = SW(), vh = PH || innerWidth <= 600 ? stage.clientHeight || innerHeight : innerHeight, /* 아이폰 사파리: innerHeight 는 막대 높이를 빼지 않을 때가 있음 */ land = vw > vh; H = !land && (PH || vw <= 600); document.documentElement.classList.toggle('h', H); LG.style.width = H ? vw * 0.62 + 'px' : ''; const U = land ? Math.min(vw, vh * 1.78) : Math.min(vw, vh * 0.62); W = U;
   G = land ? { cx: vw / 2, hz: vh * 0.355, fy: vh * 0.852, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.50 } : { cx: vw / 2, hz: vh * 0.407, fy: vh * 0.760, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.452 };
   if (H) { G.fy = vh * 0.655; G.w0 = vw * 0.80; G.sky = 0.54; G.lt = vh * 0.14; }
+  if (PH && land) { G.row = true; G.sl = Math.min(vw / 5.2, vh * 0.42); G.rk = G.sl * 0.9 / G.w0; G.fy = vh * 0.70; }   /* 아이폰 가로: 한 줄 (형 2026-12-05) */
   const A = land ? 1672 / 941 : 941 / 1672, bh = Math.max(vh * 1.25, vw / A);   /* 무대 그림: 바닥 끝선(그림의 50%)이 sky 에 오게 */
   const BGV = 'cafe';   /* 가로 배경 = 아리 카페 그림 (형 2026-12-04 선택). 서재 시안은 cat/stage3-study.jpg 로 보관 */
   stage.style.backgroundImage = 'url(cat/' + (land && BGV ? 'stage3-' + BGV + '.jpg?v=3' : land ? 'stage2.jpg' : 'stage2-p.jpg') + ')'; stage.style.backgroundSize = bh * A + 'px ' + bh + 'px'; stage.style.backgroundPosition = '50% ' + Math.max(vh - bh, Math.min(0, vh * G.sky - bh * 0.5)) + 'px';
@@ -118,15 +119,22 @@ function size() { const vw = SW(), vh = PH || innerWidth <= 600 ? stage.clientHe
   logoY(); draw(); }
 let touched = 0, gone = false, pos = 0, target = 0, start = null, sx = 0, dragged = false, anim = 0;
 /* 로고 자리 고정 (형 2026-12-03): 어느 기기가 앞에 와도 그대로. 가장 키 큰 TV 바로 위가 발끝 */
-function logoY() { if (H) { const lh = LG.clientWidth * 110 / 390, tt = G.fy - G.w0 * 0.84 * SZ.tv.h / SZ.tv.w; LG.style.top = Math.max(G.lt, tt - lh * 1.9) + 'px'; return; }   /* 형 2026-12-05: 아이폰 세로는 제일 높은 TV 윗선 기준으로 로고 아래로 (로고 높이 0.9배 띄움) */ const tv = CAT.find((c) => c.k === 'tv'), tvTop = G.fy - G.w0 * tv.w * SZ.tv.h / SZ.tv.w;   /* 형 2026-12-04: 화면 위 ~ 맨 앞 TV 윗선 사이 정중앙 */
+function logoY() { if (H) { const lh = LG.clientWidth * 110 / 390, tt = G.fy - G.w0 * 0.84 * SZ.tv.h / SZ.tv.w; LG.style.top = Math.max(G.lt, tt - lh * 1.9) + 'px'; return; }   /* 형 2026-12-05: 아이폰 세로는 제일 높은 TV 윗선 기준으로 로고 아래로 (로고 높이 0.9배 띄움) */ const tv = CAT.find((c) => c.k === 'tv'), tvTop = G.fy - G.w0 * (G.rk || 1) * tv.w * SZ.tv.h / SZ.tv.w;   /* 형 2026-12-04: 화면 위 ~ 맨 앞 TV 윗선 사이 정중앙 */
   LG.style.top = (tvTop - LG.clientWidth * 110 / 390) / 2 + 'px'; }
+function drawRow() { const sl = G.sl;   /* 아이폰 가로 (형 2026-12-05): 기기 5대를 한 줄로 나란히, 가운데가 고른 기기 */
+  items.forEach((o, i) => { const f = (((i - pos + N / 2) % N) + N) % N - N / 2, q = Math.min(1, Math.abs(f)), z = SZ[CAT[i].k], w = G.w0 * G.rk * CAT[i].w, h = w * z.h / z.w, x = G.cx + f * sl, y = G.fy;
+    const lit = LT * (1 - q) * (1 - q) * (1 + 2 * q), edge = Math.max(0, Math.min(1, (N / 2 - Math.abs(f)) * 3));   /* 양 끝에서 반대편으로 넘어갈 때만 잠깐 사라짐 */
+    o.d.style.visibility = o.sh.style.visibility = ''; o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 10 + Math.round((1 - q) * 100);
+    o.d.style.filter = `brightness(${0.5 + (1.12 - 0.5) * lit})`; o.d.style.opacity = edge; o.sh.style.opacity = (0.35 + 0.65 * lit) * edge;
+    o.sh.style.width = z.sw * w + 'px'; o.sh.style.transform = `translate(${x - w / 2 + z.sl * w}px, ${y + z.st * w}px)`;
+    o.t.style.transform = `translate(${x}px, ${y + 14}px)`; o.t.style.opacity = LT * Math.max(0, 1 - Math.abs(f) * 2.5); }); }
 function drawH() { const vw = SW(), cur = ((Math.round(pos) % N) + N) % N;   /* 한 대만 크게. 옆 기기는 넘길 때만 지나가고 멈추면 안 보임 (형 2026-12-03: 정면 그림이라 나란히 보이면 어색) */
   items.forEach((o, i) => { const f = (((i - pos + N / 2) % N) + N) % N - N / 2, q = Math.min(1, Math.abs(f)), z = SZ[CAT[i].k], w = G.w0 * ({ tv: 0.84, radio: 0.92 }[CAT[i].k] || 1) , h = w * z.h / z.w, x = G.cx + f * vw * 1.05, y = G.fy, off = q >= 1;
     const lit = LT * (1 - q) * (1 - q) * (1 + 2 * q);
     o.d.style.visibility = o.sh.style.visibility = off ? 'hidden' : ''; o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 20 + Math.round((1 - q) * 10); o.d.style.filter = `brightness(${0.26 + 0.86 * lit})`;
     o.sh.style.opacity = lit; o.sh.style.width = z.sw * w + 'px'; o.sh.style.transform = `translate(${x - w / 2 + z.sl * w}px, ${y + z.st * w}px)`;
     o.t.style.transform = `translate(${x}px, ${G.fy + vw * 0.085}px)`; o.t.style.opacity = LT * Math.max(0, 1 - q * 1.8); dots.children[i].style.opacity = LT * (i === cur ? 1 : 0.28); }); }
-function draw() { if (bgTint) bgTint(); if (H) { items.forEach((o) => { o.d.style.opacity = ''; }); drawH(); return; } items.forEach((o) => { o.d.style.visibility = o.sh.style.visibility = ''; });
+function draw() { if (bgTint) bgTint(); if (H) { items.forEach((o) => { o.d.style.opacity = ''; }); drawH(); return; } if (G.row) { drawRow(); return; } items.forEach((o) => { o.d.style.visibility = o.sh.style.visibility = ''; });
   items.forEach((o, i) => { const a = (i - pos) * STEP, c = Math.cos(a), s = (G.far - 1) / (G.far - c), x = G.cx + Math.sin(a) * G.R * s, y = G.hz + (G.fy - G.hz) * s;
     const z = SZ[CAT[i].k], w = G.w0 * CAT[i].w * s, h = w * z.h / z.w;
     o.d.style.width = w + 'px'; o.d.style.transform = `translate(${x - w / 2}px, ${y - h}px)`; o.d.style.zIndex = 10 + Math.round(s * 100); const lt = Math.max(0, Math.min(1, (c - 0.35) / 0.6)), lit = LT * lt * lt * (3 - 2 * lt), far = 0.26 + 0.15 * (c + 0.81) / 1.12;   /* 빛 속 = 1.12, 옆 .41, 뒤 .26 */
