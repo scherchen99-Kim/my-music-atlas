@@ -123,7 +123,7 @@ void mainK() {
       bars *= uTest * (0.92 + 0.08 * sin(gl_FragCoord.y * 3.14159)); }
     bars = mix(bars, vec3(dot(bars, vec3(0.333))), 0.35) * 0.55;   // 화면조정 색 덜 세게 (형 2026-12-06: 너무 쎄)
     float icon = 0.0; if (uIcon > 0.0) { vec2 a = p / h.y; float d = length(a); icon = 1.0 - smoothstep(0.012, 0.022, abs(d - 0.32)); float x = a.x, tri = smoothstep(0.0, 0.012, x + 0.09) * smoothstep(0.0, 0.012, 0.14 * (0.16 - x) / 0.25 - abs(a.y)); icon = max(icon, tri) * uIcon; }   // TV 2: 화면이 곧 재생 단추 (형 2026-12-06)
-    gCoat = 0.9; c = shade(vP, N, glass, 0.08, 0.0, 1.0) + vec3(0.85, 0.92, 1.0) * (sn * 0.55 + boot) * vig + bars * 1.15 * vig + vec3(icon * 0.5);
+    gCoat = 0.9; c = shade(vP, N, glass, 0.08, 0.0, 1.0) + vec3(0.85, 0.92, 1.0) * (sn * 0.55 + boot) * vig + bars * 1.15 * vig + vec3(icon * 0.3);
     /* 가짜 반사·덧칠 뺌 (형 2026-11-30): 유리 모양이 진짜로 둥글고, 빛은 장면 조명만 */
     o = vec4(tone(c), 1.0); return;
   }
