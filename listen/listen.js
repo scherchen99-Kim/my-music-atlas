@@ -226,8 +226,9 @@ async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12
   try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.connected === false) return 'In Roon, open Settings → Extensions and enable Analog Play.'; } catch (e) { return off; }
   return 'Roon is not connected.'; }
 const CD2P = () => !MINI && innerWidth < innerHeight && innerWidth <= 760; /* 휴대폰 세로 */
-function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS) return false; if (DEMO) { followDemo(); return false; } if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
-async function followDemo() { /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && d.zone === 'demo' && d.state === 'playing') return; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); let last = ''; try { last = localStorage.getItem('apLast') || ''; } catch (e) {} if (n && n.ok && n.line3 && !/^demo:/.test(String(n.albumId || '')) && (n.state === 'playing' || (n.state === 'paused' && last !== 'demo'))) followGo(n.line3); } catch (e) {} } /* 형 2026-12-05: Roon으로 듣다가 다시 열면 데모로 떨어지던 것 — 마지막이 Roon이면 일시정지여도 그 앨범 */
+function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS || !ALDECK()) return false; if (DEMO) return false; /* 데모는 시작할 때 미리 정함 (껌뻑임 없게) */ if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
+const ALDECK = () => deck === 'lp' || deck === 'cd' || deck === 'tape'; /* Roon 앨범을 따라가는 기기 — 라디오·TV는 아님 (형 2026-12-05: 라디오 고르면 턴테이블로 가던 것) */
+async function followDemo() { /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && d.zone === 'demo' && d.state === 'playing') return false; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return false; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); let last = ''; try { last = localStorage.getItem('apLast') || ''; } catch (e) {} if (n && n.ok && n.line3 && !/^demo:/.test(String(n.albumId || '')) && (n.state === 'playing' || (n.state === 'paused' && last !== 'demo'))) return followGo(n.line3); } catch (e) {} return false; } /* 형 2026-12-05: Roon으로 듣다가 다시 열면 데모로 떨어지던 것 — 마지막이 Roon이면 일시정지여도 그 앨범 */
 function followGo(line3) { let pk = 0; try { pk = +sessionStorage.getItem('apPick') || 0; } catch (e) {} if (Date.now() - pk < 20000) return false; try { localStorage.setItem('apLast', 'roon'); } catch (e) {} const u = new URL(location.href); ['demo', 'rp', 'id', 'mv'].forEach((q) => u.searchParams.delete(q)); u.searchParams.set('now', '1'); u.searchParams.set('deck', deck); location.replace(u); return true; }
 function where() { // { idx, frac } of the playing track, or null
   if (!mine()) return null;
@@ -803,7 +804,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   pp.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     /* 네 칸 고정 (형 2026-12-03 그림): 누르면 바로 아래에 그 선택지 바 — 이미 고른 칸을 또 누르면 다음 것으로 */
     if (['dev', 'view', 'look', 'col'].includes(a)) { if (tab !== a) { tab = a; drawOpt(); return; }
-      if (a === 'dev') { const ts = TYPES.filter((t) => modsOf(t[1]).length), n = ts.findIndex((t) => t[0] === devType(devName())), id = ts[(n + 1) % ts.length][1], m = modsOf(id); (m[lastM[id] || 0] || m[0]).click(); }
+      if (a === 'dev') { const ts = TYPES.filter((t) => modsOf(t[1]).length && /^(RADIO|TV)$/.test(t[0]) === BCAST(deck)), /* 같은 묶음끼리만 */ n = ts.findIndex((t) => t[0] === devType(devName())), id = ts[(n + 1) % ts.length][1], m = modsOf(id); (m[lastM[id] || 0] || m[0]).click(); }
       else if (a === 'view') cycle('#vw button[data-v]'); else if (a === 'look') cycle('#look button[data-t]');
       else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
       setTimeout(drawOpt, 60); return; }
@@ -1146,7 +1147,8 @@ function pop() {
 function setSnd(m) { sndMode = PHONE ? 'orig' : m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
   document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
-function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; if (d === 'dab' && !dab) d = 'lp'; if (d === 'tv' && !tvR) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' || d === 'dab' || d === 'tv' ? d : 'lp'; const wasR = was === 'radio' || was === 'dab', isR = deck === 'radio' || deck === 'dab';
+const BCAST = (d) => d === 'radio' || d === 'dab' || d === 'tv'; /* 기기 두 묶음 (형 2026-12-05 '써보고 판단'): 음악 LP·CD·TAPE / 방송 RADIO·TV — 감상실 안에선 같은 묶음끼리만, 다른 묶음은 메인에서 */
+function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; if (d === 'dab' && !dab) d = 'lp'; if (d === 'tv' && !tvR) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' || d === 'dab' || d === 'tv' ? d : 'lp'; { const h = document.documentElement, b = BCAST(deck); h.classList.toggle('grp-b', b); h.classList.toggle('grp-m', !b); } const wasR = was === 'radio' || was === 'dab', isR = deck === 'radio' || deck === 'dab';
   if (deck !== 'tv' && was === 'tv') { tvPower(false); tvInfo(false); if (tvO) tvO.hide(); } if (!isR && wasR) { tuner.power(false); radioInfo(false); } /* 나가는 기기 정리 먼저 */
   if (isR && (!wasR || !radioSaved)) { cdPause(); cdStop = true; radioInfo(true); } if (deck === 'tv' && (was !== 'tv' || !tvSaved)) { cdPause(); cdStop = true; tvInfo(true); buildStrip(); } /* 들어오는 기기 표시는 나중 (형 2026-11-30: TV·라디오 오가며 제목이 지워지던 것) */ /* TV 정리는 위로 옮김 */
   document.documentElement.classList.toggle('deck-radio', isR); document.documentElement.classList.toggle('deck-tv', deck === 'tv'); if ($('tstrip') && $('tstrip').dataset.k !== stripKey()) buildStrip(); /* 라디오 ↔ 디지털: 방송은 그대로 이어짐 */ try { localStorage.setItem('alListenDeck', deck); } catch (e) {}
@@ -1281,6 +1283,8 @@ function tick() {
 }
 
 (async () => {
+  if (DEMO && !MINI && !ATLAS && ALDECK()) { const go = await Promise.race([followDemo(), new Promise((r) => setTimeout(() => r(false), 2500))]); if (go) return; } /* 그리기 전에: Roon 앨범으로 넘어갈지 (형 2026-12-05 껌뻑임) */
+  document.documentElement.classList.remove('ap-wait');
   poll();
   const a = await loadAlbum(Q.get('id') || (DEMO ? 'demo' : ''), Q.get('t') || ''); /* 데모는 id 없이 열어도 무료 음원 목록 (형 2026-12-01: 주소에 id=demo가 빠지면 곡목이 비던 것) */
   if (!a.cover && Q.get('cover')) a.cover = Q.get('cover');
