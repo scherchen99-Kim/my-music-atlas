@@ -54,6 +54,7 @@ html.h .cap b{font-size:5.5vw} html.h .cap span{margin-top:2.5vw;font-size:3.25v
 #guide b{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh + 66px);text-align:center;font-size:3.25vw;font-weight:500;letter-spacing:.2em;margin-right:-.2em;line-height:1}
 @media (max-height:600px){#guide b{bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh + 57px);font-size:10px!important}} /* 작은 아이폰 */
 :root{--sat:env(safe-area-inset-top,0px)}
+html:not(.h) #bg.ph{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:auto} /* 아이폰 가로: 색 고르기를 글자 아래 가운데로 (형 2026-12-06) — 높이는 size()에서 */
 </style></head><body>
 <svg id="s" class="logo" viewBox="44 62 390 110" xmlns="http://www.w3.org/2000/svg">
   <defs><clipPath id="row1"><rect x="140" y="60" width="300" height="52"/></clipPath><clipPath id="row2"><rect x="140" y="112" width="300" height="60"/></clipPath></defs>
@@ -112,6 +113,7 @@ function size() { const vw = SW(), vh = PH || innerWidth <= 600 ? stage.clientHe
   G = land ? { cx: vw / 2, hz: vh * 0.355, fy: vh * 0.852, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.50 } : { cx: vw / 2, hz: vh * 0.407, fy: vh * 0.760, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.452 };
   if (H) { G.fy = vh * 0.655; G.w0 = vw * 0.80; G.sky = 0.54; G.lt = vh * 0.14; }
   if (PH && land) { const SA = safeX(); G.row = true; G.sl = Math.min((vw - 2 * SA) / 5.2, vh * 0.42); /* 형 2026-12-06: 카메라 구멍 양쪽 비킴 (TV가 가려짐) */ G.rk = G.sl * 0.9 / G.w0; G.fy = vh * 0.70; }   /* 아이폰 가로: 한 줄 (형 2026-12-05) */
+  { const bg = document.getElementById('bg'); if (bg) bg.style.top = PH && land ? Math.min(G.fy + 54, vh - 46) + 'px' : ''; }   /* 색 고르기: 곡목 글자 바로 아래 (형 2026-12-06) */
   const A = land ? 1672 / 941 : 941 / 1672, bh = Math.max(vh * 1.25, vw / A);   /* 무대 그림: 바닥 끝선(그림의 50%)이 sky 에 오게 */
   const BGV = 'cafe';   /* 가로 배경 = 아리 카페 그림 (형 2026-12-04 선택). 서재 시안은 cat/stage3-study.jpg 로 보관 */
   stage.style.backgroundImage = 'url(cat/' + (land && BGV ? 'stage3-' + BGV + '.jpg?v=3' : land ? 'stage2.jpg' : 'stage2-p.jpg') + ')'; stage.style.backgroundSize = bh * A + 'px ' + bh + 'px'; stage.style.backgroundPosition = '50% ' + Math.max(vh - bh, Math.min(0, vh * G.sky - bh * 0.5)) + 'px';
