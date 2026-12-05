@@ -385,8 +385,8 @@ html:not(.phone) .albtn svg{width:28px!important;height:28px!important}
 .al-sheet.open{display:flex;align-items:flex-end;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35)}
 .al-sh{box-sizing:border-box;width:100%;max-height:74vh;display:flex;flex-direction:column;background:rgba(22,22,24,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
 .al-grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 12px}
-.al-src{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)}
-.al-src button{all:unset;text-align:center;padding:11px 0;border-radius:11px;font-size:14px;font-weight:600;letter-spacing:.04em;opacity:.6;cursor:pointer}
+.al-src{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)} /* 네 칸 한 줄 (형 2026-12-06) */
+.al-src button{all:unset;flex:1 1 auto;text-align:center;padding:11px 6px;border-radius:11px;font-size:13px;font-weight:600;letter-spacing:0;white-space:nowrap;opacity:.6;cursor:pointer}
 .al-src button.on{background:rgba(255,255,255,.16);opacity:1}
 /* 데스크탑 라이브러리 (형 2026-12-04): 감상실 위를 덮는 큰 창, 머리는 한 줄, 표지 격자 한 줄 8장쯤 */
 .al-lib{display:none;position:fixed;inset:0;z-index:45;overflow-y:auto;background:rgba(10,10,12,.80);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
@@ -421,6 +421,7 @@ html:not(.phone) .albtn svg{width:28px!important;height:28px!important}
 .al-fr{display:flex;gap:6px;margin-top:10px}.al-fr>.al-find{flex:1;min-width:0;margin-top:0}
 .al-sort{-webkit-appearance:none;appearance:none;flex:none;max-width:42%;box-sizing:border-box;padding:11px 28px 11px 14px;border:0;border-radius:12px;background:rgba(255,255,255,.07) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='white' stroke-opacity='.7' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 12px center/10px 6px;color:#fff;font:inherit;font-size:15px;text-overflow:ellipsis;cursor:pointer}
 .al-sort option{color:#000}
+.al-fr>.al-gen{flex:1 1 auto;max-width:none;min-width:0}.al-cnt{flex:none;align-self:center;padding:0 4px;font-size:13px;opacity:.6;white-space:nowrap} /* 장르 묶음 + 장수 (형 2026-12-06) */
 .al-list::-webkit-scrollbar{display:none} .al-list{scrollbar-width:none;overflow:auto;margin-top:12px;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .al-gr{margin:22px 8px 6px;font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:#fff;opacity:.6} .al-gr:first-child{margin-top:6px} /* 장르 묶음 제목 (형 2026-12-03) */
 .al-row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:8px;border-radius:12px;cursor:pointer}
@@ -651,6 +652,6 @@ html.phone.cv-on:not(.pt) .pp .t-now{justify-content:flex-start!important} html.
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t649"></script>
+<script type="module" src="./listen.js?v=t654"></script>
 </body>
 </html>

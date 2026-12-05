@@ -51,8 +51,8 @@ if (Q.get('mini') !== '1') {
   const N = (x) => '<p class="st-note">' + x + '</p>', P = (x) => '<p class="st-p">' + x + '</p>', SEC = (h, b) => '<section><h3>' + h + '</h3>' + b + '</section>';
   const STEP = (x) => { const m = String(x).match(/^(\d)\.\s*([\s\S]*)$/); return '<div class="st-stp"><b>' + (m ? m[1] : '') + '</b><span>' + (m ? m[2] : x) + '</span></div>'; };
 
-  const srcOff = () => { try { return (localStorage.getItem('apSrcOff') || '').split(',').filter((x) => ['demo', 'roon', 'local'].includes(x)); } catch (e) { return []; } }; /* 앨범 판 칸 보이기 (형 2026-12-05): 셋 다 보임이 기본, 하나는 꼭 남김 */
-  const general = () => SEC(t().gen, G(R(t().lang, '<select class="st-sel" aria-label="Language">' + LANGS.map(([k, n]) => '<option value="' + k + '"' + (k === apLang() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>') + R(t().albs, '<div class="st-seg">' + [['demo', t().sD], ['roon', t().sS], ['local', t().sL]].map(([k, n]) => '<button data-srcv="' + k + '"' + (srcOff().includes(k) ? '' : ' class="on"') + '>' + n + '</button>').join('') + '</div>')) + N(t().albsN));
+  const srcOff = () => { try { return (localStorage.getItem('apSrcOff') || '').split(',').filter((x) => ['demo', 'apple', 'roon', 'local'].includes(x)); } catch (e) { return []; } }; /* 앨범 판 칸 보이기 (형 2026-12-05): 셋 다 보임이 기본, 하나는 꼭 남김 */
+  const general = () => SEC(t().gen, G(R(t().lang, '<select class="st-sel" aria-label="Language">' + LANGS.map(([k, n]) => '<option value="' + k + '"' + (k === apLang() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>') + R(t().albs, '<div class="st-seg">' + [['demo', t().sD], ['apple', 'Apple Music'], ['roon', 'Roon'], ['local', t().sL]].filter(([k]) => k !== 'local' || localStorage.getItem('apLocalTab') === '1') /* 형 2026-12-06: 내 파일은 Roon 칸에 합침 → 칸 숨김 (apLocalTab='1'이면 다시 보임) */.map(([k, n]) => '<button data-srcv="' + k + '"' + (srcOff().includes(k) ? '' : ' class="on"') + '>' + n + '</button>').join('') + '</div>')) + N(t().albsN));
 
   const sound = () => SEC(t().snd, G(R(t().fx, '<div class="st-seg">' + t().lv.map((x, i) => '<button data-sfx="' + i + '"' + (i === lv() ? ' class="on"' : '') + '>' + x + '</button>').join('') + '</div>')));
 
@@ -76,7 +76,7 @@ if (Q.get('mini') !== '1') {
   const output = () => { const L = t(), r = route();
     const seg = '<div class="st-seg st-route"><button data-out="dev"' + (r === 'dev' ? ' class="on"' : '') + '>' + L.rDev + '</button><button data-out="roon"' + (r === 'roon' ? ' class="on"' : '') + '>' + L.rOut + '</button></div>';
     if (r === 'dev') { const k = window.apAlbumKind ? window.apAlbumKind() : null; /* 지금 올린 앨범이 스트리밍·폴더면 '이 기기'로는 안 나옴 — 그 자리에서 바로 알림 (형 2026-12-05: 바꿔도 반응 없음) */
-      const now = k && (k.kind === 'roon' || k.kind === 'file') ? P('<b>' + (k.kind === 'roon' ? L.dnR : L.dnF) + '</b> ' + (k.zone ? L.dnOn + ': ' + esc(k.zone) : L.dnPick)) : '';
+      const now = k && k.kind === 'roon' ? P('<b>' + L.dnR + '</b> ' + (k.zone ? L.dnOn + ': ' + esc(k.zone) : L.dnPick)) : ''; /* 스트리밍만 — 내 파일은 앱에서 이 기기로 직접 틀 예정 (형 2026-12-06: 보유 음원은 Roon과 분리) */
       return SEC(L.out, seg + now + G(P(L['d' + OS])) + N(L.devR2)); }
     if (rcBusy) return SEC(L.out, seg + G(P(L.look)));
     if (!rc || !rc.zones.length) return SEC(L.out, seg + G(P(L.needC)));
@@ -115,7 +115,7 @@ if (Q.get('mini') !== '1') {
   pn.addEventListener('click', (e) => {
     if (e.target.closest('.st-x')) return close();
     const ob = e.target.closest('[data-out]'); if (ob) { localStorage.setItem('apOut', ob.dataset.out); if (ob.dataset.out === 'roon') rcFind(); else draw(); return; }
-    const sv = e.target.closest('[data-srcv]'); if (sv) { const k = sv.dataset.srcv, off = srcOff(); const nx = off.includes(k) ? off.filter((x) => x !== k) : off.concat(k); if (nx.length > 2) return; localStorage.setItem('apSrcOff', nx.join(',')); draw(); dispatchEvent(new CustomEvent('apsrc')); return; } /* 마지막 하나는 못 끔 */
+    const sv = e.target.closest('[data-srcv]'); if (sv) { const k = sv.dataset.srcv, off = srcOff(); const nx = off.includes(k) ? off.filter((x) => x !== k) : off.concat(k); if (nx.length > 3) return; localStorage.setItem('apSrcOff', nx.join(',')); draw(); dispatchEvent(new CustomEvent('apsrc')); return; } /* 마지막 하나는 못 끔 */
     const s = e.target.closest('[data-sfx]'); if (s) { localStorage.setItem('apSfx', s.dataset.sfx); draw(); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { if (rmP === rm.dataset.rm) { rmP = ''; act(post('/api/folders', { remove: rm.dataset.rm })); } else { rmP = rm.dataset.rm; draw(); } return; }
     const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
