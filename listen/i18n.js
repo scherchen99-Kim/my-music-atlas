@@ -17,6 +17,8 @@ const D = {
   'Rotate your phone': ['휴대폰을 돌려 주세요', 'スマートフォンを回転してください', '请旋转手机', 'Gira tu teléfono'],
   'Tap the screen once': ['화면을 한 번 눌러 주세요', '画面を一度タップしてください', '请轻点屏幕一次', 'Toca la pantalla una vez'],
   'This browser does not support 3D (WebGL2).': ['이 브라우저는 3D(WebGL2)를 지원하지 않습니다.', 'このブラウザは 3D（WebGL2）に対応していません。', '此浏览器不支持 3D（WebGL2）。', 'Este navegador no admite 3D (WebGL2).'],
+  'Playing on this iPhone: use the side buttons for volume. With Roon output, this knob works.': ['이 아이폰에서 재생 중: 볼륨은 옆 버튼으로 조절하세요. Roon으로 출력하면 이 손잡이로 조절됩니다.', 'この iPhone で再生中:音量は側面ボタンで調整します。Roon 出力ならこのつまみで調整できます。', '正在此 iPhone 上播放:请用侧边按钮调节音量。使用 Roon 输出时可用此旋钮调节。', 'Reproduciendo en este iPhone: usa los botones laterales para el volumen. Con salida Roon, este mando funciona.'],
+  'With Roon output, this works. On this iPhone, use the side buttons.': ['Roon으로 출력하면 이걸로 조절됩니다. 이 아이폰에서는 옆 버튼을 쓰세요.', 'Roon 出力ならこれで調整できます。この iPhone では側面ボタンを使います。', '使用 Roon 输出时可用此调节。在此 iPhone 上请用侧边按钮。', 'Con salida Roon, esto funciona. En este iPhone, usa los botones laterales.'],
   'On iPhone, use the side buttons for volume': ['아이폰에서는 옆 버튼으로 볼륨을 조절하세요', 'iPhone では側面ボタンで音量を調整します', '在 iPhone 上请用侧边按钮调节音量', 'En iPhone, usa los botones laterales para el volumen'],
   'Load an album with the 3D button in album details': ['앨범 정보의 3D 버튼으로 앨범을 올려 주세요', 'アルバム詳細の 3D ボタンでアルバムを読み込んでください', '请在专辑详情中用 3D 按钮载入专辑', 'Carga un álbum con el botón 3D en los detalles del álbum'],
   'Slide VOLUME or pick a station': ['VOLUME을 밀거나 방송국을 고르세요', 'VOLUME を動かすか局を選んでください', '推动 VOLUME 或选择电台', 'Desliza VOLUME o elige una emisora'],
@@ -39,6 +41,9 @@ const D = {
   'Album not found in Roon': ['Roon에서 앨범을 찾지 못했습니다', 'Roon でアルバムが見つかりません', '在 Roon 中未找到该专辑', 'No se encontró el álbum en Roon'],
   'The tonearm is back on its rest. Find and play this album in Roon directly.': ['톤암이 제자리로 돌아갔습니다. Roon에서 이 앨범을 직접 찾아 재생하세요.', 'トーンアームは元の位置に戻りました。Roon でこのアルバムを直接探して再生してください。', '唱臂已回到原位。请在 Roon 中直接查找并播放此专辑。', 'El brazo volvió a su soporte. Busca y reproduce este álbum directamente en Roon.'],
   'Playback stopped. Find and play this album in Roon directly.': ['재생이 멈췄습니다. Roon에서 이 앨범을 직접 찾아 재생하세요.', '再生を停止しました。Roon でこのアルバムを直接探して再生してください。', '播放已停止。请在 Roon 中直接查找并播放此专辑。', 'La reproducción se detuvo. Busca y reproduce este álbum directamente en Roon.'],
+  'Analog Play Connect is not running.': ['Analog Play Connect가 꺼져 있습니다.', 'Analog Play Connect が起動していません。', 'Analog Play Connect 未运行。', 'Analog Play Connect no está en ejecución.'],
+  'Download': ['받기', 'ダウンロード', '下载', 'Descargar'],
+  'In Roon, open Settings → Extensions and enable Analog Play.': ['Roon 설정 → 확장에서 Analog Play를 켜 주세요.', 'Roon の設定 → 拡張機能で Analog Play を有効にしてください。', '请在 Roon 设置 → 扩展中启用 Analog Play。', 'En Roon, abre Ajustes → Extensiones y activa Analog Play.'],
   'Roon is not connected.': ['Roon이 연결되어 있지 않습니다.', 'Roon に接続されていません。', 'Roon 未连接。', 'Roon no está conectado.'],
   /* 앨범 고르기 */
   'Albums': ['앨범', 'アルバム', '专辑', 'Álbumes'],

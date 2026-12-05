@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=1'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './demo-shim.js?v=sm31'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm32'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb69';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
@@ -17,7 +17,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t14';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=21'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=16'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=18'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -86,6 +86,8 @@ const AP = () => { try { return parent !== window ? parent : null; } catch (e) {
 /* 내 컴퓨터 폴더 앨범 주소 (/api/*): 집 서버면 그대로, 공개 주소면 Connect (형 2026-12-05) */
 const AB = () => (DEMO || ATLAS || window.apHome ? O : window.apConnBase() || O);
 const ABf = async () => (DEMO || ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind()) || O);
+const ABL = async () => (ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind()) || O); /* 내 파일 칸은 데모 화면에서도 Connect에 물음 (형 2026-12-05: 데모에서 내 파일 못 찾음) */
+const abL = (u) => (u && u.startsWith('/api/') ? (ATLAS || window.apHome ? O : window.apConnBase() || O) + u : u);
 const abU = (u) => (u && u.startsWith('/api/') ? AB() + u : u); /* Connect가 준 표지 주소 앞에 Connect 주소 */
 const post = (u, b) => fetch((u.startsWith('/rl/') ? RL + u.slice(3) : (u.startsWith('/api/') && !DEMO ? AB() : O) + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({}));
 
@@ -215,8 +217,16 @@ async function useAlbum(a) {
 // ---------- playback state from Roon ----------
 let alias = '', aliasWait = null, endSeen = 0; // Roon 쪽 음반 이름이 우리 이름과 다를 때, 우리가 튼 직후 바뀐 이름을 같은 음반으로 기억
 function mine() { return !!(now && now.ok && album && ((album.key && now.site && now.site.key === album.key) || norm(now.line3) === norm(album.title) || (album.roonAlbum && norm(now.line3) === norm(album.roonAlbum)) || (alias && norm(now.line3) === alias))); }
+const CONN_DL = 'https://github.com/scherchen99-Kim/analog-play-connect/releases/latest';
+async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12-05): Connect 꺼짐 = 받기 링크, Connect는 켜졌는데 Roon 허락 전 = 확장 켜기 */
+  const off = '<span>Analog Play Connect is not running.</span> <a class="ap-dl" href="' + CONN_DL + '" target="_blank" rel="noopener">Download</a>';
+  if (window.apHome || ATLAS) return 'Roon is not connected.';
+  let b = ''; try { b = (window.apConnBase && window.apConnBase()) || (window.apConnFind && await window.apConnFind()) || ''; } catch (e) {}
+  if (!b) return off;
+  try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.connected === false) return 'In Roon, open Settings → Extensions and enable Analog Play.'; } catch (e) { return off; }
+  return 'Roon is not connected.'; }
 const CD2P = () => !MINI && innerWidth < innerHeight && innerWidth <= 760; /* 휴대폰 세로 */
-function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음 */ if (!PHONE || MINI || ATLAS) return false; if (DEMO) { followDemo(); return false; } if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
+function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS) return false; if (DEMO) { followDemo(); return false; } if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
 async function followDemo() { /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && d.zone === 'demo' && d.state === 'playing') return; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); if (n && n.ok && n.state === 'playing' && n.line3 && !/^demo:/.test(String(n.albumId || ''))) followGo(n.line3); } catch (e) {} }
 function followGo(line3) { let pk = 0; try { pk = +sessionStorage.getItem('apPick') || 0; } catch (e) {} if (Date.now() - pk < 20000) return false; const k = 'apFollow:' + line3; try { if (Date.now() - (+sessionStorage.getItem(k) || 0) < 60000) return false; sessionStorage.setItem(k, String(Date.now())); } catch (e) {} const u = new URL(location.href); ['demo', 'rp', 'id', 'mv'].forEach((q) => u.searchParams.delete(q)); u.searchParams.set('now', '1'); u.searchParams.set('deck', deck); location.replace(u); return true; }
 function where() { // { idx, frac } of the playing track, or null
@@ -393,7 +403,8 @@ function volPump() {
   post('/rl/volume', { value: volCur, zone: now.selected || now.zone || '' });
   volLoop = setTimeout(volPump, 150); volHoldTill = Date.now() + 1800;
 }
-const phoneVolNote = () => { if (!(DEMO && PHONE)) return; const n = $('dnote'); if (n) { n.textContent = 'On iPhone, use the side buttons for volume'; n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 2600); } }; /* 아이폰 데모: 웹에서 볼륨을 못 바꿈 — 만지는 순간 한 줄 (형 2026-11-30: 단순하게) */
+const devOut = () => { try { return localStorage.getItem('apOut') !== 'roon'; } catch (e) { return true; } }; /* 이 기기에서 소리 남 (Roon 출력 아님) */
+const phoneVolNote = () => { const nr = deck === 'tv' || deck === 'radio' || deck === 'dab'; /* 라디오·TV는 Roon과 무관 */ if (!PHONE || !(DEMO || deck === 'tv') || (!nr && !devOut())) return; const n = $('dnote'); if (n) { n.textContent = nr ? 'On iPhone, use the side buttons for volume' : 'Playing on this iPhone: use the side buttons for volume. With Roon output, this knob works.'; /* 형 2026-12-05: 아이폰에선 손잡이가 아예 안 되는 줄 오해 → Roon이면 된다고 같이 */ n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 2600); } }; /* 아이폰 데모: 웹에서 볼륨을 못 바꿈 — 만지는 순간 한 줄 (형 2026-11-30: 단순하게) */
 function setVolFromY(py) { phoneVolNote();
   const v = volInfo(); if (!v) return;
   vol = Math.max(0, Math.min(1, (py - (FAD.lo + 0.008)) / (FAD.hi - FAD.lo - 0.016))); volHoldTill = Date.now() + 2500;
@@ -873,7 +884,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
         else { const P = await rnFind(); if (q !== rnQ) return; if (!P.length) { rnL = null; rnErr = 'No Qobuz or TIDAL favorites in Roon.'; rnBusy = false; rnList(); return; } rnP = P[0];
           if (alS === 'recent' && P.length === 1) { const d = await rnPost('/rl/library/explore', { path: rnP, max: 100 }); if (q !== rnQ) return; if (!d.ok) throw new Error(d.error || ''); rnL = d.items.map((c, i) => rnFav(c, i, rnP)); rnEnd = d.items.length < 100; }
           else { let all = []; for (const p of P) { if (p.join('/') === FAVP.join('/')) { const d = await fetch(!DEMO ? RL + '/library/favorites' : O + '/rl/library/favorites', { cache: 'no-store' }).then((r) => r.json()); if (d && d.ok && Array.isArray(d.favorites) && d.favorites.length) { all = all.concat(d.favorites.map((f) => ({ title: f.title, artist: rnName(f.artist), img: rnImg(f.image_key), u: '/rl/library/favorites/play', b: { n: f.n, title: f.title, path: p } }))); continue; } } const d = await rnPost('/rl/library/explore', { path: p, max: 20000 }); if (d.ok) all = all.concat(d.items.map((c, i) => rnFav(c, i, p))); } if (q !== rnQ) return; rnAll = alS === 'recent' ? all : all.sort(alCmp); rnL = rnAll.slice(0, 100); rnEnd = true; } } }
-      catch (e) { rnL = null; rnErr = 'Streaming needs Roon. Qobuz and TIDAL favorites come through Roon.'; } rnBusy = false; rnList(); }
+      catch (e) { rnL = null; const w = await roonWhy(); rnErr = w === 'Roon is not connected.' ? 'Streaming needs Roon. Qobuz and TIDAL favorites come through Roon.' : w; } rnBusy = false; rnList(); }
     const rnBody = () => rnBusy ? '<p class="al-note">Loading…</p>' : rnErr ? '<p class="al-note">' + rnErr + '</p>' : !rnL ? '' : !rnL.length ? '<p class="al-note">No albums found.</p>' : (rnQ ? '' : '<h3 class="al-gr">' + (alS === 'artist' ? 'Artist A–Z' : alS === 'title' ? 'Title A–Z' : 'Recently Added') + '</h3>') + rnL.map((x, i) => '<button class="al-row" data-rn="' + i + '"><span class="al-cv">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : '') + '</span><span class="al-tx"><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + '</i></span></button>').join('');
 
     const srcOn = () => { let off = []; try { off = (localStorage.getItem('apSrcOff') || '').split(','); } catch (e) {} const L = SRC.filter(([k]) => !off.includes(k)); return L.length ? L : SRC; }, srcFix = () => { const L = srcOn(); if (!L.some(([k]) => k === src)) src = L[0][0]; }; /* 설정에서 끈 칸은 안 보임, 지금 칸이 꺼졌으면 남은 첫 칸으로 (형 2026-12-05) */
@@ -897,7 +908,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* 데스크탑 라이브러리 (형 2026-12-04): 오른쪽 판 대신 감상실 위를 덮는 큰 창 — 한 줄 머리(출처·장르·찾기·장수·정렬·닫기) + 표지 격자(한 줄 8장쯤). 아이폰은 판 그대로 */
     const lb = document.createElement('div'); lb.id = 'al-lib'; lb.className = 'al-lib'; document.body.appendChild(lb);
     let lc = null, lcErr = ''; const lcGen = (g) => String(g || '').replace(/^[\d_]+\.\s*/, '').trim(); /* 장르 '24_7. Ancient&Baroque' → 'Ancient&Baroque' */
-    const lcLoad = (then) => { if (lc) return then && then(); ABf().then((b) => fetch(b + '/api/albums?local=1', { cache: 'no-store' })).then((r) => r.json()).then((d) => { lc = ((d && d.albums) || []).filter((a) => a.src === 'file').sort((x, y) => (y.added || 0) - (x.added || 0)).map((a) => ({ title: a.title || '', artist: a.artist || '', img: abU(a.cover || ''), id: a.id, g: a.gg ? [[a.gg, a.gs || '']] : lcGen(a.genre) ? [[lcGen(a.genre), '']] : [], /* 앱이 정리한 장르·세부 (형 2026-12-04) */ fmt: a.format || '' })); lcErr = ''; }).catch(() => { lcErr = 'Could not read music files.'; }).finally(() => then && then()); }; /* Local 칸 (형 2026-12-04): 이 기기가 읽은 음악 파일(NAS 폴더) */
+    const lcLoad = (then) => { if (lc) return then && then(); ABL().then((b) => fetch(b + '/api/albums?local=1', { cache: 'no-store' })).then((r) => r.json()).then((d) => { lc = ((d && d.albums) || []).filter((a) => a.src === 'file').sort((x, y) => (y.added || 0) - (x.added || 0)).map((a) => ({ title: a.title || '', artist: a.artist || '', img: abL(a.cover || ''), id: a.id, g: a.gg ? [[a.gg, a.gs || '']] : lcGen(a.genre) ? [[lcGen(a.genre), '']] : [], /* 앱이 정리한 장르·세부 (형 2026-12-04) */ fmt: a.format || '' })); lcErr = ''; }).catch(() => { lcErr = 'Could not read music files.'; }).finally(() => then && then()); }; /* Local 칸 (형 2026-12-04): 이 기기가 읽은 음악 파일(NAS 폴더) */
     const lcPut = (id) => { try { sessionStorage.setItem('apPick', String(Date.now())); } catch (e) {} const u = new URL(location.href); ['demo', 'now', 'rp'].forEach((k) => u.searchParams.delete(k)); u.searchParams.set('id', id); u.searchParams.set('deck', deck); location.replace(u); }; /* 고르면 기기에 올리기만 — 재생은 바늘·버튼 */
     let lbV = 'grid'; try { lbV = ['grid', 'covers', 'list'].includes(localStorage.getItem('apLbView')) ? localStorage.getItem('apLbView') : 'grid'; } catch (e) {} lb.dataset.v = lbV; /* 보기: Grid · Covers · List (형 2026-12-04) */
     let fv = null, fvErr = '', lbG = '', lbQ = '', lbS = 'recent', lbN = 0, lbRs = null, lbRT = 0, lbL = [];
@@ -924,7 +935,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       + '<select class="lb-sel lb-s" aria-label="Sort"><option value="recent"' + (lbS === 'recent' ? ' selected' : '') + '>Recently added</option><option value="title"' + (lbS === 'title' ? ' selected' : '') + '>Title A–Z</option><option value="artist"' + (lbS === 'artist' ? ' selected' : '') + '>Artist A–Z</option></select>'
       + '<button class="lb-x" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="lb-body"></div>'; lbBody(); };
     const lbLoad = () => { if (lbSrc() === 'local') { if (!lc) lcLoad(() => { if (lb.classList.contains('open')) lbHead(); }); return; } if (lbSrc() !== 'roon' || fv) return; fetch(RL + '/library/favorites?refresh=1', { cache: 'no-store' }).then((r) => r.json()).then((d) => { if (!d || !d.ok || !Array.isArray(d.favorites)) throw 0; fv = d.favorites; fvErr = '';
-      if (d.building) setTimeout(() => fetch(RL + '/library/favorites', { cache: 'no-store' }).then((r) => r.json()).then((d2) => { if (d2 && d2.ok && Array.isArray(d2.favorites) && !d2.building) { fv = d2.favorites; if (lb.classList.contains('open') && lb.scrollTop < 60 && !lbQ) lbHead(); } }).catch(() => {}), 35000); /* 새 하트 반영: 저장본을 먼저 보이고 뒤에서 새로 받음 */ }).catch(() => { fvErr = 'Roon is not connected.'; }).finally(() => { if (lb.classList.contains('open')) lbHead(); }); };
+      if (d.building) setTimeout(() => fetch(RL + '/library/favorites', { cache: 'no-store' }).then((r) => r.json()).then((d2) => { if (d2 && d2.ok && Array.isArray(d2.favorites) && !d2.building) { fv = d2.favorites; if (lb.classList.contains('open') && lb.scrollTop < 60 && !lbQ) lbHead(); } }).catch(() => {}), 35000); /* 새 하트 반영: 저장본을 먼저 보이고 뒤에서 새로 받음 */ }).catch(async () => { fvErr = await roonWhy(); }).finally(() => { if (lb.classList.contains('open')) lbHead(); }); };
     const lbSearch = () => { clearTimeout(lbRT); lbRs = null; if (!lbQ || lbSrc() !== 'roon') return; const q = lbQ; lbRT = setTimeout(() => rnPost('/rl/search', { query: q }).then((d) => { if (q !== lbQ) return; lbRs = (d.candidates || []).slice(0, 48).map((c) => ({ title: c.title, artist: rnName(c.subtitle), img: rnImg(c.image).replace('s=160', 's=320'), q: c.via || q, rank: c.rank })); lbBody(); }).catch(() => { lbRs = []; lbBody(); }), 500); };
     const rpPut = (u, b, x) => { try { sessionStorage.setItem('apPick', String(Date.now())); } catch (e) {} try { localStorage.setItem('apRoonPend', JSON.stringify({ u, b, title: x.title, artist: x.artist || '', cover: String(x.img || '').replace(/s=\d+/, 's=600') })); } catch (e) {} const url = new URL(location.href); url.searchParams.delete('demo'); url.searchParams.delete('now'); url.searchParams.set('rp', '1'); url.searchParams.set('deck', deck); location.replace(url); }; /* 고르면 기기에 올리기만 (형 2026-12-04) */
     const lbPlay = (u, b, el, x) => { el.classList.add('on'); lb.classList.remove('open'); setTimeout(() => rpPut(u, b, x), 120); };
@@ -988,7 +999,8 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
     ['#deck', 'Device', 'Switch the player', 'above'], ['#vw', 'View', 'Camera angle. Drag to rotate, scroll to zoom, right-drag to move.', 'above'], ['#look', 'Look', '3D, illustration or lines', 'above'],
     ['#col', 'Color', 'Change the body color', 'above'], ['#sndi', 'Sound', 'Original: music only. Vinyl: adds needle and surface noise.', 'above far']];
   const drawP = () => { const W = innerWidth, H = innerHeight, out = []; tu.classList.remove('pk');
-    for (const [P, t, d] of parts()) { const c = cdToScreen(P); if (c && c[0] > 8 && c[0] < W - 8 && c[1] > 60 && c[1] < H - 8) out.push([c[0], c[1], t, PHD[d] || d]); }
+    const pv = DEMO && devOut() && deck !== 'tv' && deck !== 'radio' && deck !== 'dab'; /* 아이폰 데모 소리: 웹은 볼륨을 못 바꿈 — 오해 없게 (형 2026-12-05) */
+    for (const [P, t, d] of parts()) { const c = cdToScreen(P); if (c && c[0] > 8 && c[0] < W - 8 && c[1] > 60 && c[1] < H - 8) out.push([c[0], c[1], t, pv && t === 'Volume' ? 'With Roon output, this works. On this iPhone, use the side buttons.' : PHD[d] || d]); }
     for (const [q, t, d] of uiP()) { const e = document.querySelector(q); if (!e) continue; const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') continue; out.push(q === '#albtn' || q === '#stbtn' ? [r.left + r.width / 2, r.bottom + 3, t, d] : [r.right - 11, r.top + 11, t, d]); } /* 아이콘을 가리지 않게: 위 단추는 아래 끝, 칸은 오른쪽 위 모서리 */
     tu.innerHTML = '<div class="tut-dim"></div><p class="tut-x"><b>Tap a dot to see what it does</b><small>Tap ? again to close</small></p>' + out.map(([x, y], k) => '<div class="tut-i ' + (y < H * 0.5 ? 'below' : 'above') + '" style="left:' + Math.round(x) + 'px;top:' + Math.round(y) + 'px;--k:' + k + '"><i></i><em></em><span><b></b><small></small></span></div>').join('');
     tu.querySelectorAll('.tut-i').forEach((el, k) => { el.querySelector('b').textContent = out[k][2]; el.querySelector('small').textContent = out[k][3]; }); };

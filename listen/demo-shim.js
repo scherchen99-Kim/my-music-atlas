@@ -103,8 +103,13 @@ const Q = new URLSearchParams(location.search);
     say('Demo albums can’t play through Roon. Playing on this device.'); return ''; };
   const goExt = (c, i, f) => real(c + '/api/demoplay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: PICK.id, title: A.title, artist: A.artist, index: i, fraction: f || 0,
     tracks: A.tracks.map((t) => ({ path: t.src.replace(D, ''), title: t.title, secs: t.secs })) }) }).then((r) => r.ok).catch(() => false);
+  const hushRoon = async () => { /* 데모를 이 기기에서 틀면 Roon에서 나오던 음악은 멈춤 — 두 군데 소리가 섞이던 것 (형 2026-12-05) */
+    try { const c = window.apHome ? location.origin + '/rl' : (window.apConnBase() || await window.apConnFind()); if (!c) return;
+      const n = await real(c + '/now', { cache: 'no-store' }).then((r) => r.json());
+      if (n && n.ok !== false && n.state === 'playing' && !/^demo:/.test(String(n.albumId || '')) && n.zone && n.zone !== 'demo') await real(c + '/control', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'pause', zone: n.zone }) });
+    } catch (e) {} };
   const start = async (i, f) => { const c = await route(); if (c && await goExt(c, i, f)) { ext = c; extAt = Date.now(); want = false; au.pause(); stopped = true; return; }
-    ext = ''; load(i); if ((f || 0) > 0.01) atFrac(f); play(); };
+    ext = ''; hushRoon(); load(i); if ((f || 0) > 0.01) atFrac(f); play(); };
   const extNow = () => real(ext + '/now', { cache: 'no-store' }).then((r) => r.json()).then((n) => { if (n && n.albumId === 'demo:' + PICK.id && (n.state !== 'stopped' || Date.now() - extAt < 4000)) return J({ ...n, line2: A.artist, line3: A.title });
     if (Date.now() - extAt > 4000) ext = ''; return J(now()); }).catch(() => J(now()));
   window.fetch = (u, opt = {}) => {
