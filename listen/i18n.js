@@ -43,6 +43,9 @@ const D = {
   /* 앨범 고르기 */
   'Albums': ['앨범', 'アルバム', '专辑', 'Álbumes'],
   'Local': ['내 파일', 'ローカル', '本地', 'Local'],
+  'Streaming': ['스트리밍', 'ストリーミング', '流媒体', 'Streaming'],
+  'No Qobuz or TIDAL favorites in Roon.': ['Roon에 Qobuz·TIDAL 하트 앨범이 없습니다.', 'Roon に Qobuz・TIDAL のお気に入りアルバムがありません。', 'Roon 中没有 Qobuz 或 TIDAL 收藏专辑。', 'No hay álbumes favoritos de Qobuz o TIDAL en Roon.'],
+  'Streaming needs Roon. Qobuz and TIDAL favorites come through Roon.': ['스트리밍은 Roon이 필요합니다. Qobuz·TIDAL 하트 앨범은 Roon을 통해 불러옵니다.', 'ストリーミングには Roon が必要です。Qobuz・TIDAL のお気に入りは Roon から読み込みます。', '流媒体需要 Roon。Qobuz 和 TIDAL 收藏通过 Roon 载入。', 'Streaming requiere Roon. Los favoritos de Qobuz y TIDAL llegan a través de Roon.'],
   'Demo': ['데모', 'デモ', '演示', 'Demo'],
   'Reload': ['새로고침', '再読み込み', '刷新', 'Recargar'],
   'Grid': ['격자', 'グリッド', '网格', 'Cuadrícula'],
