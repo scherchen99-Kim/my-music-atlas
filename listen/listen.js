@@ -379,7 +379,7 @@ const FAD = { y0: -0.110, lo: -0.160, hi: -0.060, z: -0.013 };
 const bxo = () => model === 'vintage' ? -0.033 : 0, byo = () => model === 'vintage' ? 0.007 : 0; /* 빈티지 버튼은 글자 자리 때문에 7mm 뒤로 (형 2026-11-29) */ /* 빈티지 버튼은 왼쪽으로 */ const btnZ = () => model === 'vintage' ? -0.0175 : -0.029; /* 버튼 윗면 높이 */ const bdz = () => model === 'vintage' ? 0 : -0.010; /* 스타일 1은 몸체가 1cm 낮음 */ const CD_RPS = 3.5; /* CD는 초당 3.5바퀴(약 210회전) — 실제처럼 빠르게, 번짐으로 부드럽게 */ const CDK = 0.94; /* CD 화면 크기 = LP 몸체와 비슷하게 (형 2026-11-29) */ const fadZ = () => FAD.z - (model === 'vintage' ? 0.0055 : 0.010); // 빈티지는 손잡이가 나무 윗면까지 내려가 있음 (형 2026-11-29: 볼륨이 안 먹던 것)
 let vol = null, volHoldTill = 0;   // vol: 0..1
 const volInfo = () => (now && now.ok && now.volume && now.volume.max > now.volume.min) ? now.volume : null; // dB 방식 출력도 (형 2026-11-29: 볼륨이 안 먹던 것 — 지금 출력이 dB 방식)
-const onFader = (x, y) => { const p = renderer.pick(x, y, fadZ()); const fy = FAD.y0 + (S.faderY || 0); return !!p && p[0] > 0.229 && p[0] < 0.259 && Math.abs(p[1] - fy) < 0.013; };
+const onFader = (x, y) => { const p = renderer.pick(x, y, fadZ()); const fy = FAD.y0 + (S.faderY || 0); if (p && p[0] > 0.229 && p[0] < 0.259 && Math.abs(p[1] - fy) < 0.013) return true; /* 형 2026-12-05: 아이폰에선 손잡이가 손톱만 해서 조금만 비껴도 화면이 돌던 것 — 손가락 크기(화면 26px 이상)만큼 넉넉히. 홈 빈자리는 그대로 화면 돌리기(소리 갑자기 커지지 않게) */ const c = cdToScreen([0.244, fy, fadZ()]), e = cdToScreen([0.259, fy, fadZ()]); return !!(c && e) && Math.hypot(x - c[0], y - c[1]) < Math.max(26, Math.hypot(e[0] - c[0], e[1] - c[1]) * 2); };
 let volCur = null, volGoal = null, volLoop = null; // 소리는 손잡이를 따라가되 한 번에 확 뛰지 않게 (0.15초마다 최대 6씩)
 function volPump() {
   const v = volInfo(); if (!v || volGoal == null) { volLoop = null; return; }
