@@ -12,8 +12,8 @@ import { CdRenderer, CD } from './cd/render-cd.js?v=pk47s';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d73s';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t101s';
-import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v20s';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t102s';
+import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v21s';
 import { TvOverlay } from './tv/overlay.js?v=t13';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=18'; /* 설정 창 (형 2026-12-04) */
@@ -443,7 +443,7 @@ function tapeIntro() { const T = tapeDoor, t2 = T2ON(); T.seen = true; Object.as
 // CD 고르면 (형 2026-12-01): 빈 자리(픽업 보임) → 판이 내려앉고 → 누름쇠가 내려앉음
 const cdLoad = { t0: -1e9 }, lpLoad = { t0: -1e9 }, rIntro = { t0: -1e9 }, dIntro = { t0: -1e9 }, tIntro = { t0: -1e9 };
 // TV 고르면 (형 2026-12-01): 브라운관이 켜지며 가로줄이 펴지고 → 화면조정(색 막대)으로 대기. 소리·영상은 빨간 단추나 채널로
-function tvIntroAt() { if (tvS.on || !tIntro.keep) return null; const b = (performance.now() - tIntro.t0 - 300) / 700; return b < 0 ? { boot: 0, test: 0 } : b < 1 ? { boot: b, test: 0 } : { boot: 0, test: 1 }; }
+function tvIntroAt() { if (tvS.on || !tIntro.keep) return null; const b = (performance.now() - tIntro.t0 - 300) / 700; return { boot: 0, test: 0 }; }   /* 처음 고르면: 화면조정 없이 꺼진 볼록 화면 그대로 (형 2026-12-06). TV 2는 화면에 재생 단추 */
 // RADIO 2 고르면 (형 2026-12-01): 화면 백라이트가 켜지며 DIGITAL RADIO → STANDBY로 대기. 소리는 ⏻로
 function dabIntroAt() { if (tuner.on || !dIntro.keep) return null; const t = performance.now() - dIntro.t0; return { lit: 0.85 * Math.max(0, Math.min(1, t / 600)), msg: t < 1700 ? 'DIGITAL RADIO' : 'STANDBY' }; }
 // RADIO 1 고르면 (형 2026-12-01): 눈금창 불이 천천히 켜지고 → 바늘이 왼쪽 끝 → 오른쪽 끝 → 지금 방송 자리로. 소리·방송은 그대로 (보이는 것만)
@@ -739,7 +739,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   // 처음엔 조작부를 꽉 채워 보여 주고(가까이), 단추로 전체 ↔ 가까이 (형 2026-12-02) — 둘 다 FREE라 돌려 볼 수 있음
   const FOCUS = { 'lpmodern': [0.01, 0.01, 0.77, 1.50], 'lpvintage': [0.01, 0.01, 0.77, 1.50], 'cd1': [0, -0.02, 0.66, 0.75], 'cd2': [0, -0.06, 0.66, 0.45], 'tape1': [0.068, 0.0, 0.42, 0.66], /* 조작부만 과감히: 스피커 구멍은 버림 (형 2026-12-02) */ 'tape2': [0, -0.10, 0.68, 0.30], 'radio': [0, -0.04, 0.63, 0.28], 'dab': [0.062, -0.03, 0.40, 0.30], 'tv1': [0, -0.08, 0.64, 0.10], 'tv2': [0, -0.06, 0.60, 0.10] } /* 형 2026-12-02: 기기가 화면 폭을 꽉 채우게 */;   // [x, y(앞 -), 크기(작을수록 가까이), 내려다보는 각도] — 조작에 필요한 부분이 다 들어오게 (형 2026-12-02: 바늘 들어 판에 놓기·버튼까지)
   const START = { 'lpmodern': [0.0175, -0.093, 0.445, 0.44, -0.675], 'lpvintage': [-0.040, -0.104, 0.36, 0.41, -0.68], 'cd1': [0.086, -0.095, 0.264, 0.77, 0.585], 'cd2': [-0.027, -0.093, 0.277, 0.692, 0.458] /* CD: 형 캡처 2026-12-03 — 전원은 켜진 채라 안 보여도 됨, 재생 버튼·볼륨 쪽을 크게 */, 'tape1': [0.082, -0.055, 0.30, 0.99, 0], 'tape2': [-0.06875, -0.139, 0.246, 0.50, 0], 'radio': [0.0405, -0.0785, 0.317, 0.025, 0.91], 'dab': [0.0589, 0.0, 0.293, 0.3, 0], 'tv1': [-0.021, -0.04, 0.447, 0.1, 0], 'tv2': [0, -0.06, 0.429, 0.1, 0] /* 형 아이폰 캡처 2026-12-03 */ };   /* 형 2026-12-03 원리: ① 뒤 지평선 수평(도는 각도 -0.68) ② 판에 빛이 비쳐 홈이 보임(낮게 0.56) ③ 카트리지와 재생 버튼이 다 들어옴. LP 들어간 첫 화면: 톤암·버튼을 비스듬히 크게 (형 2026-12-03: 위에서 보면 어두워 바늘 놓을 곳이 안 보임, 이 각도는 조명이 받음). [x, y, 크기, 내려다보는 각도, 도는 각도] — TOP 등 고정 각도는 FOCUS 그대로 */
-  const LAND = { 'lpmodern': [-0.03, -0.11, 0.33, 0.44, -0.675], 'lpvintage': [-0.05, -0.12, 0.30, 0.41, -0.68], 'cd1': [0.08, -0.12, 0.23, 0.77, 0.75], 'cd2': [0.06, -0.07, 0.26, 0.692, 0.65], 'tape1': [0.07, -0.03, 0.29, 0.99, 0], 'tape2': [0, -0.09, 0.33, 0.32, 0], 'radio': [0.012, -0.06, 0.30, 0.12, 0, -0.16], 'dab': [0.05, 0, 0.21, 0.3, 0] }; /* 형 2026-12-06 샘플: 재생부를 크게 키워 가장자리가 잘리는 구도 */   /* 아이폰 가로 첫 화면 (형 2026-12-05): 기기 전체가 오른쪽 조작판 왼쪽에 다 들어오게. 라디오·TV는 START 그대로 */
+  const LAND = { 'lpmodern': [-0.03, -0.11, 0.33, 0.44, -0.675], 'lpvintage': [-0.05, -0.12, 0.30, 0.41, -0.68], 'cd1': [0.08, -0.12, 0.23, 0.77, 0.75], 'cd2': [0.06, -0.07, 0.26, 0.692, 0.65], 'tape1': [0.07, -0.03, 0.29, 0.99, 0], 'tape2': [0, -0.09, 0.33, 0.32, 0], 'radio': [0.012, -0.06, 0.30, 0.12, 0, -0.16], 'dab': [0.05, 0, 0.21, 0.3, 0], 'tv1': [-0.021, -0.04, 0.447, 0.1, 0, -0.08], 'tv2': [0, -0.06, 0.429, 0.1, 0, -0.21] }; /* 형 2026-12-06 샘플: 재생부를 크게 키워 가장자리가 잘리는 구도 */   /* 아이폰 가로 첫 화면 (형 2026-12-05): 기기 전체가 오른쪽 조작판 왼쪽에 다 들어오게. 라디오·TV는 START 그대로 */
   const land = () => PHONE && innerWidth > innerHeight;
   const devKey = () => deck === 'lp' ? 'lp' + model : deck === 'cd' ? 'cd' + cdModel : deck === 'tape' ? 'tape' + tapeModel : deck === 'tv' ? 'tv' + tvModel : deck;
   let ppClose = true, ppKey = '', tw = 0;
@@ -1165,7 +1165,7 @@ function tick() {
   soundTick();
   alignPanels(L, Rr, W, H); // 그리기 전에: TOP 카메라로 잠깐 계산
   if (deck === 'tv' && tvR) { const b = tvS.on ? (Date.now() - tvS.bootAt) / 700 : 0, pl = !!(tvO && tvO.playing), ti = tvIntroAt(); /* 켜면 가로줄이 펴지고, 영상이 잡히기 전엔 눈발 */
-    try { tvR.draw({ toon, finish: tvFin, ch: tvS.ch, nch: TVCH.length || 10, vol: tvS.vol, boot: ti ? ti.boot : b > 0 && b < 1 ? b : 0, snow: tvS.on && b >= 1 && !pl && !tvDead() ? 0.7 : 0, test: ti ? ti.test : tvS.on && b >= 1 && !pl && tvDead() ? 1 : 0, /* 영상 뜨기 전엔 눈발, 채널이 안 나올 때만 화면조정 (형 2026-11-30) */ press: tvPress && Date.now() < tvPress.until ? tvPress.i : -1, on: tvS.on || !!(ti && (ti.boot || ti.test)), play: pl && tvS.on,
+    try { tvR.draw({ toon, finish: tvFin, ch: tvS.ch, nch: TVCH.length || 10, vol: tvS.vol, boot: ti ? ti.boot : b > 0 && b < 1 ? b : 0, snow: tvS.on && b >= 1 && !pl && !tvDead() ? 0.7 : 0, test: ti ? ti.test : tvS.on && b >= 1 && !pl && tvDead() ? 1 : 0, /* 영상 뜨기 전엔 눈발, 채널이 안 나올 때만 화면조정 (형 2026-11-30) */ press: tvPress && Date.now() < tvPress.until ? tvPress.i : -1, on: tvS.on || !!(ti && (ti.boot || ti.test)), play: pl && tvS.on, icon: tvModel === 2 && !tvS.on ? 1 : 0,
       distK: (S.distK || 1) * (PHONE ? 0.97 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 1.27 * (tvModel === 2 ? 1.19 / 0.85 / 1.05 : 1) /* → 15% 작게 → 5% 크게 */ /* TV 2: TV 1과 같은 화면 폭으로 (형 2026-12-02: TV는 화면이 중요해서 크게) */ /* TV 2는 다리 포함 높아서 조금 뒤로 */ /* 아이폰: 데스크탑 확대와 따로, 대신 위 글자를 줄임 (형 2026-11-30) */ /* 형 2026-11-30: 10% → 20% → 20% 크게 → 10% → 5% 작게 */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (tvO) { tvO.clip(tvR._clip || (tvR._clip = tvR.screenClip())); const q = tvR.screenCorners().map(cdToScreen), E = tvR.cam && tvR.cam.eye, C = tvR.screenCorners().reduce((a, p) => a.map((v, k) => v + p[k] / 4), [0, 0, 0]), V = E ? [E[0] - C[0], E[1] - C[1], E[2] - C[2]] : [0, -1, 0], face = -V[1] / (Math.hypot(...V) || 1); /* 화면을 얼마나 정면에서 보나 (1 = 정면) */
       tvUiTick(q.every(Boolean) && face > 0.34 ? q : null);
