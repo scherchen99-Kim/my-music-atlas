@@ -106,10 +106,12 @@ const dots = document.createElement('div'); dots.id = 'dots'; dots.innerHTML = '
 const PH = Math.min(screen.width, screen.height) < 600 && navigator.maxTouchPoints > 0;   /* 휴대폰: 사파리에서 페이지를 축소해 폭이 크게 잡혀도 휴대폰 화면으로 */
 const SW = () => PH ? stage.clientWidth || innerWidth : innerWidth;
 let G = {}, W = 0, LT = 1, H = false; const LG = document.getElementById('s');   /* LT: 무대 조명 0~1 (로고 시작 화면에서 켜짐) */
+/* 안전 여백(카메라 구멍) 폭: 왼쪽·오른쪽 중 큰 값 */
+const safeX = (() => { let p = null; return () => { if (!p) { p = document.createElement('i'); p.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)'; document.documentElement.appendChild(p); } const c = getComputedStyle(p); return Math.max(parseFloat(c.paddingLeft) || 0, parseFloat(c.paddingRight) || 0); }; })();
 function size() { const vw = SW(), vh = PH || innerWidth <= 600 ? stage.clientHeight || innerHeight : innerHeight, /* 아이폰 사파리: innerHeight 는 막대 높이를 빼지 않을 때가 있음 */ land = vw > vh; H = !land && (PH || vw <= 600); document.documentElement.classList.toggle('h', H); LG.style.width = H ? vw * 0.62 + 'px' : ''; const U = land ? Math.min(vw, vh * 1.78) : Math.min(vw, vh * 0.62); W = U;
   G = land ? { cx: vw / 2, hz: vh * 0.355, fy: vh * 0.852, w0: U * 0.3485, R: U * 0.395, far: 2.4, sky: 0.50 } : { cx: vw / 2, hz: vh * 0.407, fy: vh * 0.760, w0: U * 0.565, R: U * 0.463, far: 1.6, sky: 0.452 };
   if (H) { G.fy = vh * 0.655; G.w0 = vw * 0.80; G.sky = 0.54; G.lt = vh * 0.14; }
-  if (PH && land) { G.row = true; G.sl = Math.min(vw / 5.2, vh * 0.42); G.rk = G.sl * 0.9 / G.w0; G.fy = vh * 0.70; }   /* 아이폰 가로: 한 줄 (형 2026-12-05) */
+  if (PH && land) { const SA = safeX(); G.row = true; G.sl = Math.min((vw - 2 * SA) / 5.2, vh * 0.42); /* 형 2026-12-06: 카메라 구멍 양쪽 비킴 (TV가 가려짐) */ G.rk = G.sl * 0.9 / G.w0; G.fy = vh * 0.70; }   /* 아이폰 가로: 한 줄 (형 2026-12-05) */
   const A = land ? 1672 / 941 : 941 / 1672, bh = Math.max(vh * 1.25, vw / A);   /* 무대 그림: 바닥 끝선(그림의 50%)이 sky 에 오게 */
   const BGV = 'cafe';   /* 가로 배경 = 아리 카페 그림 (형 2026-12-04 선택). 서재 시안은 cat/stage3-study.jpg 로 보관 */
   stage.style.backgroundImage = 'url(cat/' + (land && BGV ? 'stage3-' + BGV + '.jpg?v=3' : land ? 'stage2.jpg' : 'stage2-p.jpg') + ')'; stage.style.backgroundSize = bh * A + 'px ' + bh + 'px'; stage.style.backgroundPosition = '50% ' + Math.max(vh - bh, Math.min(0, vh * G.sky - bh * 0.5)) + 'px';
