@@ -76,6 +76,7 @@ const D = {
   'No matches in your library.': ['라이브러리에 맞는 앨범이 없습니다.', 'ライブラリに一致するものがありません。', '资料库中没有匹配项。', 'Sin coincidencias en tu biblioteca.'],
   'Reading your Roon library… The first time takes a minute or two.': ['Roon 라이브러리를 읽는 중입니다. 처음 한 번은 1~2분 걸립니다.', 'Roon ライブラリを読み込み中… 初回は1〜2分かかります。', '正在读取 Roon 资料库… 首次需要一两分钟。', 'Leyendo tu biblioteca de Roon… La primera vez tarda uno o dos minutos.'],
   'Could not read the Roon library.': ['Roon 라이브러리를 읽지 못했습니다.', 'Roon ライブラリを読み込めませんでした。', '无法读取 Roon 资料库。', 'No se pudo leer la biblioteca de Roon.'],
+  'No genre': ['장르 없음', 'ジャンルなし', '无流派', 'Sin género'],
   'In Roon': ['Roon에서', 'Roon 内', 'Roon 中', 'En Roon'],
   'No albums.': ['앨범이 없습니다.', 'アルバムがありません。', '没有专辑。', 'No hay álbumes.'],
   'No albums found.': ['앨범을 찾지 못했습니다.', 'アルバムが見つかりません。', '未找到专辑。', 'No se encontraron álbumes.'],

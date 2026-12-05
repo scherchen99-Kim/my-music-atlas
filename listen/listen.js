@@ -17,7 +17,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t14';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=25'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=21'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=22'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -897,9 +897,9 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
           rlib = A.map(([t, a, k, g, h, p, n]) => ({ title: t, artist: rnName(a), img: rnImg(k), g: g.map((i) => T[i]), h, n, path: P[p] }));
           if (d.building) setTimeout(() => rlibLoad(null, 'again'), 90000); /* 뒤에서 새로 정리 중이면 다 된 뒤 다시 받음 */
         } catch (e) { if (!rlib) rlibErr = (await roonWhy()) || 'Could not read the Roon library.'; } fin(); })(); }
-    const rlibGenres = () => { if (rlibGC) return rlibGC; const c = {}; (rlib || []).forEach((x) => { const seen = {}; x.g.forEach(([g, sub]) => { if (!seen[g]) { seen[g] = 1; c[g] = (c[g] || 0) + 1; } const k = g + '|' + sub; if (sub && !seen[k]) { seen[k] = 1; c[k] = (c[k] || 0) + 1; } }); });
-      return (rlibGC = Object.keys(c).filter((k) => !k.includes('|')).sort((x, y) => c[y] - c[x]).flatMap((g) => [[g, g + '  ' + c[g].toLocaleString('en-US')], ...Object.keys(c).filter((k) => k.startsWith(g + '|')).sort((x, y) => c[y] - c[x]).map((k) => [k, '   ' + k.split('|')[1] + '  ' + c[k].toLocaleString('en-US')])])); };
-    const rlibIn = (x, G) => !G || x.g.some(([g, sub]) => (G.includes('|') ? g + '|' + sub === G : g === G));
+    const rlibGenres = () => { if (rlibGC) return rlibGC; const c = {}; (rlib || []).forEach((x) => { if (!x.g.length) c['-'] = (c['-'] || 0) + 1; const seen = {}; x.g.forEach(([g, sub]) => { if (!seen[g]) { seen[g] = 1; c[g] = (c[g] || 0) + 1; } const k = g + '|' + sub; if (sub && !seen[k]) { seen[k] = 1; c[k] = (c[k] || 0) + 1; } }); });
+      return (rlibGC = Object.keys(c).filter((k) => k !== '-' && !k.includes('|')).sort((x, y) => c[y] - c[x]).flatMap((g) => [[g, g + '  ' + c[g].toLocaleString('en-US')], ...Object.keys(c).filter((k) => k.startsWith(g + '|')).sort((x, y) => c[y] - c[x]).map((k) => [k, '   ' + k.split('|')[1] + '  ' + c[k].toLocaleString('en-US')])]).concat(c['-'] ? [['-', 'No genre']] /* 장수는 고르면 옆에 나옴 — 글자만이라야 번역됨 */ : [])); };
+    const rlibIn = (x, G) => !G || (G === '-' ? !x.g.length : x.g.some(([g, sub]) => (G.includes('|') ? g + '|' + sub === G : g === G)));
     const rlibHs = (a, b) => (a.h < 0 ? 1e9 : a.h) - (b.h < 0 ? 1e9 : b.h); /* 하트 최근 순 → 나머지 */
     const rlibB = (x) => ({ n: x.n, title: x.title, path: x.path, artist: x.artist });
     async function rnFind() { if (rnPaths) return rnPaths; /* 스트리밍 칸 (형 2026-12-05): Roon 메뉴에서 Qobuz·TIDAL 등의 하트 앨범 자리를 찾음 — 예) Qobuz › My Qobuz › Favorite Albums */ const ex = (p) => rnPost('/rl/library/explore', { path: p, max: 60 }); const r = await ex([]); if (!r || !r.ok) throw new Error('roon'); const out = [];
@@ -957,7 +957,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     const lbGenres = () => { const c = {}; if (lbSrc() === 'local' && lc) lc.forEach((x) => x.g.forEach(([g, sub]) => { c[g] = (c[g] || 0) + 1; if (sub) c[g + '|' + sub] = (c[g + '|' + sub] || 0) + 1; })); if (lbSrc() === 'roon' && rlib) return rlibGenres(); if (lbSrc() === 'roon' && fv) fv.forEach((f) => { const seen = {}; (f.genres || []).forEach((x) => { const [g, sub] = x.split('|'); if (!seen[g]) { seen[g] = 1; c[g] = (c[g] || 0) + 1; } if (sub && !seen[x]) { seen[x] = 1; c[x] = (c[x] || 0) + 1; } }); });
       return Object.keys(c).filter((k) => !k.includes('|')).sort((x, y) => c[y] - c[x]).flatMap((g) => [[g, g + '  ' + c[g]], ...Object.keys(c).filter((k) => k.startsWith(g + '|')).sort((x, y) => c[y] - c[x]).map((k) => [k, ' ' + k.split('|')[1] + '  ' + c[k]])]); };
     const lbFilter = () => { let L = lbData(); const q = lbQ.toLowerCase();
-      if (lbG) L = L.filter((x) => Array.isArray(x.g) && x.g.some(([g, sub]) => (lbG.includes('|') ? g + '|' + sub === lbG : g === lbG)));
+      if (lbG === '-') L = L.filter((x) => Array.isArray(x.g) && !x.g.length); /* 장르 없음: Roon이 정보를 못 찾은 판·라이브러리에 없는 하트 (형 2026-12-06) */ else if (lbG) L = L.filter((x) => Array.isArray(x.g) && x.g.some(([g, sub]) => (lbG.includes('|') ? g + '|' + sub === lbG : g === lbG)));
       if (q) L = L.filter((x) => (x.title + ' ' + x.artist).toLowerCase().includes(q));
       if (lbS === 'recent' && lbSrc() === 'roon' && rlib) L = [...L].sort((x, y) => rlibHs(x, y) || alCo.compare(x.title, y.title)); else if (lbS === 'title') L = [...L].sort((x, y) => x.title.localeCompare(y.title)); else if (lbS === 'artist') L = [...L].sort((x, y) => x.artist.localeCompare(y.artist)); return L; };
     const lbCard = (x, i, k) => '<button class="lb-al" data-' + k + '="' + i + '"><span class="lb-cv">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : '') + '</span><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + '</i></button>';
