@@ -108,7 +108,7 @@ const Q = new URLSearchParams(location.search);
       const n = await real(c + '/now', { cache: 'no-store' }).then((r) => r.json());
       if (n && n.ok !== false && n.state === 'playing' && !/^demo:/.test(String(n.albumId || '')) && n.zone && n.zone !== 'demo') await real(c + '/control', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'pause', zone: n.zone }) });
     } catch (e) {} };
-  const start = async (i, f) => { const c = await route(); if (c && await goExt(c, i, f)) { ext = c; extAt = Date.now(); want = false; au.pause(); stopped = true; return; }
+  const start = async (i, f) => { try { localStorage.setItem('apLast', 'demo'); } catch (e) {} /* 마지막으로 튼 것 = 데모 (다시 열 때 기준) */ const c = await route(); if (c && await goExt(c, i, f)) { ext = c; extAt = Date.now(); want = false; au.pause(); stopped = true; return; }
     ext = ''; hushRoon(); load(i); if ((f || 0) > 0.01) atFrac(f); play(); };
   const extNow = () => real(ext + '/now', { cache: 'no-store' }).then((r) => r.json()).then((n) => { if (n && n.albumId === 'demo:' + PICK.id && (n.state !== 'stopped' || Date.now() - extAt < 4000)) return J({ ...n, line2: A.artist, line3: A.title });
     if (Date.now() - extAt > 4000) ext = ''; return J(now()); }).catch(() => J(now()));
