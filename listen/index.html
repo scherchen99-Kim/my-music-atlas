@@ -610,6 +610,11 @@ html.phone .pp .pp-fm{font-style:normal;opacity:.6;margin-right:10px}
 /* 작은 앨범 표지 (형 2026-12-06) — 그림 그대로, 모서리만 살짝 */
 #pp-cv{display:none} html.phone #pp-cv{display:block;position:fixed;z-index:5;object-fit:cover;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none;transition:opacity .25s}
 html.ui-off #pp-cv{opacity:0}
+/* 형 2026-12-05: 표지 누르면 크게(화면 가운데), 다시 누르면 제자리 */
+html.phone #pp-cv{pointer-events:auto;cursor:pointer;transition:opacity .25s,left .3s,top .3s,width .3s,transform .3s}
+html.ui-off #pp-cv{pointer-events:none}
+html.phone.cv-big #pp-cv{left:50%!important;top:50%!important;width:min(86vw,72vh)!important;width:min(86vw,80dvh)!important;height:auto!important;transform:translate(-50%,-50%);z-index:30;border-radius:6px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+html.cv-big #pp-fmt{opacity:0}
 html.phone:not(.pt) .pp .t-now{padding-left:var(--cvr,0px)!important;box-sizing:border-box} /* 가로: 곡명 줄은 표지 오른쪽부터 (형 2026-12-06) */
 html.phone.cv-on:not(.pt) .pp .t-now{justify-content:flex-start!important} html.phone.cv-on:not(.pt) .pp #pp-tm{margin-left:auto} /* 가로: 곡명은 표지 바로 옆에서 시작, 시간은 오른쪽 끝 (형 2026-12-06) */
 #pp-fmt{display:none} html.phone #pp-fmt{display:block;position:fixed;z-index:5;pointer-events:none;text-align:center;font-size:10px;line-height:12px;letter-spacing:.02em;color:#fff;opacity:.7;white-space:nowrap;overflow:visible} html.phone #pp-cv[style*="display: none"]+#pp-fmt{display:none} html.ui-off #pp-fmt{opacity:0}   /* 형 2026-12-06: 음질은 앨범 그림 아래 작게 */
@@ -635,6 +640,6 @@ html.phone.cv-on:not(.pt) .pp .t-now{justify-content:flex-start!important} html.
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t614"></script>
+<script type="module" src="./listen.js?v=t617"></script>
 </body>
 </html>
