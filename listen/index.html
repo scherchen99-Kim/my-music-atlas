@@ -420,6 +420,21 @@ html.phone:not(.pt) .albtn{top:calc(var(--sat) + 12px);right:calc(env(safe-area-
 .al-all{display:grid;grid-template-columns:1fr 1fr}
 .al-tx{min-width:0} .al-tx b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .al-tx i{display:block;font-style:normal;font-size:12px;opacity:.55;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .al-note{font-size:14px;opacity:.6;text-align:center;padding:28px 12px;margin:0}
+/* 형 2026-12-05: 아이폰 앨범 판 — 목록/격자 바꾸기, TOP 단추 */
+.al-sh{position:relative}
+.al-bar{display:flex;align-items:stretch;gap:6px}
+.al-bar>.al-src{flex:1;min-width:0}
+.al-vw{all:unset;flex:none;width:46px;border-radius:14px;background:rgba(255,255,255,.07);display:grid;place-items:center;cursor:pointer}
+.al-vw svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;opacity:.8}
+#al-sheet[data-v=grid] .al-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;align-content:start}
+#al-sheet[data-v=grid] .al-gr,#al-sheet[data-v=grid] .al-note{grid-column:1/-1}
+#al-sheet[data-v=grid] .al-row{flex-direction:column;align-items:stretch;gap:6px;padding:4px}
+#al-sheet[data-v=grid] .al-cv{width:100%;height:auto;aspect-ratio:1}
+#al-sheet[data-v=grid] .al-tx b{font-size:12px}
+#al-sheet[data-v=grid] .al-tx i{font-size:11px;margin-top:2px}
+.al-top{all:unset;position:absolute;right:18px;bottom:calc(env(safe-area-inset-bottom) + 22px);width:48px;height:48px;border-radius:50%;background:rgba(44,44,48,.97);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff;font-size:11px;font-weight:700;letter-spacing:.08em;display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.al-top.on{opacity:1;pointer-events:auto}
+
 html.phone:not(.pt) .al-sheet.open{align-items:stretch;justify-content:flex-end} html.phone:not(.pt) .al-sh{width:min(380px,52vw);max-height:none;height:100%;border-radius:20px 0 0 20px;padding-top:calc(var(--sat) + 8px)} html.phone:not(.pt) .al-grab{display:none}
 #views .v-free{display:inline-flex;align-items:center;gap:7px} #views .v-free .v-sep{width:1px;height:13px;background:currentColor;opacity:.45} #views .v-free svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;margin-top:-1px} /* FREE = 홈 (형 2026-12-04) */
 #look{position:relative} #look .tbg{display:none!important;position:absolute;left:50%;top:calc(100% + 2px);transform:translateX(-50%);padding:0;gap:2px} html.toon-flat:not(.phone) #look .tbg{display:flex!important} /* 모델 아이콘처럼 아래에, 배경 없이 (형 2026-12-04) */
@@ -620,6 +635,6 @@ html.phone.cv-on:not(.pt) .pp .t-now{justify-content:flex-start!important} html.
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t612"></script>
+<script type="module" src="./listen.js?v=t614"></script>
 </body>
 </html>
