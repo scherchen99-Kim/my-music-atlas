@@ -23,8 +23,8 @@ export class TvOverlay {
   constructor(channels) {
     this.ch = channels; this.cur = -1; this.on = false; this.vol = 50; this.ready = false; this.title = ''; this.idx = 0;
     const wrap = this.wrap = document.createElement('div'); wrap.className = 'tvwrap';
-    wrap.innerHTML = '<div class="tvvid"><div id="tvyt"></div></div><div class="tvcrt"></div><div class="tvglare"></div>';
-    const cv = document.getElementById('c'); if (cv) cv.after(wrap); else document.body.appendChild(wrap); /* 3D 바로 위, 정보 창들 아래 */ this.W = 640; this.H = 522; /* 브라운관 비율(0.250×0.204)과 같게 */
+    wrap.innerHTML = '<div class="tvvid"><div id="tvyt"></div></div><div class="tvcrt"></div><div class="tvglare"></div><div class="tvcatch"></div>';
+    const cv = document.getElementById('c'); if (cv) cv.after(wrap); else document.body.appendChild(wrap); /* 3D 바로 위, 정보 창들 아래 */ if (cv) { const ct = wrap.querySelector('.tvcatch'); ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'wheel'].forEach((t) => ct.addEventListener(t, (e) => { e.preventDefault(); cv.dispatchEvent(e.type === 'wheel' ? new WheelEvent(t, e) : new PointerEvent(t, e)); }, { passive: false })); } /* 영상을 눌러 틀어야 할 때(아이폰) 화면 전체가 유튜브 칸이 돼 기기를 못 돌림 → 가운데 재생 단추 자리만 유튜브, 나머지 손가락은 3D로 넘김 (형 2026-12-05: TV 2 FREE) */ this.W = 640; this.H = 522; /* 브라운관 비율(0.250×0.204)과 같게 */
   }
   async _player() {
     if (this.p) return this.p; const YT = await loadApi();
