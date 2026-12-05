@@ -575,6 +575,21 @@ html.phone:not(.pt) .pp .t-now #pp-al{display:block!important;flex:0 1 auto;min-
 html.phone:not(.pt) .pp .t-now .pp-bar{display:none!important}
 html.phone:not(.pt) .pp .t-now .t-tm{position:static!important;flex:none;font-size:12px;opacity:.6}
 html.phone:not(.pt) .pp .t-now .pp-run,html.phone:not(.pt) .pp .t-now .pp-run.flow{-webkit-mask-image:none!important;mask-image:none!important;flex:0 1 auto!important;min-width:0!important} html.phone:not(.pt) .pp .t-now .pp-run span{display:block!important;animation:none!important;padding-right:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} html.phone:not(.pt) .pp .t-now #pp-al{flex:0 0 auto!important;max-width:34%} /* 가로 곡목: 흘러가며 사라지지 않게 — 곡명·연주자·시간 한 줄 고정, 곡명이 길면 뒤를 … (형 2026-12-06) */
+/* 설정 창 가로 (형 2026-12-06: 가로에서는 좌우로 다 들어가게) — 칸을 두 줄(왼쪽·오른쪽)로 나눠 놓고 줄 높이를 줄임 */
+@media (orientation:landscape) and (max-height:500px){
+html.phone .st-top{padding:12px 20px 6px}
+html.phone .st-body{display:grid;grid-template-columns:1fr 1fr;column-gap:28px;align-content:start;align-items:start;padding:0 20px 20px}
+html.phone .st section{margin:0 0 14px;min-width:0}
+html.phone .st-body>section:nth-child(1){grid-column:1;grid-row:1}html.phone .st-body>section:nth-child(2){grid-column:2;grid-row:1}html.phone .st-body>section:nth-child(3){grid-column:2;grid-row:2}html.phone .st-body>section:nth-child(4){grid-column:1;grid-row:2}
+html.phone .st-g .st-row{min-height:46px}
+}
+/* 곡 목록 (형 2026-12-06): 곡 칸 위로 펼침 — 기기 그림과 겹치니 속을 채움(색판 창과 같은 유리) */
+html.phone .tstrip.open{display:flex!important;flex-direction:column;align-items:stretch!important;position:fixed;left:var(--tk-l)!important;right:auto!important;width:var(--tk-w);top:auto!important;bottom:var(--tk-b)!important;max-height:min(62vh,calc(100vh - var(--tk-b) - var(--sat) - 56px));overflow-y:auto;box-sizing:border-box;padding:6px;gap:2px;border-radius:14px;border-top:0;background:rgba(40,40,44,.72);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.3);z-index:40;opacity:1!important;pointer-events:auto!important;touch-action:pan-y}
+html.phone .tstrip.open button{display:flex!important;gap:14px;padding:10px 12px!important;line-height:18px!important;font-size:14px!important;opacity:.6;border-radius:9px;color:#fff}
+html.phone .tstrip.open button.cur{opacity:1;font-weight:700}
+html.phone .tstrip.open button.hov{opacity:1;background:rgba(255,255,255,.18)}
+html.phone .tstrip.open .tn{display:block!important;font-style:normal;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.phone .pp .t-now{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -597,6 +612,6 @@ html.phone:not(.pt) .pp .t-now .pp-run,html.phone:not(.pt) .pp .t-now .pp-run.fl
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t590"></script>
+<script type="module" src="./listen.js?v=t593"></script>
 </body>
 </html>
