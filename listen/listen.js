@@ -851,7 +851,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
 if (PHONE) document.querySelectorAll('#cdm [data-cm]').forEach((b) => { b.textContent = 'CD ' + b.dataset.cm; }); if (PHONE) document.querySelectorAll('#tpm [data-tm]').forEach((b) => { b.textContent = 'TAPE ' + b.dataset.tm; }); if (PHONE) document.querySelectorAll('#tvm [data-vm]').forEach((b) => { b.textContent = 'TV ' + b.dataset.vm; }); if (PHONE) document.querySelectorAll('#lpm [data-m]').forEach((b) => { b.textContent = b.dataset.m === 'vintage' ? 'LP 2' : 'LP 1'; }); if (PHONE) document.querySelectorAll('#radm [data-d]').forEach((b) => { b.textContent = b.dataset.d === 'dab' ? 'RADIO 2' : 'RADIO 1'; }); /* 아이폰: LP 1 · LP 2 (형 2026-11-30) */
 if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단추 — 데스크탑도 (형 2026-12-03: 작품별 독립 앨범을 고르게) */ /* 앨범 단추 (형 2026-12-02): 눈 자리에 앨범 아이콘 → 판이 올라오고, 위에 출처(Roon · Local · Demo), 고르면 같은 판 아래로 목록. 기기가 주인공이라 기기 화면 안에서 앨범을 가져옴 */
     const ab = document.createElement('button'); ab.type = 'button'; ab.id = 'albtn'; ab.className = 'albtn'; ab.setAttribute('aria-label', 'Albums');
-    ab.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/><path d="M12 3.5v2M20.5 12h-2"/></svg>'; document.body.appendChild(ab);
+    ab.innerHTML = '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zm0 7.2a2.8 2.8 0 1 1 0 5.6a2.8 2.8 0 1 1 0-5.6z"/></svg>'; document.body.appendChild(ab);
     const al = document.createElement('div'); al.id = 'al-sheet'; al.className = 'al-sheet'; document.body.appendChild(al);
     const SRC = [['demo', 'Demo'], ['roon', 'Roon'], ['local', 'Local']]; /* 지금은 Demo가 맨 앞 (형 2026-12-04), 나중에 Roon이 메인 */
     let src = NOWM || RPEND ? 'roon' : !DEMO && Q.get('id') ? 'local' : 'demo'; /* 지금은 Demo부터 (형 2026-12-04), Roon 앨범이 올라가 있으면 Roon */
@@ -946,9 +946,9 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
   const mid = (...ps) => ps[0].map((_, k) => ps.reduce((a, p) => a + p[k], 0) / ps.length);
   const BTNS = '◀◀ Previous · ▶❚❚ Play/Pause · ■ Stop · ▶▶ Next', VOLD = 'Drag right for louder, left for softer';
   const parts = () => { try {
-    if (deck === 'lp') { const [sx, sy] = stylusXY(S.al);
+    if (deck === 'lp') { let [sx, sy] = stylusXY(S.al); if (model === 'modern') { const q = stylusXY(S.al + Math.PI), px = (sx + q[0]) / 2, py = (sy + q[1]) / 2; sx += (px - sx) * 0.35; sy += (py - sy) * 0.35; } /* LP1: 바늘 점이 볼륨 점과 겹쳐서 팔 안쪽으로 (형 2026-12-05) */
       return [[[sx, sy, 0.016], 'Tonearm', 'Drag it onto the record to play. Lift it to stop.', 'above'],
-        [[bxo() - 0.089, byo() - 0.168, btnZ()], 'Buttons', 'First track · Pause · Stop', 'below'],
+        [[bxo() - 0.117 /* 점은 PLAY 위에 — 가운데 PAUSE는 눌러도 하는 일이 없어서 (형 2026-12-05) */, byo() - 0.168, btnZ()], 'Buttons', 'First track · Pause · Stop', 'below'],
         [[0.244, FAD.y0 + (S.faderY || 0), fadZ()], 'Volume', 'Slide to change the volume', 'right']]; }
     if (deck === 'cd' && CD2ON()) return [[mid(...[0, 1, 2, 3].map((k) => cd2.btnPos(k))), 'Buttons', BTNS, 'below'], [cd2.btnPos(4), 'Power', 'Turn on or off', 'left'],
       [mid(...cd2.lidQuad()), 'Lid', 'Tap to open or close', 'above'], [cd2.knobPos(), 'Volume', VOLD, 'right']];

@@ -375,6 +375,9 @@ html.phone:not(.pt) .homebtn{top:calc(var(--sat) + 12px);left:calc(env(safe-area
 html.phone .albtn{display:grid;place-items:center;position:fixed;z-index:31;right:calc(env(safe-area-inset-right) + 10px);top:calc(var(--sat) + 6px);width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(20,20,22,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0;cursor:pointer}
 html.phone:not(.pt) .albtn{top:calc(var(--sat) + 12px);right:calc(env(safe-area-inset-right) + 14px)}
 .albtn svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.6}
+/* 앨범 아이콘: 흰 판 + 가운데 구멍, 조금 크게 — 도드라지게 (형 2026-12-05) */
+.albtn svg{width:24px;height:24px;fill:#fff;stroke:none}
+html:not(.phone) .albtn svg{width:28px!important;height:28px!important}
 .al-sheet{display:none}
 .al-sheet.open{display:flex;align-items:flex-end;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35)}
 .al-sh{box-sizing:border-box;width:100%;max-height:74vh;display:flex;flex-direction:column;background:rgba(22,22,24,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
@@ -640,6 +643,6 @@ html.phone.cv-on:not(.pt) .pp .t-now{justify-content:flex-start!important} html.
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t618"></script>
+<script type="module" src="./listen.js?v=t620"></script>
 </body>
 </html>
