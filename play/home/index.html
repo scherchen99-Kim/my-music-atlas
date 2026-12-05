@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Analog Play</title>
-<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="manifest" href="../app.webmanifest"><meta name="apple-mobile-web-app-title" content="Analog Play"><meta name="theme-color" content="#0e0e0f"><meta property="og:type" content="website"><meta property="og:site_name" content="Analog Play"><meta property="og:title" content="Analog Play"><meta property="og:description" content="A 3D listening room: LP, CD, tape, radio and TV."><meta property="og:url" content="https://classicalatlas.me/play/"><meta property="og:image" content="https://classicalatlas.me/play/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="A 3D listening room: LP, CD, tape, radio and TV."><!-- 홈 화면 아이콘·카톡 미리보기 (형 2026-12-04) -->
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png"><link rel="apple-touch-icon" href="../icons/apple-touch-icon.png"><link rel="manifest" href="../app.webmanifest"><meta name="apple-mobile-web-app-title" content="Analog Play"><meta name="theme-color" content="#0e0e0f"><script>/* 휴대폰: 고른 바탕색을 그리기 전에 먼저 칠함 → 사파리 위·아래 막대도 그 색 (형 2026-12-05) */(function(){try{var R={black:"9,9,10",blue:"21,104,220",red:"214,15,28",orange:"198,80,8",green:"18,128,60",purple:"120,64,238",pink:"208,42,104"},k=localStorage.getItem("alBg");if(!R[k]||!(Math.min(screen.width,screen.height)<600&&navigator.maxTouchPoints>0))return;var c="rgb("+R[k]+")";document.querySelector('meta[name="theme-color"]').content=c;document.write("<style>html,body{background:"+c+"}</style>")}catch(e){}})()</script><meta property="og:type" content="website"><meta property="og:site_name" content="Analog Play"><meta property="og:title" content="Analog Play"><meta property="og:description" content="A 3D listening room: LP, CD, tape, radio and TV."><meta property="og:url" content="https://classicalatlas.me/play/"><meta property="og:image" content="https://classicalatlas.me/play/icons/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="description" content="A 3D listening room: LP, CD, tape, radio and TV."><!-- 홈 화면 아이콘·카톡 미리보기 (형 2026-12-04) -->
 
 <style>
 @font-face{font-family:'Pretendard';font-weight:45 920;font-display:swap;src:local('Pretendard Variable'),url(../../listen/PretendardVariable.woff2) format('woff2')}
@@ -117,7 +117,7 @@ function size() { const vw = SW(), vh = PH || innerWidth <= 600 ? stage.clientHe
   dim.style.background = `radial-gradient(${G.w0 * 1.45}px ${G.w0 * 0.60}px at ${G.cx}px ${G.fy}px, rgba(0,0,0,.08), rgba(0,0,0,${land && BGV ? '.10' : '.60'}) 48%, rgba(0,0,0,${land && BGV ? '.30' : '.93'}))`;   /* 배경 그림 있으면 가장자리 덜 어둡게 */
   drawBeam(vw, vh);
   logoY(); draw(); }
-let touched = 0, gone = false, pos = 0, target = 0, start = null, sx = 0, dragged = false, anim = 0;
+let touched = 0, gone = false, pos = (() => { try { const v = +sessionStorage.getItem('apHomePos') || 0; sessionStorage.removeItem('apHomePos'); return v; } catch (e) { return 0; } })(), target = pos, start = null, sx = 0, dragged = false, anim = 0;
 /* 로고 자리 고정 (형 2026-12-03): 어느 기기가 앞에 와도 그대로. 가장 키 큰 TV 바로 위가 발끝 */
 function logoY() { if (H) { const lh = LG.clientWidth * 110 / 390, tt = G.fy - G.w0 * 0.84 * SZ.tv.h / SZ.tv.w; LG.style.top = Math.max(G.lt, tt - lh * 1.9) + 'px'; return; }   /* 형 2026-12-05: 아이폰 세로는 제일 높은 TV 윗선 기준으로 로고 아래로 (로고 높이 0.9배 띄움) */ const tv = CAT.find((c) => c.k === 'tv'), tvTop = G.fy - G.w0 * (G.rk || 1) * tv.w * SZ.tv.h / SZ.tv.w;   /* 형 2026-12-04: 화면 위 ~ 맨 앞 TV 윗선 사이 정중앙 */
   LG.style.top = (tvTop - LG.clientWidth * 110 / 390) / 2 + 'px'; }
@@ -174,7 +174,7 @@ setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || d
   const fit = () => { el.classList.toggle('ph', PH || innerWidth <= 600); bgTint(); }; draw(); fit(); addEventListener('resize', fit);
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); touched = performance.now(); }); el.addEventListener('pointerup', (e) => e.stopPropagation());
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; touched = performance.now(); 
-    cur = b.dataset.k; try { if (cur) localStorage.setItem('alBg', cur); else localStorage.removeItem('alBg'); } catch (x) {} draw(); bgTint(); });
+    cur = b.dataset.k; try { if (cur) localStorage.setItem('alBg', cur); else localStorage.removeItem('alBg'); } catch (x) {} draw(); bgTint(); if (PH && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) { try { sessionStorage.setItem('apHomePos', String(Math.round(target))); } catch (x) {} location.reload(); } });   /* 사파리 위·아래 막대는 처음 열 때만 색을 읽음 → 휴대폰 사파리에선 바로 새로 불러옴 (형 2026-12-05) */
 })();
 /* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
 (() => {

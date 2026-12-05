@@ -30,6 +30,8 @@ const D = {
   "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.": ["Roon → 설정 → 확장 프로그램에서 'The Classical Atlas' 옆 'Enable'을 누르세요.", "Roon → 設定 → エクステンション で 'The Classical Atlas' の横の 'Enable' を押してください。", "在 Roon → 设置 → 扩展 中，点击 'The Classical Atlas' 旁的 'Enable'。", "En Roon → Ajustes → Extensiones, pulsa 'Enable' junto a 'The Classical Atlas'."],
   'Update the connector app': ['연결 프로그램을 업데이트하세요', '接続アプリを更新してください', '请更新连接程序', 'Actualiza la app de conexión'],
   'Download and reinstall once. Later updates are automatic.': ['한 번만 내려받아 다시 설치하세요. 이후 업데이트는 자동입니다.', '一度だけダウンロードして再インストールしてください。以後の更新は自動です。', '请下载并重新安装一次，之后会自动更新。', 'Descárgala y reinstálala una vez. Las siguientes actualizaciones son automáticas.'],
+  'Choose where to play': ['재생할 곳을 고르세요', '再生先を選んでください', '请选择播放位置', 'Elige dónde reproducir'],
+  'Open Settings › Output › DAC · Roon and choose where to play.': ['설정 › 출력 › DAC · Roon에서 재생할 곳을 고르세요.', '設定 › 出力 › DAC · Roon で再生先を選んでください。', '打开 设置 › 输出 › DAC · Roon，选择播放位置。', 'Abre Ajustes › Salida › DAC · Roon y elige dónde reproducir.'],
   'Choose a Roon zone': ['Roon 존을 고르세요', 'Roon ゾーンを選んでください', '请选择 Roon 区域', 'Elige una zona de Roon'],
   'Open Settings › Output › Roon and choose where to play.': ['설정 › 출력 › Roon에서 재생할 곳을 고르세요.', '設定 › 出力 › Roon で再生先を選んでください。', '请在 设置 › 输出 › Roon 中选择播放位置。', 'Abre Ajustes › Salida › Roon y elige dónde reproducir.'],
   'Album not found in Roon': ['Roon에서 앨범을 찾지 못했습니다', 'Roon でアルバムが見つかりません', '在 Roon 中未找到该专辑', 'No se encontró el álbum en Roon'],

@@ -16,8 +16,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t101s';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v20s';
 import { TvOverlay } from './tv/overlay.js?v=t13';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=15'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=13'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=18'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=14'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -83,7 +83,11 @@ function linePost() { const gl = lineGL; lineGL = null; if (!gl || gl.isContextL
 if (PHONE && Q.get('rot') === '1') document.documentElement.classList.add('rot'); // 세로 고정 폰: 부모 창이 눕혀서 띄움 → 돌려서 닫을 수 없으니 × 보임
 if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb'); // 노란 NOW PLAYING은 부모 창이 그림 (어두운 스킨에서도 노랗게)
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };
-const post = (u, b) => fetch((u.startsWith('/rl/') ? RL + u.slice(3) : O + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({}));
+/* 내 컴퓨터 폴더 앨범 주소 (/api/*): 집 서버면 그대로, 공개 주소면 Connect (형 2026-12-05) */
+const AB = () => (DEMO || ATLAS || window.apHome ? O : window.apConnBase() || O);
+const ABf = async () => (DEMO || ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind()) || O);
+const abU = (u) => (u && u.startsWith('/api/') ? AB() + u : u); /* Connect가 준 표지 주소 앞에 Connect 주소 */
+const post = (u, b) => fetch((u.startsWith('/rl/') ? RL + u.slice(3) : (u.startsWith('/api/') && !DEMO ? AB() : O) + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => ({}));
 
 const canvas = $('c');
 let renderer;
@@ -144,7 +148,7 @@ async function loadAlbum(id, title) {
     return { pend: a.pend || null, id: a.id || '', kind: a.kind || '', key: rk, title: a.title || '', roonAlbum: a.roonAlbum || (rk.startsWith('roonfav:') ? rk.slice(8) : ''), artist: a.artist || '', cover: a.cover || '', year: a.year || '', format: a.format || '', tracks };
   }
   let a = null;
-  if (id) { try { a = await fetch(O + '/api/album/' + encodeURIComponent(id)).then((r) => r.json()); } catch (e) {} }
+  if (id) { try { a = await fetch((await ABf()) + '/api/album/' + encodeURIComponent(id)).then((r) => r.json()); if (a && a.cover) a.cover = abU(a.cover); } catch (e) {} }
   if ((!a || !a.tracks) && title) {
     try { const all = (await fetch(O + '/api/albums').then((r) => r.json())).albums || []; const hit = all.find((x) => norm(x.title) === norm(title));
       if (hit) a = await fetch(O + '/api/album/' + encodeURIComponent(hit.id)).then((r) => r.json()); } catch (e) {}
@@ -210,7 +214,8 @@ function mine() { return !!(now && now.ok && album && ((album.key && now.site &&
 function where() { // { idx, frac } of the playing track, or null
   if (!mine()) return null;
   const R = RLT[norm(now.line3)], l1 = norm(now.line1); let idx = -1;
-  if (now.dac && now.nas && Number.isInteger(now.nas.track)) idx = now.nas.track; // NAS 파일 재생기: 곡 번호를 바로 알려 줌
+  if (now.local && Number.isInteger(now.index)) idx = now.index; /* 이 컴퓨터 출력: 곡 번호를 바로 */
+  else if (now.dac && now.nas && Number.isInteger(now.nas.track)) idx = now.nas.track; // NAS 파일 재생기: 곡 번호를 바로 알려 줌
   else if (R && R.titles) { idx = R.titles.findIndex((t) => t === l1); if (idx < 0) idx = R.titles.findIndex((t) => l1 && (t.includes(l1) || l1.includes(t))); } else roonTracks(now.line3);
   if (idx < 0) idx = album.tracks.findIndex((t) => norm(t.title) === l1); if (idx < 0) idx = 0;
   let pos = Number(now.seek) || 0; const len = Number(now.length) || 0; if (now.state === 'playing') pos += (Date.now() - nowAt) / 1000;
@@ -259,7 +264,7 @@ function hud() {
 // ---------- dropping the needle = play from there ----------
 async function playAt(r) { endSeen = 0;
   if (!rec || !album) return;
-  if (!DEMO && !ATLAS && !window.apHome && r <= R_DISC && r >= R_LABEL) { const z = await fetch(RL + '/status', { cache: 'no-store' }).then((x) => x.json()).catch(() => null); if (z && z.connected && !z.saved) { needWhy = 'zone'; needNote(); return; } } /* 공개 주소: 존을 고르기 전엔 재생 안 함 — 아무 존에서나 소리 나지 않게 */
+  if (!DEMO && !ATLAS && !window.apHome && r <= R_DISC && r >= R_LABEL) { const z = await fetch(RL + '/status', { cache: 'no-store' }).then((x) => x.json()).catch(() => null); if (z && !z.saved && (z.connected || (z.zones || []).length)) { needWhy = 'zone'; needNote(); return; } } /* 공개 주소: 존을 고르기 전엔 재생 안 함 — 아무 존에서나 소리 나지 않게 */
   const zone = (now && (now.selected || now.zone)) || '';
   if (r > R_DISC || r < R_LABEL) { if (now && now.ok && now.state === 'playing') post('/rl/control', { action: 'pause', zone }); parked = true; hold = null; power = false; return; }  // 거치대에 올림: 그대로 둠
   parked = false; power = true; // 바늘을 판에 놓으면 모터도 켜짐
@@ -277,7 +282,7 @@ async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
   else if (PUB && w) { if (!(await pubJump(idx, frac))) { aliasWait = null; atlasStart(idx, frac); } }
   else if (RPEND && !w && album.pend) { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; pend = { idx, frac, until: Date.now() + 25000, nas: false }; post(album.pend.u, album.pend.b); } /* 올려 둔 Roon 앨범: 이제 Roon에서 틀고, 고른 곡·자리로 이어서 */
   else if (ATLAS && (!w || now.dac)) { aliasWait = w ? null : { from: norm(now && now.line3), until: Date.now() + 20000 }; if (!w) playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; atlasStart(idx, frac); } // Atlas: 부모 창의 재생(코부즈=Roon, NAS=파일 재생기) // 늘 재생 (바늘 들 때 멈췄을 수 있음)
-  else if (w) { const m = RLT[norm(now.line3)] || { album: now.line3, artist: now.line2 }; await post('/rl/tracks/play', { index: idx, album: m.album, artist: m.artist, zone, fraction: frac }); }
+  else if (w && !now.local) { const m = RLT[norm(now.line3)] || { album: now.line3, artist: now.line2 }; await post('/rl/tracks/play', { index: idx, album: m.album, artist: m.artist, zone, fraction: frac }); }
   else { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/api/play', { id: album.id, index: idx > 0 ? idx : null, zone, fraction: frac }); } // 음반 번호로 정확히 · 서버가 무음+위치 처리
 }
 // 바늘을 드는 순간 소리가 끊김 (형 2026-11-28: 최대한 아날로그처럼)
@@ -287,7 +292,7 @@ function needNote() { const n = $('need'); if (!n) return;
   const M = { off: ['The connector app is not running', "Open 'The Classical Atlas Roon' from Applications. If you don't have it, download and install it.", true],
     roon: ['Allow access in Roon', "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.", false],
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
-    zone: ['Choose a Roon zone', 'Open Settings › Output › Roon and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
+    zone: ['Choose where to play', 'Open Settings › Output › DAC · Roon and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
@@ -839,7 +844,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* 데스크탑 라이브러리 (형 2026-12-04): 오른쪽 판 대신 감상실 위를 덮는 큰 창 — 한 줄 머리(출처·장르·찾기·장수·정렬·닫기) + 표지 격자(한 줄 8장쯤). 아이폰은 판 그대로 */
     const lb = document.createElement('div'); lb.id = 'al-lib'; lb.className = 'al-lib'; document.body.appendChild(lb);
     let lc = null, lcErr = ''; const lcGen = (g) => String(g || '').replace(/^[\d_]+\.\s*/, '').trim(); /* 장르 '24_7. Ancient&Baroque' → 'Ancient&Baroque' */
-    const lcLoad = (then) => { if (lc) return then && then(); fetch(O + '/api/albums?local=1', { cache: 'no-store' }).then((r) => r.json()).then((d) => { lc = ((d && d.albums) || []).filter((a) => a.src === 'file').sort((x, y) => (y.added || 0) - (x.added || 0)).map((a) => ({ title: a.title || '', artist: a.artist || '', img: a.cover || '', id: a.id, g: a.gg ? [[a.gg, a.gs || '']] : lcGen(a.genre) ? [[lcGen(a.genre), '']] : [], /* 앱이 정리한 장르·세부 (형 2026-12-04) */ fmt: a.format || '' })); lcErr = ''; }).catch(() => { lcErr = 'Could not read music files.'; }).finally(() => then && then()); }; /* Local 칸 (형 2026-12-04): 이 기기가 읽은 음악 파일(NAS 폴더) */
+    const lcLoad = (then) => { if (lc) return then && then(); ABf().then((b) => fetch(b + '/api/albums?local=1', { cache: 'no-store' })).then((r) => r.json()).then((d) => { lc = ((d && d.albums) || []).filter((a) => a.src === 'file').sort((x, y) => (y.added || 0) - (x.added || 0)).map((a) => ({ title: a.title || '', artist: a.artist || '', img: abU(a.cover || ''), id: a.id, g: a.gg ? [[a.gg, a.gs || '']] : lcGen(a.genre) ? [[lcGen(a.genre), '']] : [], /* 앱이 정리한 장르·세부 (형 2026-12-04) */ fmt: a.format || '' })); lcErr = ''; }).catch(() => { lcErr = 'Could not read music files.'; }).finally(() => then && then()); }; /* Local 칸 (형 2026-12-04): 이 기기가 읽은 음악 파일(NAS 폴더) */
     const lcPut = (id) => { const u = new URL(location.href); ['demo', 'now', 'rp'].forEach((k) => u.searchParams.delete(k)); u.searchParams.set('id', id); u.searchParams.set('deck', deck); location.replace(u); }; /* 고르면 기기에 올리기만 — 재생은 바늘·버튼 */
     let lbV = 'grid'; try { lbV = ['grid', 'covers', 'list'].includes(localStorage.getItem('apLbView')) ? localStorage.getItem('apLbView') : 'grid'; } catch (e) {} lb.dataset.v = lbV; /* 보기: Grid · Covers · List (형 2026-12-04) */
     let fv = null, fvErr = '', lbG = '', lbQ = '', lbS = 'recent', lbN = 0, lbRs = null, lbRT = 0, lbL = [];
