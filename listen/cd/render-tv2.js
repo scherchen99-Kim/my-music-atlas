@@ -2,7 +2,7 @@
 // 아래는 조금 앞으로 나온 조작판(양끝 타원 스피커 · 전원·다음 단추 · 볼륨 노브 · 가운데 큰 채널 다이얼), 긴 원목 다리 넷 + 쇠 받침.
 // 화면 속 영상은 TV 1처럼 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음. 상표 없음. vinyl 도구·조명 (MIT, Guillermo Rauch). +z 위, +y 뒤.
 import * as G from '../vinyl/gl-util.js';
-import { tvScreenProg } from './render-tv.js?v=t102s'; /* listen.js와 같은 v */
+import { tvScreenProg } from './render-tv.js?v=t103s'; /* listen.js와 같은 v */
 
 export const TV2 = {   // 형 2026-12-02 도면 비율 그대로 (1px = 0.7mm): 몸통 54.5×41 · 깊이 18.5 · 다리 17.5cm
   X0: -0.2723, X1: 0.2723, Y0: -0.0924, Y1: 0.0924, BOTTOM: 0.095, TOP: 0.5141, /* 화면 16:9에 맞춰 9.6mm 높임 (형 2026-12-02) */ FLOOR: -0.080, WOOD: 0.0105,
