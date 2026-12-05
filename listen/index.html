@@ -533,6 +533,34 @@ html.phone .pp .pp-run.flow{-webkit-mask-image:linear-gradient(90deg,transparent
 :root{--sat:env(safe-area-inset-top,0px)} /* 위 안전 여백: 홈 화면 앱에서 0으로 읽히면 listen.js가 채움 (형 2026-12-05: 세로에서 위 아이콘이 시계 밑에 숨음) */
 html.phone:not(.pt) .pp,html.phone:not(.pt) .pp-sheet{display:none!important} /* 아이폰 가로 = 집중 모드 (형 2026-12-05): 타일판 숨김, 기기 크게 직접 조작 */
 .st-route{margin:0 0 6px}.st-route button{flex:1;padding:8px 10px}.st-step{margin:10px 0 4px;font-size:13px;line-height:1.45;color:rgba(255,255,255,.85)}.st-dl{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}a.st-b{text-decoration:none;display:inline-block} /* 출력 칸 (형 2026-12-05): 이 기기 | Roon 단추, 받기 단추 */
+/* 설정 창 다시 짜기 (형 2026-12-05: 버튼 크기·정렬·중요도 구획) — 칸 제목 / 테두리 상자 안 줄 / 상자 아래 설명. 조작은 모두 높이 34, 글자 13 */
+.st-top{padding:22px 20px 14px}.st-top b{font-size:20px;letter-spacing:0}
+.st-body{padding:0 20px 36px}
+.st section{padding:0;border-top:0;margin:22px 0 0}
+.st h3{margin:0 0 8px 2px;font-size:11px;letter-spacing:.12em;color:rgba(255,255,255,.5)}
+.st-g{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03)}
+.st-g>*+*{border-top:1px solid rgba(255,255,255,.08)}
+.st-g .st-row{min-height:54px;padding:0 14px;gap:14px}
+.st-row>span{font-size:15px;color:rgba(255,255,255,.92);flex:none}
+.st-row>i,.st-r i{font-size:13px;color:rgba(255,255,255,.5)}
+.st-r{gap:12px;min-width:0}
+.st-p{margin:0;padding:13px 14px;font-size:13px;line-height:1.55;color:rgba(255,255,255,.62)}
+.st-note{margin:8px 2px 0;font-size:12px;line-height:1.5;color:rgba(255,255,255,.45)}
+.st-b,.st-sel,.st-seg button{height:34px;box-sizing:border-box;font-size:13px}
+.st-b{min-width:84px;padding:0 14px;display:inline-flex;align-items:center;justify-content:center;border-color:rgba(255,255,255,.32)}
+.st-sel{min-width:0;max-width:62%;padding:0 30px 0 12px;-webkit-appearance:none;appearance:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;background:rgba(255,255,255,.05) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='white' stroke-opacity='.6' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center/11px 8px;border-color:rgba(255,255,255,.32)}
+.st-zone{flex:1;max-width:none;min-width:0}
+.st-seg{border-color:rgba(255,255,255,.32)}
+.st-seg button{padding:0 12px;min-width:46px}
+.st-seg button+button{border-left-color:rgba(255,255,255,.32)}
+.st-route{margin:0 0 10px}.st-route button{flex:1;height:40px;font-size:14px}
+.st-stp{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;font-size:13px;line-height:1.5;color:rgba(255,255,255,.85)}
+.st-stp b{flex:none;width:22px;height:22px;border:1px solid rgba(255,255,255,.4);border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:600;margin-top:-1px}
+.st-g .st-dl{display:grid;grid-template-columns:1fr;gap:6px;margin:0;padding:0 14px 14px 48px;border-top:0}
+.st-dl a.st-b{display:flex;align-items:center}.st-dl .st-b{min-width:0;justify-content:space-between;padding:0 12px}.st-dl .st-b::after{content:'';width:10px;height:10px;opacity:.6;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 1v7M1.5 5L5 8.5 8.5 5' fill='none' stroke='white' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat center/contain}
+.st-fl{margin:0;padding:4px 14px 10px}
+.st-f{padding:9px 0}
+.st-add{margin:10px 0 2px}.st-add input{height:34px;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -555,6 +583,6 @@ html.phone:not(.pt) .pp,html.phone:not(.pt) .pp-sheet{display:none!important} /*
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t566"></script>
+<script type="module" src="./listen.js?v=t570"></script>
 </body>
 </html>

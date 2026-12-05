@@ -16,8 +16,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t101s';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v20s';
 import { TvOverlay } from './tv/overlay.js?v=t13';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=10'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=12'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=15'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=13'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -259,6 +259,7 @@ function hud() {
 // ---------- dropping the needle = play from there ----------
 async function playAt(r) { endSeen = 0;
   if (!rec || !album) return;
+  if (!DEMO && !ATLAS && !window.apHome && r <= R_DISC && r >= R_LABEL) { const z = await fetch(RL + '/status', { cache: 'no-store' }).then((x) => x.json()).catch(() => null); if (z && z.connected && !z.saved) { needWhy = 'zone'; needNote(); return; } } /* 공개 주소: 존을 고르기 전엔 재생 안 함 — 아무 존에서나 소리 나지 않게 */
   const zone = (now && (now.selected || now.zone)) || '';
   if (r > R_DISC || r < R_LABEL) { if (now && now.ok && now.state === 'playing') post('/rl/control', { action: 'pause', zone }); parked = true; hold = null; power = false; return; }  // 거치대에 올림: 그대로 둠
   parked = false; power = true; // 바늘을 판에 놓으면 모터도 켜짐
@@ -286,6 +287,7 @@ function needNote() { const n = $('need'); if (!n) return;
   const M = { off: ['The connector app is not running', "Open 'The Classical Atlas Roon' from Applications. If you don't have it, download and install it.", true],
     roon: ['Allow access in Roon', "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.", false],
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
+    zone: ['Choose a Roon zone', 'Open Settings › Output › Roon and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}

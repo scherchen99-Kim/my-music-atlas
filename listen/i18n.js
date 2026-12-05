@@ -30,6 +30,8 @@ const D = {
   "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.": ["Roon → 설정 → 확장 프로그램에서 'The Classical Atlas' 옆 'Enable'을 누르세요.", "Roon → 設定 → エクステンション で 'The Classical Atlas' の横の 'Enable' を押してください。", "在 Roon → 设置 → 扩展 中，点击 'The Classical Atlas' 旁的 'Enable'。", "En Roon → Ajustes → Extensiones, pulsa 'Enable' junto a 'The Classical Atlas'."],
   'Update the connector app': ['연결 프로그램을 업데이트하세요', '接続アプリを更新してください', '请更新连接程序', 'Actualiza la app de conexión'],
   'Download and reinstall once. Later updates are automatic.': ['한 번만 내려받아 다시 설치하세요. 이후 업데이트는 자동입니다.', '一度だけダウンロードして再インストールしてください。以後の更新は自動です。', '请下载并重新安装一次，之后会自动更新。', 'Descárgala y reinstálala una vez. Las siguientes actualizaciones son automáticas.'],
+  'Choose a Roon zone': ['Roon 존을 고르세요', 'Roon ゾーンを選んでください', '请选择 Roon 区域', 'Elige una zona de Roon'],
+  'Open Settings › Output › Roon and choose where to play.': ['설정 › 출력 › Roon에서 재생할 곳을 고르세요.', '設定 › 出力 › Roon で再生先を選んでください。', '请在 设置 › 输出 › Roon 中选择播放位置。', 'Abre Ajustes › Salida › Roon y elige dónde reproducir.'],
   'Album not found in Roon': ['Roon에서 앨범을 찾지 못했습니다', 'Roon でアルバムが見つかりません', '在 Roon 中未找到该专辑', 'No se encontró el álbum en Roon'],
   'The tonearm is back on its rest. Find and play this album in Roon directly.': ['톤암이 제자리로 돌아갔습니다. Roon에서 이 앨범을 직접 찾아 재생하세요.', 'トーンアームは元の位置に戻りました。Roon でこのアルバムを直接探して再生してください。', '唱臂已回到原位。请在 Roon 中直接查找并播放此专辑。', 'El brazo volvió a su soporte. Busca y reproduce este álbum directamente en Roon.'],
   'Playback stopped. Find and play this album in Roon directly.': ['재생이 멈췄습니다. Roon에서 이 앨범을 직접 찾아 재생하세요.', '再生を停止しました。Roon でこのアルバムを直接探して再生してください。', '播放已停止。请在 Roon 中直接查找并播放此专辑。', 'La reproducción se detuvo. Busca y reproduce este álbum directamente en Roon.'],
