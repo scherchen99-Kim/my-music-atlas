@@ -78,18 +78,43 @@ const Q = new URLSearchParams(location.search);
   load(0);
   au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else { stopped = true; load(0); } });
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
-  const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.artist, line3: A.title,
+  const SR = {}; /* 곡 표본율 → 포맷 표시 '16/44.1 MP3' (형 2026-12-06: 비트/해상도 형식) — 파일 앞부분만 읽어 MP3 머리에서 꺼냄 */
+  const kz = (hz) => String(+(hz / 1000).toFixed(1));
+  const rateOf = (u) => { if (SR[u] !== undefined) return SR[u]; SR[u] = 0;
+    const get = (a) => real(u, { headers: { Range: 'bytes=' + a + '-' + (a + 4095) } }).then((r) => r.arrayBuffer().then((b) => ({ b: new Uint8Array(b), o: r.status === 206 ? a : 0 })));
+    get(0).then((x) => { const b = x.b; if (b[0] === 73 && b[1] === 68 && b[2] === 51) { const o = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)); return x.o === 0 && b.length > o + 4 ? { b: b.subarray(o), o: 0 } : get(o).then((y) => (y.o ? y : { b: y.b.subarray(o), o: 0 })); } return x; })
+      .then((x) => { const b = x.b; for (let i = 0; i < b.length - 3; i++) if (b[i] === 255 && (b[i + 1] & 224) === 224) { const v = (b[i + 1] >> 3) & 3, l = (b[i + 1] >> 1) & 3, s = (b[i + 2] >> 2) & 3, br = b[i + 2] >> 4; if (v !== 1 && l && s !== 3 && br && br !== 15) { SR[u] = [44100, 48000, 32000][s] / (v === 3 ? 1 : v === 2 ? 2 : 4); return; } } }).catch(() => {});
+    return 0; };
+  const fmtOf = () => { const r = rateOf(A.tracks[idx].src); return r ? '16/' + kz(r) + ' MP3' : 'MP3'; };
+  const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.artist, line3: A.title, format: fmtOf(),
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
     can: { prev: true, next: true, pause: true, play: true } });
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
   const real = window.fetch.bind(window);
+  /* 데모 곡도 DAC로 (형 2026-12-06): 출력이 'DAC · Roon'이고 재생할 곳이 이 컴퓨터 출력(Mac · …)이면 Analog Play Connect의 재생기로 보냄.
+     Roon 존이면 Roon은 데모 파일을 못 트니 이 기기에서 재생하고 그 순간 한 줄 알림 */
+  let ext = '', extAt = 0;   /* 지금 Connect로 트는 중이면 그 주소 */
+  const say = (txt) => { let d = document.getElementById('dnote2'); if (!d) { d = document.createElement('div'); d.id = 'dnote2'; d.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;max-width:86vw;text-align:center;padding:10px 16px;border-radius:14px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(d); }
+    d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
+  const route = async () => { if (window.apHome) return ''; let out = ''; try { out = localStorage.getItem('apOut'); } catch (e) {} if (out !== 'roon') return '';
+    const c = window.apConnBase() || await window.apConnFind(); const s = c ? await real(c + '/status', { cache: 'no-store' }).then((r) => r.json()).catch(() => null) : null;
+    if (!s) { say('Analog Play Connect not found. Playing on this device.'); return ''; }
+    if (/^(Mac|PC|Computer) · /.test(String(('saved' in s ? s.saved : s.zone) || ''))) return c;
+    say('Demo albums can’t play through Roon. Playing on this device.'); return ''; };
+  const goExt = (c, i, f) => real(c + '/api/demoplay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: PICK.id, title: A.title, artist: A.artist, index: i, fraction: f || 0,
+    tracks: A.tracks.map((t) => ({ path: t.src.replace(D, ''), title: t.title, secs: t.secs })) }) }).then((r) => r.ok).catch(() => false);
+  const start = async (i, f) => { const c = await route(); if (c && await goExt(c, i, f)) { ext = c; extAt = Date.now(); want = false; au.pause(); stopped = true; return; }
+    ext = ''; load(i); if ((f || 0) > 0.01) atFrac(f); play(); };
+  const extNow = () => real(ext + '/now', { cache: 'no-store' }).then((r) => r.json()).then((n) => { if (n && n.albumId === 'demo:' + PICK.id && (n.state !== 'stopped' || Date.now() - extAt < 4000)) return J({ ...n, line2: A.artist, line3: A.title });
+    if (Date.now() - extAt > 4000) ext = ''; return J(now()); }).catch(() => J(now()));
   window.fetch = (u, opt = {}) => {
     let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}
     let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
     if (p.startsWith('/api/album/demo')) return coverReady.then(() => J(A));
     if (p === '/api/albums' && /[?&]local=1/.test(String(u))) return real(u, opt);   /* 앨범 판 Local 칸: 진짜 목록 (형 2026-12-04) */
     if (p === '/api/albums') return coverReady.then(() => J({ albums: [A] }));
-    if (p === '/rl/now') return J(now());
+    if (p === '/rl/now') return ext ? extNow() : J(now());
+    if (ext && (p === '/rl/control' || p === '/rl/seek' || p === '/rl/volume')) return real(ext + p.slice(3), opt);   /* Connect로 트는 중: 단추도 그쪽으로 */
     if (p === '/rl/tracks') return J({ ok: true, album: A.title, artist: A.artist, tracks: A.tracks.map((t) => ({ title: t.title })) });
     if (p === '/rl/control') {
       const a = b.action;
@@ -103,7 +128,7 @@ const Q = new URLSearchParams(location.search);
     }
     if (p === '/rl/seek') { const f = b.fraction || 0; if (f < 0.004) load(idx); else atFrac(f); /* 처음부터 = 곡을 새로 걸기: 위치 이동에 기대면 듣던 자리에서 나올 수 있음 (형 2026-12-04: LP 재생은 무조건 처음부터) */ return J({ ok: true }); }
     if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); au.volume = vol / 100; return J({ ok: true }); }
-    if (p === '/api/play' || p === '/rl/tracks/play') { load(b.index || 0); if ((b.fraction || 0) > 0.01) atFrac(b.fraction); play(); return J({ ok: true }); }
+    if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 공개 주소: Analog Play Connect로 (형 2026-12-05) */
       const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind(); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }   /* 앨범 판의 Roon 칸 (형 2026-12-04): 진짜 Roon으로 — 집 연결이 없으면 실패해서 안내만 나옴 */
     if (p.startsWith('/rl/')) return J({ ok: false });

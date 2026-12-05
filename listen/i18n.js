@@ -12,6 +12,8 @@ const D = {
   'Nothing playing': ['재생 중인 곡 없음', '再生していません', '没有正在播放', 'Nada en reproducción'],
   'Listen on Vinyl ›': ['LP로 듣기 ›', 'レコードで聴く ›', '用黑胶聆听 ›', 'Escuchar en vinilo ›'],
   'Credits': ['출처', 'クレジット', '版权信息', 'Créditos'],
+  'Demo albums can’t play through Roon. Playing on this device.': ['데모 앨범은 Roon으로 보낼 수 없어 이 기기에서 재생합니다.', 'デモアルバムは Roon では再生できないため、このデバイスで再生します。', '演示专辑无法通过 Roon 播放，将在本设备上播放。', 'Los álbumes demo no pueden sonar por Roon. Suenan en este dispositivo.'],
+  'Analog Play Connect not found. Playing on this device.': ['Analog Play Connect를 찾지 못해 이 기기에서 재생합니다.', 'Analog Play Connect が見つからないため、このデバイスで再生します。', '未找到 Analog Play Connect，将在本设备上播放。', 'No se encontró Analog Play Connect. Suena en este dispositivo.'],
   'Rotate your phone': ['휴대폰을 돌려 주세요', 'スマートフォンを回転してください', '请旋转手机', 'Gira tu teléfono'],
   'Tap the screen once': ['화면을 한 번 눌러 주세요', '画面を一度タップしてください', '请轻点屏幕一次', 'Toca la pantalla una vez'],
   'This browser does not support 3D (WebGL2).': ['이 브라우저는 3D(WebGL2)를 지원하지 않습니다.', 'このブラウザは 3D（WebGL2）に対応していません。', '此浏览器不支持 3D（WebGL2）。', 'Este navegador no admite 3D (WebGL2).'],
