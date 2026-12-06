@@ -30,6 +30,7 @@ const D = {
   'Black and silver': ['검정과 은색', '黒と銀', '黑与银', 'Negro y plata'],
   'Blue and gold': ['파랑과 금색', '青と金', '蓝与金', 'Azul y oro'],
   'Red': ['빨강', '赤', '红', 'Rojo'],
+  'Album jacket on the floor': ['재킷을 바닥에', 'ジャケットを床に', '封套放在地上', 'Funda en el suelo'],
   'Record colour': ['판 색깔', 'レコードの色', '唱片颜色', 'Color del disco'],
   'Yellow': ['노랑', '黄', '黄色', 'Amarillo'],
   'Marble': ['마블', 'マーブル', '大理石纹', 'Mármol'],

@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=vc4';
+import { Renderer } from './vinyl/render.js?v=jk3';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c61';
@@ -202,13 +202,13 @@ function makeRecord(tracks) {
 async function useAlbum(a) {
   album = a; const built = makeRecord(a.tracks); rec = built; setLabelInfo(a); try { const u = a.cover || ''; document.documentElement.style.setProperty('--lbcv', u ? 'url("' + u.replace(/"/g, '%22') + '")' : 'none'); } catch (e) {} /* 옛 라벨에 쓸 앨범 이름·연주자, 라벨 고르기의 '앨범 표지' 점 */
   const img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => { setCover(img); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(img); if (tape) tape.setCover(img, a.title || '', a.artist || ''); };
-  img.onerror = () => { setCover(null); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(null); if (tape) tape.setCover(null, a.title || '', a.artist || ''); };
+  img.onload = () => { setCover(img); renderer.setJacket(img); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(img); if (tape) tape.setCover(img, a.title || '', a.artist || ''); };
+  img.onerror = () => { setCover(null); renderer.setJacket(null); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(null); if (tape) tape.setCover(null, a.title || '', a.artist || ''); };
   const cv = a.cover || '', far = ATLAS && /^https:/i.test(cv); // http 주소(8792·8794 자체 표지)는 그대로 // Atlas: 바깥 사이트 표지는 8794 중계로 (라벨에 그리려면)
   img.src = far ? RL + '/cover?u=' + encodeURIComponent(cv) : ((ATLAS || /\/img\?key=/.test(cv)) && cv ? cv + (cv.includes('?') ? '&' : '?') + 'lp=1' : cv); /* Roon 표지(Connect)도 라벨용 주소를 따로 — 왼쪽 표지가 허락 표시 없이 먼저 받아 둔 것을 쓰면 막힘 (형 2026-12-05) */ // 상세창이 CORS 없이 받아 둔 같은 그림(캐시)을 피하려고 주소를 살짝 바꿈 if (!cv) img.onerror();
   renderer.setRecord(built.rec, built.vis);
   $('h-al').textContent = a.artist || ''; $('h-tt').textContent = a.title || ''; $('i-cv').src = a.cover || '';
-  if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
+  if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setJacket(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
   const tot = a.tracks.reduce((s, t) => s + (t.d || 0), 0);
   $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', a.format || ''].filter(Boolean).join('<br>');
   buildStrip(a);
@@ -1154,6 +1154,16 @@ const cartSvg = (k) => { const c = CART_SVG[k] || CART_SVG.orig; return '<svg vi
 const CART_LIST = [['orig', 'Standard'], ['v15', 'Black with brush'], ['dl103', 'Grey'], ['red', 'Red'], ['koetsu', 'Wood and gold']];
 let lpCart = (() => { try { const v = localStorage.getItem('alListenLpCart'); return v in CART_SVG ? v : 'orig'; } catch (e) { return 'orig'; } })();
 function setLpCart(v) { lpCart = v in CART_SVG ? v : 'orig'; try { localStorage.setItem('alListenLpCart', lpCart); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
+/* 보기 두 타입 (형 2026-12-06): 1 = 지금처럼(왼쪽 표지·오른쪽 곡목) / 2 = 재킷을 3D 바닥에 — 옆 글은 빼고 곡 정보는 아래 버튼 줄 위에. 데스크탑 LP만 */
+let lpJk = (() => { try { return localStorage.getItem('alListenJk') === '1'; } catch (e) { return false; } })();
+const jkFloor = () => lpJk && deck === 'lp' && !PHONE;
+{ const vw = document.getElementById('vw'); if (vw && !PHONE) { const b = document.createElement('button'); b.type = 'button'; b.dataset.jk = '1'; b.title = 'Album jacket on the floor'; b.className = 'v-jk';
+    b.innerHTML = '<i class="v-sep"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l6-6.5h12l-6 6.5z"/><path d="M3 20.5h12"/></svg>'; vw.appendChild(b);
+    b.addEventListener('click', (e) => { e.stopPropagation(); lpJk = !lpJk; try { localStorage.setItem('alListenJk', lpJk ? '1' : '0'); } catch (er) {} }); } }
+{ const np = document.createElement('div'); np.id = 'jknp'; np.className = 'jknp'; np.innerHTML = '<div class="c"></div><div class="t"></div><div class="p"></div>'; document.body.appendChild(np);
+  let last = ''; setInterval(() => { const on = jkFloor(); document.documentElement.classList.toggle('jkfloor', on); const jb = document.querySelector('#vw button[data-jk]'); if (jb) { jb.classList.toggle('on', lpJk); jb.style.display = deck === 'lp' ? '' : 'none'; }
+    if (!on) return; const T = $('h-tt').textContent || '', k = T.indexOf(':'), comp = window.__demoComposer || (k > 0 && k < 40 ? T.slice(0, k) : ''), tr = ($('i-nt').textContent || T).replace(/^\d+-\d+\s+/, ''), pf = window.__demoArtist || $('h-al').textContent || '', key = comp + '|' + tr + '|' + pf;
+    if (key !== last) { last = key; np.children[0].textContent = comp; np.children[1].textContent = tr; np.children[2].textContent = pf; } }, 400); }
 /* 판 색깔 (형 2026-12-06): 카트리지처럼 위로 뜨는 목록, 그림만 */
 function marbleThumb() {   /* 마블 작은 그림: 3D 판과 같은 계산(셰이더 vfb)으로 그림 */
   const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), fr = (v) => v - Math.floor(v);
@@ -1357,7 +1367,7 @@ function tick() {
   }
   // 메인 칸 각도는 고정 (형 2026-11-29: 돌면 정신 사나움)
   if (PHONE && document.documentElement.classList.contains('pt') !== innerHeight > innerWidth) document.documentElement.classList.toggle('pt', innerHeight > innerWidth); /* 돌림 신호를 놓쳐도 매 장면 맞춤 */
-  const cRect = PHONE ? canvas.getBoundingClientRect() : null, W = cRect && cRect.width > 0 ? cRect.width : innerWidth, H = cRect && cRect.height > 0 ? cRect.height : innerHeight /* 아이폰: 실제 캔버스 크기로 (주소창이 들고 날 때 innerWidth/Height와 어긋나 기기가 밀리던 것 — 코덱스 검사, 2026-12-02) */, L = MINI ? innerWidth * 0.26 : PHONE && innerWidth > innerHeight ? safeL() /* 아이폰 가로: 카메라 구멍만큼 비킴 (2026-12-02 시뮬레이터) */ : !PHONE && innerWidth > 760 ? $('info').getBoundingClientRect().right + 20 : 0, Rr = MINI ? 0 : PHONE && innerWidth > innerHeight && $('pp') ? W - $('pp').getBoundingClientRect().left + 10 /* 아이폰 가로: 오른쪽 타일판만큼 비킴 (형 2026-12-06: 집중 모드 취소, 되돌림) */ : !PHONE && innerWidth > 760 ? W - $(deck === 'tv' && $('tvlist') ? 'tvlist' : RAD() && $('rlist') ? 'rlist' : 'list').getBoundingClientRect().left + 20 : 0;
+  const cRect = PHONE ? canvas.getBoundingClientRect() : null, W = cRect && cRect.width > 0 ? cRect.width : innerWidth, H = cRect && cRect.height > 0 ? cRect.height : innerHeight /* 아이폰: 실제 캔버스 크기로 (주소창이 들고 날 때 innerWidth/Height와 어긋나 기기가 밀리던 것 — 코덱스 검사, 2026-12-02) */, L = MINI ? innerWidth * 0.26 : PHONE && innerWidth > innerHeight ? safeL() /* 아이폰 가로: 카메라 구멍만큼 비킴 (2026-12-02 시뮬레이터) */ : jkFloor() ? W * 0.24 /* 바닥 재킷: 왼쪽에 재킷 자리 */ : !PHONE && innerWidth > 760 ? $('info').getBoundingClientRect().right + 20 : 0, Rr = MINI ? 0 : jkFloor() ? 40 : PHONE && innerWidth > innerHeight && $('pp') ? W - $('pp').getBoundingClientRect().left + 10 /* 아이폰 가로: 오른쪽 타일판만큼 비킴 (형 2026-12-06: 집중 모드 취소, 되돌림) */ : !PHONE && innerWidth > 760 ? W - $(deck === 'tv' && $('tvlist') ? 'tvlist' : RAD() && $('rlist') ? 'rlist' : 'list').getBoundingClientRect().left + 20 : 0;
   soundTick();
   alignPanels(L, Rr, W, H); // 그리기 전에: TOP 카메라로 잠깐 계산
   if (deck === 'tv' && tvR) { const b = tvS.on ? (Date.now() - tvS.bootAt) / 700 : 0, pl = !!(tvO && tvO.playing), ti = tvIntroAt(); /* 켜면 가로줄이 펴지고, 영상이 잡히기 전엔 눈발 */
@@ -1408,7 +1418,7 @@ function tick() {
     if (pl && cd1Off && !CD2ON()) cd1Off = false;   /* 목록에서 틀면 전원 켜짐 */
     try { cd.draw({ toon, ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: -0.5 * Math.PI - v01 * 5 / 3 * Math.PI /* 0 = 6시 → 100% = 4시 (형 2026-12-01: 평소 10시쯤, 4시 넘으면 불안해서 막음) */, lit: cd1Off ? 0 : 1, power: !cd1Off, distK: (S.distK || 1) * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (frame++ % 15 === 0) hud(); return; }
-  try { renderer.draw({ toon, cart: lpCart, vc: lpVc, discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: SKINS[skin], faderY: S.faderY || 0, ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0), pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+  try { renderer.draw({ toon, cart: lpCart, vc: lpVc, jacket: jkFloor(), discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: SKINS[skin], faderY: S.faderY || 0, ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
   if (frame++ % 15 === 0) hud();
 }
 

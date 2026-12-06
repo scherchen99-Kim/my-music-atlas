@@ -107,6 +107,7 @@ uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, 
 float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float wfbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * wnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+uniform sampler2D uJk; /* 바닥에 놓은 앨범 재킷 그림 (형 2026-12-06) */
 uniform vec4 uFlat; /* 단색으로 칠하기 (선만 모드 구멍 등) — a > 0 일 때만 */
 void main() {
   if (uFlat.a > 0.0) { o = uFlat; return; }
@@ -156,13 +157,16 @@ void main() {
     alb *= mix(0.88, 1.04, smoothstep(0.15, 0.85, ring)) * (0.97 + 0.06 * fine); // 결 대비 줄임 (형 2026-11-29)
     rough = rough + (ring - 0.5) * 0.04;
   }
+  if (uMode == 9) {   /* 앨범 재킷: 윗면 = 표지 그림 원본 색, 옆면 = 판지 */
+    if (vO.z > 0.0028) { alb = pow(texture(uJk, vO.xy / 0.314 + 0.5).rgb, vec3(2.2)) * 0.75; rough = 0.6; } else { alb = vec3(0.30, 0.29, 0.27); rough = 0.8; }
+  }
   if (uMode == 5) gShMin = 0.5;  /* 바닥 그림자만 연하게 (흐리게 번지지 않고 경계는 그대로) */
   if (uMode == 5) {                                     // table: occlusion under the plinth
     vec2 q = abs(vP.xy - uFoot.xy) - uFoot.zw;
     ao *= mix(0.15, 1.0, smoothstep(-0.01, 0.07, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
     alb *= 0.9 + 0.2 * hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px));
   }
-  if (uToon > 0.5) { N = normalize(vN); if (!(uMode == 7 && uWoodOn > 0.5)) alb = uCol; } /* 일러스트: 도장 입자·헤어라인·결·칠 얼룩 없이 원래 색 한 면 (형 2026-12-01) */
+  if (uToon > 0.5) { N = normalize(vN); if (!(uMode == 7 && uWoodOn > 0.5) && uMode != 9) alb = uCol; } /* 일러스트: 도장 입자·헤어라인·결·칠 얼룩 없이 원래 색 한 면 (형 2026-12-01) */
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
 }`;
 
