@@ -68,7 +68,7 @@ if (Q.get('mini') !== '1') {
     const st = (b) => fetch(b + '/status', { cache: 'no-store' }).then((x) => x.json()).then((d) => (d && 'connected' in d ? { base: b, on: !!d.connected, zone: ('saved' in d ? d.saved : d.zone) || '', zones: (d.zones || []).map((z) => z.name), x: window.apHome ? 'Album Library' : 'Analog Play' } : null)).catch(() => null);
     const b = window.apHome ? O + '/rl' : force ? await window.apConnFind() : window.apConnBase();
     rc = b ? await st(b) : null; rcBusy = false; draw(); if (rc) load(); };
-  const setZone = (v) => { if (!rc || !v) return; const u = rc.base + '/zone', b = { zone: v, transfer: false }; /* 다음 재생부터 — 듣던 곡은 옮기지 않음 */
+  const setZone = (v) => { if (!rc || !v) return; const u = rc.base + '/zone', b = { zone: v }; window.__zPick = Date.now(); /* 형 2026-12-06: 고르면 듣던 곡도 그 존으로 옮김 (Connect가 옮기고 나머지는 멈춤) */
     fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then(() => { rc.zone = v; }).catch(() => {}).then(draw); };
   /* 재생할 곳 목록: 이 컴퓨터 출력(Mac · / PC ·)과 Roon 존을 묶어서 */
   const zOpts = (zs, cur) => { const o = (z) => '<option value="' + esc(z) + '"' + (z === cur ? ' selected' : '') + '>' + esc(z) + '</option>', loc = zs.filter((z) => /^(Mac|PC|Computer) · /.test(z)), rn = zs.filter((z) => !loc.includes(z));
@@ -80,9 +80,10 @@ if (Q.get('mini') !== '1') {
       return SEC(L.out, seg + now + G(P(L['d' + OS])) + N(L.devR2)); }
     if (rcBusy) return SEC(L.out, seg + G(P(L.look)));
     if (!rc || !rc.zones.length) return SEC(L.out, seg + G(P(L.needC)));
-    const ok = rc.zones.includes(rc.zone);
+    const pl = window.apRoonNow ? window.apRoonNow() : null, cur = pl && rc.zones.includes(pl.zone) && !(Date.now() - (window.__zPick || 0) < 15000) ? pl.zone : rc.zone; /* 방금 고른 존은 15초 동안 그대로 보여 줌 */ /* 지금 재생 중인 존을 먼저 보여 줌 (형 2026-12-06) — 표시만, Roon엔 명령 안 보냄 */
+    const ok = rc.zones.includes(cur);
     return SEC(L.out, seg + G(R(L.pon, '<select class="st-sel st-zone" aria-label="' + L.pon + '">' + (ok ? '' : '<option value="" selected>—</option>')
-      + zOpts(rc.zones, rc.zone) + '</select>')) + N(!ok ? L.ponPick : window.apHome ? L.zoneNh : /^(Mac|PC|Computer) · /.test(rc.zone) ? L.ponL : L.ponN + ' ' + L.ponD)   /* 데모는 이 컴퓨터 출력으로만 DAC에 감 (형 2026-12-06) */); };
+      + zOpts(rc.zones, cur) + '</select>')) + N(!ok ? L.ponPick : window.apHome ? L.zoneNh : /^(Mac|PC|Computer) · /.test(cur) ? L.ponL : L.ponN + ' ' + L.ponD)   /* 데모는 이 컴퓨터 출력으로만 DAC에 감 (형 2026-12-06) */); };
 
   /* 음악 소스 (형 2026-12-05: 외부 사용자 기준 — Roon 라이브러리 · 내 컴퓨터 폴더 둘 다 Analog Play Connect로) */
   const library = () => { const L = t(), x = window.apHome ? 'Album Library' : 'Analog Play';
@@ -93,7 +94,7 @@ if (Q.get('mini') !== '1') {
         + STEP(L.c2.replace('{x}', x)) + STEP(L.c3)) + (dl ? N(L.req) + N(L.blk) : '')); } /* 조건 (형 2026-12-05: 인텔 맥 뺌) */
     const sc = (st && st.scan) || {}, fs = (st && st.folders) || [], ron = window.apHome ? !!(st && st.roon && st.roon.state === 'paired') : !!(rc && rc.on);
     return SEC(L.src, G(R(L.rlib, '<i>' + (ron ? L.con : L.ncon) + '</i>')
-      + R(L.mfc, '<span class="st-r"><i>' + (!st ? '' : fs.length ? fs.length + (fs.length > 1 ? L.fN : L.f1) : L.none) + '</i><button class="st-b" data-act="fold">' + (fOpen ? L.done : fs.length ? L.manage : L.add) + '</button></span>')
+      + (!(window.apHome || localStorage.getItem('apLocalTab') === '1') ? '' : R(L.mfc, '<span class="st-r"><i>' + (!st ? '' : fs.length ? fs.length + (fs.length > 1 ? L.fN : L.f1) : L.none) + '</i><button class="st-b" data-act="fold">' + (fOpen ? L.done : fs.length ? L.manage : L.add) + '</button></span>')) /* 형 2026-12-06: 내 컴퓨터 폴더 칸 숨김 (코드는 남김, 다시 켜기: localStorage apLocalTab='1') */
       + (fOpen ? '<div class="st-fl">' + fs.map((f) => '<div class="st-f"><span>' + esc(f.path) + '</span>' + (rmP === f.path ? '<button class="st-b" data-rm="' + esc(f.path) + '">' + L.remove + '</button>' : '<button data-rm="' + esc(f.path) + '" aria-label="' + L.remove + '" title="' + L.rmTip + '">×</button>') + '</div>').join('')
         + '<form class="st-add"><input name="p" placeholder="' + L.path + '" autocomplete="off" spellcheck="false"><button class="st-b">' + L.add + '</button></form></div>' : '')
       + R(L.relist, '<span class="st-r"><i>' + (sc.running || (st && st.roon && st.roon.building) ? L.updating : '') + '</i>' + (sc.running ? '<button class="st-b" data-act="stop">' + L.stop + '</button>' : '<button class="st-b" data-act="scan">' + L.upd + '</button>') + '</span>'))
@@ -106,6 +107,7 @@ if (Q.get('mini') !== '1') {
   const load = () => (AB() ? fetch(AB() + '/api/state', { cache: 'no-store' }) : Promise.reject()).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { st = d; err = ''; }).catch(() => { err = 'off'; })
     .then(() => { draw(); clearTimeout(timer); if (pn.classList.contains('open') && !err) timer = setTimeout(load, st && ((st.scan && st.scan.running) || (st.roon && st.roon.building)) ? 1500 : 6000); });
   const open = () => { pn.classList.add('open'); html.classList.add('st-open'); msg = ''; rmP = ''; fOpen = false; draw(); load(); rcFind(); };
+  addEventListener('apout', () => { if (pn.classList.contains('open')) rcFind(); }); /* 열려 있는 동안 Roon이 재생을 시작하면 바로 DAC · Roon으로 */
   const close = () => { pn.classList.remove('open'); html.classList.remove('st-open'); clearTimeout(timer); };
   const act = (p) => p.then(() => { msg = ''; }).catch((e) => { msg = e.message; }).then(load);
 
@@ -114,7 +116,7 @@ if (Q.get('mini') !== '1') {
   pn.addEventListener('change', (e) => { if (e.target.classList.contains('st-zone')) return setZone(e.target.value); if (!e.target.classList.contains('st-sel')) return; localStorage.setItem('apLang', e.target.value); html.lang = e.target.value; label(); draw(); dispatchEvent(new CustomEvent('aplang', { detail: e.target.value })); });
   pn.addEventListener('click', (e) => {
     if (e.target.closest('.st-x')) return close();
-    const ob = e.target.closest('[data-out]'); if (ob) { localStorage.setItem('apOut', ob.dataset.out); if (ob.dataset.out === 'roon') rcFind(); else draw(); return; }
+    const ob = e.target.closest('[data-out]'); if (ob) { localStorage.setItem('apOut', ob.dataset.out); { const pl = window.apRoonNow ? window.apRoonNow() : null; if (ob.dataset.out === 'dev' && pl) localStorage.setItem('apOutPin', pl.key); else localStorage.removeItem('apOutPin'); } /* 직접 고른 건 자동이 덮지 않음 */ if (ob.dataset.out === 'roon') rcFind(); else draw(); return; }
     const sv = e.target.closest('[data-srcv]'); if (sv) { const k = sv.dataset.srcv, off = srcOff(); const nx = off.includes(k) ? off.filter((x) => x !== k) : off.concat(k); if (nx.length > 3) return; localStorage.setItem('apSrcOff', nx.join(',')); draw(); dispatchEvent(new CustomEvent('apsrc')); return; } /* 마지막 하나는 못 끔 */
     const s = e.target.closest('[data-sfx]'); if (s) { localStorage.setItem('apSfx', s.dataset.sfx); draw(); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { if (rmP === rm.dataset.rm) { rmP = ''; act(post('/api/folders', { remove: rm.dataset.rm })); } else { rmP = rm.dataset.rm; draw(); } return; }
