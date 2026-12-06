@@ -17,7 +17,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=26'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=27'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=30'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -167,6 +167,7 @@ async function loadAlbum(id, title) {
 const RLT = {};
 async function roonTracks(name) {
   const k = norm(name); if (RLT[k] !== undefined) return RLT[k]; RLT[k] = null;
+  if (PUB) return null; /* 공개용 연결 프로그램(8795)엔 /tracks 가 없음 → 부르면 404만 남음 (2026-12-06). 연결 프로그램에 생기면 이 줄을 뺄 것 */
   try { const d = await fetch(RL + '/tracks', { cache: 'no-store' }).then((r) => r.json()); if (d && d.ok && norm(d.album) === k) RLT[k] = { album: d.album, artist: d.artist, titles: (d.tracks || []).map((t) => norm(String(t.title).replace(/^\s*(?:\d+-)?\d+\.\s*/, ''))) }; } catch (e) {}
   return RLT[k];
 }
@@ -1072,7 +1073,7 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
   const PHD = { 'Drag or scroll': 'Drag', 'Turn the knob or scroll': 'Turn the knob', 'Tap for the next channel. Drag or scroll to step.': 'Tap for the next channel. Drag to step.' }; /* 아이폰엔 스크롤 없음 */
   const uiL = () => [['#albtn', 'Albums', 'Pick an album', 'below far2'], ['#uitog', 'Text', 'Show or hide the text on screen', 'below far'], ['#stbtn', 'Settings', 'Language · sources · sound', 'below'], [deck === 'tv' ? '#tvlist' : deck === 'radio' || deck === 'dab' ? '#rlist' : '#list', ...(deck === 'tv' ? ['Channels', 'Tap a channel to watch'] : deck === 'radio' || deck === 'dab' ? ['Stations', 'Tap a station to listen'] : ['Tracks', 'Tap a track to play it']), 'left'],
     ['#deck', 'Device', 'Switch the player', 'above'], ['#vw', 'View', 'Camera angle. Drag to rotate, scroll to zoom, right-drag to move.', 'above'], ['#look', 'Look', '3D, illustration or lines', 'above'],
-    ['#col', 'Color', 'Change the body color', 'above'], ['#sndi', 'Sound', 'Original: music only. Vinyl: adds needle and surface noise.', 'above far']];
+    ['#col', 'Color', 'Change the body color', 'above'], ['#tune', 'Tuning', 'Extra touches', 'above'] /* 형 2026-12-06: 튜닝 칸 설명 '추가 꾸미기' */, ['#sndi', 'Sound', 'Original: music only. Vinyl: adds needle and surface noise.', 'above far']];
   const drawP = () => { const W = innerWidth, H = innerHeight, out = []; tu.classList.remove('pk');
     const pv = DEMO && devOut() && deck !== 'tv' && deck !== 'radio' && deck !== 'dab'; /* 아이폰 데모 소리: 웹은 볼륨을 못 바꿈 — 오해 없게 (형 2026-12-05) */
     for (const [P, t, d] of parts()) { const c = cdToScreen(P); if (c && c[0] > 8 && c[0] < W - 8 && c[1] > 60 && c[1] < H - 8) out.push([c[0], c[1], t, pv && t === 'Volume' ? 'With Roon output, this works. On this iPhone, use the side buttons.' : PHD[d] || d]); }
@@ -1256,13 +1257,14 @@ function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
 /* CD 인쇄면 (형 2026-12-06): 표지 그림 / 은색 반사면에 글자만(초기 CD) / 흰 인쇄 / 골드 CD */
-const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['white', 'White'], ['gold', 'Gold'], ['mimi', 'Mimi']];   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
-const CDPR_BG = { mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover', silver: 'conic-gradient(from 30deg,#cfd2d6,#f2f3f5,#b9c4d0,#e9e2d4,#cfd2d6,#f4f4f6,#c3cbd6,#cfd2d6)', white: '#e8e6e1', gold: 'conic-gradient(from 30deg,#c9952f,#f3d27a,#b07d22,#e9c262,#c9952f,#f6dc8c,#b8862a,#c9952f)' };
+const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['white', 'White'], ['gold', 'Gold'], ['mimi', 'Mimi'], ['dg', 'Yellow band'], ['philips', 'Blue star'], ['decca', 'Ear'], ['emi', 'Wings'], ['ecm', 'Quiet silver'], ['bluenote', 'Blue']];   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
+const CDPR_IMG = { mimi: './vinyl/mimi-disc.jpg?v=1', dg: './cdprint/cd-dg.jpg?v=1', philips: './cdprint/cd-philips.jpg?v=1', decca: './cdprint/cd-decca.jpg?v=1', emi: './cdprint/cd-emi.jpg?v=1', ecm: './cdprint/cd-ecm.jpg?v=1', bluenote: './cdprint/cd-bluenote.jpg?v=1' };
+const CDPR_BG = { mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover', dg: 'url(./cdprint/cd-dg-s.jpg?v=1) center/cover', philips: 'url(./cdprint/cd-philips-s.jpg?v=1) center/cover', decca: 'url(./cdprint/cd-decca-s.jpg?v=1) center/cover', emi: 'url(./cdprint/cd-emi-s.jpg?v=1) center/cover', ecm: 'url(./cdprint/cd-ecm-s.jpg?v=1) center/cover', bluenote: 'url(./cdprint/cd-bluenote-s.jpg?v=1) center/cover', silver: 'conic-gradient(from 30deg,#cfd2d6,#f2f3f5,#b9c4d0,#e9e2d4,#cfd2d6,#f4f4f6,#c3cbd6,#cfd2d6)', white: '#e8e6e1', gold: 'conic-gradient(from 30deg,#c9952f,#f3d27a,#b07d22,#e9c262,#c9952f,#f6dc8c,#b8862a,#c9952f)' };
 const cdPrStyle = (k) => { if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
 let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; } catch (e) { return 'cover'; } })();
-let cdPrImg = null;
-function cdPrApply() { if (!cd) return; if (cdPr !== 'mimi') { try { cd.setPrint(cdPr); } catch (e) {} return; }
-  if (cdPrImg) { cd.setPrint('mimi', cdPrImg); return; } const im = new Image(); im.onload = () => { cdPrImg = im; if (cdPr === 'mimi') try { cd.setPrint('mimi', im); } catch (e) {} }; im.src = './vinyl/mimi-disc.jpg?v=1'; }
+const cdPrImgs = {};   /* 그림 판(미미·옛 레이블)은 한 번 불러 두고 다시 씀 */
+function cdPrApply() { if (!cd) return; const k = cdPr, u = CDPR_IMG[k]; if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
+  if (cdPrImgs[k]) { cd.setPrint(k, cdPrImgs[k]); return; } const im = new Image(); im.onload = () => { cdPrImgs[k] = im; if (cdPr === k) try { cd.setPrint(k, im); } catch (e) {} }; im.src = u; }
 function setCdPr(v) { cdPr = CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; try { localStorage.setItem('alListenCdPr', cdPr); } catch (e) {} cdPrApply(); }
 cdPrApply();
 function openCdPrPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'cdpr') return; }
