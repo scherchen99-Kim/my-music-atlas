@@ -37,6 +37,7 @@ const D = {
   'Tuning': ['튜닝', 'チューニング', '调校', 'Ajustes'],
   'Dust cover': ['먼지 덮개', 'ダストカバー', '防尘罩', 'Tapa antipolvo'],
   'Swirl': ['소용돌이', 'スワール', '漩涡', 'Remolino'],
+  'Spiral': ['나선', 'スパイラル', '螺旋', 'Espiral'],
   'Marble': ['마블', 'マーブル', '大理石纹', 'Mármol'],
   'Cartridge': ['카트리지', 'カートリッジ', '唱头', 'Cápsula'],
   'Standard': ['기본', '標準', '标准', 'Estándar'],

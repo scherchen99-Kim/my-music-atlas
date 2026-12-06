@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=gr1';
+import { Renderer } from './vinyl/render.js?v=sp2';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c61';
@@ -1187,7 +1187,7 @@ const JK_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5"
     if (!on) return; const T = $('h-tt').textContent || '', k = T.indexOf(':'), comp = window.__demoComposer || (k > 0 && k < 40 ? T.slice(0, k) : ''), tr = ($('i-nt').textContent || T).replace(/^\d+-\d+\s+/, ''), pf = window.__demoArtist || $('h-al').textContent || '', key = comp + '|' + tr + '|' + pf;
     if (key !== last) { last = key; np.children[0].textContent = comp; np.children[1].textContent = tr; np.children[2].textContent = pf; } }, 400); }
 /* 튜닝 (형 2026-12-06): 라벨 · 카트리지 · 판 색깔을 한 단추로 — 누르면 세 줄 목록이 위로, 골라도 닫히지 않음(이것저것 맞춰 보게), 바깥 누르면 닫힘 */
-const VC_RING = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: '#b9b7b2', swirl: '#c4607c' };
+const VC_RING = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: '#b9b7b2', swirl: '#c4607c', spiral: '#8a8a8a' };
 const tuneStyle = () => lblStyle(lpLabel) + ';--vcr:' + (VC_RING[lpVc] || VC_RING.black);
 function openTunePop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'tune') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop tunepop'; pop.dataset.k = 'tune';
@@ -1209,6 +1209,12 @@ function swirlThumb() {   /* 소용돌이 작은 그림: 3D와 같은 세 색 �
     for (let ch = 0; ch < 3; ch++) im.data[q + ch] = P[k][ch]; im.data[q + 3] = 255; }
   x.putImageData(im, 0, 0); return c.toDataURL();
 }
+function spiralThumb() {   /* 바둑판 나선 작은 그림: 3D와 같은 계산 */
+  const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), fr = (v) => v - Math.floor(v);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const qx = (i / N - 0.5) * 0.30, qy = (0.5 - j / N) * 0.30, r = Math.max(1e-3, Math.hypot(qx, qy)), ph = Math.atan2(qy, qx) / 6.28318531, lr = Math.log(r / 0.15), a = ph * 24 - lr * 4, b = lr * 3.8, w = ((fr(a) < 0.5) === (fr(b) < 0.5)) ? 232 : 22, q = (j * N + i) * 4;
+    im.data[q] = im.data[q + 1] = im.data[q + 2] = w; im.data[q + 3] = 255; }
+  x.putImageData(im, 0, 0); return c.toDataURL();
+}
 function marbleThumb() {   /* 마블 작은 그림: 3D 판과 같은 계산(셰이더 vfb)으로 그림 */
   const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), fr = (v) => v - Math.floor(v);
   const hash = (px, py) => { px = fr(px * 123.34); py = fr(py * 456.21); const d = px * (px + 45.32) + py * (py + 45.32); px += d; py += d; return fr(px * py); };
@@ -1220,9 +1226,9 @@ function marbleThumb() {   /* 마블 작은 그림: 3D 판과 같은 계산(셰�
     for (let ch = 0; ch < 3; ch++) im.data[k + ch] = W[ch] + (B[ch] - W[ch]) * t; im.data[k + 3] = 255; }
   x.putImageData(im, 0, 0); return c.toDataURL();
 }
-const VC_BG = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: 'url(' + marbleThumb() + ') center/cover', swirl: 'url(' + swirlThumb() + ') center/cover' };
+const VC_BG = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: 'url(' + marbleThumb() + ') center/cover', swirl: 'url(' + swirlThumb() + ') center/cover', spiral: 'url(' + spiralThumb() + ') center/cover' };
 const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
-const VC_LIST = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl']];
+const VC_LIST = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['spiral', 'Spiral']];
 let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG ? v : 'black'; } catch (e) { return 'black'; } })();
 function setLpVc(v) { lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
 function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'vc') return; }

@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=gr1';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=sp2';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl7';
 import {
@@ -424,7 +424,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     }
     { const p = st.model === 'vintage' ? 'vr' : 'lr', off2 = [0, 0, 0]; items.push([m[p + 'rca'], I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off2, [0.3, 1.6]], [m[p + 'rcaHole'], I, [0.006, 0.006, 0.006], 0.9, 0, 0, off2], [m[p + 'ringW'], I, [0.80, 0.80, 0.78], 0.5, 0, 0, off2, [0.2, 1.0]], [m[p + 'ringR'], I, [0.60, 0.05, 0.04], 0.5, 0, 0, off2, [0.2, 1.0]],
       [m[p + 'gnd'], I, [0.72, 0.72, 0.74], 0.3, 1, 0, off2], ...(p === 'vr' ? [[m.vrdc, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off2], [m.vrdcHole, I, [0.015, 0.015, 0.016], 0.55, 0, 0, off2, [0.3, 0.6]]] : [[m[p + 'dc'], I, [0.65, 0.65, 0.67], 0.3, 1, 0, off2], [m[p + 'dcHole'], I, [0.008, 0.008, 0.008], 0.9, 0, 0, off2]]), [m[p + 'sw'], I, [0.03, 0.03, 0.032], 0.5, 0, 0, off2], [m[p + 'screws'], I, [0.55, 0.55, 0.57], 0.35, 1, 0, off2]); this._rearN = 9; } /* 뒷면 (형 2026-12-01) */
-    const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]] }, vc = VC[st.vc] || [[0, 0, 0, 0]], vc2 = vc[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
+    const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]] }, vc = VC[st.vc] || [[0, 0, 0, 0]], vc2 = vc[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);
 
     // 1. shadow map from the key light
