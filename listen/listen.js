@@ -1138,10 +1138,15 @@ const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[
 var LID_BTN = (() => { try { return localStorage.getItem('apLidBtn') === '1'; } catch (e) { return false; } })();
 const LBL_BTNS = '<button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button><button data-vcopen="1" title="Record colour"></button>' + (LID_BTN ? '<button data-lid="1" title="Dust cover"></button>' : '');
 const LBL_DOTS = PHONE ? '<span class="gsep"></span>' + LBL_BTNS : '';   /* 형 2026-12-06: 데스크탑은 아래 줄 '튜닝' 칸으로 옮김 (재킷·라벨·카트리지·판 색깔), 아이폰은 색상 칸 그대로 — 다시 켜기: localStorage apLidBtn='1' (덮개) */
+/* 목록이 길면 아래 화살표 (형 2026-12-06): 더 있다는 표시, 누르면 한 화면 내려감, 끝까지 내리면 사라짐 */
+function lbMore(pop) { requestAnimationFrame(() => { if (pop.scrollHeight <= pop.clientHeight + 4) return; const m = document.createElement('button'); m.type = 'button'; m.className = 'lbmore'; m.setAttribute('aria-label', 'More');
+  m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>'; pop.appendChild(m);
+  const upd = () => m.classList.toggle('end', pop.scrollTop + pop.clientHeight >= pop.scrollHeight - 6); pop.addEventListener('scroll', upd, { passive: true }); upd();
+  m.addEventListener('click', (e) => { e.stopPropagation(); pop.scrollBy({ top: pop.clientHeight * 0.8, behavior: 'smooth' }); }); }); }
 function openLabelPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k !== 'cart') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop';
   pop.innerHTML = LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh"></div>' : '<button type="button" data-lbk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i></button>').join(''); /* 형 2026-12-06: 글 없이 라벨 그림만 (이름은 상표 문제) */
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
+  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-lbk]'); if (!b) return; e.stopPropagation(); setLpLabel(b.dataset.lbk); pop.remove(); });
   setTimeout(() => { const off = (e) => { if (!pop.contains(e.target)) { pop.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0); }
@@ -1222,14 +1227,14 @@ function setLpVc(v) { lpVc = v in VC_BG ? v : 'black'; try { localStorage.setIte
 function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'vc') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'vc';
   pop.innerHTML = VC_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
+  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
 function openCartPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'cart') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop cartpop'; pop.dataset.k = 'cart';
   pop.innerHTML = CART_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-ck="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpCart ? 'on' : '') + '"><i>' + cartSvg(r[0]) + '</i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
+  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-ck]'); if (!b) return; e.stopPropagation(); setLpCart(b.dataset.ck); pop.remove(); });
   setTimeout(() => { const off = (e) => { if (!pop.contains(e.target) && !anchor.contains(e.target)) { pop.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0); }

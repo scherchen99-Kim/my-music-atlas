@@ -699,7 +699,13 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 /* 튜닝 칸 (형 2026-12-06): 재킷 단추는 보기 칸 단추 모양, 나머지 셋은 색 점과 같은 동그라미 */
 #tune{display:inline-flex;align-items:center;gap:6px}
 #tune .tskins{display:inline-flex;align-items:center;gap:8px;padding-right:10px}
-#tune button[data-jk].on{background:rgba(255,255,255,.16)}
+#tune button[data-jk],#tune button[data-jk].on{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);display:grid;place-items:center;color:#fff}   /* 다른 튜닝 단추와 같은 동그라미 */
+#tune button[data-jk].on{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 2px rgba(0,0,0,.6),0 0 0 3.5px rgba(255,255,255,.9)}
+#tune button[data-jk] svg{width:15px;height:15px;vertical-align:0}
+#tune{gap:8px;padding-left:12px}
+.lbpop .lbmore{position:sticky;bottom:-8px;margin:-4px -8px -8px;width:calc(100% + 16px);min-height:34px;flex:none;display:grid;place-items:center;border-radius:0 0 14px 14px;background:linear-gradient(rgba(22,22,24,0),rgba(22,22,24,.96) 45%);color:#fff;opacity:.85;transition:opacity .2s}
+.lbpop .lbmore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.lbpop .lbmore.end{opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
@@ -722,6 +728,6 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t720"></script>
+<script type="module" src="./listen.js?v=t721"></script>
 </body>
 </html>
