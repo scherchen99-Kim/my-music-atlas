@@ -1179,7 +1179,7 @@ const jkFloor = () => lpJk && (deck === 'lp' || deck === 'cd') && !PHONE && !too
 const JK_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"/></svg>', JK_FLOOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 9h7.6l3.2 6.2H5z"/></svg>';   /* 형 2026-12-06 그림대로: 네모 / 사다리꼴 */
 { const col = document.getElementById('skins'), host = col && col.closest('.isl'); if (host && !PHONE) {   /* '튜닝' 칸 (형 2026-12-06): 재킷 바닥 · 라벨 · 카트리지 · 판 색깔을 한 줄에 — LP에서만 보임 */
     const isl = document.createElement('span'); isl.className = 'isl'; isl.id = 'tune'; isl.dataset.lab = 'Tuning';
-    isl.innerHTML = '<button type="button" data-jk="1" title="Album jacket on the floor" class="v-jk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l6-6.5h12l-6 6.5z"/><path d="M3 20.5h12"/></svg></button><span class="skins tskins tlp">' + LBL_BTNS + '</span><span class="skins tskins tcd"><button type="button" data-cdpropen="1" title="Disc print"></button><button type="button" data-stabopen="1" title="Stabilizer"></button><button type="button" data-caseopen="1" title="CD case"></button></span>';   /* CD 튜닝 (형 2026-12-06) */
+    isl.innerHTML = '<button type="button" data-jk="1" title="Album jacket on the floor" class="v-jk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l6-6.5h12l-6 6.5z"/><path d="M3 20.5h12"/></svg></button><span class="skins tskins tlp">' + LBL_BTNS + '</span><span class="skins tskins tcd"><button type="button" data-cdpropen="1" title="Disc print"></button><button type="button" data-caseopen="1" title="CD case"></button><button type="button" data-stabopen="1" title="Stabilizer"></button></span>';   /* CD 튜닝 (형 2026-12-06) — 케이스를 스테빌라이저 앞으로 (형 2026-12-07) */
     host.after(isl); try { window.__i18n && window.__i18n.apply(isl); } catch (e) {}
     isl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.jk) { lpJk = !lpJk; try { localStorage.setItem('alListenJk', lpJk ? '1' : '0'); } catch (er) {} }
@@ -1237,11 +1237,11 @@ const PD_SRC = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 미미 판 (형 2026-
 let pdShown = '';
 function pdApply() { VC_BG.photo = 'url(' + (pdUrl || pdEmptyThumb()) + ') center/cover'; pdShown = ''; }
 function pdTex() { const src = lpVc === 'photo' ? pdUrl : PD_SRC[lpVc]; if (!src || pdShown === src) return; pdShown = src; const im = new Image(); im.onload = () => { if (pdShown === src) try { renderer.setPhotoDisc(im); } catch (e) {} }; im.src = src; }   /* 그림 판은 고른 것만 올림 (사진 판·미미 판이 같은 자리를 씀) */
-function pdPick() { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+function pdPick(done) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
     im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, n = Math.min(w, h), S = Math.min(1600, n), c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(im, (w - n) / 2, (h - n) / 2, n, n, 0, 0, S, S); URL.revokeObjectURL(u);
       let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e2) {} }
-      pdUrl = d; pdApply(); setLpVc('photo'); };
+      pdUrl = d; pdApply(); try { delete cdPrImgs.photo; } catch (e) {} if (done) done(); else setLpVc('photo'); };   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
     im.onerror = () => URL.revokeObjectURL(u); im.src = u; };
   inp.click(); }
 pdApply();
@@ -1258,7 +1258,7 @@ function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
 /* CD 인쇄면 (형 2026-12-06): 표지 그림 / 은색 반사면에 글자만(초기 CD) / 흰 인쇄 / 골드 CD */
-const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['white', 'White'], ['gold', 'Gold'], ['mimi', 'Mimi'], ['dg', 'Yellow band'], ['philips', 'Red band'], ['decca', 'Blue & red'], ['emi', 'Red ring'], ['ecm', 'Quiet silver'], ['bluenote', 'Blue'], ['orange', 'Orange']];   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
+const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['gold', 'Gold'], ['dg', 'Yellow band'], ['philips', 'Red band'], ['decca', 'Blue & red'], ['emi', 'Red ring'], ['bluenote', 'Blue'], ['orange', 'Orange'], ['mimi', 'Mimi'], ['photo', 'My photo']];   /* 형 2026-12-07: 흰색·조용한 은색 뺌(다시 넣으려면 ['white', 'White'], ['ecm', 'Quiet silver'] 를 이 목록에), 미미 끝, 내 사진 추가 */   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
 const CDPR_IMG = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 6종 CD 인쇄는 그림 대신 코드로 (형 2026-12-07, cd/cd-ink.js) — 옛 아리 그림은 cdprint/ 에 남겨 둠 */
 const CDPR_BG = { mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover', dg: 'url(./cdprint/cd-dg-s.jpg?v=1) center/cover', philips: 'url(./cdprint/cd-philips-s.jpg?v=1) center/cover', decca: 'url(./cdprint/cd-decca-s.jpg?v=1) center/cover', emi: 'url(./cdprint/cd-emi-s.jpg?v=1) center/cover', ecm: 'url(./cdprint/cd-ecm-s.jpg?v=1) center/cover', bluenote: 'url(./cdprint/cd-bluenote-s.jpg?v=1) center/cover', silver: 'conic-gradient(from 30deg,#cfd2d6,#f2f3f5,#b9c4d0,#e9e2d4,#cfd2d6,#f4f4f6,#c3cbd6,#cfd2d6)', white: '#e8e6e1', gold: 'conic-gradient(from 30deg,#c9952f,#f3d27a,#b07d22,#e9c262,#c9952f,#f6dc8c,#b8862a,#c9952f)' };
 const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: 은색 위에 그 인쇄를 작게 */
@@ -1266,10 +1266,10 @@ const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: �
   const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.scale(160 / 1024, 160 / 1024);
   try { drawInk(x, k, (album && album.title) || 'Album', (album && album.artist) || 'Artist', ((album && album.tracks) || []).map((t) => t.title || '')); } catch (e) {}
   return (inkThumbs[key] = 'url(' + c.toDataURL('image/png') + ') center/cover,' + CDPR_BG.silver); }
-const cdPrStyle = (k) => { if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
+const cdPrStyle = (k) => { if (k === 'photo') return '--vcb:' + VC_BG.photo; if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
 let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; } catch (e) { return 'cover'; } })();
 const cdPrImgs = {};   /* 그림 판(미미·옛 레이블)은 한 번 불러 두고 다시 씀 */
-function cdPrApply() { if (!cd) return; const k = cdPr, u = CDPR_IMG[k]; if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
+function cdPrApply() { if (!cd) return; const k = cdPr, u = k === 'photo' ? pdUrl : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
   if (cdPrImgs[k]) { cd.setPrint(k, cdPrImgs[k]); return; } const im = new Image(); im.onload = () => { cdPrImgs[k] = im; if (cdPr === k) try { cd.setPrint(k, im); } catch (e) {} }; im.src = u; }
 function setCdPr(v) { cdPr = CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; try { localStorage.setItem('alListenCdPr', cdPr); } catch (e) {} cdPrApply(); }
 cdPrApply();
@@ -1278,7 +1278,9 @@ function openCdPrPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if
   pop.innerHTML = CDPR_LIST.map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === cdPr ? 'on' : '') + '"><i style="' + cdPrStyle(r[0]) + '"></i></button>').join('');
   document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
-  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); setCdPr(b.dataset.pk); pop.remove(); });
+  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); const v = b.dataset.pk; pop.remove();
+    if (v === 'photo' && (!pdUrl || cdPr === 'photo')) { pdPick(() => { delete cdPrImgs.photo; setCdPr('photo'); }); return; }   /* 내 사진: 사진이 없거나 이미 골랐으면 파일 고르기 */
+    setCdPr(v); });
 }
 /* CD 1 스테빌라이저(누름쇠) 교체 (형 2026-12-06: 카트리지 대신) — CD 2는 누름쇠 없음 */
 const STAB_LIST = [['std', 'Standard'], ['black', 'Black'], ['brass', 'Brass'], ['small', 'Small magnetic']];
