@@ -5,7 +5,7 @@ export function setCover(img) { cover = img || null; }
 /* 옛 LP 라벨 (형 2026-12-06): 아리가 그린 1950~60년대 라벨 그림 + 비워 둔 자리에 앨범 이름·연주자를 그 시절 인쇄처럼 */
 export function setVintage(v) { vint = v || null; }
 export function setLabelInfo(o) { info = { title: (o && o.title) || '', artist: (o && o.artist) || '' }; }
-const SERIF = 'Georgia, "Times New Roman", serif';
+const SERIF = 'Georgia, "Times New Roman", serif', SANS = '"Futura", "Century Gothic", "Avenir Next", sans-serif', COND = '"Helvetica Neue", Arial, sans-serif';
 function wrap(x, s, maxW, lines, force) {   /* 단어 단위 줄바꿈 — 다 안 들어가면 null (force면 마지막 줄 …) */
   const words = s.split(/\s+/), out = []; let cur = '', used = 0;
   for (const w of words) { const t = cur ? cur + ' ' + w : w; if (x.measureText(t).width <= maxW || !cur) { cur = t; used++; } else { out.push(cur); if (out.length >= lines) { cur = ''; break; } cur = w; used++; } }
@@ -16,25 +16,35 @@ function wrap(x, s, maxW, lines, force) {   /* 단어 단위 줄바꿈 — 다 �
   while (last && x.measureText(last + '…').width > maxW) last = last.slice(0, -1);
   r[r.length - 1] = last.trimEnd() + '…'; return r; }
 /* 글자 크기를 size→min 으로 줄여 가며 lines 줄 안에 넣고, y(중심)부터 그림. 마지막 줄 아래 위치를 돌려줌 */
-function put(x, s, y, maxW, size, min, style, lines, color, lh = 1.2) {
+function put(x, s, y, maxW, size, min, style, lines, color, lh = 1.2, F = SERIF, cx = C) {
   s = String(s || '').trim(); if (!s) return y;
   let rows = null, z = size;
   const cut = lines > 1 && /:\s/.test(s) ? [s.slice(0, s.indexOf(':') + 1), s.slice(s.indexOf(':') + 1).trim()] : null;   /* '작곡가: 작품'은 쌍점 뒤에서 줄바꿈 */
-  for (; z >= min; z -= 2) { x.font = style + ' ' + z + 'px ' + SERIF; if (cut && cut.every((t) => x.measureText(t).width <= maxW)) { rows = cut; break; } rows = wrap(x, s, maxW, lines); if (rows) break; }
-  if (!rows) { z = min; x.font = style + ' ' + z + 'px ' + SERIF; rows = wrap(x, s, maxW, lines, true); }
+  for (; z >= min; z -= 2) { x.font = style + ' ' + z + 'px ' + F; if (cut && cut.every((t) => x.measureText(t).width <= maxW)) { rows = cut; break; } rows = wrap(x, s, maxW, lines); if (rows) break; }
+  if (!rows) { z = min; x.font = style + ' ' + z + 'px ' + F; rows = wrap(x, s, maxW, lines, true); }
   x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
-  rows.forEach((t, i) => x.fillText(t, C, y + i * z * lh)); return y + (rows.length - 1) * z * lh + z * 0.6; }
-function vintText(x, k) {
+  rows.forEach((t, i) => x.fillText(t, cx, y + i * z * lh)); return y + (rows.length - 1) * z * lh + z * 0.6; }
+function vintText(x, k) {   /* 형 2026-12-06: 글자 크게 — 3D에서 무슨 곡인지 보이게 */
   const T = info.title, A = info.artist;
   if (k === 'black') {   /* 검정·은색 띠: 띠 아래 검정 칸 — 흰 대문자 세리프 */
-    const y = put(x, T.toUpperCase(), S * 0.585, S * 0.60, 38, 22, 'bold', 2, '#f1efe9');
-    put(x, A.toUpperCase(), Math.max(y + 28, S * 0.70), S * 0.56, 26, 18, '', 2, 'rgba(241,239,233,.9)');
+    const y = put(x, T.toUpperCase(), S * 0.585, S * 0.66, 62, 32, 'bold', 3, '#f1efe9', 1.12);
+    put(x, A.toUpperCase(), y + 26, S * 0.56, 44, 26, '', 2, 'rgba(241,239,233,.92)', 1.15);
   } else if (k === 'blue') {   /* 파랑·금: 띠 아래 파랑 칸 — 금색 세리프 */
-    const y = put(x, T, S * 0.665, S * 0.64, 40, 22, 'bold', 2, '#d8b35c');
-    put(x, A, Math.max(y + 26, S * 0.76), S * 0.56, 28, 18, 'italic', 2, '#d8b35c');
+    const y = put(x, T, S * 0.665, S * 0.74, 64, 32, 'bold', 2, '#d8b35c', 1.12);
+    put(x, A, y + 22, S * 0.6, 46, 26, 'italic', 2, '#d8b35c', 1.15);
+  } else if (k === 'dg') {   /* 노랑 튤립: 아래 노랑 칸 — 빨간 글씨, 둥근 고딕 */
+    const y = put(x, T, S * 0.62, S * 0.76, 62, 32, 'bold', 3, '#b8322a', 1.12, SANS);
+    put(x, A, y + 24, S * 0.62, 46, 26, '', 2, '#b8322a', 1.15, SANS);
+  } else if (k === 'impulse') {   /* 주황·회색: 가운데 주황 원 — 위 연주자, 아래 앨범 이름, 검정 굵은 대문자 */
+    put(x, A.toUpperCase(), S * 0.27, S * 0.50, 52, 28, 'bold', 2, '#1a1a1a', 1.1, COND);
+    put(x, T.toUpperCase(), S * 0.60, S * 0.62, 50, 26, 'bold', 3, '#1a1a1a', 1.1, COND);
+  } else if (k === 'bluenote') {   /* 파랑·흰색: 흰 칸 — 위 앨범 이름, 아래 연주자, 파란 대문자 */
+    const cx = S * 0.575;
+    put(x, T.toUpperCase(), S * 0.38, S * 0.62, 52, 26, '500', 3, '#1f3f9e', 1.1, SANS, cx);
+    put(x, A.toUpperCase(), S * 0.63, S * 0.62, 62, 32, '500', 2, '#1f3f9e', 1.1, SANS, cx);
   } else if (k === 'red') {   /* 빨강: 가운데 원 — 위엔 앨범 이름, 아래(가운데 축 피해서) 연주자, 흰 글씨 */
-    put(x, T, S * 0.34, S * 0.48, 38, 22, 'bold', 2, '#f6f1e8');
-    put(x, A.toUpperCase(), S * 0.63, S * 0.46, 26, 18, '', 2, 'rgba(246,241,232,.95)');
+    put(x, T, S * 0.255, S * 0.56, 62, 30, 'bold', 3, '#f6f1e8', 1.1);
+    put(x, A.toUpperCase(), S * 0.62, S * 0.52, 46, 26, '', 2, 'rgba(246,241,232,.95)', 1.15);
   }
 }
 export function drawLabel() {
