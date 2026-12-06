@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=lc2';
+import { Renderer } from './vinyl/render.js?v=vc4';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c61';
@@ -827,7 +827,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     if (['dev', 'view', 'look', 'col'].includes(a)) { if (tab !== a) { tab = a; drawOpt(); return; }
       if (a === 'dev') { const ts = TYPES.filter((t) => modsOf(t[1]).length && /^(RADIO|TV)$/.test(t[0]) === BCAST(deck)), /* 같은 묶음끼리만 */ n = ts.findIndex((t) => t[0] === devType(devName())), id = ts[(n + 1) % ts.length][1], m = modsOf(id); (m[lastM[id] || 0] || m[0]).click(); }
       else if (a === 'view') cycle('#vw button[data-v]'); else if (a === 'look') cycle('#look button[data-t]');
-      else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.lbopen && !b.dataset.cartopen), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
+      else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.lbopen && !b.dataset.cartopen && !b.dataset.vcopen), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
       setTimeout(drawOpt, 60); return; }
     if (deck === 'tv') { if (a === 'prev') tvTune(tvS.ch - 1); else if (a === 'next') tvTune(tvS.ch + 1); else if (a === 'play') { tvPower(!tvS.on); powerSnd(tvS.on); } else if (tvS.on) { tvPower(false); powerSnd(false); } }
     else if (RAD()) { if (a === 'prev') radioSeek(-1); else if (a === 'next') radioSeek(1); else if (a === 'play') { if (!tuner.on) { const st = tuner.station(); if (!st) tuner.tune(tuner.list[0].f); } powerSnd(tuner.power()); } else if (tuner.on) { tuner.power(false); powerSnd(false); } }
@@ -845,11 +845,11 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     const L = tab === 'dev' ? ms.map((d, i) => it('md:' + DEVS.indexOf(d), 'Model ' + (i + 1), on(d), micSvg(id, i)))
       : tab === 'view' ? vis('#vw button[data-v]').map((b) => it('vw:' + b.dataset.v, b.textContent, on(b), '<svg viewBox="0 0 24 24">' + (IC['v_' + b.dataset.v] || '') + '</svg>'))
       : tab === 'look' ? vis('#look button[data-t]').map((b) => it('lk:' + b.dataset.t, b.textContent, on(b), lookSvg(b.dataset.t)))
-      : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.cartopen ? '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>' : b.dataset.lbopen ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : colSvg(b.getAttribute('style'))));
+      : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.cartopen ? '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>' : b.dataset.vcopen ? '<i class="lbth vcth" style="' + vcStyle(lpVc) + '"></i>' : b.dataset.lbopen ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : colSvg(b.getAttribute('style'))));
     const h = L.join(''); if (h + tab === optKey) return; optKey = h + tab; const el = $('pp-opt'); el.innerHTML = h;
     el.style.setProperty('--n', L.length); el.dataset.n = L.length; el.dataset.tab = tab; el.style.setProperty('--i', ['dev', 'view', 'look', 'col'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); };
   $('pp-opt').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; e.stopPropagation(); const [k, v] = b.dataset.o.split(':');
-    if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else { const o = document.querySelectorAll('#skins button')[+v]; if (o) { if (o.dataset.lbopen) openLabelPop(b); else if (o.dataset.cartopen) openCartPop(b); else o.click(); } }
+    if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else { const o = document.querySelectorAll('#skins button')[+v]; if (o) { if (o.dataset.lbopen) openLabelPop(b); else if (o.dataset.cartopen) openCartPop(b); else if (o.dataset.vcopen) openVcPop(b); else o.click(); } }
     setTimeout(drawOpt, 60); });
   const IC = {   /* 아이폰 네 칸 아이콘 (형 2026-12-03) — 24×24, 흰 선 */
     /* 기기·각도: 모두 선만, 같은 굵기, 폭 19 (형 2026-12-03: 통일) */
@@ -1121,7 +1121,7 @@ const SKINS = { black: null, white: { body: [0.50, 0.50, 0.49], plate: [0.60, 0.
   walnut: { wood: 'walnut', body: [0.08, 0.04, 0.02], plate: [0.08, 0.04, 0.02], metal: 0.0, rough: 0.45, coat: 0.2, amb: 0.9 } }; /* 원목 월넛 (형 2026-11-29) */
 let skin = (() => { try { const k = localStorage.getItem('alListenSkin'); return k in SKINS ? k : 'black'; } catch (e) { return 'black'; } })();
 function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.setItem('alListenSkin', k); } catch (e) {} document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === k)); }
-$('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lbopen) openLabelPop(b); else if (b.dataset.cartopen) openCartPop(b); else if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'dab') setDabFin(b.dataset.s); else if (deck === 'tv') setTvFin(b.dataset.s); else if (deck === 'tape' || deck === 'radio') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
+$('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lbopen) openLabelPop(b); else if (b.dataset.cartopen) openCartPop(b); else if (b.dataset.vcopen) openVcPop(b); else if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'dab') setDabFin(b.dataset.s); else if (deck === 'tv') setTvFin(b.dataset.s); else if (deck === 'tape' || deck === 'radio') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
 // CD 색은 따로 (형 2026-11-29): 스틸(헤어라인) 기본 · 검정 · 샴페인 — 턴테이블 몸체 색은 CD에 안 씀
 const SKIN_HTML = $('skins').innerHTML, CD_DOTS = '<button data-s="steel" title="Silver" style="--c:#c9ccd1"></button><button data-s="black" title="Black" style="--c:#1a1a1c"></button><button data-s="white" title="Matte White" style="--c:#ecebe8"></button>';
 const cdFinOf = (m) => { try { const v = localStorage.getItem('alListenCdFin' + m); if (v === 'black' || v === 'steel' || v === 'white') return v; } catch (e) {} return m === 2 ? 'black' : 'steel'; }; /* 형 2026-12-06: CD 색은 모델마다 따로 — 기본 CD1 은색 · CD2 검정 (옛: 둘이 같이 바뀜, 기본 흰색) */
@@ -1134,7 +1134,7 @@ function setTapeFin(v) { tapeFin = v === 'honey' || v === 'grey' || v === 'cream
 const LP_LABELS = { black: { src: 'labels/ap-black.jpg', c: [616, 629, 598] }, blue: { src: 'labels/ap-blue.jpg', c: [623, 622, 601] }, red: { src: 'labels/ap-red.jpg', c: [620, 622, 600] }, dg: { src: 'labels/ap-dg.jpg', c: [624, 625, 610] }, impulse: { src: 'labels/ap-impulse.jpg', c: [615, 620, 582] }, bluenote: { src: 'labels/ap-bluenote.jpg', c: [618, 625, 604] }, hmv: { src: 'labels/ap-hmv.jpg', c: [619, 626, 608] }, rca: { src: 'labels/ap-rca.jpg', c: [623, 625, 597] }, verve: { src: 'labels/ap-verve.jpg', c: [627, 627, 605] } }; /* 형 2026-12-06: DG 튤립·재즈 둘 추가 (형이 찾은 것) */
 const LP_LABEL_LIST = [['cover', 'Album cover', '--c:#555;--lbi:var(--lbcv)'], ['-', 'Vintage labels'], ['black', 'Black and silver', '--c:#111;--lbi:url(labels/ap-black-s.jpg)'], ['blue', 'Blue and gold', '--c:#1d2a7a;--lbi:url(labels/ap-blue-s.jpg)'], ['red', 'Red', '--c:#c41e1a;--lbi:url(labels/ap-red-s.jpg)'], ['dg', 'Yellow tulip', '--c:#f2c400;--lbi:url(labels/ap-dg-s.jpg)'], ['hmv', 'Cream and gold', '--c:#efe6cf;--lbi:url(labels/ap-hmv-s.jpg)'], ['rca', 'Black and gramophone', '--c:#111;--lbi:url(labels/ap-rca-s.jpg)'], ['-', 'Jazz'], ['impulse', 'Orange and grey', '--c:#e8551c;--lbi:url(labels/ap-impulse-s.jpg)'], ['bluenote', 'Blue and white', '--c:#1f3f9e;--lbi:url(labels/ap-bluenote-s.jpg)'], ['verve', 'Black and silver T', '--c:#111;--lbi:url(labels/ap-verve-s.jpg)']];   /* 형 2026-12-06: 점 대신 단추 하나 → 위로 펼치는 목록 (재즈 등 늘어날 것) */
 const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[0])[2];
-const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button>';
+const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button><button data-vcopen="1" title="Record colour"></button>';
 function openLabelPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k !== 'cart') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop';
   pop.innerHTML = LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh"></div>' : '<button type="button" data-lbk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i></button>').join(''); /* 형 2026-12-06: 글 없이 라벨 그림만 (이름은 상표 문제) */
@@ -1154,6 +1154,30 @@ const cartSvg = (k) => { const c = CART_SVG[k] || CART_SVG.orig; return '<svg vi
 const CART_LIST = [['orig', 'Standard'], ['v15', 'Black with brush'], ['dl103', 'Grey'], ['red', 'Red'], ['koetsu', 'Wood and gold']];
 let lpCart = (() => { try { const v = localStorage.getItem('alListenLpCart'); return v in CART_SVG ? v : 'orig'; } catch (e) { return 'orig'; } })();
 function setLpCart(v) { lpCart = v in CART_SVG ? v : 'orig'; try { localStorage.setItem('alListenLpCart', lpCart); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
+/* 판 색깔 (형 2026-12-06): 카트리지처럼 위로 뜨는 목록, 그림만 */
+function marbleThumb() {   /* 마블 작은 그림: 3D 판과 같은 계산(셰이더 vfb)으로 그림 */
+  const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), fr = (v) => v - Math.floor(v);
+  const hash = (px, py) => { px = fr(px * 123.34); py = fr(py * 456.21); const d = px * (px + 45.32) + py * (py + 45.32); px += d; py += d; return fr(px * py); };
+  const vno = (px, py) => { const ix = Math.floor(px), iy = Math.floor(py); let fx = px - ix, fy = py - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const a = hash(ix, iy), b = hash(ix + 1, iy), cc = hash(ix, iy + 1), d = hash(ix + 1, iy + 1); return (a + (b - a) * fx) + ((cc + (d - cc) * fx) - (a + (b - a) * fx)) * fy; };
+  const vfb = (px, py) => { let v = 0, a = 0.5; for (let i = 0; i < 5; i++) { v += a * vno(px, py); px = px * 2.03 + 17.1; py = py * 2.03 + 17.1; a *= 0.5; } return v; };
+  const W = [232, 230, 225], B = [28, 28, 29];
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const qx = (i / N - 0.5) * 0.30, qy = (j / N - 0.5) * 0.30, r = Math.hypot(qx, qy), sa = r * 22, cs = Math.cos(sa), sn = Math.sin(sa), ux = (cs * qx - sn * qy) * 26, uy = (sn * qx + cs * qy) * 26;
+    const w = vfb(ux + 1.8 * vfb(ux + 3.1, uy + 3.1), uy + 1.8 * vfb(ux + 7.7, uy + 7.7)), e = Math.abs(w - 0.5) - 0.012, vein = 1 - Math.min(1, Math.max(0, e / 0.035)), t = Math.min(1, 0.9 * vein + 0.55 * Math.min(1, Math.max(0, (w - 0.58) / 0.14))), k = (j * N + i) * 4;
+    for (let ch = 0; ch < 3; ch++) im.data[k + ch] = W[ch] + (B[ch] - W[ch]) * t; im.data[k + 3] = 255; }
+  x.putImageData(im, 0, 0); return c.toDataURL();
+}
+const VC_BG = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: 'url(' + marbleThumb() + ') center/cover' };
+const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
+const VC_LIST = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble']];
+let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG ? v : 'black'; } catch (e) { return 'black'; } })();
+function setLpVc(v) { lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
+function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'vc') return; }
+  pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'vc';
+  pop.innerHTML = VC_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join('');
+  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
+  const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
+  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
+}
 function openCartPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'cart') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop cartpop'; pop.dataset.k = 'cart';
   pop.innerHTML = CART_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-ck="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpCart ? 'on' : '') + '"><i>' + cartSvg(r[0]) + '</i></button>').join('');
@@ -1176,7 +1200,7 @@ let tvFin = (() => { try { const v = localStorage.getItem('alListenTvFin'); retu
 function setTvFin(v) { tvFin = ['wood', 'black', 'steel'].includes(v) ? v : 'red'; try { localStorage.setItem('alListenTvFin', tvFin); } catch (e) {} skinDots(); }
 function skinDots() { const box = $('skins'); const want = deck === 'tv' ? (tvModel === 2 ? 'tv2' : 'tv') : deck === 'dab' ? 'dab' : deck === 'cd' ? 'cd' : T2ON() ? 'tape2' : deck === 'tape' || deck === 'radio' ? 'tape' : deck === 'lp' && model === 'vintage' ? 'vint' : 'lp';
   if (box.dataset.k !== want) { box.innerHTML = want === 'tv2' ? TV2_DOTS : want === 'tv' ? TV_DOTS : want === 'dab' ? DAB_DOTS : want === 'cd' ? CD_DOTS : want === 'tape2' ? TAPE2_DOTS : want === 'tape' ? TAPE_DOTS : want === 'vint' ? VINT_DOTS + LBL_DOTS : SKIN_HTML + LBL_DOTS; box.dataset.k = want; }
-  box.querySelectorAll('button[data-lbopen]').forEach((b) => b.setAttribute('style', lblStyle(lpLabel))); box.querySelectorAll('button[data-cartopen]').forEach((b) => { if (b.dataset.ck !== lpCart) { b.innerHTML = cartSvg(lpCart); b.dataset.ck = lpCart; } }); box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lbopen || b.dataset.cartopen ? false : b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'tv' ? (tvModel === 2 && tvFin === 'wood' ? 'red' : tvFin) : deck === 'dab' ? dabFin : deck === 'cd' ? cdFinish : T2ON() ? (tapeFin === 'cream' ? 'walnut' : tapeFin) : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
+  box.querySelectorAll('button[data-lbopen]').forEach((b) => b.setAttribute('style', lblStyle(lpLabel))); box.querySelectorAll('button[data-cartopen]').forEach((b) => { if (b.dataset.ck !== lpCart) { b.innerHTML = cartSvg(lpCart); b.dataset.ck = lpCart; } }); box.querySelectorAll('button[data-vcopen]').forEach((b) => b.setAttribute('style', vcStyle(lpVc))); box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lbopen || b.dataset.cartopen || b.dataset.vcopen ? false : b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'tv' ? (tvModel === 2 && tvFin === 'wood' ? 'red' : tvFin) : deck === 'dab' ? dabFin : deck === 'cd' ? cdFinish : T2ON() ? (tapeFin === 'cream' ? 'walnut' : tapeFin) : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
 setSkin(skin);
 if (lpLabel !== 'cover') setLpLabel(lpLabel); /* 고른 옛 라벨 다시 불러오기 */
 
@@ -1384,7 +1408,7 @@ function tick() {
     if (pl && cd1Off && !CD2ON()) cd1Off = false;   /* 목록에서 틀면 전원 켜짐 */
     try { cd.draw({ toon, ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: -0.5 * Math.PI - v01 * 5 / 3 * Math.PI /* 0 = 6시 → 100% = 4시 (형 2026-12-01: 평소 10시쯤, 4시 넘으면 불안해서 막음) */, lit: cd1Off ? 0 : 1, power: !cd1Off, distK: (S.distK || 1) * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (frame++ % 15 === 0) hud(); return; }
-  try { renderer.draw({ toon, cart: lpCart, discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: SKINS[skin], faderY: S.faderY || 0, ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0), pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+  try { renderer.draw({ toon, cart: lpCart, vc: lpVc, discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: SKINS[skin], faderY: S.faderY || 0, ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0), pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
   if (frame++ % 15 === 0) hud();
 }
 
