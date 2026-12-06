@@ -3,6 +3,7 @@
 // in the same room as the turntable. Shares the turntable renderer's WebGL context, shadow map and camera.
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import * as G from '../vinyl/gl-util.js';
+import { INK_KEYS, drawInk } from './cd-ink.js?v=3';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
@@ -78,6 +79,7 @@ void mainK() {
         float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16); vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
         vec3 mt = uPr == 3 ? mix(vec3(0.95, 0.70, 0.32), rb, 0.12) : mix(vec3(0.80), rb, 0.30); vec3 base = uPr == 2 ? shade(vP, N, vec3(0.80, 0.80, 0.79), 0.55, 0.0, 1.0) : shade(vP, N, mt, 0.30, 1.0, 1.0) + mt * (0.30 + 0.25 * shadow(vP, N));   /* 인쇄 밑 반사면은 살짝 무광 — 어두운 방을 그대로 비춰 까매지지 않게 (실제 CD 인쇄면 은색처럼 밝게) */
         c = mix(base, shade(vP, N, vec3(0.012), 0.5, 0.0, 1.0), clamp(lab4.a, 0.0, 1.0));
+        if (uPr == 4) { float ia = clamp(lab4.a, 0.0, 1.0); vec3 ink = pow(clamp(lab4.rgb / max(ia, 0.004), 0.0, 1.0), vec3(2.2)); c = mix(base, shade(vP, N, ink * 0.70, 0.5, 0.0, 1.0), ia); }   /* 색 잉크 (형 2026-12-07): 미리 곱한 알파라 가장자리 검은 테 없음 */
       } else {
       gCoat = 0.45; gAmb = 0.35;
       o = vec4(lab * mix(0.45, 1.0, shadow(vP, N)), 1.0); return; /* 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게 (형 2026-11-29) */
@@ -274,12 +276,12 @@ export class CdRenderer {
     this.setCover(null); this.setDisplay({});
   }
 
-  _upload(tex, canvas) {
+  _upload(tex, canvas, pm) {   /* pm: 알파를 미리 곱해서 올림 (잉크 가장자리 번짐에 검은 테 방지) */
     const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); if (pm) gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -287,17 +289,18 @@ export class CdRenderer {
   }
 
   // the album cover printed on the disc (whole face; the shader keeps the printable ring)
-  setCover(img, title, artist) { this._img = img || null; if (title !== undefined) this._ti = [title || '', artist || '']; this._art(); }
+  setCover(img, title, artist, tracks) { this._img = img || null; if (title !== undefined) this._ti = [title || '', artist || '']; if (tracks) this._tr = tracks; this._art(); }   /* tracks: 곡목 (주황 인쇄에 씀) */
   /* 인쇄면 (형 2026-12-06): 'cover' 표지 그림 / 'silver'·'gold' 반사면에 글자만 / 'white' 흰 인쇄에 글자 / 그림 판(미미 등)은 setPrintImg */
   setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
   caseItems(st, x, z) { return caseItems(this.base, this.m, st, x, z); }
-  get prCode() { return { silver: 1, white: 2, gold: 3 }[this.pr] || 0; }
+  get prCode() { return INK_KEYS.includes(this.pr) ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
   _art() {
     const S = 1024, C = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
     if (!this.prCode) {
       const img = this._pimg || this._img;
       x.fillStyle = '#d9d9db'; x.fillRect(0, 0, S, S);
       if (img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.max(S / w, S / h); try { x.drawImage(img, S / 2 - w * k / 2, S / 2 - h * k / 2, w * k, h * k); } catch (e) {} }
+    } else if (this.prCode === 4) { const [T, A] = this._ti || ['', '']; drawInk(x, this.pr, T, A, this._tr || []); this._upload(this.tex.art, c, true); return;
     } else {   /* 글자만: 투명 바탕에 검은 잉크 — 위엔 앨범 이름·연주자, 아래엔 ANALOG PLAY */
       const [T, A] = this._ti || ['', ''], F = '"Helvetica Neue", Arial, sans-serif';
       x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';

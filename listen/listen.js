@@ -6,9 +6,10 @@ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 �
 import { Renderer } from './vinyl/render.js?v=mm1';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=jw2';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=ink4';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k37s';
-import { CdRenderer, CD } from './cd/render-cd.js?v=jw2';
+import { CdRenderer, CD } from './cd/render-cd.js?v=ink4';
+import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d73s';
@@ -203,13 +204,13 @@ function makeRecord(tracks) {
 async function useAlbum(a) {
   album = a; const built = makeRecord(a.tracks); rec = built; setLabelInfo(a); try { const u = a.cover || ''; document.documentElement.style.setProperty('--lbcv', u ? 'url("' + u.replace(/"/g, '%22') + '")' : 'none'); } catch (e) {} /* 옛 라벨에 쓸 앨범 이름·연주자, 라벨 고르기의 '앨범 표지' 점 */
   const img = new Image(); img.crossOrigin = 'anonymous';
-  img.onload = () => { setCover(img); renderer.setJacket(img); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(img, a.title || '', a.artist || ''); if (tape) tape.setCover(img, a.title || '', a.artist || ''); };
-  img.onerror = () => { setCover(null); renderer.setJacket(null); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(null, a.title || '', a.artist || ''); if (tape) tape.setCover(null, a.title || '', a.artist || ''); };
+  img.onload = () => { setCover(img); renderer.setJacket(img); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(img, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(img, a.title || '', a.artist || ''); };
+  img.onerror = () => { setCover(null); renderer.setJacket(null); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(null, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(null, a.title || '', a.artist || ''); };
   const cv = a.cover || '', far = ATLAS && /^https:/i.test(cv); // http 주소(8792·8794 자체 표지)는 그대로 // Atlas: 바깥 사이트 표지는 8794 중계로 (라벨에 그리려면)
   img.src = far ? RL + '/cover?u=' + encodeURIComponent(cv) : ((ATLAS || /\/img\?key=/.test(cv)) && cv ? cv + (cv.includes('?') ? '&' : '?') + 'lp=1' : cv); /* Roon 표지(Connect)도 라벨용 주소를 따로 — 왼쪽 표지가 허락 표시 없이 먼저 받아 둔 것을 쓰면 막힘 (형 2026-12-05) */ // 상세창이 CORS 없이 받아 둔 같은 그림(캐시)을 피하려고 주소를 살짝 바꿈 if (!cv) img.onerror();
   renderer.setRecord(built.rec, built.vis);
   $('h-al').textContent = a.artist || ''; $('h-tt').textContent = a.title || ''; $('i-cv').src = a.cover || '';
-  if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setJacket(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im, a.title || '', a.artist || ''); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
+  if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setJacket(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
   const tot = a.tracks.reduce((s, t) => s + (t.d || 0), 0);
   $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', a.format || ''].filter(Boolean).join('<br>');
   buildStrip(a);
@@ -1257,10 +1258,15 @@ function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
 /* CD 인쇄면 (형 2026-12-06): 표지 그림 / 은색 반사면에 글자만(초기 CD) / 흰 인쇄 / 골드 CD */
-const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['white', 'White'], ['gold', 'Gold'], ['mimi', 'Mimi'], ['dg', 'Yellow band'], ['philips', 'Blue star'], ['decca', 'Ear'], ['emi', 'Wings'], ['ecm', 'Quiet silver'], ['bluenote', 'Blue']];   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
-const CDPR_IMG = { mimi: './vinyl/mimi-disc.jpg?v=1', dg: './cdprint/cd-dg.jpg?v=1', philips: './cdprint/cd-philips.jpg?v=1', decca: './cdprint/cd-decca.jpg?v=1', emi: './cdprint/cd-emi.jpg?v=1', ecm: './cdprint/cd-ecm.jpg?v=1', bluenote: './cdprint/cd-bluenote.jpg?v=1' };
+const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['white', 'White'], ['gold', 'Gold'], ['mimi', 'Mimi'], ['dg', 'Yellow band'], ['philips', 'Red band'], ['decca', 'Blue & red'], ['emi', 'Red ring'], ['ecm', 'Quiet silver'], ['bluenote', 'Blue'], ['orange', 'Orange']];   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
+const CDPR_IMG = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 6종 CD 인쇄는 그림 대신 코드로 (형 2026-12-07, cd/cd-ink.js) — 옛 아리 그림은 cdprint/ 에 남겨 둠 */
 const CDPR_BG = { mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover', dg: 'url(./cdprint/cd-dg-s.jpg?v=1) center/cover', philips: 'url(./cdprint/cd-philips-s.jpg?v=1) center/cover', decca: 'url(./cdprint/cd-decca-s.jpg?v=1) center/cover', emi: 'url(./cdprint/cd-emi-s.jpg?v=1) center/cover', ecm: 'url(./cdprint/cd-ecm-s.jpg?v=1) center/cover', bluenote: 'url(./cdprint/cd-bluenote-s.jpg?v=1) center/cover', silver: 'conic-gradient(from 30deg,#cfd2d6,#f2f3f5,#b9c4d0,#e9e2d4,#cfd2d6,#f4f4f6,#c3cbd6,#cfd2d6)', white: '#e8e6e1', gold: 'conic-gradient(from 30deg,#c9952f,#f3d27a,#b07d22,#e9c262,#c9952f,#f6dc8c,#b8862a,#c9952f)' };
-const cdPrStyle = (k) => { if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
+const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: 은색 위에 그 인쇄를 작게 */
+  const key = k + '|' + ((album && album.title) || ''); if (inkThumbs[key]) return inkThumbs[key];
+  const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.scale(160 / 1024, 160 / 1024);
+  try { drawInk(x, k, (album && album.title) || 'Album', (album && album.artist) || 'Artist', ((album && album.tracks) || []).map((t) => t.title || '')); } catch (e) {}
+  return (inkThumbs[key] = 'url(' + c.toDataURL('image/png') + ') center/cover,' + CDPR_BG.silver); }
+const cdPrStyle = (k) => { if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
 let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; } catch (e) { return 'cover'; } })();
 const cdPrImgs = {};   /* 그림 판(미미·옛 레이블)은 한 번 불러 두고 다시 씀 */
 function cdPrApply() { if (!cd) return; const k = cdPr, u = CDPR_IMG[k]; if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
