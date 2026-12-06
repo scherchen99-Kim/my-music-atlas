@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=mm1';
+import { Renderer } from './vinyl/render.js?v=hy3';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs1';
@@ -1212,9 +1212,9 @@ function swirlThumb() {   /* 소용돌이 작은 그림: 3D와 같은 세 색 �
     for (let ch = 0; ch < 3; ch++) im.data[q + ch] = P[k][ch]; im.data[q + 3] = 255; }
   x.putImageData(im, 0, 0); return c.toDataURL();
 }
-function spiralThumb() {   /* 바둑판 나선 작은 그림: 3D와 같은 계산 */
+function spiralThumb() {   /* 최면 나선 작은 그림: 3D와 같은 계산 (형 2026-12-07) */
   const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'), im = x.createImageData(N, N), fr = (v) => v - Math.floor(v);
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const qx = (i / N - 0.5) * 0.30, qy = (0.5 - j / N) * 0.30, r = Math.max(1e-3, Math.hypot(qx, qy)), ph = Math.atan2(qy, qx) / 6.28318531, lr = Math.log(r / 0.15), a = ph * 24 - lr * 4, b = lr * 3.8, w = ((fr(a) < 0.5) === (fr(b) < 0.5)) ? 232 : 22, q = (j * N + i) * 4;
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const qx = (i / N - 0.5) * 0.30, qy = (0.5 - j / N) * 0.30, r = Math.max(1e-3, Math.hypot(qx, qy)), ph = Math.atan2(qy, qx) / 6.28318531, a = fr(ph * 2 + r * 60), w = (a > 0.25 && a < 0.75) ? 232 : 22, q = (j * N + i) * 4;
     im.data[q] = im.data[q + 1] = im.data[q + 2] = w; im.data[q + 3] = 255; }
   x.putImageData(im, 0, 0); return c.toDataURL();
 }
