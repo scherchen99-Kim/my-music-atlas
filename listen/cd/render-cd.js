@@ -31,10 +31,14 @@ const RX90 = (() => { const m = G.ident(); m[5] = 0; m[6] = 1; m[9] = -1; m[10] 
 /* CD 케이스 바닥 (형 2026-12-06: LP 바닥 재킷처럼) — base.jacket(재킷 상자 ±0.157)을 12.5cm로 줄여 앨범 그림을 윗면에 */
 export function caseItems(base, cm, st, x, floorZ) {
   if (!st.jacket || !base.jkOn || !base.jacket) return [];
-  const off = [0, 0, 0], k = 0.125 / 0.314, dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', SC = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
-  const P = G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30));
-  const out = [[base.jacket, G.chain(P, SC(k, k, dig ? 2.0 : 3.3)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]];
-  if (!dig) out.push([cm.caseHinge, P, [0.012, 0.012, 0.013], 0.18, 0, 0, off, [0.6, 0.4]]);
+  const off = [0, 0, 0], dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', SC = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
+  const P = G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SC(CD.R / 0.060, CD.R / 0.060, CD.R / 0.060));   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
+  if (dig) { const k = 0.125 / 0.314; return [[base.jacket, G.chain(P, SC(k, k, 2.0)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]]; }   /* 종이 디지팩 */
+  const k = 0.1195 / 0.314, PLA = [0.010, 0.010, 0.011];
+  const out = [[cm.caseTray, P, PLA, 0.35, 0, 0, off, [0.3, 0.6]], [cm.caseSpine, P, PLA, 0.30, 0, 0, off, [0.4, 0.6]], [cm.caseRibs, P, [0.016, 0.016, 0.018], 0.22, 0, 0, off, [0.5, 0.8]],
+    [base.jacket, G.chain(P, G.T(0.00335, 0, 0.0091), SC(k, k, 0.3)), [0.5, 0.5, 0.5], 0.5, 0, 9, off],   /* 속지 = 앨범 표지 */
+    [cm.caseRim, P, [0.50, 0.52, 0.55], 0.06, 0, 0, off, [1.0, 0.9]],   /* 투명 테두리: 밝은 회색 + 강한 반짝임으로 플라스틱 모서리 */
+  ];
   if (obi) out.push([cm.obiW, P, [0.82, 0.81, 0.78], 0.7, 0, 0, off], [cm.obiR, P, [0.55, 0.03, 0.04], 0.6, 0, 0, off]);
   return out;
 }
@@ -186,9 +190,14 @@ export class CdRenderer {
       edge: m(G.cyl(CD.R, CD.R, -0.0012, 0, 128, false)),
       puck: m(L([[0, 0], [0.036, 0], [0.0365, 0.0005], [0.0365, 0.0045], [0.036, 0.005], [0.033, 0.0058], [0.0295, 0.0075], [0.0275, 0.0095], [0.027, 0.0112], [0.0275, 0.013], [0.0295, 0.0148], [0.033, 0.0162], [0.035, 0.0168], [0.0355, 0.0172], [0.0355, 0.0205], [0.034, 0.022], [0.0145, 0.0222], [0, 0.0222]], 128)), /* 누름쇠: 허리를 오목하게 파서 손으로 잡게 (형 2026-11-29, 참고 사진 실패 모양) — 둥글게 깎아 돌아도 버벅임 없음 */
       puckCap: m(L([[0.0140, 0.02221], [0.0140, 0.0227], [0, 0.0227]], 48)),
-      caseHinge: m(G.box(-0.0690, -0.0625, 0, -0.0625, 0.0625, 0.0102)),   /* CD 케이스 (형 2026-12-06): 쥬얼케이스 왼쪽 경첩 */
-      obiW: m(G.box(-0.0700, -0.0634, 0.0099, -0.0470, 0.0634, 0.0106)),   /* 일본반 띠(오비): 흰 종이 */
-      obiR: m(G.box(-0.0700, 0.0230, 0.0106, -0.0470, 0.0480, 0.0108)),   /* 띠 위 빨간 칸 */
+      /* 쥬얼케이스 (형 2026-12-06 참고 사진): 14.2×12.5cm, 검은 받침 + 줄무늬 검은 경첩 + 투명 뚜껑 테두리 — 속지(앨범 표지)는 뚜껑 아래 */
+      caseTray: m(G.box(-0.0710, -0.0625, 0, 0.0710, 0.0625, 0.0056)),
+      caseSpine: m(G.box(-0.0710, -0.0625, 0.0056, -0.0640, 0.0625, 0.0100)),
+      caseRibs: m(G.merge(...Array.from({ length: 8 }, (_, i) => G.box(-0.0703 + i * 0.00078, -0.0620, 0.0100, -0.0699 + i * 0.00078, 0.0620, 0.01035)))),
+      caseRim: m(G.merge(G.box(-0.0640, -0.0625, 0.0056, 0.0710, -0.0600, 0.0104), G.box(-0.0640, 0.0600, 0.0056, 0.0710, 0.0625, 0.0104), G.box(0.0685, -0.0600, 0.0056, 0.0710, 0.0600, 0.0104), G.box(-0.0640, -0.0600, 0.0056, -0.0618, 0.0600, 0.0104))),
+      caseLid: m(G.box(-0.0618, -0.0600, 0.01025, 0.0685, 0.0600, 0.0104)),
+      obiW: m(G.box(-0.0712, -0.0630, 0.0104, -0.0470, 0.0630, 0.0110)),   /* 일본반 띠(오비): 흰 종이 */
+      obiR: m(G.box(-0.0712, 0.0230, 0.0110, -0.0470, 0.0480, 0.0112)),   /* 띠 위 빨간 칸 */
       puckS: m(L([[0, 0], [0.0205, 0], [0.021, 0.0005], [0.021, 0.0078], [0.0200, 0.0090], [0.0185, 0.0094], [0, 0.0094]], 96)),   /* 작은 자석 누름쇠 (형 2026-12-06: 스테빌라이저 교체) */
       btnN: CD.BTN_X.map((x) => m(G.merge(at(btn, x, y)))),
       btnHole: m(G.merge(...CD.BTN_X.map((x) => at(holeWall, x, y)))), btnCap: m(G.merge(...CD.BTN_X.map((x) => at(holeCap, x, y)))), /* 유리의 버튼 구멍: 벽 + (유리 반사를 막는) 깊이 마개 */
@@ -371,7 +380,7 @@ export class CdRenderer {
       [m.rSw, I, [0.02, 0.02, 0.022], 0.55, 0, 0, off], [m.rRock, I, [0.03, 0.03, 0.032], 0.45, 0, 0, off], [m.rRock2, I, [0.03, 0.03, 0.032], 0.45, 0, 0, off],
       [m.rScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.rVents, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], /* 뒷면 단자·나사·통풍 (형 2026-12-01) */
     ];
-    items.push(...caseItems(base, m, st, -0.29, CD.FLOOR));
+    items.push(...caseItems(base, m, st, -0.35, CD.FLOOR));
     // 1. shadow map from the key light (the disc and the glass too)
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, base.shadowSize || 2048, base.shadowSize || 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);

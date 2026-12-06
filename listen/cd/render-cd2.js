@@ -225,7 +225,7 @@ export class Cd2Renderer {
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    items.push(...cd.caseItems(st, -0.33, CD2.FLOOR));   /* CD 케이스 바닥 (형 2026-12-06) */
+    items.push(...cd.caseItems(st, -0.38, CD2.FLOOR));   /* CD 케이스 바닥 (형 2026-12-06) */
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor), [cd.m.disc, spin], [m.lid, lidM]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
