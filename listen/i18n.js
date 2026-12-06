@@ -57,6 +57,7 @@ const D = {
   'Jewel case': ['쥬얼케이스', 'ジュエルケース', '宝石盒', 'Caja jewel'],
   'Jewel case with obi': ['쥬얼케이스 + 띠', 'ジュエルケース + 帯', '宝石盒 + 侧标', 'Caja jewel con obi'],
   'Digipak': ['디지팩', 'デジパック', '纸盒', 'Digipak'],
+  'Paper sleeve': ['종이 슬리브', '紙スリーブ', '纸套', 'Funda de papel'],
   'My photo': ['내 사진', 'マイフォト', '我的照片', 'Mi foto'],
   'Marble': ['마블', 'マーブル', '大理石纹', 'Mármol'],
   'Cartridge': ['카트리지', 'カートリッジ', '唱头', 'Cápsula'],

@@ -6,9 +6,9 @@ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 �
 import { Renderer } from './vinyl/render.js?v=mm1';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=jw6';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=sl3';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k37s';
-import { CdRenderer, CD } from './cd/render-cd.js?v=jw6';
+import { CdRenderer, CD } from './cd/render-cd.js?v=sl3';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
@@ -1294,8 +1294,9 @@ function openStabPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-sk]'); if (!b) return; e.stopPropagation(); cdStab = b.dataset.sk; try { localStorage.setItem('alListenCdStab', cdStab); } catch (er) {} pop.remove(); });
 }
 /* CD 케이스 종류 (형 2026-12-06): 쥬얼케이스 / 쥬얼케이스 + 일본반 띠 / 종이 디지팩 — 케이스 바닥일 때만 */
-const CASE_LIST = [['jewel', 'Jewel case'], ['obi', 'Jewel case with obi'], ['digipak', 'Digipak']];
-function caseSvg(k) { const b = k === 'digipak' ? '#b9b2a4' : '#c8ccd2';
+const CASE_LIST = [['jewel', 'Jewel case'], ['obi', 'Jewel case with obi'], ['digipak', 'Digipak'], ['sleeve', 'Paper sleeve']];   /* 종이 슬리브 (형 2026-12-07) */
+function caseSvg(k) { if (k === 'sleeve') return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" fill="#2f7f8a"/><path d="M4 5h4c-.4 3 1 5 .4 7-.4 2-.8 4-.4 7H4z" fill="#3d97a3"/><rect x="10" y="7.5" width="8.5" height="8.5" fill="#ebe8e0"/><rect x="10.7" y="8.2" width="7.1" height="7.1" fill="#1c2630"/></svg>';
+  const b = k === 'digipak' ? '#b9b2a4' : '#c8ccd2';
   return '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="1" fill="' + b + '"/>' + (k !== 'digipak' ? '<rect x="4" y="5" width="2" height="14" fill="#333"/>' : '') + '<rect x="' + (k === 'digipak' ? 6 : 8) + '" y="7" width="10" height="10" fill="#6f7f95"/>' + (k === 'obi' ? '<rect x="4" y="5" width="4.5" height="14" fill="#f1efe9"/><rect x="4" y="13" width="4.5" height="3" fill="#b8262a"/>' : '') + '</svg>'; }
 let cdCase = (() => { try { const v = localStorage.getItem('alListenCdCase'); return CASE_LIST.some((r) => r[0] === v) ? v : 'jewel'; } catch (e) { return 'jewel'; } })();
 function openCasePop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'case') return; }
