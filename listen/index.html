@@ -641,6 +641,11 @@ html:not(.phone) .hpbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .stbtn 
 .lb-src button{display:inline-flex;align-items:center;justify-content:center;gap:6px} .lb-src svg.si{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7} .lb-src svg.si.f{fill:currentColor;stroke:none} .lb-src svg.si.f:not(.rw){margin-top:-3px} .lb-src svg.rw{width:46px;height:14px} .lb-src .nt{margin-left:-2px}
 /* 형 2026-12-06: 메인에서 들어올 때 표지 자리(회색 빈 상자)가 잠깐 비치던 것 — 표지 주소가 생기기 전엔 안 보이게 */
 .info .cv:not([src]),.info .cv[src=""]{visibility:hidden}
+/* 옛 LP 라벨 점 (형 2026-12-06): 라벨 그림을 동그라미에 */
+.views .skins button[data-lb],.views .skins button[data-lb].on{background:var(--lbi) center/cover no-repeat,var(--c)}
+html.phone .views .skins button[data-lb]::before{background:var(--lbi) center/cover no-repeat,var(--c)}
+#pp-opt .lbth{display:block;width:22px;height:22px;border-radius:50%;background:var(--lbi) center/cover no-repeat,var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+html.phone #pp-opt[data-tab="col"]{padding-right:40px!important;box-sizing:border-box} /* 색 줄에 옛 라벨까지 늘어나면 오른쪽 끝 ? 단추 자리 비움 (형 2026-12-06) */
 </style>
 </head>
 <body>
@@ -663,6 +668,6 @@ html:not(.phone) .hpbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .stbtn 
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t690"></script>
+<script type="module" src="./listen.js?v=t692"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 import * as G from './gl-util.js';
 import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=tn18';
 import { TAU } from './dsp.js';
-import { drawLabel } from './label.js?v=or1';
+import { drawLabel } from './label.js?v=vl2';
 import {
   ARM_LE, ARM_BETA, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M, R_DISC, R_LOCK, R_LEADIN, GROOVE_W, thetaForRadius, stylusXY,
 } from './geometry.js?v=rs1';
