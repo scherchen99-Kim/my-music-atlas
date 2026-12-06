@@ -28,6 +28,16 @@ export const CD = {
 };
 const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66];
 const RX90 = (() => { const m = G.ident(); m[5] = 0; m[6] = 1; m[9] = -1; m[10] = 0; return m; })();   // +z -> -y (앞을 보게)
+/* CD 케이스 바닥 (형 2026-12-06: LP 바닥 재킷처럼) — base.jacket(재킷 상자 ±0.157)을 12.5cm로 줄여 앨범 그림을 윗면에 */
+export function caseItems(base, cm, st, x, floorZ) {
+  if (!st.jacket || !base.jkOn || !base.jacket) return [];
+  const off = [0, 0, 0], k = 0.125 / 0.314, dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', SC = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
+  const P = G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30));
+  const out = [[base.jacket, G.chain(P, SC(k, k, dig ? 2.0 : 3.3)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]];
+  if (!dig) out.push([cm.caseHinge, P, [0.012, 0.012, 0.013], 0.18, 0, 0, off, [0.6, 0.4]]);
+  if (obi) out.push([cm.obiW, P, [0.82, 0.81, 0.78], 0.7, 0, 0, off], [cm.obiR, P, [0.55, 0.03, 0.04], 0.6, 0, 0, off]);
+  return out;
+}
 export const CD_FIN = {
   steel: { col: [0.60, 0.61, 0.63], rough: 0.30, metal: 1, mode: 6, btn: [0.46, 0.47, 0.49], knob: [0.62, 0.63, 0.65] },
   black: { col: [0.018, 0.018, 0.020], rough: 0.38, metal: 0.6, mode: 6, btn: [0.05, 0.05, 0.055], knob: [0.10, 0.10, 0.11] },
@@ -36,7 +46,7 @@ export const CD_FIN = {
 
 const CD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform sampler2D uTex; uniform vec4 uInk; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform float uSmear; /* 돌 때 번짐 각도 (형 2026-11-29: 버벅임 대신 모션) */
+uniform sampler2D uTex; uniform vec4 uInk; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform int uPr; /* 인쇄면 (형 2026-12-06): 0 표지 1 은색+글자 2 흰색+글자 3 골드+글자 */ uniform float uSmear; /* 돌 때 번짐 각도 (형 2026-11-29: 버벅임 대신 모션) */
 void mainK() {
   vec3 N = normalize(vN), V = normalize(uEye - vP), c;
   if (uKind == 4) {                                   // LED 둘레 번짐: 가운데서 가우시안으로 퍼짐 (더하기)
@@ -57,11 +67,17 @@ void mainK() {
     else if (r < 0.0365 || r > 0.0938) {                                           // mirror rings catch a rainbow
       float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16);
       vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
-      c = shade(vP, N, mix(vec3(0.78), rb, 0.45), 0.16, 1.0, 1.0);
+      c = shade(vP, N, uPr == 3 ? mix(vec3(0.95, 0.70, 0.32), rb, 0.12) : mix(vec3(0.78), rb, 0.45), 0.16, 1.0, 1.0);   /* 골드 CD는 반사면도 금색 */
     } else {                                                                       // printed artwork under varnish
-      vec3 lab = vec3(0.0); float wsum = 0.0, jt = hash(gl_FragCoord.xy); for (int k = 0; k < 24; k++) { float tk = (float(k) + jt) / 24.0 - 0.5, wk = exp(-tk * tk / 0.045), a = uSmear * tk, /* 가우시안 무게 (형 2026-11-29): 번짐 양끝이 부드럽게 사라짐 */ ca = cos(a), sa = sin(a); vec2 q = vec2(ca * vO.x - sa * vO.y, sa * vO.x + ca * vO.y); lab += texture(uTex, q / 0.192 + 0.5).rgb * wk; wsum += wk; } lab /= wsum; /* 24번 + 칸마다 어긋나게: 겹쳐 찍힌 글자 자국 없이 */
+      vec4 lab4 = vec4(0.0); float wsum = 0.0, jt = hash(gl_FragCoord.xy); for (int k = 0; k < 24; k++) { float tk = (float(k) + jt) / 24.0 - 0.5, wk = exp(-tk * tk / 0.045), a = uSmear * tk, /* 가우시안 무게 (형 2026-11-29): 번짐 양끝이 부드럽게 사라짐 */ ca = cos(a), sa = sin(a); vec2 q = vec2(ca * vO.x - sa * vO.y, sa * vO.x + ca * vO.y); lab4 += texture(uTex, q / 0.192 + 0.5) * wk; wsum += wk; } lab4 /= wsum; vec3 lab = lab4.rgb; /* 24번 + 칸마다 어긋나게: 겹쳐 찍힌 글자 자국 없이 */
+      if (uPr > 0) {   /* 은색·골드 = 반사면 위에 글자만, 흰색 = 무광 흰 인쇄 위에 글자 (형 2026-12-06) */
+        float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16); vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
+        vec3 mt = uPr == 3 ? mix(vec3(0.95, 0.70, 0.32), rb, 0.12) : mix(vec3(0.80), rb, 0.30); vec3 base = uPr == 2 ? shade(vP, N, vec3(0.80, 0.80, 0.79), 0.55, 0.0, 1.0) : shade(vP, N, mt, 0.30, 1.0, 1.0) + mt * (0.30 + 0.25 * shadow(vP, N));   /* 인쇄 밑 반사면은 살짝 무광 — 어두운 방을 그대로 비춰 까매지지 않게 (실제 CD 인쇄면 은색처럼 밝게) */
+        c = mix(base, shade(vP, N, vec3(0.012), 0.5, 0.0, 1.0), clamp(lab4.a, 0.0, 1.0));
+      } else {
       gCoat = 0.45; gAmb = 0.35;
       o = vec4(lab * mix(0.45, 1.0, shadow(vP, N)), 1.0); return; /* 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게 (형 2026-11-29) */
+    }
     }
   } else {                                            // front display behind dark glass
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
@@ -170,6 +186,10 @@ export class CdRenderer {
       edge: m(G.cyl(CD.R, CD.R, -0.0012, 0, 128, false)),
       puck: m(L([[0, 0], [0.036, 0], [0.0365, 0.0005], [0.0365, 0.0045], [0.036, 0.005], [0.033, 0.0058], [0.0295, 0.0075], [0.0275, 0.0095], [0.027, 0.0112], [0.0275, 0.013], [0.0295, 0.0148], [0.033, 0.0162], [0.035, 0.0168], [0.0355, 0.0172], [0.0355, 0.0205], [0.034, 0.022], [0.0145, 0.0222], [0, 0.0222]], 128)), /* 누름쇠: 허리를 오목하게 파서 손으로 잡게 (형 2026-11-29, 참고 사진 실패 모양) — 둥글게 깎아 돌아도 버벅임 없음 */
       puckCap: m(L([[0.0140, 0.02221], [0.0140, 0.0227], [0, 0.0227]], 48)),
+      caseHinge: m(G.box(-0.0690, -0.0625, 0, -0.0625, 0.0625, 0.0102)),   /* CD 케이스 (형 2026-12-06): 쥬얼케이스 왼쪽 경첩 */
+      obiW: m(G.box(-0.0700, -0.0634, 0.0099, -0.0470, 0.0634, 0.0106)),   /* 일본반 띠(오비): 흰 종이 */
+      obiR: m(G.box(-0.0700, 0.0230, 0.0106, -0.0470, 0.0480, 0.0108)),   /* 띠 위 빨간 칸 */
+      puckS: m(L([[0, 0], [0.0205, 0], [0.021, 0.0005], [0.021, 0.0078], [0.0200, 0.0090], [0.0185, 0.0094], [0, 0.0094]], 96)),   /* 작은 자석 누름쇠 (형 2026-12-06: 스테빌라이저 교체) */
       btnN: CD.BTN_X.map((x) => m(G.merge(at(btn, x, y)))),
       btnHole: m(G.merge(...CD.BTN_X.map((x) => at(holeWall, x, y)))), btnCap: m(G.merge(...CD.BTN_X.map((x) => at(holeCap, x, y)))), /* 유리의 버튼 구멍: 벽 + (유리 반사를 막는) 깊이 마개 */
       iconN: [m(flat(zi, [b0 + 0.0002, y], [b0 + s, y - s * 0.8], [b0 + s, y + s * 0.8], [b0 - s + 0.0002, y], [b0 + 0.0002 - 0.0001, y - s * 0.8], [b0 + 0.0002 - 0.0001, y + s * 0.8])), m(flat(zi, [b1 - s * 0.95, y - s * 0.85], [b1 + 0.0002, y], [b1 - s * 0.95, y + s * 0.85], [b1 + 0.0010, y - s * 0.8], [b1 + 0.0019, y - s * 0.8], [b1 + 0.0019, y + s * 0.8], [b1 + 0.0010, y - s * 0.8], [b1 + 0.0019, y + s * 0.8], [b1 + 0.0010, y + s * 0.8],
@@ -258,10 +278,29 @@ export class CdRenderer {
   }
 
   // the album cover printed on the disc (whole face; the shader keeps the printable ring)
-  setCover(img) {
-    const S = 1024, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
-    x.fillStyle = '#d9d9db'; x.fillRect(0, 0, S, S);
-    if (img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.max(S / w, S / h); try { x.drawImage(img, S / 2 - w * k / 2, S / 2 - h * k / 2, w * k, h * k); } catch (e) {} }
+  setCover(img, title, artist) { this._img = img || null; if (title !== undefined) this._ti = [title || '', artist || '']; this._art(); }
+  /* 인쇄면 (형 2026-12-06): 'cover' 표지 그림 / 'silver'·'gold' 반사면에 글자만 / 'white' 흰 인쇄에 글자 / 그림 판(미미 등)은 setPrintImg */
+  setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
+  caseItems(st, x, z) { return caseItems(this.base, this.m, st, x, z); }
+  get prCode() { return { silver: 1, white: 2, gold: 3 }[this.pr] || 0; }
+  _art() {
+    const S = 1024, C = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
+    if (!this.prCode) {
+      const img = this._pimg || this._img;
+      x.fillStyle = '#d9d9db'; x.fillRect(0, 0, S, S);
+      if (img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.max(S / w, S / h); try { x.drawImage(img, S / 2 - w * k / 2, S / 2 - h * k / 2, w * k, h * k); } catch (e) {} }
+    } else {   /* 글자만: 투명 바탕에 검은 잉크 — 위엔 앨범 이름·연주자, 아래엔 ANALOG PLAY */
+      const [T, A] = this._ti || ['', ''], F = '"Helvetica Neue", Arial, sans-serif';
+      x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      const fit = (t, y, maxW, size, min, wt, lines) => { t = String(t || '').trim(); if (!t) return y; let z = size, rows;
+        for (; z >= min; z -= 2) { x.font = wt + ' ' + z + 'px ' + F; rows = []; let cur = ''; for (const w of t.split(/\s+/)) { const tt = cur ? cur + ' ' + w : w; if (x.measureText(tt).width <= maxW || !cur) cur = tt; else { rows.push(cur); cur = w; } } if (cur) rows.push(cur); if (rows.length <= lines && rows.every((r) => x.measureText(r).width <= maxW)) break; }
+        if (rows.length > lines) { rows = rows.slice(0, lines); let l = rows[lines - 1]; while (l && x.measureText(l + '…').width > maxW) l = l.slice(0, -1); rows[lines - 1] = l + '…'; }
+        rows.forEach((r, i) => x.fillText(r, C, y + i * z * 1.15)); return y + rows.length * z * 1.15; };
+      const n = (T.length > 34 ? 2 : 1), y0 = C - (n > 1 ? 400 : 372);
+      const y1 = fit(T, y0, 560, 50, 30, 'bold', 2);
+      fit(A, y1 + 8, 520, 36, 24, '', 1);
+      x.font = '600 26px ' + F; x.letterSpacing = '6px'; x.fillText('ANALOG PLAY', C, C + 330); x.font = '22px ' + F; x.letterSpacing = '4px'; x.fillText('DIGITAL STEREO', C, C + 380); x.letterSpacing = '0px';
+    }
     this._upload(this.tex.art, c);
   }
 
@@ -319,7 +358,10 @@ export class CdRenderer {
       [m.sled, sledM, [0.015, 0.015, 0.016], 0.55, 0, 0, off], [m.lensRing, sledM, [0.55, 0.55, 0.57], 0.3, 1, 0, off], [m.lens, sledM, [0.05, 0.03, 0.09], 0.05, 0, 0, off, [1.0, 0]],
       [m.flex, G.chain(G.T(sx, dy, 0), G.chain(G.ident(), (() => { const k = G.ident(); k[0] = flexL; return k; })())), [0.42, 0.20, 0.035], 0.5, 0, 0, off],
       [m.edge, spin, [0.55, 0.56, 0.58], 0.2, 1, 0, off],
-      [m.puck, puckM, bodyCol, F.metal === 0 ? 0.6 : 0.28, metal * 0.6, F.metal === 0 ? 0 : 1, bodyCol.map((v) => v * 0.05), [0.4, 1.6]], [m.puckCap, puckM, F.knob, F.metal === 0 ? 0.5 : 0.18, metal * 0.8, F.metal === 0 ? 0 : 1, off, [0.5, 1.0]], /* 누름쇠 = 고른 색 재질 (형 2026-11-29) */
+      ...(st.stab === 'small' ? [[m.puckS, puckM, [0.016, 0.016, 0.018], 0.32, 0.5, 1, off, [0.5, 1.2]]]
+        : st.stab === 'black' ? [[m.puck, puckM, [0.018, 0.018, 0.020], 0.34, 0.6, 1, off, [0.4, 1.6]], [m.puckCap, puckM, [0.10, 0.10, 0.11], 0.18, 0.8, 1, off, [0.5, 1.0]]]
+        : st.stab === 'brass' ? [[m.puck, puckM, [0.86, 0.64, 0.32], 0.30, 1, 1, [0.030, 0.021, 0.009], [0.4, 3.0]], [m.puckCap, puckM, [0.70, 0.50, 0.24], 0.20, 1, 1, off, [0.5, 2.0]]]
+        : [[m.puck, puckM, bodyCol, F.metal === 0 ? 0.6 : 0.28, metal * 0.6, F.metal === 0 ? 0 : 1, bodyCol.map((v) => v * 0.05), [0.4, 1.6]], [m.puckCap, puckM, F.knob, F.metal === 0 ? 0.5 : 0.18, metal * 0.8, F.metal === 0 ? 0 : 1, off, [0.5, 1.0]]]),   /* 스테빌라이저 교체 (형 2026-12-06): 기본(본체 색)·검정·황동·작은 자석형 */ /* 누름쇠 = 고른 색 재질 (형 2026-11-29) */
       ...m.btnN.flatMap((mb, k) => { const P = G.T(0, 0, k === st.press ? -0.0016 : 0); return [[mb, P, F.btn, F.bmetal === 0 ? 0.6 : 0.30, (F.bmetal ?? 0.55) * 0.6, F.mode, F.btn.map((v) => v * 0.04), [0.3, 1.6]], [m.iconN[k], P, F.btn.map((v) => v * 0.17), 0.7, 0.1, 0, off]]; }) /* 누른 버튼만 1.6mm 들어감 */ /* 아이콘 50% 연하게 (형 2026-11-29) */,
       [m.bezel, I, [0.004, 0.004, 0.005], 0.12, 0, 0, off],
       [m.rBay, I, bodyCol.map((v) => v * 0.8), rough, metal * 0.5, 0, off, [0.4, 1.0]], [m.rShell, I, [0.74, 0.74, 0.76], 0.35, 1, 0, off, [0.3, 1.2]], [m.rXlrIn, I, [0.015, 0.015, 0.016], 0.7, 0, 0, off], [m.rPins, I, [0.80, 0.70, 0.45], 0.25, 1, 0, off],
@@ -329,6 +371,7 @@ export class CdRenderer {
       [m.rSw, I, [0.02, 0.02, 0.022], 0.55, 0, 0, off], [m.rRock, I, [0.03, 0.03, 0.032], 0.45, 0, 0, off], [m.rRock2, I, [0.03, 0.03, 0.032], 0.45, 0, 0, off],
       [m.rScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.rVents, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], /* 뒷면 단자·나사·통풍 (형 2026-12-01) */
     ];
+    items.push(...caseItems(base, m, st, -0.29, CD.FLOOR));
     // 1. shadow map from the key light (the disc and the glass too)
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, base.shadowSize || 2048, base.shadowSize || 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
@@ -343,7 +386,7 @@ export class CdRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     let u = base.std.u;
-    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform4f(u.uFoot, 0, 0, 0.175, 0.145); gl.uniform1f(u.uBot, CD.BOTTOM);
+    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform4f(u.uFoot, 0, 0, 0.175, 0.145); gl.uniform1f(u.uBot, CD.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0);   /* 케이스 앨범 그림 */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
@@ -353,7 +396,7 @@ export class CdRenderer {
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(u.uKind, 0); gl.uniform1f(u.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(u.uM, false, spin);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(u.uKind, 0); gl.uniform1i(u.uPr, this.prCode); gl.uniform1f(u.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(u.uM, false, spin);
     gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count);
     gl.bindTexture(gl.TEXTURE_2D, this.tex.disp); gl.uniform1i(u.uKind, 1); gl.uniformMatrix4fv(u.uM, false, I);
     gl.uniform4f(u.uRect, CD.DISP[0], CD.DISP[1], CD.DISP[2], CD.DISP[3]); gl.uniform1f(u.uGlow, 1.25 * lit);
