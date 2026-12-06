@@ -55,7 +55,7 @@ const Q = new URLSearchParams(location.search);
   PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id; window.__demoArtist = PICK.artist;
   /* 아이폰 윗줄용 작곡가 풀네임 + 작품 (형 2026-12-03). 앨범 제목이 작품이 아닌 두 장(쇼팽·사티)은 작곡가만 */
   const FULL = { Bach: 'Johann Sebastian Bach', Chopin: 'Frédéric Chopin', 'Dvořák': 'Antonín Dvořák', Grieg: 'Edvard Grieg', Mendelssohn: 'Felix Mendelssohn', Mozart: 'Wolfgang Amadeus Mozart', Satie: 'Erik Satie' };
-  { const m = PICK.title.match(/^([^:]+): (.+)$/), f = m && FULL[m[1]]; window.__demoWork = f ? f + (['demo-chopin', 'demo-satie'].includes(PICK.id) ? '' : ': ' + m[2]) : ''; }
+  { const m = PICK.title.match(/^([^:]+): (.+)$/), f = m && FULL[m[1]]; window.__demoWork = f ? f + (['demo-chopin', 'demo-satie'].includes(PICK.id) ? '' : ': ' + m[2]) : ''; window.__demoComposer = f || ''; window.__demoPiece = f && !['demo-chopin', 'demo-satie'].includes(PICK.id) ? m[2] : ''; /* 아이폰 세로 세 줄용: 작곡가 / 작품 (형 2026-12-06) */ }
   const A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';

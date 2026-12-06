@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './demo-shim.js?v=sm33'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=lb69';
 import { setCover } from './vinyl/label.js?v=or1' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
@@ -754,7 +754,7 @@ const MIC = {
 const micSvg = (id, i) => '<svg class="mic" viewBox="0 0 30 20" aria-hidden="true">' + ((MIC[id] || [])[i] || '') + '</svg>';
 if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 스마트홈 벽판처럼 칸칸이 정돈) */
   const pp = document.createElement('div'); pp.id = 'pp'; pp.className = 'pp';
-  pp.innerHTML = '<div class="t t-now"><div class="pp-run"><span id="pp-t"></span></div><small id="pp-al"></small><div class="t-tm" id="pp-tm">0:00</div><div class="pp-bar"><i id="pp-bar"></i></div></div>'
+  pp.innerHTML = '<div class="t t-now"><div id="pp-cp"></div><div class="pp-run"><span id="pp-t"></span></div><small id="pp-al"></small><div class="t-tm" id="pp-tm">0:00</div><div class="pp-bar"><i id="pp-bar"></i></div></div>'
     /* 볼륨도 없음 (형 2026-12-02: 위 기기가 주인공 — 소리·재생은 기기에서, 아래는 보기 선택만) */
     /* 재생 단추는 없음 (형 2026-12-02: 아날로그 플레이 — 재생은 위 기기에서 직접) */
     + '<button class="t t-ic t-dev" data-a="dev" id="pp-dev"></button>' /* 형 2026-12-03: 곡목 한 줄, 네 칸 한 줄, 글자 대신 아이콘 */
@@ -851,7 +851,13 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   const setIc = (id, k, lab) => { const el = $(id); if (el.dataset.k === k && el.getAttribute('aria-label') === lab) return; el.dataset.k = k; el.setAttribute('aria-label', lab); /* 위 네 칸은 글자, 아래 선택지는 아이콘 (형 2026-12-03: 모두 아이콘이면 뭐가 뭔지 모름) */ el.innerHTML = '<b></b>'; el.firstChild.textContent = id === 'pp-dev' ? k : lab.toUpperCase(); };
   let lastT = '', lastCol = '';
   setInterval(() => { const t = (deck === 'tv' || RAD()) ? $('h-tt').textContent : [window.__demoWork, $('i-nt').textContent || $('h-tt').textContent].filter(Boolean).join(' · ');   /* 윗줄: 작곡가 풀네임 · 곡명 (형 2026-12-03) */
-    if (t !== lastT) { lastT = t; const el = $('pp-t'); el.textContent = t; el.parentNode.classList.toggle('flow', el.scrollWidth > el.parentNode.clientWidth); el.style.setProperty('--d', Math.max(8, t.length * 0.28) + 's'); } /* 긴 곡목은 흘러감 */
+    { const PT = document.documentElement.classList.contains('pt'), rd = deck === 'tv' || RAD(), nt = $('i-nt').textContent || $('h-tt').textContent, cp = rd ? '' : (window.__demoComposer || ''), key = (PT ? 'P' : 'L') + t + '|' + cp;
+      if (key !== lastT) { lastT = key; const el = $('pp-t');
+        if (PT) { /* 세로 (형 2026-12-06): 1줄 작곡가 풀네임 / 2줄 곡명 — 길면 작품명 쪽만 줄이고 악장은 끝까지 / 3줄 연주자·시간 */
+          let w = '', m = rd ? t : nt; if (!rd) { if (window.__demoComposer) w = window.__demoPiece || ''; else { const k = nt.lastIndexOf(': '); if (k > 0) { w = nt.slice(0, k); m = nt.slice(k + 2); } } }
+          el.textContent = ''; if (w) { const a = document.createElement('i'); a.className = 'pw'; a.textContent = w + ':\u00a0'; el.appendChild(a); } const b = document.createElement('i'); b.className = 'pm'; b.textContent = m; el.appendChild(b);
+          $('pp-cp').textContent = cp; el.parentNode.classList.remove('flow'); }
+        else { el.textContent = t; $('pp-cp').textContent = ''; el.parentNode.classList.toggle('flow', el.scrollWidth > el.parentNode.clientWidth); el.style.setProperty('--d', Math.max(8, t.length * 0.28) + 's'); } } } /* 가로: 예전처럼 한 줄 */
     { const al = (deck !== 'tv' && !RAD() && window.__demoArtist) || $('h-al').textContent;   /* 아랫줄: 연주자 */ if ($('pp-al').textContent !== al) $('pp-al').textContent = al; }
     { const cv = $('pp-cv'), u = deck !== 'tv' && !RAD() ? $('i-cv').getAttribute('src') || '' : ''; if (cv.dataset.s !== u) { cv.dataset.s = u; if (u) cv.src = u; cv.style.display = u ? '' : 'none'; if (!u) { document.documentElement.style.setProperty('--cvr', '0px'); document.documentElement.classList.remove('cv-on'); } }
       if (u) { const L0 = land(), LR = L0 && deck === 'lp', L = L0 && !LR, ic = $('pp-opt').querySelector('button'), r = L ? $('pp-t').getBoundingClientRect() : (ic || pp).getBoundingClientRect(), Z = L0 ? Math.round(innerHeight * 0.24) : 76;
