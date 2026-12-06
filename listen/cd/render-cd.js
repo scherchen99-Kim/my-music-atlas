@@ -30,18 +30,35 @@ export const CD = {
 const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66];
 const RX90 = (() => { const m = G.ident(); m[5] = 0; m[6] = 1; m[9] = -1; m[10] = 0; return m; })();   // +z -> -y (앞을 보게)
 /* CD 케이스 바닥 (형 2026-12-06: LP 바닥 재킷처럼) — base.jacket(재킷 상자 ±0.157)을 12.5cm로 줄여 앨범 그림을 윗면에 */
+/* 쥬얼케이스 (형 2026-12-07 '이게 최선이니'): 실제 층대로 — 검은 안쪽 트레이 + 속지(표지) 는 불투명,
+   바깥 껍데기·뚜껑·경첩 줄무늬는 투명 플라스틱 = 반사만 더함(caseClear). 예전엔 테두리를 불투명 회색으로 그려 흰 틀처럼 보였음 */
+const caseOn = (base, st) => st.jacket && base.jkOn && base.jacket;
+const SCm = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
+const caseP = (x, floorZ) => G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SCm(CD.R / 0.060, CD.R / 0.060, CD.R / 0.060));   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
 export function caseItems(base, cm, st, x, floorZ) {
-  if (!st.jacket || !base.jkOn || !base.jacket) return [];
-  const off = [0, 0, 0], dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', SC = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
-  const P = G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SC(CD.R / 0.060, CD.R / 0.060, CD.R / 0.060));   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
-  if (dig) { const k = 0.125 / 0.314; return [[base.jacket, G.chain(P, SC(k, k, 2.0)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]]; }   /* 종이 디지팩 */
-  const k = 0.1195 / 0.314, PLA = [0.010, 0.010, 0.011];
-  const out = [[cm.caseTray, P, PLA, 0.35, 0, 0, off, [0.3, 0.6]], [cm.caseSpine, P, PLA, 0.30, 0, 0, off, [0.4, 0.6]], [cm.caseRibs, P, [0.016, 0.016, 0.018], 0.22, 0, 0, off, [0.5, 0.8]],
-    [base.jacket, G.chain(P, G.T(0.00335, 0, 0.0091), SC(k, k, 0.3)), [0.5, 0.5, 0.5], 0.5, 0, 9, off],   /* 속지 = 앨범 표지 */
-    [cm.caseRim, P, [0.50, 0.52, 0.55], 0.06, 0, 0, off, [1.0, 0.9]],   /* 투명 테두리: 밝은 회색 + 강한 반짝임으로 플라스틱 모서리 */
+  if (!caseOn(base, st)) return [];
+  const off = [0, 0, 0], dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', P = caseP(x, floorZ);
+  if (dig) { const k = 0.125 / 0.314; return [[base.jacket, G.chain(P, SCm(k, k, 2.0)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]]; }   /* 종이 디지팩 */
+  const k = 0.1195 / 0.314;
+  const out = [[cm.caseInsert, P, [0.008, 0.008, 0.009], 0.35, 0, 0, off, [0.4, 0.5]], [cm.caseSpine, P, [0.010, 0.010, 0.011], 0.45, 0, 0, off, [0.3, 0.5]], [cm.caseRibs, P, [0.014, 0.014, 0.015], 0.30, 0, 0, off, [0.5, 0.5]],   /* 검은 트레이: 투명 바닥 안에 들어간 검정 받침 */
+    [cm.caseFloor, P, [0.020, 0.020, 0.022], 0.5, 0, 0, off],   /* 케이스 바닥판 아래 그림자 자리 (투명 바닥 너머 바닥) */
+    [base.jacket, G.chain(P, G.T(0.00335, 0, 0.0094), SCm(k, k, 0.3)), [0.5, 0.5, 0.5], 0.5, 0, 9, off],   /* 속지 = 앨범 표지, 뚜껑 바로 아래 */
   ];
   if (obi) out.push([cm.obiW, P, [0.82, 0.81, 0.78], 0.7, 0, 0, off], [cm.obiR, P, [0.55, 0.03, 0.04], 0.6, 0, 0, off]);
   return out;
+}
+/* 투명 플라스틱: 색 없이 반사만 더함 (CD 윗판 유리와 같은 방식) — 불투명 그림 다 그린 뒤 부름 */
+export function caseClear(gl, base, cm, st, x, floorZ, common) {
+  if (!caseOn(base, st) || st.cdCase === 'digipak' || st.toon) return;
+  const P = caseP(x, floorZ), u = base.std.u; gl.useProgram(base.std.p); common(u);
+  gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); gl.depthMask(false);   /* 반사 세기: 뚜껑 윗면은 약하게(표지가 바래지 않게), 모서리·줄무늬는 또렷하게 */
+  for (const [mesh, col, ro, k] of [[cm.caseShell, [0.004, 0.004, 0.005], 0.03, 0.16], [cm.caseRim, [0.030, 0.031, 0.034], 0.05, 1.0]]) {
+    gl.blendColor(k, k, k, 1);
+    gl.uniformMatrix4fv(u.uM, false, P); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, [0, 0, 0]);
+    gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.2);
+    gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+  }
+  gl.depthMask(true); gl.disable(gl.BLEND);
 }
 export const CD_FIN = {
   steel: { col: [0.60, 0.61, 0.63], rough: 0.30, metal: 1, mode: 6, btn: [0.46, 0.47, 0.49], knob: [0.62, 0.63, 0.65] },
@@ -193,11 +210,12 @@ export class CdRenderer {
       puck: m(L([[0, 0], [0.036, 0], [0.0365, 0.0005], [0.0365, 0.0045], [0.036, 0.005], [0.033, 0.0058], [0.0295, 0.0075], [0.0275, 0.0095], [0.027, 0.0112], [0.0275, 0.013], [0.0295, 0.0148], [0.033, 0.0162], [0.035, 0.0168], [0.0355, 0.0172], [0.0355, 0.0205], [0.034, 0.022], [0.0145, 0.0222], [0, 0.0222]], 128)), /* 누름쇠: 허리를 오목하게 파서 손으로 잡게 (형 2026-11-29, 참고 사진 실패 모양) — 둥글게 깎아 돌아도 버벅임 없음 */
       puckCap: m(L([[0.0140, 0.02221], [0.0140, 0.0227], [0, 0.0227]], 48)),
       /* 쥬얼케이스 (형 2026-12-06 참고 사진): 14.2×12.5cm, 검은 받침 + 줄무늬 검은 경첩 + 투명 뚜껑 테두리 — 속지(앨범 표지)는 뚜껑 아래 */
-      caseTray: m(G.box(-0.0710, -0.0625, 0, 0.0710, 0.0625, 0.0056)),
-      caseSpine: m(G.box(-0.0710, -0.0625, 0.0056, -0.0640, 0.0625, 0.0100)),
-      caseRibs: m(G.merge(...Array.from({ length: 8 }, (_, i) => G.box(-0.0703 + i * 0.00078, -0.0620, 0.0100, -0.0699 + i * 0.00078, 0.0620, 0.01035)))),
-      caseRim: m(G.merge(G.box(-0.0640, -0.0625, 0.0056, 0.0710, -0.0600, 0.0104), G.box(-0.0640, 0.0600, 0.0056, 0.0710, 0.0625, 0.0104), G.box(0.0685, -0.0600, 0.0056, 0.0710, 0.0600, 0.0104), G.box(-0.0640, -0.0600, 0.0056, -0.0618, 0.0600, 0.0104))),
-      caseLid: m(G.box(-0.0618, -0.0600, 0.01025, 0.0685, 0.0600, 0.0104)),
+      caseInsert: m(G.box(-0.0688, -0.0608, 0.0010, 0.0696, 0.0608, 0.0062)),   /* 검은 트레이 (바깥 벽에서 2mm 안쪽) */
+      caseFloor: m(G.box(-0.0700, -0.0615, 0.0000, 0.0702, 0.0615, 0.0004)),
+      caseShell: m(G.box(-0.0710, -0.0625, 0, 0.0710, 0.0625, 0.0104)),   /* 바깥 투명 껍데기 = 뚜껑 윗면 + 네 벽 */
+      caseRim: m(G.merge(G.box(-0.0710, -0.0625, 0.0098, 0.0710, -0.0617, 0.0106), G.box(-0.0710, 0.0617, 0.0098, 0.0710, 0.0625, 0.0106), G.box(0.0702, -0.0617, 0.0098, 0.0710, 0.0617, 0.0106))),   /* 뚜껑 가장자리 턱: 두꺼운 투명 모서리가 빛을 받음 */
+      caseSpine: m(G.box(-0.0710, -0.0625, 0.0000, -0.0628, 0.0625, 0.0102)),   /* 왼쪽 검은 등 (형 참고 사진 2026-12-07): 불투명 검정 띠 */
+      caseRibs: m(G.merge(...Array.from({ length: 12 }, (_, i) => G.box(-0.0708 + i * 0.00066, -0.0623, 0.0102, -0.07045 + i * 0.00066, 0.0623, 0.01045)))),   /* 등 위 가는 세로 줄무늬 */
       obiW: m(G.box(-0.0712, -0.0630, 0.0104, -0.0470, 0.0630, 0.0110)),   /* 일본반 띠(오비): 흰 종이 */
       obiR: m(G.box(-0.0712, 0.0230, 0.0110, -0.0470, 0.0480, 0.0112)),   /* 띠 위 빨간 칸 */
       puckS: m(L([[0, 0], [0.0205, 0], [0.021, 0.0005], [0.021, 0.0078], [0.0200, 0.0090], [0.0185, 0.0094], [0, 0.0094]], 96)),   /* 작은 자석 누름쇠 (형 2026-12-06: 스테빌라이저 교체) */
@@ -293,6 +311,7 @@ export class CdRenderer {
   /* 인쇄면 (형 2026-12-06): 'cover' 표지 그림 / 'silver'·'gold' 반사면에 글자만 / 'white' 흰 인쇄에 글자 / 그림 판(미미 등)은 setPrintImg */
   setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
   caseItems(st, x, z) { return caseItems(this.base, this.m, st, x, z); }
+  caseClear(st, x, z, common) { caseClear(this.gl, this.base, this.m, st, x, z, common); }
   get prCode() { return INK_KEYS.includes(this.pr) ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
   _art() {
     const S = 1024, C = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
@@ -441,6 +460,7 @@ export class CdRenderer {
       gl.uniformMatrix4fv(u.uM, false, G.chain(pwrLedM, G.T(-0.011, 0, -0.0180))); gl.uniform4f(u.uInk, ...(st.power === false ? [0.9, 0.08, 0.03, 0.2] : [0.18, 0.62, 0.95, 0.3])); gl.drawArrays(gl.TRIANGLES, 0, m.fknobGlow.count); /* 전원 표시등 번짐: 은은하게 */ gl.depthMask(true); gl.disable(gl.BLEND);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     }
+    caseClear(gl, base, m, st, -0.35, CD.FLOOR, common);   /* 투명 케이스 (형 2026-12-07) */
     if (OL) base.outline(OL, cam.vp, st.toon);
   }
 }

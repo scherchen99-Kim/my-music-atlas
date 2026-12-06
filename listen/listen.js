@@ -6,9 +6,9 @@ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 �
 import { Renderer } from './vinyl/render.js?v=mm1';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=ink4';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=jw6';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k37s';
-import { CdRenderer, CD } from './cd/render-cd.js?v=ink4';
+import { CdRenderer, CD } from './cd/render-cd.js?v=jw6';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
