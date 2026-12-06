@@ -33,6 +33,7 @@ const D = {
   'Album jacket on the floor': ['재킷을 바닥에', 'ジャケットを床に', '封套放在地上', 'Funda en el suelo'],
   'Record colour': ['판 색깔', 'レコードの色', '唱片颜色', 'Color del disco'],
   'Yellow': ['노랑', '黄', '黄色', 'Amarillo'],
+  'Tuning': ['튜닝', 'チューニング', '调校', 'Ajustes'],
   'Dust cover': ['먼지 덮개', 'ダストカバー', '防尘罩', 'Tapa antipolvo'],
   'Swirl': ['소용돌이', 'スワール', '漩涡', 'Remolino'],
   'Marble': ['마블', 'マーブル', '大理石纹', 'Mármol'],
