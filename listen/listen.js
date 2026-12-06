@@ -274,8 +274,9 @@ function hud() {
   const w = where();
   const ci = cue && cue.idx != null ? cue.idx : hold && hold.idx >= 0 ? hold.idx : w ? w.idx : -1; // 고른 곡으로 가는 동안엔 그 곡을 밝게
   document.querySelectorAll('#list button').forEach((b) => b.classList.toggle('cur', +b.dataset.i === ci)); stripCur(ci);
-  $('i-nt').textContent = w ? (album.tracks[w.idx] ? album.tracks[w.idx].title : now.line1) : (now && now.ok && now.line1 ? now.line1 : '');
-  $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
+  const at = !w && album && album.tracks && album.tracks.length ? album.tracks[ci >= 0 && album.tracks[ci] ? ci : 0] : null; /* 형 2026-12-06: 다른 앨범으로 바꾸면 Roon에 남은 이전 곡 말고 새 앨범의 곡을 바로 보여 줌 */
+  $('i-nt').textContent = w ? (album.tracks[w.idx] ? album.tracks[w.idx].title : now.line1) : at ? (at.title || '') : (now && now.ok && now.line1 ? now.line1 : '');
+  $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : at ? 'READY' : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
   $('i-bar').style.width = w ? (Math.min(1, w.frac) * 100).toFixed(1) + '%' : '0%';
   $('h-tm').innerHTML = w ? ('<span>TRACK ' + String(w.idx + 1).padStart(2, '0') + ' / ' + String(album.tracks.length).padStart(2, '0') + '</span><span>' + fmt(w.pos) + ' / ' + fmt(w.len) + '</span>') : ''; // 형 2026-11-28: 곡 번호와 시간을 양끝으로
 }
