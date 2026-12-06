@@ -639,6 +639,8 @@ html.solo:not(.phone):not(.mini) .albtn{right:178px} html.solo:not(.phone) .hpbt
 html:not(.phone) .hpbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .stbtn svg{opacity:.5} html:not(.phone) .hpbtn:hover,html:not(.phone) .uitog:hover,html:not(.phone) .stbtn:hover{opacity:1!important} html:not(.phone) .hpbtn:hover svg,html:not(.phone) .uitog:hover svg,html:not(.phone) .stbtn:hover svg,html.tut-on:not(.phone) .hpbtn svg,html.ui-off:not(.phone) .uitog svg{opacity:1}
 /* 앨범 메뉴 칸 로고 (형 2026-12-06) — 글자 색 그대로 */
 .lb-src button{display:inline-flex;align-items:center;justify-content:center;gap:6px} .lb-src svg.si{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7} .lb-src svg.si.f{fill:currentColor;stroke:none} .lb-src svg.si.f:not(.rw){margin-top:-3px} .lb-src svg.rw{width:46px;height:14px} .lb-src .nt{margin-left:-2px}
+/* 형 2026-12-06: 메인에서 들어올 때 표지 자리(회색 빈 상자)가 잠깐 비치던 것 — 표지 주소가 생기기 전엔 안 보이게 */
+.info .cv:not([src]),.info .cv[src=""]{visibility:hidden}
 </style>
 </head>
 <body>
