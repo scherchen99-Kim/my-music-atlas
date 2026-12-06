@@ -696,6 +696,10 @@ html.phone .views .skins button[data-tune]::before{display:none}
 .tunepop .tcol::-webkit-scrollbar{display:none}
 .tunepop .th{width:100%;padding:2px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:#fff;opacity:.6}
 html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64px;height:64px}
+/* 튜닝 칸 (형 2026-12-06): 재킷 단추는 보기 칸 단추 모양, 나머지 셋은 색 점과 같은 동그라미 */
+#tune{display:inline-flex;align-items:center;gap:6px}
+#tune .tskins{display:inline-flex;align-items:center;gap:8px;padding-right:10px}
+#tune button[data-jk].on{background:rgba(255,255,255,.16)}
 </style>
 </head>
 <body>
@@ -718,6 +722,6 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t719"></script>
+<script type="module" src="./listen.js?v=t720"></script>
 </body>
 </html>
