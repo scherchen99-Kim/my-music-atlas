@@ -235,6 +235,11 @@ void main() {
     }
     if (uVc.a > 0.5) {   /* 컬러 바이닐: 색 몸통 위에 홈 반짝임만 얹음 */
       vec3 alb = uVc.rgb;
+      if (uVc.a > 2.5) {   /* 소용돌이 (형 2026-12-06: 아이스크림 소용돌이 착시) — 판과 같이 돌아서 빨려 드는 것처럼 */
+        float t = fract(ph * 3.0 + r * 16.0), e = 0.04;
+        vec3 A = vec3(0.62, 0.12, 0.20), B = vec3(0.78, 0.74, 0.62), C3 = vec3(0.10, 0.36, 0.42);
+        alb = t < 1.0 / 3.0 ? mix(A, B, smoothstep(1.0 / 3.0 - e, 1.0 / 3.0, t)) : t < 2.0 / 3.0 ? mix(B, C3, smoothstep(2.0 / 3.0 - e, 2.0 / 3.0, t)) : mix(C3, A, smoothstep(1.0 - e, 1.0, t));
+      } else
       if (uVc.a > 1.5) {   /* 마블: 가운데로 감긴 흐름 + 가는 검은 결 */
         float sa = r * 22.0, cs = cos(sa), sn = sin(sa); vec2 q = mat2(cs, sn, -sn, cs) * vQ * 26.0;
         float w = vfb(q + 1.8 * vec2(vfb(q + 3.1), vfb(q + 7.7)));

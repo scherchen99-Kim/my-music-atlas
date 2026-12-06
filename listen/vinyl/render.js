@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=jk2';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=sw2';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl7';
 import {
@@ -152,6 +152,9 @@ export class Renderer {
         [m(G.box(-0.0182, -0.0090, -0.0152, 0.0034, 0.0090, -0.0142)), [0.80, 0.60, 0.24], 0.24, 1],
         [m(G.box(-0.0042, -0.0030, -0.0268, 0.0016, 0.0030, -0.0254)), [0.70, 0.52, 0.22], 0.3, 1]],
     };
+    const lidBox = (x0, y0, x1, y1, z0, z1, t = 0.003) => m(G.merge(G.box(x0, y0, z1 - t, x1, y1, z1), G.box(x0, y0, z0, x0 + t, y1, z1 - t), G.box(x1 - t, y0, z0, x1, y1, z1 - t), G.box(x0 + t, y0, z0, x1 - t, y0 + t, z1 - t), G.box(x0 + t, y1 - t, z0, x1 - t, y1, z1 - t)));   /* 바닥 없는 아크릴 상자 */
+    this.LID = { modern: [-0.188, -0.193, 0.273, 0.193, -0.0398, 0.062], vintage: [-0.2167, -0.203, 0.2937, 0.203, -0.0278, 0.062] };   /* 먼지 덮개 (형 2026-12-06): x0 y0 x1 y1 아래z 위z */
+    this.lidM = { modern: lidBox(...this.LID.modern), vintage: lidBox(...this.LID.vintage) };
     this.jacket = m(G.box(-0.157, -0.157, 0, 0.157, 0.157, 0.003));   /* 바닥에 놓는 앨범 재킷 31.4cm (형 2026-12-06) */
     this.cant = m(G.merge(G.tube([[-0.0045, 0, -0.0270], [0, 0, -0.0297]], 0.00035, 8), G.cyl(0.00004, 0.0004, -0.0300, -0.0296, 8)));   /* 빈티지에 카트리지를 끼울 때 바늘대 */
     this.vPlate = m(G.rbox(-0.041, -0.0115, 0.010, 0.0115, -0.0142, -0.0105, 0.0055, 0.0018));   /* 빈티지: 카트리지를 끼우면 한 덩어리 셸 대신 얇은 헤드셸 판 */
@@ -229,6 +232,17 @@ export class Renderer {
     gl.enable(gl.DEPTH_TEST);
   }
 
+  lidMat(st) { const k = st.model === 'vintage' ? 'vintage' : 'modern', L = this.LID[k], a = 1.25 * Math.max(0, Math.min(1, st.lid || 0)), c = Math.cos(-a), sn = Math.sin(-a), R = G.ident(); R[5] = c; R[6] = sn; R[9] = -sn; R[10] = c;
+    return G.chain(G.T(0, L[3], L[4]), R, G.T(0, -L[3], -L[4])); }   /* 뒤 아래 모서리를 축으로 72°까지 젖힘 */
+  lidQuad() { const st = this._lidSt; if (!st) return null; const k = st.model === 'vintage' ? 'vintage' : 'modern', L = this.LID[k], M = this.lidMat(st), z = L[5];
+    const P = (x, y, zz) => [M[0] * x + M[4] * y + M[8] * zz + M[12], M[1] * x + M[5] * y + M[9] * zz + M[13], M[2] * x + M[6] * y + M[10] * zz + M[14]], b = L[4];
+    return [[P(L[0], L[1], z), P(L[2], L[1], z), P(L[2], L[3], z), P(L[0], L[3], z)], [P(L[0], L[1], b), P(L[2], L[1], b), P(L[2], L[1], z), P(L[0], L[1], z)], [P(L[0], L[1], b), P(L[0], L[3], b), P(L[0], L[3], z), P(L[0], L[1], z)], [P(L[2], L[1], b), P(L[2], L[3], b), P(L[2], L[3], z), P(L[2], L[1], z)]]; }   /* 윗면·앞면·옆면 둘 */
+  _lid(st, common) {   /* 연기색 아크릴 덮개: 판·암이 비쳐 보이게 반투명, 그림자 계산엔 안 넣음 */
+    this._lidSt = st.lid != null && st.lid >= 0 ? st : null; if (!this._lidSt || st.toon === 2) return;
+    const gl = this.gl, u = this.std.u; gl.useProgram(this.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, this.lidMat(st)); gl.uniform3fv(u.uCol, [0.014, 0.014, 0.016]); gl.uniform3fv(u.uEmis, [0, 0, 0]);
+    gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.3);
+    gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.26); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false);
+    const mm = this.lidM[st.model === 'vintage' ? 'vintage' : 'modern']; gl.bindVertexArray(mm.vao); gl.drawArrays(gl.TRIANGLES, 0, mm.count); gl.depthMask(true); gl.disable(gl.BLEND); }
   setJacket(img) {   /* 바닥 재킷 그림: 정사각으로 가운데 잘라 올림 */
     const gl = this.gl; this.jkOn = !!img; if (!img) return;
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, n = Math.min(w, h), S = Math.min(2048, n), c = document.createElement('canvas'); c.width = c.height = S;
@@ -410,7 +424,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     }
     { const p = st.model === 'vintage' ? 'vr' : 'lr', off2 = [0, 0, 0]; items.push([m[p + 'rca'], I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off2, [0.3, 1.6]], [m[p + 'rcaHole'], I, [0.006, 0.006, 0.006], 0.9, 0, 0, off2], [m[p + 'ringW'], I, [0.80, 0.80, 0.78], 0.5, 0, 0, off2, [0.2, 1.0]], [m[p + 'ringR'], I, [0.60, 0.05, 0.04], 0.5, 0, 0, off2, [0.2, 1.0]],
       [m[p + 'gnd'], I, [0.72, 0.72, 0.74], 0.3, 1, 0, off2], ...(p === 'vr' ? [[m.vrdc, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off2], [m.vrdcHole, I, [0.015, 0.015, 0.016], 0.55, 0, 0, off2, [0.3, 0.6]]] : [[m[p + 'dc'], I, [0.65, 0.65, 0.67], 0.3, 1, 0, off2], [m[p + 'dcHole'], I, [0.008, 0.008, 0.008], 0.9, 0, 0, off2]]), [m[p + 'sw'], I, [0.03, 0.03, 0.032], 0.5, 0, 0, off2], [m[p + 'screws'], I, [0.55, 0.55, 0.57], 0.35, 1, 0, off2]); this._rearN = 9; } /* 뒷면 (형 2026-12-01) */
-    const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]] }, vc = VC[st.vc] || [[0, 0, 0, 0]], vc2 = vc[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
+    const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]] }, vc = VC[st.vc] || [[0, 0, 0, 0]], vc2 = vc[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);
 
     // 1. shadow map from the key light
@@ -459,7 +473,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vin ? this.tex.vrear : this.tex.lrear); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, R[0], R[1], R[2], R[3]); gl.uniform4f(tu.uInk, dk ? 0.88 : 0.03, dk ? 0.88 : 0.03, dk ? 0.86 : 0.03, dk ? 0.8 : 0.85);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const pm = vin ? this.m.vrPrint : this.m.lrPrint; gl.bindVertexArray(pm.vao); gl.drawArrays(gl.TRIANGLES, 0, pm.count); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(tu.uBack, 0); }
     const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1], 0, null, 0, false, null, /^(lr|vr)/.test(Object.keys(m).find((k) => m[k] === it[0]) || '')]), ...(info ? [[m.disc, discM]] : [])] : null; /* 일러스트 선 그을 부품들 */
-    if (!info) { if (OL) this.outline(OL, cam.vp, st.toon); return; }
+    if (!info) { this._lid(st, common); if (OL) this.outline(OL, cam.vp, st.toon); return; }
     u = this.rec.u;
     gl.useProgram(this.rec.p); common(u); gl.uniformMatrix4fv(u.uM, false, discM);
     gl.uniform3fv(u.uWarp, info.warp); gl.uniform4fv(u.uScr, info.scr); gl.uniform1i(u.uNScr, info.nScr);
@@ -469,6 +483,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
     });
     gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count);
+    this._lid(st, common);
     if (OL) this.outline(OL, cam.vp, st.toon);
   }
 }
