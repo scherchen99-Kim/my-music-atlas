@@ -8,7 +8,7 @@ import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* r
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs1';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k37s';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs1';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs2';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
@@ -440,7 +440,7 @@ function tapeSlide(x, y) { if (!frontSeen(TAPE.KY)) return null; const K = TAPE,
   const dx = b[0] - a[0], dy = b[1] - a[1], L2 = dx * dx + dy * dy || 1, t = ((x - a[0]) * dx + (y - a[1]) * dy) / L2, tc = Math.max(0, Math.min(1, t)), d = Math.hypot(x - (a[0] + dx * tc), y - (a[1] + dy * tc));
   return { t: tc, hit: t > -0.08 && t < 1.08 && d < Math.max(12, Math.hypot(h[0] - a[0], h[1] - a[1]) * 1.2) }; } /* 카세트 볼륨 밀대: 홈 위 어디든 눌러 끌면 그 자리로 (형 2026-11-29) */
 const onCdKnob = (x, y) => { if (deck === 'lp') return false; if (T2ON()) { if (!frontSeen(tape2.FY)) return false; const p = tape2.knobPos(), c = cdToScreen(p), e2 = cdToScreen([p[0] + TAPE2.KNOB_R, p[1], p[2]]); return !!(c && e2) && Math.hypot(x - c[0], y - c[1]) < Math.max(14, Math.hypot(e2[0] - c[0], e2[1] - c[1]) * 1.3); } if (CD2ON()) { if (!frontSeen(cd2.FY)) return false; const p = cd2.knobPos(), c = cdToScreen(p), e2 = cdToScreen([p[0] + CD2.KNOB_R, p[1], p[2]]); return !!(c && e2) && Math.hypot(x - c[0], y - c[1]) < Math.max(14, Math.hypot(e2[0] - c[0], e2[1] - c[1]) * 1.3); } if (deck === 'cd' && !frontSeen(CD.Y0)) return false; if (deck === 'tape') { const r = tapeSlide(x, y); return !!(r && r.hit); } const K = deck === 'tape' ? TAPE : CD, fy = (K.KY ?? K.Y0) - (K.FKNOB_D || 0.018), c = cdToScreen([K.FKNOB[0], fy, K.FKNOB[1]]), e = cdToScreen([K.FKNOB[0] + K.FKNOB_R, fy, K.FKNOB[1]]); if (!c || !e) return false; const r = Math.max(14, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.3); return Math.hypot(x - c[0], y - c[1]) < r; }; /* 앞면 볼륨 노브 (형 2026-11-29): 오른쪽으로 끌면 크게, 왼쪽으로 끌면 작게 */
-const onCdDisc = (x, y) => { if (deck === 'tape' || CD2ON()) return false; /* 카세트는 윗면 버튼으로만 */ const p = renderer.pick(x, y, CD.DISC_Z); return !!p && Math.hypot(p[0] - CD.D[0], p[1] - CD.D[1]) < CD.R; }; // 카세트: 창 쪽을 누르면 재생/잠시 멈춤
+const onCdDisc = (x, y) => { if (deck === 'tape' || CD2ON()) return false; /* 카세트는 윗면 버튼으로만 */ const p = renderer.pick(x, y, CD.DISC_Z); return !!p && Math.hypot(p[0] - CD.D[0], p[1] - CD.D[1]) < CD.R * (CD.DS || 1); }; // 카세트: 창 쪽을 누르면 재생/잠시 멈춤
 function cdPause() { const zone = (now && (now.selected || now.zone)) || ''; if (now && now.ok && now.state === 'playing') { post('/rl/control', { action: 'pause', zone }); now.state = 'paused'; } }
 function cdPlayPause() { const w = where(), zone = (now && (now.selected || now.zone)) || '';
   if (w && now.state === 'playing') { cdPause(); return; }

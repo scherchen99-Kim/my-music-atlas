@@ -17,7 +17,7 @@ function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy
   x.fill(); }
 export const CD = {
   X0: -0.175, X1: 0.175, Y0: -0.145, Y1: 0.145, TOP: 0, BODY_TOP: -0.008, BOTTOM: -0.062, FLOOR: -0.080,
-  D: [-0.030, 0.022], WELL: 0.103, R: 0.096, DISC_Z: -0.0034,
+  D: [-0.030, 0.022], WELL: 0.103, R: 0.096, DS: 0.85, /* 판·홈·픽업 85% (형 2026-12-07: 기기에 비해 CD가 너무 큼) — 메쉬는 그대로, 그릴 때 줄임 (CD 2는 원래 크기 메쉬를 씀) */ DISC_Z: -0.0034,
   KNOB: [9, 9], KNOB_R: 0.030, KNOB_Z: 0.018,                                            // 앞면 손잡이는 모양만
   BTN_Y: -0.115, /* 글자 자리로 7mm 뒤로 (형 2026-11-29) */ BTN_X: [0.050, 0.083, 0.116, 0.149], BTN_R: 0.0095, BTN_Z: 0.003,     // ◀◀  ▶❚❚  ■  ▶▶ (윗면 앞쪽 오른쪽)
   DISP: [0.039, -0.0465, 0.119, -0.0215],                                               // 앞면 화면: x0, z0, x1, z1 — 은색 앞면 안에 떠 있는 검은 창 (형 2026-11-29: 참고 사진 Audionet처럼)
@@ -34,7 +34,7 @@ const RX90 = (() => { const m = G.ident(); m[5] = 0; m[6] = 1; m[9] = -1; m[10] 
    바깥 껍데기·뚜껑·경첩 줄무늬는 투명 플라스틱 = 반사만 더함(caseClear). 예전엔 테두리를 불투명 회색으로 그려 흰 틀처럼 보였음 */
 const caseOn = (base, st) => st.jacket && base.jkOn && base.jacket;
 const SCm = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
-const caseP = (x, floorZ, ks = CD.R / 0.060) => G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SCm(ks, ks, ks));   /* ks: 판 크기에 맞춘 배율 — CD 1은 1.6배, CD 2는 실제 크기 (형 2026-12-07) */   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
+const caseP = (x, floorZ, ks = CD.R * CD.DS / 0.060) => G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SCm(ks, ks, ks));   /* ks: 판 크기에 맞춘 배율 — CD 1은 1.6배, CD 2는 실제 크기 (형 2026-12-07) */   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
 const sleeveM = (P) => G.chain(P, SCm(0.142 / 0.314, 0.125 / 0.314, 3.3));   /* 쥬얼케이스 크기 종이 슬리브 (142×125mm, 두께 약 10mm) */
 export function caseItems(base, cm, st, x, floorZ, ks) {
   if (!caseOn(base, st)) return [];
@@ -203,11 +203,11 @@ export class CdRenderer {
       floor: m(G.box(-60, -60, CD.FLOOR - 0.02, 60, 60, CD.FLOOR)),
       feet: m(G.merge(at(foot, CD.X0 + 0.045, CD.Y0 + 0.04), at(foot, CD.X1 - 0.045, CD.Y0 + 0.04), at(foot, CD.X0 + 0.045, CD.Y1 - 0.04), at(foot, CD.X1 - 0.045, CD.Y1 - 0.04))),
       body: m(noTop(G.rbox(CD.X0, CD.Y0, CD.X1, CD.Y1, CD.BOTTOM, CD.BODY_TOP, 0.0008, 0.0004), CD.BODY_TOP)), /* 윗면은 스틸 판·바닥판이 덮음 → 빼서 픽업 창 속이 보이게 */ /* 몸체도 유리판처럼 각지게 (형 2026-11-29: 아래는 둥글고 위는 각진 것) */
-      plate: m(plateWithHole(CD.X0, CD.Y0, CD.X1, CD.Y1, CD.TOP, dx, dy, CD.WELL)),
+      plate: m(plateWithHole(CD.X0, CD.Y0, CD.X1, CD.Y1, CD.TOP, dx, dy, CD.WELL * CD.DS)),
       glassLine: m(walls(CD.X0 - 0.0002, CD.Y0 - 0.0002, CD.BODY_TOP, CD.X1 + 0.0002, CD.Y1 + 0.0002, CD.BODY_TOP + 0.0005)), /* 유리와 몸체가 닿는 곳의 가는 빛줄 (형 그림) */
-      steelTop: m(plateWithHole(CD.X0, CD.Y0, CD.X1, CD.Y1, CD.BODY_TOP + 0.0001, dx, dy, CD.WELL)), /* 유리 아래 스틸 면 (형 2026-11-29: 헤어라인은 유리 밑에) */
+      steelTop: m(plateWithHole(CD.X0, CD.Y0, CD.X1, CD.Y1, CD.BODY_TOP + 0.0001, dx, dy, CD.WELL * CD.DS)), /* 유리 아래 스틸 면 (형 2026-11-29: 헤어라인은 유리 밑에) */
       plateEdge: m(walls(CD.X0, CD.Y0, CD.BODY_TOP, CD.X1, CD.Y1, CD.TOP)), /* 유리판 = 몸체와 같은 크기로 딱 맞게 */ /* 윗판 = 유리 (형 2026-11-29): 옆 단면은 유리 모서리 */
-      wellWall: m(G.merge(at(L([[CD.WELL, CD.TOP], [CD.WELL, CD.BODY_TOP + 0.0002]], 128), dx, dy))), /* 구멍 둘레도 유리 윗판의 단면 (형 2026-11-29) */
+      wellWall: m(G.merge(at(L([[CD.WELL * CD.DS, CD.TOP], [CD.WELL * CD.DS, CD.BODY_TOP + 0.0002]], 128), dx, dy))), /* 구멍 둘레도 유리 윗판의 단면 (형 2026-11-29) */
       well: m(G.merge(at(floorWithSlot(CD.WELL, CD.BODY_TOP + 0.0002, CD.SLOT), dx, dy))),
       ...(() => { // 픽업 (형 2026-12-01): 창 속에 두 줄 쇠 레일 · 그 위를 미끄러지는 검은 픽업 몸체 · 가운데 렌즈(보랏빛 코팅) · 뒤로 이어진 납작 케이블
         const [s0, t0, s1, t1] = CD.SLOT, zf = CD.BODY_TOP + 0.0002, zb = zf - CD.SLOT_D, P = (d) => G.merge(at(d, dx, dy));
@@ -412,9 +412,10 @@ export class CdRenderer {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.015] }); /* CD 몸체 가운데(0)를 화면 가운데로 — 턴테이블 기준 0.042 치우침 없앰 (형 2026-11-29) */
-    const spin = G.chain(G.T(dx, dy, CD.DISC_Z + (st.discUp || 0)), G.Rz(-(st.spin || 0)));
+    const DS = CD.DS, SDM = G.chain(G.T(dx, dy, 0), SCm(DS, DS, 1), G.T(-dx, -dy, 0));   /* 판 가운데 기준 가로세로만 85% (홈·허브·픽업) */
+    const spin = G.chain(G.T(dx, dy, CD.DISC_Z + (st.discUp || 0)), G.Rz(-(st.spin || 0)), SCm(DS, DS, DS));   /* 판·누름쇠는 통째로 85% */
     const puckM = G.chain(G.T(0, 0, (st.puckUp || 0) - (st.discUp || 0)), spin), discIn = (st.discUp || 0) < 0.4; /* 누름쇠는 판 위에서 따로 내려앉음 (형 2026-12-01) */
-    const sx = dx + CD.SLOT[0] + 0.009 + Math.max(0, Math.min(1, st.sled || 0)) * (CD.SLOT[2] - CD.SLOT[0] - 0.018), sledM = G.T(sx, dy, 0), flexL = dx + CD.SLOT[2] - sx; /* 픽업은 곡 진행만큼 바깥으로 */
+    const sx = dx + CD.SLOT[0] + 0.009 + Math.max(0, Math.min(1, st.sled || 0)) * (CD.SLOT[2] - CD.SLOT[0] - 0.018), sledM = G.chain(SDM, G.T(sx, dy, 0)), flexL = dx + CD.SLOT[2] - sx; /* 픽업은 곡 진행만큼 바깥으로 */
     const knob = G.chain(G.T(CD.KNOB[0], CD.KNOB[1], 0), G.Rz(st.knob || 0)), fknob = G.chain(G.T(CD.FKNOB[0], CD.Y0 - 0.0005, CD.FKNOB[1]), RX90, G.Rz(st.knob || 0)); /* 볼륨 올리면 시계 방향 */
     const sk = st.skin, ex = sk ? [sk.coat || 0, sk.amb || 0] : null, off = [0, 0, 0];
     const F = CD_FIN[st.finish] || CD_FIN.steel, bodyCol = F.col, plateCol = F.col, rough = F.rough, metal = F.metal; // CD 색: 은색·검정(헤어라인)·무광 흰색 (형 2026-11-29)
@@ -427,10 +428,10 @@ export class CdRenderer {
       [m.body, I, bodyCol, rough, metal * 0.7, F.mode, bodyCol.map((v) => v * 0.04), [0.6, 1.4]], /* 몸체도 고른 색이 보이게 (형 2026-11-29: 스틸·검정 몸체가 똑같이 시커멓던 것) */ [m.steelTop, I, plateCol, rough, metal, F.mode, off, [0.2, 0]], [m.plateEdge, I, bodyCol.map((v) => Math.min(1, v * 1.1)), 0.10, 0, 0, off, [0.8, 1.6]], [m.wellWall, I, bodyCol.map((v) => v * 0.7), 0.10, 0, 0, off, [0.8, 1.0]], ...(st.toon ? [[m.btnHole, I, bodyCol.map((v) => v * 0.7), 0.10, 0, 0, off, [0.8, 1.0]]] : [])   /* 유리 구멍 벽: 3D에선 유리 패스에서 반사만 (형 2026-12-01: 불투명 벽이 뒤를 보고 있어 버튼 아래가 바닥처럼 시커멓게 보이던 것) · 그림 모드에선 버튼 기둥 선 가림용 */, [m.glassLine, I, bodyCol.map((v) => Math.min(1, v * 1.25 + 0.03)), 0.08, 0, 0, off, [1.0, 1.0]] /* 이음매 빛줄 = 스스로 빛나지 않고 조명을 받아 반짝이는 유리 아래 모서리 (몸체 색 따라감) */ /* 유리 단면 = 아래 몸체 색이 비친 무채색 (형 그림 2026-11-29) */ /* 투명 유리 단면: 아래 몸체 색이 비치고(초록빛 살짝), 모서리에 반짝 */, /* 유리 윗판: 매끈한 반사 + 초록빛 유리 모서리 */ 
       [m.fknob, fknob, F.knob, F.metal === 0 ? 0.6 : 0.26, metal * 0.7, F.metal === 0 ? 0 : 1, F.knob.map((v) => v * 0.04), [0.4, 1.4]], /* 노브 = 고른 색 재질 (형 2026-11-29) */ [m.fknobDot, fknob, [0.02, 0.06, 0.08], 0.4, 0, 0, [1.4 * lit, 5.0 * lit, 7.0 * lit]],
       [m.pwrBtn, pwrM, F.knob, F.metal === 0 ? 0.6 : 0.26, metal * 0.7, F.metal === 0 ? 0 : 1, F.knob.map((v) => v * 0.04), [0.4, 1.4]], [m.pwrLed, pwrLedM, [0.02, 0.04, 0.08], 0.4, 0, 0, st.power === false ? [0.5, 0.06, 0.02] : [0.5, 1.6, 2.4]],   /* 전원 단추 · 표시등: 켜짐 하늘색 · 꺼짐(대기) 흐린 빨강 */ /* 노브 표시점 = 화면과 같은 하늘색 LED, 아주 밝게 (형 2026-11-29) */
-      [m.well, I, [0.006, 0.006, 0.007], 0.85, 0, 0, off], [m.hub, I, [0.03, 0.03, 0.032], 0.4, 0.6, 1, off],
-      [m.slotBox, I, [0.008, 0.008, 0.009], 0.8, 0, 0, off], [m.rails, I, [0.70, 0.70, 0.72], 0.22, 1, 0, off], [m.motor, I, [0.25, 0.25, 0.26], 0.4, 1, 0, off],
+      [m.well, SDM, [0.006, 0.006, 0.007], 0.85, 0, 0, off], [m.hub, SDM, [0.03, 0.03, 0.032], 0.4, 0.6, 1, off],
+      [m.slotBox, SDM, [0.008, 0.008, 0.009], 0.8, 0, 0, off], [m.rails, SDM, [0.70, 0.70, 0.72], 0.22, 1, 0, off], [m.motor, SDM, [0.25, 0.25, 0.26], 0.4, 1, 0, off],
       [m.sled, sledM, [0.015, 0.015, 0.016], 0.55, 0, 0, off], [m.lensRing, sledM, [0.55, 0.55, 0.57], 0.3, 1, 0, off], [m.lens, sledM, [0.05, 0.03, 0.09], 0.05, 0, 0, off, [1.0, 0]],
-      [m.flex, G.chain(G.T(sx, dy, 0), G.chain(G.ident(), (() => { const k = G.ident(); k[0] = flexL; return k; })())), [0.42, 0.20, 0.035], 0.5, 0, 0, off],
+      [m.flex, G.chain(SDM, G.T(sx, dy, 0), G.chain(G.ident(), (() => { const k = G.ident(); k[0] = flexL; return k; })())), [0.42, 0.20, 0.035], 0.5, 0, 0, off],
       [m.edge, spin, [0.55, 0.56, 0.58], 0.2, 1, 0, off],
       ...(st.stab === 'small' ? [[m.puckS, puckM, [0.016, 0.016, 0.018], 0.32, 0.5, 1, off, [0.5, 1.2]]]
         : st.stab === 'black' ? [[m.puck, puckM, [0.018, 0.018, 0.020], 0.34, 0.6, 1, off, [0.4, 1.6]], [m.puckCap, puckM, [0.10, 0.10, 0.11], 0.18, 0.8, 1, off, [0.5, 1.0]]]
