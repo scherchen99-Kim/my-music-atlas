@@ -34,11 +34,11 @@ const RX90 = (() => { const m = G.ident(); m[5] = 0; m[6] = 1; m[9] = -1; m[10] 
    바깥 껍데기·뚜껑·경첩 줄무늬는 투명 플라스틱 = 반사만 더함(caseClear). 예전엔 테두리를 불투명 회색으로 그려 흰 틀처럼 보였음 */
 const caseOn = (base, st) => st.jacket && base.jkOn && base.jacket;
 const SCm = (sx, sy, sz) => { const q = G.ident(); q[0] = sx; q[5] = sy; q[10] = sz; return q; };
-const caseP = (x, floorZ) => G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SCm(CD.R / 0.060, CD.R / 0.060, CD.R / 0.060));   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
+const caseP = (x, floorZ, ks = CD.R / 0.060) => G.chain(G.T(x, -0.03, floorZ + 0.0002), G.Rz(0.30), SCm(ks, ks, ks));   /* ks: 판 크기에 맞춘 배율 — CD 1은 1.6배, CD 2는 실제 크기 (형 2026-12-07) */   /* 스케일 (형 2026-12-06): 3D 속 CD는 지름 19cm(실제 12cm의 1.6배) — 케이스도 같은 배율 */
 const sleeveM = (P) => G.chain(P, SCm(0.142 / 0.314, 0.125 / 0.314, 3.3));   /* 쥬얼케이스 크기 종이 슬리브 (142×125mm, 두께 약 10mm) */
-export function caseItems(base, cm, st, x, floorZ) {
+export function caseItems(base, cm, st, x, floorZ, ks) {
   if (!caseOn(base, st)) return [];
-  const off = [0, 0, 0], dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', P = caseP(x, floorZ);
+  const off = [0, 0, 0], dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', P = caseP(x, floorZ, ks);
   if (dig) { const k = 0.125 / 0.314; return [[base.jacket, G.chain(P, SCm(k, k, 2.0)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]]; }   /* 종이 디지팩 */
   if (st.cdCase === 'sleeve') return [[base.jacket, sleeveM(P), [0.5, 0.5, 0.5], 0.6, 0, 9, off]];   /* 종이 슬리브: 일단 표지로 그리고, caseClear에서 같은 자리에 슬리브 그림을 덧그림 */
     const out = [[cm.caseInsert, P, [0.008, 0.008, 0.009], 0.35, 0, 0, off, [0.4, 0.5]], [cm.caseEdge, P, [0.30, 0.31, 0.33], 0.18, 0, 0, off, [1.0, 0.6]], [cm.caseSpine, P, [0.006, 0.006, 0.007], 0.92, 0, 0, off, [0, 0.15]], [cm.caseRibs, P, [0.008, 0.008, 0.009], 0.80, 0, 0, off, [0, 0.15]],   /* 무광 검정: 위 조명이 비쳐 회색으로 뜨지 않게 */   /* 검은 트레이: 투명 바닥 안에 들어간 검정 받침 */
@@ -49,9 +49,9 @@ export function caseItems(base, cm, st, x, floorZ) {
   return out;
 }
 /* 투명 플라스틱: 색 없이 반사만 더함 (CD 윗판 유리와 같은 방식) — 불투명 그림 다 그린 뒤 부름 */
-export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex) {
+export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks) {
   if (!caseOn(base, st) || st.cdCase === 'digipak') return;
-  const P = caseP(x, floorZ), u = base.std.u; gl.useProgram(base.std.p); common(u);
+  const P = caseP(x, floorZ, ks), u = base.std.u; gl.useProgram(base.std.p); common(u);
   if (st.cdCase === 'sleeve') {   /* 종이 슬리브 (형 2026-12-07 Esoteric 사진): 같은 상자에 슬리브 그림을 다시 그림 (깊이 같음 → LEQUAL) */
     if (!sleeveTex) return;
     gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, sleeveTex); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0);
@@ -103,7 +103,15 @@ void mainK() {
       vec4 lab4 = vec4(0.0); float wsum = 0.0, jt = hash(gl_FragCoord.xy); for (int k = 0; k < 24; k++) { float tk = (float(k) + jt) / 24.0 - 0.5, wk = exp(-tk * tk / 0.045), a = uSmear * tk, /* 가우시안 무게 (형 2026-11-29): 번짐 양끝이 부드럽게 사라짐 */ ca = cos(a), sa = sin(a); vec2 q = vec2(ca * vO.x - sa * vO.y, sa * vO.x + ca * vO.y); lab4 += texture(uTex, q / 0.192 + 0.5) * wk; wsum += wk; } lab4 /= wsum; vec3 lab = lab4.rgb; /* 24번 + 칸마다 어긋나게: 겹쳐 찍힌 글자 자국 없이 */
       if (uPr > 0) {   /* 은색·골드 = 반사면 위에 글자만, 흰색 = 무광 흰 인쇄 위에 글자 (형 2026-12-06) */
         float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16); vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
-        vec3 mt = uPr == 3 ? mix(vec3(0.95, 0.70, 0.32), rb, 0.12) : mix(vec3(0.80), rb, 0.30); vec3 base = uPr == 2 ? shade(vP, N, vec3(0.80, 0.80, 0.79), 0.55, 0.0, 1.0) : shade(vP, N, mt, 0.30, 1.0, 1.0) + mt * (0.30 + 0.25 * shadow(vP, N));   /* 인쇄 밑 반사면은 살짝 무광 — 어두운 방을 그대로 비춰 까매지지 않게 (실제 CD 인쇄면 은색처럼 밝게) */
+        vec3 mt = uPr == 3 ? mix(vec3(0.92, 0.58, 0.16), rb, 0.08) : mix(vec3(0.82), rb, 0.30);   /* 골드는 채도 있게 */ vec3 base;
+        if (uPr == 2) base = shade(vP, N, vec3(0.80, 0.80, 0.79), 0.55, 0.0, 1.0);
+        else {   /* 금속 인쇄면 (형 2026-12-07 '이미지는 이쁜데 실제로는 안 이뻐'): 고르게 밝히던 것 빼고, 동심원 결이 만드는 빛줄기(나비 모양) — 조명 따라 움직이는 띠 */
+          vec2 ro = normalize(vO.xy), to = vec2(-ro.y, ro.x); vec2 a2 = dFdx(vO.xy), b2 = dFdy(vO.xy); float det = a2.x * b2.y - a2.y * b2.x;
+          vec3 T = abs(det) > 1e-12 ? normalize(((to.x * b2.y - to.y * b2.x) / det) * dFdx(vP) + ((a2.x * to.y - a2.y * to.x) / det) * dFdy(vP)) : vec3(1.0, 0.0, 0.0);
+          float st = 0.0; vec3 Ls[2] = vec3[2](L1, L3); for (int i = 0; i < 2; i++) { vec3 H = normalize(Ls[i] + V); float th = dot(T, H); st += pow(max(1.0 - th * th, 0.0), 90.0) * (i == 0 ? 1.0 : 0.45); }
+          float sh2 = shadow(vP, N), ndl = max(dot(N, L1), 0.0) * (0.4 + 0.6 * sh2), rg = 1.0 + 0.07 * sin(r * 2600.0);   /* 위 큰 조명을 거울처럼 그대로 비추면 하얗게 날아감 → 금속 색은 중간 밝기로 두고 밝은 건 빛줄기만 */
+          base = mt * rg * (0.09 + 0.20 * ndl) + env(reflect(-V, N), 0.35) * mt * 0.05 + mt * st * (0.35 + 0.65 * sh2) * 2.2;
+        }   /* 인쇄 밑 반사면은 살짝 무광 — 어두운 방을 그대로 비춰 까매지지 않게 (실제 CD 인쇄면 은색처럼 밝게) */
         c = mix(base, shade(vP, N, vec3(0.012), 0.5, 0.0, 1.0), clamp(lab4.a, 0.0, 1.0));
         if (uPr == 4) { float ia = clamp(lab4.a, 0.0, 1.0); vec3 ink = pow(clamp(lab4.rgb / max(ia, 0.004), 0.0, 1.0), vec3(2.2)); c = mix(base, shade(vP, N, ink * 0.70, 0.5, 0.0, 1.0), ia); }   /* 색 잉크 (형 2026-12-07): 미리 곱한 알파라 가장자리 검은 테 없음 */
       } else {
@@ -320,8 +328,8 @@ export class CdRenderer {
   setCover(img, title, artist, tracks) { this._img = img || null; if (title !== undefined) this._ti = [title || '', artist || '']; if (tracks) this._tr = tracks; this._art(); this._sleeve(); }   /* tracks: 곡목 (주황 인쇄에 씀) */
   /* 인쇄면 (형 2026-12-06): 'cover' 표지 그림 / 'silver'·'gold' 반사면에 글자만 / 'white' 흰 인쇄에 글자 / 그림 판(미미 등)은 setPrintImg */
   setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
-  caseItems(st, x, z) { return caseItems(this.base, this.m, st, x, z); }
-  caseClear(st, x, z, common) { caseClear(this.gl, this.base, this.m, st, x, z, common, this._slOk ? this.tex.sleeve : null); }
+  caseItems(st, x, z, ks) { return caseItems(this.base, this.m, st, x, z, ks); }
+  caseClear(st, x, z, common, ks) { caseClear(this.gl, this.base, this.m, st, x, z, common, this._slOk ? this.tex.sleeve : null, ks); }
   get prCode() { return INK_KEYS.includes(this.pr) ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
   _sleeve() {   /* 종이 슬리브 그림 (형 2026-12-07): 표지 평균 색으로 종이, 왼쪽 물결 칸에 작곡가·곡명·연주자, 오른쪽에 표지 */
     const img = this._img; this._slOk = false; if (!img) return;
