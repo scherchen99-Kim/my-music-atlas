@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=sp2';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=pd2';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl7';
 import {
@@ -161,7 +161,7 @@ export class Renderer {
     this.wood = {}; /* 나무 사진 텍스처: 고를 때 처음 한 번 불러옴 */
     this.woodTex = (name) => { if (this.wood[name] !== undefined) return this.wood[name]; this.wood[name] = null; const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); this.wood[name] = t; }; img.src = new URL('./wood/' + name + '.jpg?v=2', import.meta.url).href; return null; };
     this.shadowSize = SHADOW; /* CD·카세트도 같은 크기로 그림자 그림 (아이폰은 1024) */
-    this.tex = { jk: gl.createTexture(), lut: gl.createTexture(), vis: gl.createTexture(), label: gl.createTexture(), shadow: gl.createTexture(), vlbl: gl.createTexture(), mlbl: gl.createTexture(), mlbl2: gl.createTexture(), vlbl2: gl.createTexture() };
+    this.tex = { pd: gl.createTexture(), jk: gl.createTexture(), lut: gl.createTexture(), vis: gl.createTexture(), label: gl.createTexture(), shadow: gl.createTexture(), vlbl: gl.createTexture(), mlbl: gl.createTexture(), mlbl2: gl.createTexture(), vlbl2: gl.createTexture() };
     { // 빈티지 상판 글자: 버튼 아래 PLAY·PAUSE·STOP, 버튼 오른쪽 33⅓ RPM, 앞 오른쪽 TRANSCRIPTION TURNTABLE — 굵은 대문자, 높이 약 3mm
       const PPM = 12000, W = Math.round((VLBL[2] - VLBL[0]) * PPM), H = Math.round((VLBL[3] - VLBL[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
       const X = (v) => (v - VLBL[0]) * PPM, Y = (v) => H - (v - VLBL[1]) * PPM, cap = 0.003;
@@ -243,6 +243,13 @@ export class Renderer {
     gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.3);
     gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.26); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false);
     const mm = this.lidM[st.model === 'vintage' ? 'vintage' : 'modern']; gl.bindVertexArray(mm.vao); gl.drawArrays(gl.TRIANGLES, 0, mm.count); gl.depthMask(true); gl.disable(gl.BLEND); }
+  setPhotoDisc(img) {   /* 내 사진 판 (형 2026-12-06): 정사각으로 가운데 잘라 올림 */
+    const gl = this.gl; if (!img) return;
+    const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, n = Math.min(w, h), S = Math.min(2048, n), c = document.createElement('canvas'); c.width = c.height = S;
+    c.getContext('2d').drawImage(img, (w - n) / 2, (h - n) / 2, n, n, 0, 0, S, S);
+    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tex.pd); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  }
   setJacket(img) {   /* 바닥 재킷 그림: 정사각으로 가운데 잘라 올림 */
     const gl = this.gl; this.jkOn = !!img; if (!img) return;
     const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, n = Math.min(w, h), S = Math.min(2048, n), c = document.createElement('canvas'); c.width = c.height = S;
@@ -424,7 +431,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     }
     { const p = st.model === 'vintage' ? 'vr' : 'lr', off2 = [0, 0, 0]; items.push([m[p + 'rca'], I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off2, [0.3, 1.6]], [m[p + 'rcaHole'], I, [0.006, 0.006, 0.006], 0.9, 0, 0, off2], [m[p + 'ringW'], I, [0.80, 0.80, 0.78], 0.5, 0, 0, off2, [0.2, 1.0]], [m[p + 'ringR'], I, [0.60, 0.05, 0.04], 0.5, 0, 0, off2, [0.2, 1.0]],
       [m[p + 'gnd'], I, [0.72, 0.72, 0.74], 0.3, 1, 0, off2], ...(p === 'vr' ? [[m.vrdc, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off2], [m.vrdcHole, I, [0.015, 0.015, 0.016], 0.55, 0, 0, off2, [0.3, 0.6]]] : [[m[p + 'dc'], I, [0.65, 0.65, 0.67], 0.3, 1, 0, off2], [m[p + 'dcHole'], I, [0.008, 0.008, 0.008], 0.9, 0, 0, off2]]), [m[p + 'sw'], I, [0.03, 0.03, 0.032], 0.5, 0, 0, off2], [m[p + 'screws'], I, [0.55, 0.55, 0.57], 0.35, 1, 0, off2]); this._rearN = 9; } /* 뒷면 (형 2026-12-01) */
-    const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]] }, vc = VC[st.vc] || [[0, 0, 0, 0]], vc2 = vc[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
+    const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]], photo: [[0.02, 0.02, 0.022, 5]], mimi: [[0.02, 0.02, 0.022, 5]] }, vc = VC[st.vc] || [[0, 0, 0, 0]], vc2 = vc[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);
 
     // 1. shadow map from the key light
@@ -482,6 +489,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     [['uLut', this.tex.lut], ['uVis', this.tex.vis], ['uLabel', this.tex.label]].forEach(([name, tex], i) => {
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
     });
+    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tex.pd); gl.uniform1i(u.uPd, 8); gl.activeTexture(gl.TEXTURE0);   /* 내 사진 판: 8번 칸 (3번은 그림자) */
     gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count);
     this._lid(st, common);
     if (OL) this.outline(OL, cam.vp, st.toon);

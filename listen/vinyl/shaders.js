@@ -189,7 +189,7 @@ void main() {
 
 export const REC_FS = COMMON + `
 in vec3 vP, vN; in vec2 vQ; out vec4 o;
-uniform mat4 uM; uniform sampler2D uLut, uVis, uLabel;
+uniform mat4 uM; uniform sampler2D uLut, uVis, uLabel; uniform sampler2D uPd; /* 내 사진 판 (형 2026-12-06: 미미 사진) */
 uniform float uRLo, uRHi, uRows, uRevEnd, uW, uDust; uniform vec4 uScr[12]; uniform int uNScr; uniform vec4 uVc; uniform vec3 uVc2;   /* 판 색깔 (형 2026-12-06): a 0=검정 1=한 색 2=마블(rgb↔uVc2) */
 float lut(float r) {
   float x = clamp((r - uRLo) / (uRHi - uRLo), 0.0, 1.0) * 2047.0; int i = int(floor(x));
@@ -235,6 +235,9 @@ void main() {
     }
     if (uVc.a > 0.5) {   /* 컬러 바이닐: 색 몸통 위에 홈 반짝임만 얹음 */
       vec3 alb = uVc.rgb;
+      if (uVc.a > 4.5) {   /* 내 사진 판: 판 전체에 사진 인쇄 (픽처 디스크) — 사진 색 그대로, 판과 같이 돎 */
+        alb = pow(texture(uPd, vQ / 0.304 + 0.5).rgb, vec3(2.2)) * 0.9;
+      } else
       if (uVc.a > 3.5) {   /* 바둑판 나선 (형 2026-12-06: 흑백 착시 그림 3번) — 휘어진 24줄 × 로그 간격 고리, 판과 같이 돌아 빨려 드는 것처럼 */
         float lr = log(max(r, 1e-3) / 0.15), a = ph * 24.0 - lr * 4.0, b = lr * 3.8;
         float wa = 0.5 * px * (24.0 / 6.28318531 + 4.0) / r, wb = 0.5 * px * 3.8 / r;   /* 가장자리 흐림은 한 화소만 */

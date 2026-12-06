@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=sp2';
+import { Renderer } from './vinyl/render.js?v=mm1';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c61';
@@ -1187,7 +1187,7 @@ const JK_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5"
     if (!on) return; const T = $('h-tt').textContent || '', k = T.indexOf(':'), comp = window.__demoComposer || (k > 0 && k < 40 ? T.slice(0, k) : ''), tr = ($('i-nt').textContent || T).replace(/^\d+-\d+\s+/, ''), pf = window.__demoArtist || $('h-al').textContent || '', key = comp + '|' + tr + '|' + pf;
     if (key !== last) { last = key; np.children[0].textContent = comp; np.children[1].textContent = tr; np.children[2].textContent = pf; } }, 400); }
 /* 튜닝 (형 2026-12-06): 라벨 · 카트리지 · 판 색깔을 한 단추로 — 누르면 세 줄 목록이 위로, 골라도 닫히지 않음(이것저것 맞춰 보게), 바깥 누르면 닫힘 */
-const VC_RING = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: '#b9b7b2', swirl: '#c4607c', spiral: '#8a8a8a' };
+const VC_RING = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: '#b9b7b2', swirl: '#c4607c', spiral: '#8a8a8a', photo: '#8a8a8a', mimi: '#c97a2b' };
 const tuneStyle = () => lblStyle(lpLabel) + ';--vcr:' + (VC_RING[lpVc] || VC_RING.black);
 function openTunePop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'tune') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop tunepop'; pop.dataset.k = 'tune';
@@ -1226,11 +1226,27 @@ function marbleThumb() {   /* 마블 작은 그림: 3D 판과 같은 계산(셰�
     for (let ch = 0; ch < 3; ch++) im.data[k + ch] = W[ch] + (B[ch] - W[ch]) * t; im.data[k + 3] = 255; }
   x.putImageData(im, 0, 0); return c.toDataURL();
 }
-const VC_BG = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: 'url(' + marbleThumb() + ') center/cover', swirl: 'url(' + swirlThumb() + ') center/cover', spiral: 'url(' + spiralThumb() + ') center/cover' };
+const VC_BG = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: 'url(' + marbleThumb() + ') center/cover', swirl: 'url(' + swirlThumb() + ') center/cover', spiral: 'url(' + spiralThumb() + ') center/cover', mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover' };
+/* 내 사진 판 (형 2026-12-06: 미미 사진) — 고른 사진은 이 기기(localStorage)에만, 어디로도 안 올림. 이미 고른 상태에서 다시 누르면 사진 바꾸기 */
+let pdUrl = (() => { try { return localStorage.getItem('alListenPhotoDisc') || ''; } catch (e) { return ''; } })();
+function pdEmptyThumb() { const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#2c2c2e'; x.fillRect(0, 0, N, N); x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(N / 2 - 1.5, 66, 3, 18); x.fillRect(N / 2 - 9, 73.5, 18, 3); return c.toDataURL(); }
+const PD_SRC = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 미미 판 (형 2026-12-06: 아리가 그린 우리 미미, 기본 목록) */
+let pdShown = '';
+function pdApply() { VC_BG.photo = 'url(' + (pdUrl || pdEmptyThumb()) + ') center/cover'; pdShown = ''; }
+function pdTex() { const src = lpVc === 'photo' ? pdUrl : PD_SRC[lpVc]; if (!src || pdShown === src) return; pdShown = src; const im = new Image(); im.onload = () => { if (pdShown === src) try { renderer.setPhotoDisc(im); } catch (e) {} }; im.src = src; }   /* 그림 판은 고른 것만 올림 (사진 판·미미 판이 같은 자리를 씀) */
+function pdPick() { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, n = Math.min(w, h), S = Math.min(1600, n), c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(im, (w - n) / 2, (h - n) / 2, n, n, 0, 0, S, S); URL.revokeObjectURL(u);
+      let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e2) {} }
+      pdUrl = d; pdApply(); setLpVc('photo'); };
+    im.onerror = () => URL.revokeObjectURL(u); im.src = u; };
+  inp.click(); }
+pdApply();
 const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
-const VC_LIST = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['spiral', 'Spiral']];
-let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG ? v : 'black'; } catch (e) { return 'black'; } })();
-function setLpVc(v) { lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
+const VC_LIST = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['spiral', 'Spiral'], ['mimi', 'Mimi'], ['photo', 'My photo']];
+let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG && (v !== 'photo' || localStorage.getItem('alListenPhotoDisc')) ? v : 'black'; } catch (e) { return 'black'; } })();
+pdTex();
+function setLpVc(v) { if (v === 'photo' && (!pdUrl || lpVc === 'photo') && !setLpVc.inPick) { setLpVc.inPick = 1; pdPick(); setLpVc.inPick = 0; return; } lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots();  pdTex(); }
 function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'vc') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'vc';
   pop.innerHTML = VC_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join('');
