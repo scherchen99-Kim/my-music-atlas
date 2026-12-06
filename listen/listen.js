@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=ld3';
+import { Renderer } from './vinyl/render.js?v=gr1';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c61';
@@ -1135,7 +1135,8 @@ function setTapeFin(v) { tapeFin = v === 'honey' || v === 'grey' || v === 'cream
 const LP_LABELS = { black: { src: 'labels/ap-black.jpg', c: [616, 629, 598] }, blue: { src: 'labels/ap-blue.jpg', c: [623, 622, 601] }, red: { src: 'labels/ap-red.jpg', c: [620, 622, 600] }, dg: { src: 'labels/ap-dg.jpg', c: [624, 625, 610] }, impulse: { src: 'labels/ap-impulse.jpg', c: [615, 620, 582] }, bluenote: { src: 'labels/ap-bluenote.jpg', c: [618, 625, 604] }, hmv: { src: 'labels/ap-hmv.jpg', c: [619, 626, 608] }, rca: { src: 'labels/ap-rca.jpg', c: [623, 625, 597] }, verve: { src: 'labels/ap-verve.jpg', c: [627, 627, 605] } }; /* 형 2026-12-06: DG 튤립·재즈 둘 추가 (형이 찾은 것) */
 const LP_LABEL_LIST = [['cover', 'Album cover', '--c:#555;--lbi:var(--lbcv)'], ['-', 'Vintage labels'], ['black', 'Black and silver', '--c:#111;--lbi:url(labels/ap-black-s.jpg)'], ['blue', 'Blue and gold', '--c:#1d2a7a;--lbi:url(labels/ap-blue-s.jpg)'], ['red', 'Red', '--c:#c41e1a;--lbi:url(labels/ap-red-s.jpg)'], ['dg', 'Yellow tulip', '--c:#f2c400;--lbi:url(labels/ap-dg-s.jpg)'], ['hmv', 'Cream and gold', '--c:#efe6cf;--lbi:url(labels/ap-hmv-s.jpg)'], ['rca', 'Black and gramophone', '--c:#111;--lbi:url(labels/ap-rca-s.jpg)'], ['-', 'Jazz'], ['impulse', 'Orange and grey', '--c:#e8551c;--lbi:url(labels/ap-impulse-s.jpg)'], ['bluenote', 'Blue and white', '--c:#1f3f9e;--lbi:url(labels/ap-bluenote-s.jpg)'], ['verve', 'Black and silver T', '--c:#111;--lbi:url(labels/ap-verve-s.jpg)']];   /* 형 2026-12-06: 점 대신 단추 하나 → 위로 펼치는 목록 (재즈 등 늘어날 것) */
 const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[0])[2];
-const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button><button data-vcopen="1" title="Record colour"></button><button data-lid="1" title="Dust cover"></button>';
+var LID_BTN = (() => { try { return localStorage.getItem('apLidBtn') === '1'; } catch (e) { return false; } })();
+const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button><button data-vcopen="1" title="Record colour"></button>' + (LID_BTN ? '<button data-lid="1" title="Dust cover"></button>' : '');   /* 먼지 덮개는 뺌 (형 2026-12-06) — 다시 켜기: localStorage apLidBtn='1' */
 function openLabelPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k !== 'cart') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop';
   pop.innerHTML = LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh"></div>' : '<button type="button" data-lbk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i></button>').join(''); /* 형 2026-12-06: 글 없이 라벨 그림만 (이름은 상표 문제) */
@@ -1157,7 +1158,7 @@ let lpCart = (() => { try { const v = localStorage.getItem('alListenLpCart'); re
 function setLpCart(v) { lpCart = v in CART_SVG ? v : 'orig'; try { localStorage.setItem('alListenLpCart', lpCart); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
 /* 먼지 덮개 (형 2026-12-06): 켜면 닫힌 채로 — 톤암을 잡거나 판을 누르면 저절로 먼저 열림, 덮개를 누르면 열고 닫음 */
 const LID_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#fff" stroke-width="1.4"><rect x="3" y="14" width="18" height="5" rx="1"/><path d="M4 14V7.5h16V14" stroke-opacity=".55"/><circle cx="10" cy="14" r="0.01"/></svg>';
-let lpLidOn = (() => { try { return localStorage.getItem('alListenLid') === '1'; } catch (e) { return false; } })(), lidOpen = false, lidA = 0;
+let lpLidOn = (() => { try { return LID_BTN && localStorage.getItem('alListenLid') === '1'; } catch (e) { return false; } })(), lidOpen = false, lidA = 0;
 function setLpLid(v) { lpLidOn = !!v; lidOpen = false; lidA = 0; try { localStorage.setItem('alListenLid', lpLidOn ? '1' : '0'); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
 function lidTick() { if (!lpLidOn || deck !== 'lp') return -1; lidA += ((lidOpen ? 1 : 0) - lidA) * 0.10; if (Math.abs((lidOpen ? 1 : 0) - lidA) < 0.002) lidA = lidOpen ? 1 : 0; return lidA; }
 function lidAt(x, y) { if (!lpLidOn || deck !== 'lp' || !renderer.lidQuad) return false; const fs = renderer.lidQuad(); if (!fs) return false; return fs.some((f) => { const q = f.map(cdToScreen); return q.every(Boolean) && inQuad(x, y, q); }); }
