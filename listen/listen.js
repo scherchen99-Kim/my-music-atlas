@@ -3,8 +3,8 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=lb77';
-import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl5' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
+import { Renderer } from './vinyl/render.js?v=lb79';
+import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=c61';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k37s';
@@ -1131,8 +1131,8 @@ const TAPE2_DOTS = '<button data-s="walnut" title="Walnut · Wine Gold" style="-
 const TAPE_DOTS = '<button data-s="walnut" title="Walnut · Cream" style="--c:#6b4a33"></button><button data-s="honey" title="Light Wood · Ivory" style="--c:#c9a074"></button><button data-s="grey" title="Black" style="--c:#1a1a1c"></button><button data-s="cream" title="Cream" style="--c:#d8ccb0"></button>';
 function setTapeFin(v) { tapeFin = v === 'honey' || v === 'grey' || v === 'cream' ? v : 'walnut'; try { localStorage.setItem('alListenTapeFin', tapeFin); } catch (e) {} skinDots(); }
 /* 옛 LP 라벨 고르기 (형 2026-12-06): 색 칸 옆에 — 앨범 표지(기본, R2) · 검정·은색 · 파랑·금 · 빨강. 그림은 아리, 이름·마크만 ANALOG/AP */
-const LP_LABELS = { black: { src: 'labels/ap-black.jpg', c: [616, 629, 598] }, blue: { src: 'labels/ap-blue.jpg', c: [623, 622, 601] }, red: { src: 'labels/ap-red.jpg', c: [620, 622, 600] }, dg: { src: 'labels/ap-dg.jpg', c: [624, 625, 610] }, impulse: { src: 'labels/ap-impulse.jpg', c: [615, 620, 582] }, bluenote: { src: 'labels/ap-bluenote.jpg', c: [618, 625, 604] } }; /* 형 2026-12-06: DG 튤립·재즈 둘 추가 (형이 찾은 것) */
-const LP_LABEL_LIST = [['cover', 'Album cover', '--c:#555;--lbi:var(--lbcv)'], ['-', 'Vintage labels'], ['black', 'Black and silver', '--c:#111;--lbi:url(labels/ap-black-s.jpg)'], ['blue', 'Blue and gold', '--c:#1d2a7a;--lbi:url(labels/ap-blue-s.jpg)'], ['red', 'Red', '--c:#c41e1a;--lbi:url(labels/ap-red-s.jpg)'], ['dg', 'Yellow tulip', '--c:#f2c400;--lbi:url(labels/ap-dg-s.jpg)'], ['-', 'Jazz'], ['impulse', 'Orange and grey', '--c:#e8551c;--lbi:url(labels/ap-impulse-s.jpg)'], ['bluenote', 'Blue and white', '--c:#1f3f9e;--lbi:url(labels/ap-bluenote-s.jpg)']];   /* 형 2026-12-06: 점 대신 단추 하나 → 위로 펼치는 목록 (재즈 등 늘어날 것) */
+const LP_LABELS = { black: { src: 'labels/ap-black.jpg', c: [616, 629, 598] }, blue: { src: 'labels/ap-blue.jpg', c: [623, 622, 601] }, red: { src: 'labels/ap-red.jpg', c: [620, 622, 600] }, dg: { src: 'labels/ap-dg.jpg', c: [624, 625, 610] }, impulse: { src: 'labels/ap-impulse.jpg', c: [615, 620, 582] }, bluenote: { src: 'labels/ap-bluenote.jpg', c: [618, 625, 604] }, hmv: { src: 'labels/ap-hmv.jpg', c: [619, 626, 608] }, rca: { src: 'labels/ap-rca.jpg', c: [623, 625, 597] }, verve: { src: 'labels/ap-verve.jpg', c: [627, 627, 605] } }; /* 형 2026-12-06: DG 튤립·재즈 둘 추가 (형이 찾은 것) */
+const LP_LABEL_LIST = [['cover', 'Album cover', '--c:#555;--lbi:var(--lbcv)'], ['-', 'Vintage labels'], ['black', 'Black and silver', '--c:#111;--lbi:url(labels/ap-black-s.jpg)'], ['blue', 'Blue and gold', '--c:#1d2a7a;--lbi:url(labels/ap-blue-s.jpg)'], ['red', 'Red', '--c:#c41e1a;--lbi:url(labels/ap-red-s.jpg)'], ['dg', 'Yellow tulip', '--c:#f2c400;--lbi:url(labels/ap-dg-s.jpg)'], ['hmv', 'Cream and gold', '--c:#efe6cf;--lbi:url(labels/ap-hmv-s.jpg)'], ['rca', 'Black and gramophone', '--c:#111;--lbi:url(labels/ap-rca-s.jpg)'], ['-', 'Jazz'], ['impulse', 'Orange and grey', '--c:#e8551c;--lbi:url(labels/ap-impulse-s.jpg)'], ['bluenote', 'Blue and white', '--c:#1f3f9e;--lbi:url(labels/ap-bluenote-s.jpg)'], ['verve', 'Black and silver T', '--c:#111;--lbi:url(labels/ap-verve-s.jpg)']];   /* 형 2026-12-06: 점 대신 단추 하나 → 위로 펼치는 목록 (재즈 등 늘어날 것) */
 const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[0])[2];
 const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button>';
 function openLabelPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); return; }
