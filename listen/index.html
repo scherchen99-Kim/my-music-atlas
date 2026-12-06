@@ -637,6 +637,8 @@ html.phone.pt .pp .t-now{background:none!important;border:0!important;box-shadow
 /* 형 2026-12-06: 데스크탑 위 단추는 음반 선택만 진하게, ?·눈·설정은 흐리게 — 마우스 올리거나 켜져 있으면 진하게 */
 html.solo:not(.phone):not(.mini) .albtn{right:178px} html.solo:not(.phone) .hpbtn{right:126px} /* 형 2026-12-06: 음반 선택을 ? 앞(왼쪽)으로 */
 html:not(.phone) .hpbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .stbtn svg{opacity:.5} html:not(.phone) .hpbtn:hover,html:not(.phone) .uitog:hover,html:not(.phone) .stbtn:hover{opacity:1!important} html:not(.phone) .hpbtn:hover svg,html:not(.phone) .uitog:hover svg,html:not(.phone) .stbtn:hover svg,html.tut-on:not(.phone) .hpbtn svg,html.ui-off:not(.phone) .uitog svg{opacity:1}
+/* 앨범 메뉴 칸 로고 (형 2026-12-06) — 글자 색 그대로 */
+.lb-src button{display:inline-flex;align-items:center;justify-content:center;gap:6px} .lb-src svg.si{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7} .lb-src svg.si.f{fill:currentColor;stroke:none} .lb-src svg.si.f:not(.rw){margin-top:-3px} .lb-src svg.rw{width:46px;height:14px} .lb-src .nt{margin-left:-2px}
 </style>
 </head>
 <body>
@@ -659,6 +661,6 @@ html:not(.phone) .hpbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .stbtn 
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t688"></script>
+<script type="module" src="./listen.js?v=t690"></script>
 </body>
 </html>
