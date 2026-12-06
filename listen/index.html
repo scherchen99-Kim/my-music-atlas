@@ -362,7 +362,7 @@ html.phone .pp .t-opt,html.phone:not(.pt) .pp .t-opt{grid-row:1/2!important;top:
 html.phone .pp .t-opt button.on::after{bottom:1px}
 html.phone .pp .t-ic.on{border-radius:14px!important;margin-bottom:0!important;padding:0!important} html.phone:not(.pt) .pp .t-ic.on{padding:0!important}
 /* 데스크탑 아래 줄: 기기를 바꿔도 칸 길이·자리 고정 (형 2026-12-03: 들쭉날쭉) — 안 쓰는 것은 흐리게 자리만 */
-html:not(.phone):not(.mini) .views #col{width:181px;justify-content:center}
+html:not(.phone):not(.mini) .views #col{width:auto;min-width:181px;justify-content:center} /* 옛 라벨 점이 붙어 늘어남 (형 2026-12-06) */
 html:not(.phone):not(.mini).deck-cd #sndi{display:flex!important;opacity:.35;pointer-events:none} html:not(.phone):not(.mini).deck-cd #snd{display:flex;gap:4px}
 html:not(.phone):not(.mini).deck-tv #vw button[data-v=top]{display:inline!important;opacity:.2;pointer-events:none}
 html.phone .pp-shc{grid-template-columns:repeat(4,1fr)!important} html.phone .pp-shc button{justify-content:center;padding:16px 0} html.phone .pp-shc button i{width:38px;height:38px}
@@ -646,6 +646,14 @@ html:not(.phone) .hpbtn svg,html:not(.phone) .uitog svg,html:not(.phone) .stbtn 
 html.phone .views .skins button[data-lb]::before{background:var(--lbi) center/cover no-repeat,var(--c)}
 #pp-opt .lbth{display:block;width:22px;height:22px;border-radius:50%;background:var(--lbi) center/cover no-repeat,var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 html.phone #pp-opt[data-tab="col"]{padding-right:40px!important;box-sizing:border-box} /* 색 줄에 옛 라벨까지 늘어나면 오른쪽 끝 ? 단추 자리 비움 (형 2026-12-06) */
+/* 라벨 목록 (형 2026-12-06): 단추 하나 누르면 위로 펼침 */
+.lbpop{position:fixed;z-index:60;min-width:200px;max-height:60vh;overflow:auto;padding:6px;border-radius:14px;background:rgba(22,22,24,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 8px 28px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:2px}
+.lbpop .lbh{font:600 11px/1 system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#fff;opacity:.5;padding:10px 10px 6px;border-top:1px solid rgba(255,255,255,.12);margin-top:4px}
+.lbpop button{display:flex;align-items:center;gap:12px;padding:7px 10px;border:0;border-radius:9px;background:transparent;color:#fff;opacity:.75;font:500 14px system-ui,sans-serif;text-align:left;cursor:pointer}
+.lbpop button:hover{opacity:1;background:rgba(255,255,255,.08)} .lbpop button.on{opacity:1;background:rgba(255,255,255,.14)}
+.lbpop button i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--lbi) center/cover no-repeat,var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
+.views .skins button[data-lbopen],.views .skins button[data-lbopen].on{background:var(--lbi) center/cover no-repeat,var(--c)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
+html.phone .views .skins button[data-lbopen]::before{background:var(--lbi) center/cover no-repeat,var(--c)}
 </style>
 </head>
 <body>
@@ -668,6 +676,6 @@ html.phone #pp-opt[data-tab="col"]{padding-right:40px!important;box-sizing:borde
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t692"></script>
+<script type="module" src="./listen.js?v=t693"></script>
 </body>
 </html>

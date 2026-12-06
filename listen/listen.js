@@ -17,7 +17,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=26'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=25'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=26'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -827,7 +827,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     if (['dev', 'view', 'look', 'col'].includes(a)) { if (tab !== a) { tab = a; drawOpt(); return; }
       if (a === 'dev') { const ts = TYPES.filter((t) => modsOf(t[1]).length && /^(RADIO|TV)$/.test(t[0]) === BCAST(deck)), /* 같은 묶음끼리만 */ n = ts.findIndex((t) => t[0] === devType(devName())), id = ts[(n + 1) % ts.length][1], m = modsOf(id); (m[lastM[id] || 0] || m[0]).click(); }
       else if (a === 'view') cycle('#vw button[data-v]'); else if (a === 'look') cycle('#look button[data-t]');
-      else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.lb), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
+      else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.lbopen), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
       setTimeout(drawOpt, 60); return; }
     if (deck === 'tv') { if (a === 'prev') tvTune(tvS.ch - 1); else if (a === 'next') tvTune(tvS.ch + 1); else if (a === 'play') { tvPower(!tvS.on); powerSnd(tvS.on); } else if (tvS.on) { tvPower(false); powerSnd(false); } }
     else if (RAD()) { if (a === 'prev') radioSeek(-1); else if (a === 'next') radioSeek(1); else if (a === 'play') { if (!tuner.on) { const st = tuner.station(); if (!st) tuner.tune(tuner.list[0].f); } powerSnd(tuner.power()); } else if (tuner.on) { tuner.power(false); powerSnd(false); } }
@@ -845,11 +845,11 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     const L = tab === 'dev' ? ms.map((d, i) => it('md:' + DEVS.indexOf(d), 'Model ' + (i + 1), on(d), micSvg(id, i)))
       : tab === 'view' ? vis('#vw button[data-v]').map((b) => it('vw:' + b.dataset.v, b.textContent, on(b), '<svg viewBox="0 0 24 24">' + (IC['v_' + b.dataset.v] || '') + '</svg>'))
       : tab === 'look' ? vis('#look button[data-t]').map((b) => it('lk:' + b.dataset.t, b.textContent, on(b), lookSvg(b.dataset.t)))
-      : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.lb ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : colSvg(b.getAttribute('style'))));
+      : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.lbopen ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : colSvg(b.getAttribute('style'))));
     const h = L.join(''); if (h + tab === optKey) return; optKey = h + tab; const el = $('pp-opt'); el.innerHTML = h;
     el.style.setProperty('--n', L.length); el.dataset.n = L.length; el.dataset.tab = tab; el.style.setProperty('--i', ['dev', 'view', 'look', 'col'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); };
   $('pp-opt').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; e.stopPropagation(); const [k, v] = b.dataset.o.split(':');
-    if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else { const o = document.querySelectorAll('#skins button')[+v]; if (o) o.click(); }
+    if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else { const o = document.querySelectorAll('#skins button')[+v]; if (o) { if (o.dataset.lbopen) openLabelPop(b); else o.click(); } }
     setTimeout(drawOpt, 60); });
   const IC = {   /* 아이폰 네 칸 아이콘 (형 2026-12-03) — 24×24, 흰 선 */
     /* 기기·각도: 모두 선만, 같은 굵기, 폭 19 (형 2026-12-03: 통일) */
@@ -1121,7 +1121,7 @@ const SKINS = { black: null, white: { body: [0.50, 0.50, 0.49], plate: [0.60, 0.
   walnut: { wood: 'walnut', body: [0.08, 0.04, 0.02], plate: [0.08, 0.04, 0.02], metal: 0.0, rough: 0.45, coat: 0.2, amb: 0.9 } }; /* 원목 월넛 (형 2026-11-29) */
 let skin = (() => { try { const k = localStorage.getItem('alListenSkin'); return k in SKINS ? k : 'black'; } catch (e) { return 'black'; } })();
 function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.setItem('alListenSkin', k); } catch (e) {} document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === k)); }
-$('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lb) setLpLabel(b.dataset.lb); else if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'dab') setDabFin(b.dataset.s); else if (deck === 'tv') setTvFin(b.dataset.s); else if (deck === 'tape' || deck === 'radio') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
+$('skins').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.lbopen) openLabelPop(b); else if (b.dataset.w) setVint('w', b.dataset.w); else if (b.dataset.p) setVint('p', b.dataset.p); else if (deck === 'cd') setCdFinish(b.dataset.s); else if (deck === 'dab') setDabFin(b.dataset.s); else if (deck === 'tv') setTvFin(b.dataset.s); else if (deck === 'tape' || deck === 'radio') setTapeFin(b.dataset.s); else setSkin(b.dataset.s); });
 // CD 색은 따로 (형 2026-11-29): 스틸(헤어라인) 기본 · 검정 · 샴페인 — 턴테이블 몸체 색은 CD에 안 씀
 const SKIN_HTML = $('skins').innerHTML, CD_DOTS = '<button data-s="steel" title="Silver" style="--c:#c9ccd1"></button><button data-s="black" title="Black" style="--c:#1a1a1c"></button><button data-s="white" title="Matte White" style="--c:#ecebe8"></button>';
 const cdFinOf = (m) => { try { const v = localStorage.getItem('alListenCdFin' + m); if (v === 'black' || v === 'steel' || v === 'white') return v; } catch (e) {} return m === 2 ? 'black' : 'steel'; }; /* 형 2026-12-06: CD 색은 모델마다 따로 — 기본 CD1 은색 · CD2 검정 (옛: 둘이 같이 바뀜, 기본 흰색) */
@@ -1132,7 +1132,16 @@ const TAPE_DOTS = '<button data-s="walnut" title="Walnut · Cream" style="--c:#6
 function setTapeFin(v) { tapeFin = v === 'honey' || v === 'grey' || v === 'cream' ? v : 'walnut'; try { localStorage.setItem('alListenTapeFin', tapeFin); } catch (e) {} skinDots(); }
 /* 옛 LP 라벨 고르기 (형 2026-12-06): 색 칸 옆에 — 앨범 표지(기본, R2) · 검정·은색 · 파랑·금 · 빨강. 그림은 아리, 이름·마크만 ANALOG/AP */
 const LP_LABELS = { black: { src: 'labels/ap-black.jpg', c: [616, 629, 598] }, blue: { src: 'labels/ap-blue.jpg', c: [623, 622, 601] }, red: { src: 'labels/ap-red.jpg', c: [620, 622, 600] } };
-const LBL_DOTS = '<span class="gsep"></span><span class="grp"><button data-lb="cover" title="Album cover label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-lb="black" title="Vintage label · Black and silver" style="--c:#111;--lbi:url(labels/ap-black-s.jpg)"></button><button data-lb="blue" title="Vintage label · Blue and gold" style="--c:#1d2a7a;--lbi:url(labels/ap-blue-s.jpg)"></button><button data-lb="red" title="Vintage label · Red" style="--c:#c41e1a;--lbi:url(labels/ap-red-s.jpg)"></button></span>';
+const LP_LABEL_LIST = [['cover', 'Album cover', '--c:#555;--lbi:var(--lbcv)'], ['-', 'Vintage labels'], ['black', 'Black and silver', '--c:#111;--lbi:url(labels/ap-black-s.jpg)'], ['blue', 'Blue and gold', '--c:#1d2a7a;--lbi:url(labels/ap-blue-s.jpg)'], ['red', 'Red', '--c:#c41e1a;--lbi:url(labels/ap-red-s.jpg)']];   /* 형 2026-12-06: 점 대신 단추 하나 → 위로 펼치는 목록 (재즈 등 늘어날 것) */
+const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[0])[2];
+const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button>';
+function openLabelPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); return; }
+  pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop';
+  pop.innerHTML = LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh">' + r[1] + '</div>' : '<button type="button" data-lbk="' + r[0] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i><span>' + r[1] + '</span></button>').join('');
+  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
+  const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
+  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-lbk]'); if (!b) return; e.stopPropagation(); setLpLabel(b.dataset.lbk); pop.remove(); });
+  setTimeout(() => { const off = (e) => { if (!pop.contains(e.target)) { pop.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0); }
 let lpLabel = (() => { try { const v = localStorage.getItem('alListenLpLabel'); return v in LP_LABELS ? v : 'cover'; } catch (e) { return 'cover'; } })();
 const lblImg = {};
 function setLpLabel(v) { lpLabel = v in LP_LABELS ? v : 'cover'; try { localStorage.setItem('alListenLpLabel', lpLabel); } catch (e) {} if (typeof skinDots === 'function') skinDots();
@@ -1154,7 +1163,7 @@ let tvFin = (() => { try { const v = localStorage.getItem('alListenTvFin'); retu
 function setTvFin(v) { tvFin = ['wood', 'black', 'steel'].includes(v) ? v : 'red'; try { localStorage.setItem('alListenTvFin', tvFin); } catch (e) {} skinDots(); }
 function skinDots() { const box = $('skins'); const want = deck === 'tv' ? (tvModel === 2 ? 'tv2' : 'tv') : deck === 'dab' ? 'dab' : deck === 'cd' ? 'cd' : T2ON() ? 'tape2' : deck === 'tape' || deck === 'radio' ? 'tape' : deck === 'lp' && model === 'vintage' ? 'vint' : 'lp';
   if (box.dataset.k !== want) { box.innerHTML = want === 'tv2' ? TV2_DOTS : want === 'tv' ? TV_DOTS : want === 'dab' ? DAB_DOTS : want === 'cd' ? CD_DOTS : want === 'tape2' ? TAPE2_DOTS : want === 'tape' ? TAPE_DOTS : want === 'vint' ? VINT_DOTS + LBL_DOTS : SKIN_HTML + LBL_DOTS; box.dataset.k = want; }
-  box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lb ? b.dataset.lb === lpLabel : b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'tv' ? (tvModel === 2 && tvFin === 'wood' ? 'red' : tvFin) : deck === 'dab' ? dabFin : deck === 'cd' ? cdFinish : T2ON() ? (tapeFin === 'cream' ? 'walnut' : tapeFin) : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
+  box.querySelectorAll('button[data-lbopen]').forEach((b) => b.setAttribute('style', lblStyle(lpLabel))); box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lbopen ? false : b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'tv' ? (tvModel === 2 && tvFin === 'wood' ? 'red' : tvFin) : deck === 'dab' ? dabFin : deck === 'cd' ? cdFinish : T2ON() ? (tapeFin === 'cream' ? 'walnut' : tapeFin) : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
 setSkin(skin);
 if (lpLabel !== 'cover') setLpLabel(lpLabel); /* 고른 옛 라벨 다시 불러오기 */
 
