@@ -171,11 +171,13 @@ export class Cd2Renderer {
   }
   _face(d, x, y, z) { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i] + x; o[i + 1] = -d[i + 2] + y; o[i + 2] = d[i + 1] + z; o[i + 3] = d[i + 3]; o[i + 4] = -d[i + 5]; o[i + 5] = d[i + 4]; } return o; }   // 축(+z) 모양을 앞(-y)을 보게
   // 미터 창 안 정보 줄: 왼쪽 상태·곡 번호 · 가운데 음반 이름 · 오른쪽 시간 — 주황 (형 2026-12-01)
-  setDisplay(d, title) { const key = JSON.stringify([d, title]); if (key === this._infoKey) return; this._infoKey = key; const c = this.ic || (this.ic = Object.assign(document.createElement('canvas'), { width: 1408, height: Math.round(1408 * (T.INFO[3] - T.INFO[1]) / (T.INFO[2] - T.INFO[0])) })), x = c.getContext('2d'), W = c.width, H = c.height;
+  setDisplay(d, title) { const key = JSON.stringify([d, title]), now = performance.now(); if (key === this._infoKey && !(this._scroll && now - (this._scrollAt || 0) > 40)) return; if (key !== this._infoKey) this._scrollT0 = now; this._scrollAt = now; this._infoKey = key; /* 긴 곡명은 흐르게 — 그동안만 자주 다시 그림 */ const c = this.ic || (this.ic = Object.assign(document.createElement('canvas'), { width: 1408, height: Math.round(1408 * (T.INFO[3] - T.INFO[1]) / (T.INFO[2] - T.INFO[0])) })), x = c.getContext('2d'), W = c.width, H = c.height;
     x.fillStyle = '#000'; x.fillRect(0, 0, W, H); x.fillStyle = '#f06010'; x.textBaseline = 'middle'; const f = (px, w = 500) => { x.font = w + ' ' + px + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; };
     if (d && d.msg) { f(H * 0.55, 600); x.textAlign = 'center'; x.fillText(d.msg, W / 2, H / 2); }
     else if (d) { f(H * 0.42, 600); x.textAlign = 'left'; drawIcon(x, d.state === 'play' ? 'play' : d.state === 'pause' ? 'pause' : 'stop', W * 0.03 + H * 0.15, H / 2, H * 0.3); x.fillText((d.track ? String(d.track).padStart(2, '0') : String(d.tracks || 0)), W * 0.03 + H * 0.5, H / 2);
-      x.textAlign = 'right'; x.fillText(d.time || d.total || '', W * 0.97, H / 2); f(H * 0.40, 500); x.textAlign = 'center'; let t = String(title || ''); while (t.length > 3 && x.measureText(t).width > W * 0.56) t = t.slice(0, -2); x.fillText(t === String(title || '') ? t : t + '…', W / 2, H / 2); }
+      x.textAlign = 'right'; x.fillText(d.time || d.total || '', W * 0.97, H / 2); f(H * 0.40, 500); x.textAlign = 'center'; const t = String(title || ''), area = W * 0.56, ax = W / 2 - area / 2, tw = x.measureText(t).width; this._scroll = tw > area;
+      if (!this._scroll) x.fillText(t, W / 2, H / 2);
+      else { const gap = W * 0.1, per = tw + gap, sp = W * 0.08, hold = 1.5, run = per / sp, ph = ((now - (this._scrollT0 || now)) / 1000) % (hold + run), off = ph < hold ? 0 : (ph - hold) * sp; x.save(); x.beginPath(); x.rect(ax, 0, area, H); x.clip(); x.textAlign = 'left'; x.fillText(t, ax - off, H / 2); x.fillText(t, ax - off + per, H / 2); x.restore(); } } /* 형 2026-12-06: 곡명이 길면 …로 자르지 않고 LED처럼 흘러감 (처음 1.5초 멈춤) */
     this._infoDirty = true; if (!this.tex.info) this.tex.info = this.gl.createTexture(); }
   btnPos(i) { return i === 4 ? [T.PWR[0], this.FY - 0.006, T.PWR[1]] : [T.BTN[i][0], this.FY - 0.004, T.BTN[i][1]]; }
   knobPos() { return [T.KNOB[0], this.FY - 0.022, T.KNOB[1]]; }

@@ -20,6 +20,7 @@ const D = {
   'Your files': ['내 파일', '自分のファイル', '你的文件', 'Tus archivos'],
   'Play': ['재생', '再生', '播放', 'Reproducir'],
   'Choose videos': ['영상 고르기', 'ビデオを選ぶ', '选择视频', 'Elegir vídeos'],
+  'Save angle': ['이 각도 저장', 'この角度を保存', '保存此角度', 'Guardar ángulo'],
   'Tap the screen to choose videos': ['화면을 눌러 영상을 고르세요', '画面をタップしてビデオを選んでください', '轻点屏幕选择视频', 'Toca la pantalla para elegir vídeos'],
   'This video format can’t play here. Try MP4.': ['이 영상 형식은 여기서 재생되지 않습니다. MP4로 해 보세요.', 'この形式のビデオはここでは再生できません。MP4 をお試しください。', '此视频格式无法在这里播放，请试试 MP4。', 'Este formato de vídeo no se puede reproducir aquí. Prueba con MP4.'],
   'Tap the screen once': ['화면을 한 번 눌러 주세요', '画面を一度タップしてください', '请轻点屏幕一次', 'Toca la pantalla una vez'],

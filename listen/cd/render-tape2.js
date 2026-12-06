@@ -72,7 +72,7 @@ export class Tape2Renderer {
       selDot: m(G.box(-0.0006, T.SEL_R - 0.004, 0.012, 0.0006, T.SEL_R - 0.0012, 0.0123)),
       knobSkirt: m(L([[0, 0], [T.KNOB_R + 0.004, 0], [T.KNOB_R + 0.004, 0.003], [T.KNOB_R, 0.0035], [0, 0.0035]], 72)),
       knob: m(L([[0, 0.003], [T.KNOB_R, 0.003], [T.KNOB_R, T.KNOB_D - 0.0015], [T.KNOB_R - 0.0015, T.KNOB_D], [0, T.KNOB_D]], 72)),
-      knobDot: m(G.box(-0.0008, T.KNOB_R - 0.006, T.KNOB_D, 0.0008, T.KNOB_R - 0.0015, T.KNOB_D + 0.0003)),
+      knobDot: m(G.box(-0.0012, T.KNOB_R - 0.0062, T.KNOB_D, 0.0012, T.KNOB_R - 0.0018, T.KNOB_D + 0.0004)), /* 형 2026-12-06: 위치가 보이게 조금 크게 */
       jacks: m(G.merge(...[T.PHONES] /* MIC 잭 뺌 (형 2026-12-02) */.map(([x, z]) => toFront(jack(0.0052), x, FY - 0.0002, z)))),
       jackHoles: m(G.merge(...[T.PHONES] /* MIC 잭 뺌 (형 2026-12-02) */.map(([x, z]) => toFront(hole(0.0030), x, FY - 0.0003, z)))),
       vuFrame: m(G.merge(...T.VU.map(([x, z]) => { const a = x - T.VU_W - 0.004, b = x + T.VU_W + 0.004, c = z - T.VU_H - 0.004, d = z + T.VU_H + 0.004, y0 = FY, y1 = FY + 0.006; return G.merge(G.box(a, y0, c, b, y1, c + 0.0006), G.box(a, y0, d - 0.0006, b, y1, d), G.box(a, y0, c, a + 0.0006, y1, d), G.box(b - 0.0006, y0, c, b, y1, d), G.box(a, y1, c, b, y1 + 0.001, d)); }))),   // 판 안으로 6mm 파인 은색 홈 (벽 넷 + 바닥)
@@ -188,7 +188,7 @@ export class Tape2Renderer {
       ...[0, 1, 2, 3, 4, 5].map((i) => [m.key, G.chain(G.T(keyX(i), 0, 0), P(i)), ALU, 0.4, black ? 0.3 : 0.55, 6, ALU.map((v) => v * 0.05), [0.5, 1.4]]),
       [m.lever, pwrM, KN, 0.3, 0.7, 1, off, [0.4, 1.5]], [m.toggle, togM(0, !!st.nr), KN, 0.3, 0.7, 1, off], [m.toggle, togM(1, !!st.inp), KN, 0.3, 0.7, 1, off],
       [m.sel, selM, KN, 0.3, 0.7, 1, off, [0.4, 1.5]], [m.selDot, selM, [0.05, 0.05, 0.05], 0.5, 0, 0, off],
-      [m.knobSkirt, knobM, KN, 0.3, 0.7, 1, off, [0.4, 1.5]], [m.knob, knobM, KN, 0.3, 0.7, 1, off, [0.4, 1.5]], [m.knobDot, knobM, [0.05, 0.05, 0.05], 0.5, 0, 0, off],
+      [m.knobSkirt, knobM, KN, 0.5, 0.45, 1, off, [0.4, 1.5]], [m.knob, knobM, KN, 0.5, 0.45, 1, off, [0.4, 1.5]], [m.knobDot, knobM, [0.9, 0.78, 0.55], 0.6, 0, 0, [0.55 * lit, 0.42 * lit, 0.2 * lit]], /* 형 2026-12-06: 볼륨 손잡이는 번쩍임 줄이고(덜 반짝·덜 금속), 표시점은 은은한 불빛 — 꺼지면 불도 꺼짐 */
       [m.jacks, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.jackHoles, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off],
       [m.vuFrame, I, DARK, 0.6, 0, 0, off], /* 홈 안은 검정으로 깔끔하게: 판 구멍 선 = 검은 선 (형 2026-12-02) */ [m.vuWell, I, DARK, 0.6, 0, 0, off],
       [m.bRca, I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off, [0.3, 1.6]], [m.bRcaHole, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], [m.bInsW, I, [0.80, 0.80, 0.78], 0.5, 0, 0, off, [0.2, 1.0]], [m.bInsR, I, [0.60, 0.05, 0.04], 0.5, 0, 0, off, [0.2, 1.0]],
