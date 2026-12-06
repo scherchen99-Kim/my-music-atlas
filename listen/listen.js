@@ -1137,7 +1137,7 @@ const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[
 const LBL_DOTS = '<span class="gsep"></span><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button>';
 function openLabelPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop';
-  pop.innerHTML = LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh">' + r[1] + '</div>' : '<button type="button" data-lbk="' + r[0] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i><span>' + r[1] + '</span></button>').join('');
+  pop.innerHTML = LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh"></div>' : '<button type="button" data-lbk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i></button>').join(''); /* 형 2026-12-06: 글 없이 라벨 그림만 (이름은 상표 문제) */
   document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-lbk]'); if (!b) return; e.stopPropagation(); setLpLabel(b.dataset.lbk); pop.remove(); });

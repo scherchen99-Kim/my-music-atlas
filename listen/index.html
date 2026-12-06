@@ -654,6 +654,13 @@ html.phone #pp-opt[data-tab="col"]{padding-right:40px!important;box-sizing:borde
 .lbpop button i{flex:none;width:30px;height:30px;border-radius:50%;background:var(--lbi) center/cover no-repeat,var(--c);box-shadow:inset 0 0 0 1px rgba(255,255,255,.25)}
 .views .skins button[data-lbopen],.views .skins button[data-lbopen].on{background:var(--lbi) center/cover no-repeat,var(--c)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 html.phone .views .skins button[data-lbopen]::before{background:var(--lbi) center/cover no-repeat,var(--c)}
+/* 라벨 목록: 글 없이 그림만 (형 2026-12-06) */
+.lbpop{min-width:0;padding:8px;gap:6px;align-items:center}
+.lbpop .lbh{width:70%;height:0;padding:0;margin:2px 0;border-top:1px solid rgba(255,255,255,.15)}
+.lbpop button{padding:5px;border-radius:50%;opacity:1}
+.lbpop button i{width:72px;height:72px} /* 형: 좀 크게 */
+.lbpop button.on{background:transparent}.lbpop button.on i{box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.9)}
+.lbpop button:hover{background:rgba(255,255,255,.08)}
 </style>
 </head>
 <body>
@@ -676,6 +683,6 @@ html.phone .views .skins button[data-lbopen]::before{background:var(--lbi) cente
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t693"></script>
+<script type="module" src="./listen.js?v=t694"></script>
 </body>
 </html>
