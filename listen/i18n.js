@@ -248,7 +248,7 @@ const D = {
   'LP Turntable': ['LP 턴테이블', 'レコードプレーヤー', '黑胶唱机', 'Tocadiscos'], 'CD Player': ['CD 플레이어', 'CD プレーヤー', 'CD 播放机', 'Reproductor de CD'],
   'Cassette': ['카세트', 'カセット', '磁带', 'Casete'], 'Radio': ['라디오', 'ラジオ', '收音机', 'Radio'],
   'Modern': ['모던', 'モダン', '现代', 'Moderno'], 'Vintage (wood plinth)': ['빈티지(나무 받침)', 'ヴィンテージ（木製キャビネット）', '复古（木质底座）', 'Vintage (base de madera)'],
-  'Model 3': ['모델 3', 'モデル 3', '型号 3', 'Modelo 3'], 'Hold + or − to change': ['+ 또는 −를 누르고 있으면 바뀜', '+ か − を押し続けると変わります', '按住 + 或 − 调节', 'Mantén + o − para cambiar'], 'Portable': ['휴대용', 'ポータブル', '便携式', 'Portátil'], 'Solid wood · top-loading': ['원목 · 위로 넣기', '無垢材 · トップローディング', '实木 · 顶部装碟', 'Madera maciza · carga superior'],
+  'Model 3': ['모델 3', 'モデル 3', '型号 3', 'Modelo 3'], 'Stop/Eject · Rewind · Play · Fast-forward': ['멈춤/꺼내기 · 되감기 · 재생 · 빨리 감기', '停止/取り出し · 巻き戻し · 再生 · 早送り', '停止/弹出 · 倒带 · 播放 · 快进', 'Detener/Expulsar · Rebobinar · Reproducir · Avanzar'], 'Hold + or − to change': ['+ 또는 −를 누르고 있으면 바뀜', '+ か − を押し続けると変わります', '按住 + 或 − 调节', 'Mantén + o − para cambiar'], 'Portable': ['휴대용', 'ポータブル', '便携式', 'Portátil'], 'Solid wood · top-loading': ['원목 · 위로 넣기', '無垢材 · トップローディング', '实木 · 顶部装碟', 'Madera maciza · carga superior'],
   'Radio Cassette': ['라디오 카세트', 'ラジカセ', '收录机', 'Radiocasete'], 'Cassette Deck': ['카세트 데크', 'カセットデッキ', '卡座', 'Pletina de casete'],
   'Table Radio': ['탁상 라디오', '卓上ラジオ', '台式收音机', 'Radio de mesa'], 'Digital Radio': ['디지털 라디오', 'デジタルラジオ', '数字收音机', 'Radio digital'],
   '70s TV': ['70년대 TV', '70年代テレビ', '70年代电视', 'TV de los 70'], 'Retro Modern TV': ['레트로 모던 TV', 'レトロモダンテレビ', '复古现代电视', 'TV retro moderna'],
