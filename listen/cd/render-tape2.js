@@ -3,7 +3,7 @@
 // 오른쪽: 카운터 창 · VU 미터 둘(뒤에서 불 켜짐) · 아래 테이프 선택 노브·스위치 둘·볼륨 노브·마이크 잭 둘.
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import * as G from '../vinyl/gl-util.js';
-import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an48s';
+import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an49s';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,
