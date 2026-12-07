@@ -138,6 +138,7 @@ const D = {
   'Silver foil': ['은박', 'シルバー箔', '银箔', 'Lámina plateada'],
   'Sky blue': ['하늘색', '水色', '天蓝色', 'Celeste'],
   'Vintage stereo': ['빈티지 스테레오', 'ヴィンテージ・ステレオ', '复古立体声', 'Estéreo vintage'],
+  'Clear': ['투명', 'クリア', '透明', 'Transparente'],
   'Shell colour': ['껍데기 색', 'シェルの色', '外壳颜色', 'Color de carcasa'],
   'Ivory': ['아이보리', 'アイボリー', '象牙色', 'Marfil'],
   'Tap once for sound': ['한 번 누르면 소리가 납니다', '一度タップすると音が出ます', '轻点一下即可出声', 'Toca una vez para oír'],

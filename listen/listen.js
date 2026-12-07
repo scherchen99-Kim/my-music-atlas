@@ -5,9 +5,9 @@ import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=5'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=hy3';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an45s';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an48s';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs1';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k47s';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k51s';
 import { CdRenderer, CD } from './cd/render-cd.js?v=cs3';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn42s';
@@ -18,7 +18,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=27'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=36'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=37'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -855,7 +855,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   /* 튜닝 칸 (형 2026-12-07): LP = 판 색·라벨·카트리지(·덮개) / CD = 디스크 인쇄·스테빌라이저(CD 1). 재킷·케이스 바닥은 아이폰에 원래 없음 */
   const tuneItems = () => { try { return tuneList(); } catch (e) { return []; } };   /* 처음 불릴 땐 아래 꾸미기 값이 아직 없을 수 있음 */
   const tuneList = () => deck === 'lp' ? [['vc', 'Record colour', '<i class="lbth vcth" style="' + vcStyle(lpVc) + '"></i>'], ['lb', 'Label', '<i class="lbth" style="' + lblStyle(lpLabel) + '"></i>'], ['cart', 'Cartridge', '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>']].concat(LID_BTN ? [['lid', 'Dust cover', '<i class="lbth lidth">' + LID_SVG + '</i>']] : [])
-    : deck === 'cd' ? [['cdpr', 'Disc print', '<i class="lbth vcth" style="' + cdPrStyle(cdPr) + '"></i>']].concat(cdModel === 1 ? [['stab', 'Stabilizer', '<i class="lbth cartth">' + stabSvg(cdStab) + '</i>']] : []) : deck === 'tape' ? [['tl', 'Label', '<i class="lbth ttth" style="' + tlStyle(tpLabel) + '"></i>'], ['tt', 'Tape type', '<i class="lbth ttth" style="' + ttStyle(tpType) + '"></i>'], ['ts', 'Shell colour', '<i class="lbth ttth" style="' + tsStyle(tpShell) + '"></i>']] : [];
+    : deck === 'cd' ? [['cdpr', 'Disc print', '<i class="lbth vcth" style="' + cdPrStyle(cdPr) + '"></i>']].concat(cdModel === 1 ? [['stab', 'Stabilizer', '<i class="lbth cartth">' + stabSvg(cdStab) + '</i>']] : []) : deck === 'tape' ? [['tl', 'Label', '<i class="lbth ttth" style="' + tlStyle(tpLabel) + '"></i>'], /* 테이프 종류 칸은 뺌 (형 2026-12-07 '보이지도 않는데') — 다시 켜려면 이 줄과 #tune의 data-ttopen 단추, tpType 초기값을 되돌림 */ ['ts', 'Shell colour', '<i class="lbth ttth" style="' + tsStyle(tpShell) + '"></i>']] : [];
   const drawOpt = () => { const id = (TYPES.find((t) => t[0] === devType(devName())) || TYPES[0])[1], ms = modsOf(id); { const k = ms.findIndex((d) => d.classList.contains('on')); if (k >= 0) lastM[id] = k; }
     if (tab === 'tune' && !tuneItems().length) tab = 'col';   /* 튜닝 없는 기기로 바꾸면 색상 칸으로 */ { const tt = $('pp-tune'); if (tt) tt.classList.toggle('dim', !tuneItems().length); }
     const vis = (sel) => [...document.querySelectorAll(sel)].filter((b) => !(NO_TOP() && b.dataset.v === 'top') && !(NO_FRONT() && b.dataset.v === 'front'));
@@ -1204,7 +1204,7 @@ const jkFloor = () => lpJk && (deck === 'lp' || deck === 'cd' || (deck === 'tape
 const JK_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"/></svg>', JK_FLOOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.2 9h7.6l3.2 6.2H5z"/></svg>';   /* 형 2026-12-06 그림대로: 네모 / 사다리꼴 */
 { const col = document.getElementById('skins'), host = col && col.closest('.isl'); if (host && !PHONE) {   /* '튜닝' 칸 (형 2026-12-06): 재킷 바닥 · 라벨 · 카트리지 · 판 색깔을 한 줄에 — LP에서만 보임 */
     const isl = document.createElement('span'); isl.className = 'isl'; isl.id = 'tune'; isl.dataset.lab = 'Tuning';
-    isl.innerHTML = '<button type="button" data-jk="1" title="Album jacket on the floor" class="v-jk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l6-6.5h12l-6 6.5z"/><path d="M3 20.5h12"/></svg></button><span class="skins tskins tlp">' + LBL_BTNS + '</span><span class="skins tskins tcd"><button type="button" data-cdpropen="1" title="Disc print"></button><button type="button" data-caseopen="1" title="CD case"></button><button type="button" data-stabopen="1" title="Stabilizer"></button></span><span class="skins tskins ttp"><button type="button" data-tlopen="1" title="Label"></button><button type="button" data-ttopen="1" title="Tape type"></button><button type="button" data-tsopen="1" title="Shell colour"></button></span>'; /* 테이프 튜닝 (형 2026-12-07) */   /* CD 튜닝 (형 2026-12-06) — 케이스를 스테빌라이저 앞으로 (형 2026-12-07) */
+    isl.innerHTML = '<button type="button" data-jk="1" title="Album jacket on the floor" class="v-jk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l6-6.5h12l-6 6.5z"/><path d="M3 20.5h12"/></svg></button><span class="skins tskins tlp">' + LBL_BTNS + '</span><span class="skins tskins tcd"><button type="button" data-cdpropen="1" title="Disc print"></button><button type="button" data-caseopen="1" title="CD case"></button><button type="button" data-stabopen="1" title="Stabilizer"></button></span><span class="skins tskins ttp"><button type="button" data-tlopen="1" title="Label"></button><button type="button" data-tsopen="1" title="Shell colour"></button></span>'; /* 테이프 튜닝 (형 2026-12-07) */   /* CD 튜닝 (형 2026-12-06) — 케이스를 스테빌라이저 앞으로 (형 2026-12-07) */
     host.after(isl); try { window.__i18n && window.__i18n.apply(isl); } catch (e) {}
     isl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
       if (b.dataset.jk) { lpJk = !lpJk; try { localStorage.setItem('alListenJk', lpJk ? '1' : '0'); } catch (er) {} }
@@ -1302,7 +1302,7 @@ cdPrApply();
 const TT_LIST = [['normal', 'Normal (Type I)'], ['chrome', 'Chrome (Type II)'], ['metal', 'Metal (Type IV)']];
 const TT_BG = { normal: 'linear-gradient(160deg,#6b4c38,#3e2a1f)', chrome: 'linear-gradient(160deg,#3a2c27,#1b1412)', metal: 'linear-gradient(160deg,#2a2c31 0%,#55595f 48%,#121315 70%)' };
 const ttStyle = (k) => '--vcb:' + (TT_BG[k] || TT_BG.normal);
-let tpType = (() => { try { const v = localStorage.getItem('alListenTapeType'); return TT_LIST.some((r) => r[0] === v) ? v : 'normal'; } catch (e) { return 'normal'; } })();
+let tpType = 'normal'; /* 테이프 종류는 뺌 (형 2026-12-07) — 예전: localStorage alListenTapeType */
 function setTpType(v) { tpType = TT_LIST.some((r) => r[0] === v) ? v : 'normal'; try { localStorage.setItem('alListenTapeType', tpType); } catch (e) {} try { tape && tape.setTapeType(tpType); } catch (e) {} }
 setTpType(tpType);
 /* 테이프 라벨 (형 2026-12-07 튜닝) — 앨범 표지(지금 것) + 다섯 가지 */
@@ -1320,8 +1320,8 @@ function openTlPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); pop.remove(); setTpLabel(b.dataset.pk); });
 }
 /* 카세트 껍데기 색 (형 2026-12-07) — 그림은 render-tape.js TAPE_SHELL */
-const TS_LIST = [['black', 'Black'], ['white', 'White'], ['ivory', 'Ivory'], ['red', 'Red'], ['orange', 'Orange'], ['green', 'Green'], ['sky', 'Sky blue'], ['blue', 'Blue']];
-const TS_BG = { black: '#1b1b1d', white: '#eeebe4', ivory: '#e6dbc2', red: '#e2281d', orange: '#f29a1c', green: '#5fae35', sky: '#3fa6dc', blue: '#2d5fc4' };
+const TS_LIST = [['black', 'Black'], ['white', 'White'], ['ivory', 'Ivory'], ['red', 'Red'], ['orange', 'Orange'], ['green', 'Green'], ['sky', 'Sky blue'], ['blue', 'Blue'], ['clear', 'Clear']];   /* 투명 (형 2026-12-07) */
+const TS_BG = { black: '#1b1b1d', white: '#eeebe4', ivory: '#e6dbc2', red: '#e2281d', orange: '#f29a1c', green: '#5fae35', sky: '#3fa6dc', blue: '#2d5fc4', clear: 'linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12) 45%,rgba(255,255,255,.4) 60%,rgba(255,255,255,.1))' };
 const tsStyle = (k) => '--vcb:' + (TS_BG[k] || '#1b1b1d');
 let tpShell = (() => { try { const v = localStorage.getItem('alListenTapeShell'); return TS_LIST.some((r) => r[0] === v) ? v : 'black'; } catch (e) { return 'black'; } })();
 function setTpShell(v) { tpShell = TS_LIST.some((r) => r[0] === v) ? v : 'black'; try { localStorage.setItem('alListenTapeShell', tpShell); } catch (e) {} try { tape && tape.setShell(tpShell); } catch (e) {} }
