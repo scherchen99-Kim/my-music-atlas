@@ -68,7 +68,7 @@ if (Q.get('am') === '1') {
   const onTap = () => { if (!pending || !mk || !queued) return; const x = pending; pending = null; showTip(false); go(x.i, x.f); };
   if (TOUCH) for (const t of ['touchend', 'click']) addEventListener(t, onTap, true);
   const start = async (i, f) => { try { localStorage.setItem('apLast', 'apple'); } catch (e) {}
-    let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') say('Apple Music plays on this device.');
+    let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') { let seen = ''; try { seen = sessionStorage.getItem('apAmSaid') || ''; } catch (e) {} if (!seen) { say('Apple Music plays on this device.'); try { sessionStorage.setItem('apAmSaid', '1'); } catch (e) {} } } /* Roon(DAC)으로는 못 보냄 — 안내는 한 번만 (형 2026-12-07: 틀 때마다 뜸) */
     want = true; hushRoon(); i = i || 0;
     if (!mk || !queued) { await prep(); if (!queued) return; if (TOUCH) { blocked(i, f); return; } } /* 아직 준비 안 됐으면: 아이폰은 다음 톡에 */
     go(i, f);
