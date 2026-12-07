@@ -68,7 +68,7 @@ if (Q.get('am') === '1') {
   const onTap = () => { if (!pending || !mk || !queued) return; const x = pending; pending = null; showTip(false); go(x.i, x.f); };
   if (TOUCH) for (const t of ['touchend', 'click']) addEventListener(t, onTap, true);
   const start = async (i, f) => { try { localStorage.setItem('apLast', 'apple'); } catch (e) {}
-    let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') { let seen = ''; try { seen = sessionStorage.getItem('apAmSaid') || ''; } catch (e) {} if (!seen) { say('Apple Music plays on this device.'); try { sessionStorage.setItem('apAmSaid', '1'); } catch (e) {} } } /* Roon(DAC)으로는 못 보냄 — 안내는 한 번만 (형 2026-12-07: 틀 때마다 뜸) */
+    try { if (localStorage.getItem('apOut') === 'roon') { localStorage.setItem('apOut', 'dev'); dispatchEvent(new CustomEvent('apout')); } } catch (e) {} /* Apple Music은 Roon으로 못 보냄 → 출력을 '이 기기'로 바꿔 둠 (형 2026-12-07). Roon 곡을 틀면 다시 'DAC · Roon'으로 저절로 */
     want = true; hushRoon(); i = i || 0;
     if (!mk || !queued) { await prep(); if (!queued) return; if (TOUCH) { blocked(i, f); return; } } /* 아직 준비 안 됐으면: 아이폰은 다음 톡에 */
     go(i, f);
@@ -84,7 +84,7 @@ if (Q.get('am') === '1') {
   window.fetch = (u, opt = {}) => {
     let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}
     let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
-    if (p.startsWith('/api/album/am-')) return albumP.then((a) => J(a)).catch(() => J({ id: 'am-' + AID, title: '', artist: '', tracks: [] }));
+    if (/\/api\/album\/am-/.test(p)) return albumP.then((a) => J(a)).catch(() => J({ id: 'am-' + AID, title: '', artist: '', tracks: [] }));
     if (p === '/rl/now') return J(now());
     if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
     if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false });

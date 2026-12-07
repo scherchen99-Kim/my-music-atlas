@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=3'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=4'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=hy3';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
@@ -86,8 +86,8 @@ if (PHONE && Q.get('rot') === '1') document.documentElement.classList.add('rot')
 if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb'); // 노란 NOW PLAYING은 부모 창이 그림 (어두운 스킨에서도 노랗게)
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };
 /* 내 컴퓨터 폴더 앨범 주소 (/api/*): 집 서버면 그대로, 공개 주소면 Connect (형 2026-12-05) */
-const AB = () => (DEMO || ATLAS || window.apHome ? O : window.apConnBase() || O);
-const ABf = async () => (DEMO || ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind()) || O);
+const AB = () => (DEMO || AM || ATLAS || window.apHome ? O : window.apConnBase() || O);
+const ABf = async () => (DEMO || AM || ATLAS || window.apHome ? O /* Apple Music: 앨범 정보는 이 페이지(am-shim)가 답함 — 중계소 주소로 가면 못 받던 것 (형 2026-12-07 아이폰 공개용) */ : window.apConnBase() || (await window.apConnFind()) || O);
 const ABL = async () => (ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind()) || O); /* 내 파일 칸은 데모 화면에서도 Connect에 물음 (형 2026-12-05: 데모에서 내 파일 못 찾음) */
 const abL = (u) => (u && u.startsWith('/api/') ? (ATLAS || window.apHome ? O : window.apConnBase() || O) + u : u);
 const abU = (u) => (u && u.startsWith('/api/') ? AB() + u : u); /* Connect가 준 표지 주소 앞에 Connect 주소 */
