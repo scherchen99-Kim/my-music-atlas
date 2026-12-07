@@ -56,7 +56,17 @@ if (Q.get('am') === '1') {
     d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
   let queued = false, qP = null;
   /* 곡 줄은 미리 세워 둠 (형 2026-12-07 아이폰 무음): 누른 순간 바로 재생해야 아이폰이 막지 않음 — 누른 뒤 앨범을 받아 오면 늦음 */
-  const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => m.setQueue({ album: AID, startWith: 0 })).then(() => { queued = true; }).catch(() => { qP = null; }));
+  const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => { watchEnd(m); return m.setQueue({ album: AID, startWith: 0 }); }).then(() => { queued = true; }).catch(() => { qP = null; }));
+  /* 곡이 끝나면 다음 곡 (형 2026-12-07 '다음 트랙 안 넘어감'): MusicKit이 곡 끝에서 '정지'로 서 버림 → 틀던 중(want)이면 직접 다음 곡.
+     사용자가 멈춘 건 want=false라 그대로 둠. 마지막 곡이면 멈춤 */
+  let advAt = -1, endWatch = false;
+  const watchEnd = (m) => { if (endWatch) return; endWatch = true; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {};
+    let lastT = 0, lastD = 0; m.addEventListener('playbackTimeDidChange', () => { lastT = m.currentPlaybackTime || 0; lastD = m.currentPlaybackDuration || lastD; }); m.addEventListener('nowPlayingItemDidChange', () => { lastT = 0; lastD = 0; });   /* 멈춘 뒤엔 시간이 0으로 돌아가서 마지막 시간을 기억 */
+    m.addEventListener('playbackStateDidChange', () => { const s = m.playbackState; if (!want || ![P.ended, P.completed, P.stopped].includes(s)) return;
+      const i = m.nowPlayingItemIndex, n = (m.queue && m.queue.length) || 0, d = lastD || m.currentPlaybackDuration || 0, t = Math.max(lastT, m.currentPlaybackTime || 0);
+      if (s === P.stopped && d && t < d - 2.5) return;   /* 곡 중간 정지는 끝난 게 아님 */
+      if (i < 0 || i >= n - 1) { want = false; return; } if (advAt === i) return; advAt = i;
+      Promise.resolve(m.changeToMediaAtIndex(i + 1)).then(() => { advAt = -1; return m.play(); }).catch(() => { advAt = -1; }); }); };
   prep();
   /* 아이폰: 바늘을 끌어 놓는 건 '누름'으로 안 쳐서 소리가 막힘 → 데모처럼 한 줄 안내, 다음 톡에 바로 재생 */
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
