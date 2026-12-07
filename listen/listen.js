@@ -1167,6 +1167,8 @@ var LID_BTN = (() => { try { return localStorage.getItem('apLidBtn') === '1'; } 
 const LBL_BTNS = '<button data-vcopen="1" title="Record colour"></button><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button>'   /* 순서 (형 2026-12-06): 판 색 → 라벨 → 카트리지 */ + (LID_BTN ? '<button data-lid="1" title="Dust cover"></button>' : '');
 const LBL_DOTS = ''   /* 형 2026-12-07: 아이폰도 색 줄엔 색만 — 꾸미기는 튜닝 칸으로 */;   /* 형 2026-12-06: 데스크탑은 아래 줄 '튜닝' 칸으로 옮김 (재킷·라벨·카트리지·판 색깔), 아이폰은 색상 칸 그대로 — 다시 켜기: localStorage apLidBtn='1' (덮개) */
 /* 목록이 길면 아래 화살표 (형 2026-12-06): 더 있다는 표시, 누르면 한 화면 내려감, 끝까지 내리면 사라짐 */
+/* 고르기 창: 창 밖을 누르면 닫힘 (형 2026-12-07 아이폰: 판 색 창은 아래 단추로만 닫혔음) — 여는 단추를 누르면 그 단추가 알아서 닫음 */
+function popOff(pop, anchor) { setTimeout(() => { const off = (e) => { if (!pop.isConnected) { removeEventListener('pointerdown', off, true); return; } if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0); }
 function lbMore(pop) { requestAnimationFrame(() => { if (pop.scrollHeight <= pop.clientHeight + 4) return; const m = document.createElement('button'); m.type = 'button'; m.className = 'lbmore'; m.setAttribute('aria-label', 'More');
   m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>'; pop.appendChild(m);
   const upd = () => m.classList.toggle('end', pop.scrollTop + pop.clientHeight >= pop.scrollHeight - 6); pop.addEventListener('scroll', upd, { passive: true }); upd();
@@ -1278,7 +1280,7 @@ function setLpVc(v) { if (v === 'photo' && (!pdUrl || lpVc === 'photo') && !setL
 function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'vc') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'vc';
   pop.innerHTML = VC_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
@@ -1315,7 +1317,7 @@ setTpLabel(tpLabel);
 function openTlPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'tl') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'tl';
   pop.innerHTML = TL_LIST.map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '" class="' + (r[0] === tpLabel ? 'on' : '') + '"><i style="' + tlStyle(r[0]) + '"></i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); pop.remove(); setTpLabel(b.dataset.pk); });
 }
@@ -1329,21 +1331,21 @@ setTpShell(tpShell);
 function openTsPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'ts') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'ts';
   pop.innerHTML = TS_LIST.map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '" class="' + (r[0] === tpShell ? 'on' : '') + '"><i style="' + tsStyle(r[0]) + '"></i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); pop.remove(); setTpShell(b.dataset.pk); });
 }
 function openTtPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'tt') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'tt';
   pop.innerHTML = TT_LIST.map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '" class="' + (r[0] === tpType ? 'on' : '') + '"><i style="' + ttStyle(r[0]) + '"></i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); pop.remove(); setTpType(b.dataset.pk); });
 }
 function openCdPrPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'cdpr') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'cdpr';
   pop.innerHTML = CDPR_LIST.map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === cdPr ? 'on' : '') + '"><i style="' + cdPrStyle(r[0]) + '"></i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); const v = b.dataset.pk; pop.remove();
     if (v === 'photo' && (!pdUrl || cdPr === 'photo')) { pdPick(() => { delete cdPrImgs.photo; setCdPr('photo'); }); return; }   /* 내 사진: 사진이 없거나 이미 골랐으면 파일 고르기 */
@@ -1358,7 +1360,7 @@ let cdStab = (() => { try { const v = localStorage.getItem('alListenCdStab'); re
 function openStabPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'stab') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop cartpop'; pop.dataset.k = 'stab';
   pop.innerHTML = STAB_LIST.map((r) => '<button type="button" data-sk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === cdStab ? 'on' : '') + '"><i>' + stabSvg(r[0]) + '</i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-sk]'); if (!b) return; e.stopPropagation(); cdStab = b.dataset.sk; try { localStorage.setItem('alListenCdStab', cdStab); } catch (er) {} pop.remove(); });
 }
@@ -1371,7 +1373,7 @@ let cdCase = (() => { try { const v = localStorage.getItem('alListenCdCase'); re
 function openCasePop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'case') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop cartpop'; pop.dataset.k = 'case';
   pop.innerHTML = CASE_LIST.map((r) => '<button type="button" data-ck2="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === cdCase ? 'on' : '') + '"><i>' + caseSvg(r[0]) + '</i></button>').join('');
-  document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-ck2]'); if (!b) return; e.stopPropagation(); cdCase = b.dataset.ck2; try { localStorage.setItem('alListenCdCase', cdCase); } catch (er) {} pop.remove(); });
 }
