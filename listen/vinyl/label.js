@@ -1,6 +1,8 @@
 // Album Library: the paper label at the centre of the record = the album cover (replaces vinyl's label.js).
 const S = 1024, C = S / 2; /* 앨범 그림 원본 그대로 — 어둡게 누르기·테두리 그리기 없음 (형 2026-11-29) */
 let cover = null, vint = null, info = { title: '', artist: '' };
+/* 앨범 표지를 못 받을 때 라벨 = 우리 로고 (형 2026-12-07 '라벨이 비면 허전, 로고라도') — 미리 받아 둠 */
+const LOGO = new Image(); LOGO.src = new URL('../labels/ap-logo.png?v=1', import.meta.url).href;
 export function setCover(img) { cover = img || null; }
 /* 옛 LP 라벨 (형 2026-12-06): 아리가 그린 1950~60년대 라벨 그림 + 비워 둔 자리에 앨범 이름·연주자를 그 시절 인쇄처럼 */
 export function setVintage(v) { vint = v || null; }
@@ -67,6 +69,8 @@ export function drawLabel() {
     const w = cover.naturalWidth || cover.width, h = cover.naturalHeight || cover.height, k = Math.max(S / w, S / h);
     x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip();
     x.drawImage(cover, C - w * k / 2, C - h * k / 2, w * k, h * k); x.restore();
+  } else if (LOGO.complete && LOGO.naturalWidth) {
+    x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.drawImage(LOGO, 0, 0, S, S); x.restore();
   }
   return c;
 }
