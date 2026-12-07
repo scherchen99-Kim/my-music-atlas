@@ -89,8 +89,8 @@ if (Q.get('am') === '1') {
     if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
     if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false });
       if (a === 'pause') { want = false; pending = null; mk.pause(); }
-      else if (a === 'play') { want = true; if (queued) mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); else return start(0, 0).then(() => J({ ok: true })); }
-      else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); } }
+      else if (a === 'play') { want = true; hushRoon(); /* 첫 곡에 바늘을 놓으면 여기로 옴 — Roon도 멈춰야 두 군데서 안 남 (형 2026-12-07) */ if (queued) mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); else return start(0, 0).then(() => J({ ok: true })); }
+      else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; hushRoon(); mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); } }
       else if (a === 'stop') { want = false; pending = null; mk.stop(); }
       else if (a === 'next') mk.skipToNextItem().catch(() => {});
       else if (a === 'previous') mk.skipToPreviousItem().catch(() => {});
