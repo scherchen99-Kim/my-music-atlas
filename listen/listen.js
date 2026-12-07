@@ -17,7 +17,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t104s';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=27'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=28'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=37'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -1397,6 +1397,18 @@ const TV2_DOTS = '<button data-s="red" title="Walnut · Cream" style="--c:#d7cba
 const TV_DOTS = '<button data-s="wood" title="Wood" style="--c:#6b4a33"></button><button data-s="black" title="Black" style="--c:#1a1a1c"></button><button data-s="steel" title="Steel" style="--c:#c9ccd1"></button><button data-s="red" title="Red" style="--c:#a8261c"></button>'; /* 형 2026-11-30: 나무·검정·스틸·빨강 */
 let tvFin = (() => { try { const v = localStorage.getItem('alListenTvFin'); return ['wood', 'black', 'steel'].includes(v) ? v : 'red'; } catch (e) { return 'red'; } })();
 function setTvFin(v) { tvFin = ['wood', 'black', 'steel'].includes(v) ? v : 'red'; try { localStorage.setItem('alListenTvFin', tvFin); } catch (e) {} skinDots(); }
+/* 색상 세트 (형 2026-12-07 '메뉴에서 하나 누르면 전체가 통일'): 이미 있는 색 고르기를 한 번에 — LP 몸체·판·라벨, CD 몸체(두 모델)·디스크 인쇄, 카세트 통·껍데기·라벨, 빈티지 LP 나무.
+   세트를 고른 뒤에도 하나씩 따로 바꿀 수 있음. 설정 창(settings.js)이 window.apColorSet 을 부름 */
+const COLOR_SETS = {
+  black: { skin: 'black', vc: 'black', lbl: 'black', cd: 'black', cdpr: 'silver', tf: 'grey', ts: 'black', tl: 'black', vw: 'black' },
+  white: { skin: 'white', vc: 'white', lbl: 'hmv', cd: 'white', cdpr: 'silver', tf: 'cream', ts: 'white', tl: 'white' },
+  red: { skin: 'burgundy', vc: 'red', lbl: 'red', cd: 'black', cdpr: 'philips', tf: 'grey', ts: 'red', tl: 'stereo', vw: 'cherry' },
+  blue: { skin: 'navy', vc: 'blue', lbl: 'blue', cd: 'steel', cdpr: 'bluenote', tf: 'grey', ts: 'blue', tl: 'stripe' },
+  orange: { skin: 'orange', vc: 'yellow', lbl: 'impulse', cd: 'steel', cdpr: 'orange', tf: 'honey', ts: 'orange', tl: 'kraft' },
+  wood: { skin: 'walnut', vc: 'black', lbl: 'hmv', cd: 'steel', cdpr: 'gold', tf: 'walnut', ts: 'ivory', tl: 'kraft', vw: 'walnut' } };
+window.apColorSet = (k) => { const s = COLOR_SETS[k]; if (!s) { try { return localStorage.getItem('alListenSet') || ''; } catch (e) { return ''; } }
+  setSkin(s.skin); setLpVc(s.vc); setLpLabel(s.lbl); setCdPr(s.cdpr); setTpShell(s.ts); setTpLabel(s.tl); setTapeFin(s.tf); if (s.vw) setVint('w', s.vw);
+  try { localStorage.setItem('alListenCdFin1', s.cd); localStorage.setItem('alListenCdFin2', s.cd); localStorage.setItem('alListenSet', k); } catch (e) {} cdFinish = s.cd; skinDots(); return k; };
 function skinDots() { const box = $('skins'); const want = deck === 'tv' ? (tvModel === 2 ? 'tv2' : 'tv') : deck === 'dab' ? 'dab' : deck === 'cd' ? 'cd' : T2ON() ? 'tape2' : deck === 'tape' || deck === 'radio' ? 'tape' : deck === 'lp' && model === 'vintage' ? 'vint' : 'lp';
   if (box.dataset.k !== want) { box.innerHTML = want === 'tv2' ? TV2_DOTS : want === 'tv' ? TV_DOTS : want === 'dab' ? DAB_DOTS : want === 'cd' ? CD_DOTS : want === 'tape2' ? TAPE2_DOTS : want === 'tape' ? TAPE_DOTS : want === 'vint' ? VINT_DOTS + LBL_DOTS : SKIN_HTML + LBL_DOTS; box.dataset.k = want; }
   box.querySelectorAll('button[data-lbopen]').forEach((b) => b.setAttribute('style', lblStyle(lpLabel))); box.querySelectorAll('button[data-tune]').forEach((b) => b.setAttribute('style', tuneStyle())); box.querySelectorAll('button[data-cartopen]').forEach((b) => { if (b.dataset.ck !== lpCart) { b.innerHTML = cartSvg(lpCart); b.dataset.ck = lpCart; } }); box.querySelectorAll('button[data-vcopen]').forEach((b) => b.setAttribute('style', vcStyle(lpVc))); box.querySelectorAll('button[data-lid]').forEach((b) => { if (!b.firstChild) b.innerHTML = LID_SVG; }); box.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.lid ? lpLidOn : b.dataset.tune || b.dataset.lbopen || b.dataset.cartopen || b.dataset.vcopen ? false : b.dataset.w ? b.dataset.w === vwood : b.dataset.p ? b.dataset.p === vplate : b.dataset.s === (deck === 'tv' ? (tvModel === 2 && tvFin === 'wood' ? 'red' : tvFin) : deck === 'dab' ? dabFin : deck === 'cd' ? cdFinish : T2ON() ? (tapeFin === 'cream' ? 'walnut' : tapeFin) : deck === 'tape' || deck === 'radio' ? tapeFin : skin))); }
