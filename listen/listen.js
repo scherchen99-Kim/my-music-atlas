@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=44'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=45'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -242,6 +242,25 @@ function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은
 const ALDECK = () => deck === 'lp' || deck === 'cd' || deck === 'tape'; /* Roon 앨범을 따라가는 기기 — 라디오·TV는 아님 (형 2026-12-05: 라디오 고르면 턴테이블로 가던 것) */
 async function followDemo() { /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && d.zone === 'demo' && d.state === 'playing') return false; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return false; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); let last = ''; try { last = localStorage.getItem('apLast') || ''; } catch (e) {} if (n && n.ok && n.line3 && !/^demo:/.test(String(n.albumId || '')) && (n.state === 'playing' || (n.state === 'paused' && last !== 'demo'))) return followGo(n.line3); } catch (e) {} return false; } /* 형 2026-12-05: Roon으로 듣다가 다시 열면 데모로 떨어지던 것 — 마지막이 Roon이면 일시정지여도 그 앨범 */
 function followGo(line3) { let pk = 0; try { pk = +sessionStorage.getItem('apPick') || 0; } catch (e) {} if (Date.now() - pk < 20000) return false; try { localStorage.setItem('apLast', 'roon'); } catch (e) {} const u = new URL(location.href); ['demo', 'rp', 'id', 'mv', 'am'].forEach((q) => u.searchParams.delete(q)); u.searchParams.set('now', '1'); u.searchParams.set('deck', deck); location.replace(u); return true; }
+
+/* Roon 재생 중 한 줄 (형 2026-12-07 '스트리밍으로 듣는데 화면은 데모 — 어떻게 끄지?'): 데모·Apple Music 화면을 보는 동안 Roon이 곡을 틀고 있으면
+   한 줄로 알려 주고, 누르면 그 곡 화면으로 넘어감(거기서 정지). 없애려면 이 덩어리를 지움 */
+if ((DEMO || AM) && !MINI && !ATLAS) {
+  const el = document.createElement('button'); el.type = 'button'; el.id = 'rn-line'; el.hidden = true;
+  el.innerHTML = '<span>Playing in Roon</span> · <b></b> \u203a'; document.body.appendChild(el);
+  el.addEventListener('click', (e) => { e.stopPropagation(); try { sessionStorage.removeItem('apPick'); } catch (x) {} followGo(''); });
+  const place = () => { if (el.hidden) return; const np = document.querySelector('.info .np'), r = np && np.getBoundingClientRect();
+    if (r && r.width > 0) { el.style.left = Math.round(r.left) + 'px'; el.style.top = Math.round(r.top - el.offsetHeight - 10) + 'px'; el.style.maxWidth = Math.round(r.width) + 'px'; }   /* 데스크탑: 지금 재생 중 칸 바로 위 */
+    else if (PHONE) { el.style.left = '12px'; el.style.top = 'calc(env(safe-area-inset-top) + ' + (location.port === '8800' ? 98 : 58) + 'px)'; /* 시험 앱은 '이 각도 저장' 아래 */ el.style.maxWidth = (innerWidth - 24) + 'px'; }   /* 아이폰: 로고 줄 바로 아래 (아래쪽은 기기 단추와 겹침) */
+    else { const v = document.getElementById('views'), w = v && v.getBoundingClientRect(); el.style.left = '12px'; el.style.maxWidth = (innerWidth - 24) + 'px'; el.style.top = Math.round((w && w.height ? w.top : innerHeight - 90) - el.offsetHeight - 12) + 'px'; } };   /* 좁은 브라우저: 아래 단추 줄 위 */
+  let base = '';
+  const chk = async () => { if (document.hidden) return; let n = null;
+    try { if (!base) base = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (base && ALDECK()) n = await (window.apRealFetch || fetch)(base + '/now', { cache: 'no-store' }).then((r) => r.json()); } catch (e) { n = null; }
+    const on = !!(n && n.ok && n.state === 'playing' && n.line1 && n.zone !== 'demo' && !/^demo:/.test(String(n.albumId || '')));
+    if (on) { const b = el.querySelector('b'); if (b.textContent !== n.line1) b.textContent = n.line1; }
+    if (el.hidden === on) { el.hidden = !on; } place(); };
+  setTimeout(chk, 1500); setInterval(chk, 4000); addEventListener('resize', place);
+}
 function where() { // { idx, frac } of the playing track, or null
   if (!mine()) return null;
   const R = RLT[norm(now.line3)], l1 = norm(now.line1); let idx = -1;

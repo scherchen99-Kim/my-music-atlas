@@ -7,6 +7,7 @@ const D = {
   /* 상태·정보 */
   'STOPPED': ['정지', '停止中', '已停止', 'DETENIDO'],
   'PAUSED': ['일시정지', '一時停止', '已暂停', 'EN PAUSA'],
+  'Playing in Roon': ['Roon에서 재생 중', 'Roonで再生中', '正在 Roon 中播放', 'Sonando en Roon'],
   'NOW PLAYING': ['지금 재생 중', '再生中', '正在播放', 'REPRODUCIENDO'],
   'LISTENING ROOM': ['감상실', 'リスニングルーム', '聆听室', 'SALA DE ESCUCHA'],
   'Nothing playing': ['재생 중인 곡 없음', '再生していません', '没有正在播放', 'Nada en reproducción'],
