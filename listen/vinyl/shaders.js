@@ -11,7 +11,7 @@ const v3 = (v) => `vec3(${v.map((x) => x.toFixed(5)).join(', ')})`;
 export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
-uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp;   // lamp: xyz, on
+uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
 uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon;   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -60,7 +60,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   float sh = gShMin + (1.0 - gShMin) * shadow(P, N), nv = max(dot(N, V), 1e-3);
   vec3 c = brdf(N, V, L1, F0, diff, rough) * KEYC * sh * mix(pool(P), 1.0, gFlat) + brdf(N, V, L3, F0, diff, rough) * RIMC * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
-  c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * vec3(1.0, 0.10, 0.04) * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
+  c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * uLampC * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
   if (uScrB.y > 0.0 && P.y < uScrB.z - 0.0005) {      // 화면 빛: 화면을 4x3 조각으로 나눠 각 조각에서 오는 빛을 더함 · 앞판 구멍 밖으로 가리면 안 옴 → 자연히 번진 빛 웅덩이
     vec3 e = vec3(0.0); float dA = (uScrA.z - uScrA.x) * (uScrA.w - uScrA.y) / 12.0;
     for (int i = 0; i < 4; i++) for (int j = 0; j < 3; j++) {
