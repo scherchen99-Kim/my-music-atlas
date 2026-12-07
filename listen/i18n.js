@@ -227,7 +227,7 @@ const D = {
   'Music only': ['음악만', '音楽のみ', '仅音乐', 'Solo música'], "Mix in needle and surface noise (through this computer's speakers)": ['바늘·판 잡음 섞기(이 컴퓨터 스피커로)', '針音とレコードノイズを加える（このコンピュータのスピーカーで）', '混入唱针与唱片噪声（通过本机扬声器）', 'Añadir ruido de aguja y superficie (por los altavoces de este ordenador)'],
   /* 아래 칸 이름 (data-lab) */
   'Device': ['기기', '機器', '设备', 'Equipo'], 'View': ['보기', '視点', '视角', 'Vista'], 'Look': ['스타일', 'スタイル', '风格', 'Estilo'], 'Model': ['모델', 'モデル', '型号', 'Modelo'], 'Color': ['색상', 'カラー', '颜色', 'Color'], 'Sound': ['소리', 'サウンド', '声音', 'Sonido'],
-  'COLOR': ['색상', 'カラー', '颜色', 'COLOR'], 'Full': ['전체', '全体', '全部', 'Completo'],
+  'COLOR': ['색상', 'カラー', '颜色', 'COLOR'], 'TUNING': ['튜닝', 'チューニング', '调校', 'AJUSTES'], 'Record, label and parts': ['판·라벨·부품 바꾸기', '盤・ラベル・パーツを変える', '更换唱片、标签和部件', 'Disco, etiqueta y piezas'], 'Full': ['전체', '全体', '全部', 'Completo'],
   /* 기기별 사용법 */
   "Drop the needle to play · lift to stop · Front buttons from left: track start · pause · stop · Right slider: volume · With VINYL, needle sounds play through this computer's speakers · In FREE, scroll to zoom, right-drag to move":
     ['바늘을 내리면 재생 · 들면 정지 · 앞 버튼 왼쪽부터: 곡 처음 · 일시정지 · 정지 · 오른쪽 슬라이더: 볼륨 · VINYL을 켜면 바늘 소리가 이 컴퓨터 스피커로 나옵니다 · FREE에서 스크롤은 확대, 오른쪽 끌기는 이동',

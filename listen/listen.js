@@ -18,7 +18,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=26'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=30'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=31'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -772,8 +772,8 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     /* 볼륨도 없음 (형 2026-12-02: 위 기기가 주인공 — 소리·재생은 기기에서, 아래는 보기 선택만) */
     /* 재생 단추는 없음 (형 2026-12-02: 아날로그 플레이 — 재생은 위 기기에서 직접) */
     + '<button class="t t-ic t-dev" data-a="dev" id="pp-dev"></button>' /* 형 2026-12-03: 곡목 한 줄, 네 칸 한 줄, 글자 대신 아이콘 */
-    + '<button class="t t-ic t-view" data-a="view" id="pp-view"></button><button class="t t-ic t-look" data-a="look" id="pp-look"></button>'
-    + '<button class="t t-ic t-col" data-a="col" id="pp-col1"><b>COLOR</b></button>' + '<div class="t t-opt" id="pp-opt"></div>';   /* 색: 지금 색 하나만 크게, 누르면 큰 색판 (형 2026-12-02: 손가락으로 누르기 힘듦) */
+    + '<button class="t t-ic t-view" data-a="view" id="pp-view"></button><button class="t t-ic t-look" data-a="col" id="pp-col1"><b>COLOR</b></button>'
+    + '<button class="t t-ic t-col" data-a="tune" id="pp-tune"><b>TUNING</b></button>'   /* 형 2026-12-07: 아이폰은 3D·일러스트 칸 빼고 색상 / 튜닝 두 칸 (색 줄에 꾸미기까지 몰려 눌리지 않음) */ + '<div class="t t-opt" id="pp-opt"></div>';   /* 색: 지금 색 하나만 크게, 누르면 큰 색판 (형 2026-12-02: 손가락으로 누르기 힘듦) */
   document.body.appendChild(pp);
   { const cv = document.createElement('img'); cv.id = 'pp-cv'; cv.alt = ''; cv.style.display = 'none'; document.body.appendChild(cv); cv.addEventListener('click', (e) => { e.stopPropagation(); const H = document.documentElement, on = !H.classList.contains('cv-big'); if (on) { const hi = String(cv.src).replace(/([?&]s=)\d+/, '$1800'); if (hi !== cv.src) cv.src = hi; } H.classList.toggle('cv-big', on); }); } /* 형 2026-12-05: 표지를 누르면 크게, 다시 누르면 제자리 */ { const fe = document.createElement('div'); fe.id = 'pp-fmt'; document.body.appendChild(fe); }   /* 작은 앨범 표지 (형 2026-12-06: 형이 연필로 표시한 자리 — 세로는 아이콘 줄 위 왼쪽, 가로는 곡명 위 왼쪽) */
   /* 곡 목록 (형 2026-12-06): 아래 곡 칸을 누르면 전체 목록 — 짧게 누르면 열린 채로 골라 누름, 길게 누른 채 손가락을 옮겨 떼면 그 곡. 라디오·TV는 방송·채널 목록. 목록 줄은 숨겨 둔 #tstrip 그대로 씀 */
@@ -837,7 +837,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   const cycle = (sel, cur) => { const bs = [...document.querySelectorAll(sel)].filter((b) => getComputedStyle(b).display !== 'none'); /* 숨은 단추(TV의 TOP) 건너뜀 — TV가 FREE·FRONT만 돌던 것 (형 2026-12-02) */ const i = bs.findIndex((b) => b.classList.contains('on')); const nb = bs[(i + 1) % bs.length]; if (nb) nb.click(); };
   pp.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
     /* 네 칸 고정 (형 2026-12-03 그림): 누르면 바로 아래에 그 선택지 바 — 이미 고른 칸을 또 누르면 다음 것으로 */
-    if (['dev', 'view', 'look', 'col'].includes(a)) { if (tab !== a) { tab = a; drawOpt(); return; }
+    if (['dev', 'view', 'col', 'tune'].includes(a)) { if (tab !== a) { tab = a; drawOpt(); return; } if (a === 'tune') return;
       if (a === 'dev') { const ts = TYPES.filter((t) => modsOf(t[1]).length && /^(RADIO|TV)$/.test(t[0]) === BCAST(deck)), /* 같은 묶음끼리만 */ n = ts.findIndex((t) => t[0] === devType(devName())), id = ts[(n + 1) % ts.length][1], m = modsOf(id); (m[lastM[id] || 0] || m[0]).click(); }
       else if (a === 'view') cycle('#vw button[data-v]'); else if (a === 'look') cycle('#look button[data-t]');
       else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.tune && !b.dataset.lbopen && !b.dataset.cartopen && !b.dataset.vcopen && !b.dataset.lid), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
@@ -852,17 +852,23 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   let optKey = '', tab = 'dev'; const lastM = {};   /* 기기마다 마지막에 고른 모델 기억 */
   const TYPES = [['LP', 'lpm'], ['CD', 'cdm'], ['TAPE', 'tpm'], ['RADIO', 'radm'], ['TV', 'tvm']];
   const modsOf = (id) => DEVS.filter((d) => d.closest('#' + id));
+  /* 튜닝 칸 (형 2026-12-07): LP = 판 색·라벨·카트리지(·덮개) / CD = 디스크 인쇄·스테빌라이저(CD 1). 재킷·케이스 바닥은 아이폰에 원래 없음 */
+  const tuneItems = () => { try { return tuneList(); } catch (e) { return []; } };   /* 처음 불릴 땐 아래 꾸미기 값이 아직 없을 수 있음 */
+  const tuneList = () => deck === 'lp' ? [['vc', 'Record colour', '<i class="lbth vcth" style="' + vcStyle(lpVc) + '"></i>'], ['lb', 'Label', '<i class="lbth" style="' + lblStyle(lpLabel) + '"></i>'], ['cart', 'Cartridge', '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>']].concat(LID_BTN ? [['lid', 'Dust cover', '<i class="lbth lidth">' + LID_SVG + '</i>']] : [])
+    : deck === 'cd' ? [['cdpr', 'Disc print', '<i class="lbth vcth" style="' + cdPrStyle(cdPr) + '"></i>']].concat(cdModel === 1 ? [['stab', 'Stabilizer', '<i class="lbth cartth">' + stabSvg(cdStab) + '</i>']] : []) : [];
   const drawOpt = () => { const id = (TYPES.find((t) => t[0] === devType(devName())) || TYPES[0])[1], ms = modsOf(id); { const k = ms.findIndex((d) => d.classList.contains('on')); if (k >= 0) lastM[id] = k; }
+    if (tab === 'tune' && !tuneItems().length) tab = 'col';   /* 튜닝 없는 기기로 바꾸면 색상 칸으로 */ { const tt = $('pp-tune'); if (tt) tt.classList.toggle('dim', !tuneItems().length); }
     const vis = (sel) => [...document.querySelectorAll(sel)].filter((b) => !(NO_TOP() && b.dataset.v === 'top') && !(NO_FRONT() && b.dataset.v === 'front'));
     const it = (o, lab, on, inner) => '<button data-o="' + o + '" aria-label="' + lab + '" class="' + (on ? 'on' : '') + '">' + inner + '</button>', on = (b) => b.classList.contains('on');
     const L = tab === 'dev' ? ms.map((d, i) => it('md:' + DEVS.indexOf(d), 'Model ' + (i + 1), on(d), micSvg(id, i)))
       : tab === 'view' ? vis('#vw button[data-v]').map((b) => it('vw:' + b.dataset.v, b.textContent, on(b), '<svg viewBox="0 0 24 24">' + (IC['v_' + b.dataset.v] || '') + '</svg>'))
       : tab === 'look' ? vis('#look button[data-t]').map((b) => it('lk:' + b.dataset.t, b.textContent, on(b), lookSvg(b.dataset.t)))
+      : tab === 'tune' ? tuneItems().map(([o, lab, inner]) => it('tn:' + o, lab, false, inner))
       : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.tune ? '<i class="lbth tuneth" style="' + tuneStyle() + '"></i>' : b.dataset.cartopen ? '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>' : b.dataset.vcopen ? '<i class="lbth vcth" style="' + vcStyle(lpVc) + '"></i>' : b.dataset.lid ? '<i class="lbth lidth">' + LID_SVG + '</i>' : b.dataset.lbopen ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : colSvg(b.getAttribute('style'))));
     const h = L.join(''); if (h + tab === optKey) return; optKey = h + tab; const el = $('pp-opt'); el.innerHTML = h;
-    el.style.setProperty('--n', L.length); el.dataset.n = L.length; el.dataset.tab = tab; el.style.setProperty('--i', ['dev', 'view', 'look', 'col'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); if (window.__fitOpt) window.__fitOpt(); };
+    el.style.setProperty('--n', L.length); el.dataset.n = L.length; el.dataset.tab = tab; el.style.setProperty('--i', ['dev', 'view', 'col', 'tune'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); if (window.__fitOpt) window.__fitOpt(); };
   $('pp-opt').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; e.stopPropagation(); const [k, v] = b.dataset.o.split(':');
-    if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else { const o = document.querySelectorAll('#skins button')[+v]; if (o) { if (o.dataset.tune) openTunePop(b); else if (o.dataset.lbopen) openLabelPop(b); else if (o.dataset.cartopen) openCartPop(b); else if (o.dataset.vcopen) openVcPop(b); else o.click(); } }
+    if (k === 'md') DEVS[+v].click(); else if (k === 'vw') document.querySelector('#vw button[data-v="' + v + '"]').click(); else if (k === 'lk') document.querySelector('#look button[data-t="' + v + '"]').click(); else if (k === 'tn') { if (v === 'vc') openVcPop(b); else if (v === 'lb') openLabelPop(b); else if (v === 'cart') openCartPop(b); else if (v === 'lid') setLpLid(!lpLidOn); else if (v === 'cdpr') openCdPrPop(b); else if (v === 'stab') openStabPop(b); } else { const o = document.querySelectorAll('#skins button')[+v]; if (o) { if (o.dataset.tune) openTunePop(b); else if (o.dataset.lbopen) openLabelPop(b); else if (o.dataset.cartopen) openCartPop(b); else if (o.dataset.vcopen) openVcPop(b); else o.click(); } }
     setTimeout(drawOpt, 60); });
   const IC = {   /* 아이폰 네 칸 아이콘 (형 2026-12-03) — 24×24, 흰 선 */
     /* 기기·각도: 모두 선만, 같은 굵기, 폭 19 (형 2026-12-03: 통일) */
@@ -913,7 +919,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
         document.documentElement.style.setProperty('--cvp', L0 ? '4px' : z + 14 + 'px'); document.documentElement.style.setProperty('--cvr', L0 ? z + 12 + 'px' : '0px'); /* 가로: 곡명은 표지 오른쪽 12px부터 */   /* 곡명 줄 왼쪽 끝에서 표지 오른쪽+12까지 비움 */ document.documentElement.classList.toggle('cv-on', L0);   /* 형 2026-12-06: 세로 = 기기 아이콘 바로 위, 가로 = 곡명 바로 위, 왼쪽 7% */
         { const fe = $('pp-fmt'), ft = Math.round(yy) + (L0 ? -15 : z + 3) + 'px'; /* 가로는 아래 공간이 없어 음질 글자를 표지 위에 */ if (fe.style.left !== x || fe.style.top !== ft || fe.style.width !== w) { fe.style.left = x; fe.style.top = ft; fe.style.width = w; } } if (cv.style.left !== x || cv.style.top !== y || cv.style.width !== w) { cv.style.left = x; cv.style.top = y; cv.style.width = cv.style.height = w; } } }   /* 음반 이름은 지금 곡 칸 위 줄로 (형 2026-12-02: 타이틀 위치 애매) */
     const sp = $('h-tm').querySelectorAll('span'); { const tm = sp.length ? sp[sp.length - 1].textContent : '', fm = (now && now.ok && now.state !== 'stopped' && deck !== 'tv' && !RAD() && now.format) || '', h = tm; { const fe = $('pp-fmt'), ft = String(fm); if (fe.textContent !== ft) fe.textContent = ft; }   /* 형 2026-12-06: 음질은 앨범 그림 아래 작게 */ if ($('pp-tm').innerHTML !== h) $('pp-tm').innerHTML = h; }   /* 시간 앞에 포맷 (형 2026-12-06: 중요한 정보) */ $('pp-bar').style.width = $('i-bar').style.width;
-    const vo = document.querySelector('#vw button.on'), lo = document.querySelector('#look button[data-t].on'); setIc('pp-dev', devType(devName()), devName()); setIc('pp-view', 'v_' + (vo ? vo.dataset.v : 'free'), vo ? vo.textContent : 'FREE'); setIc('pp-look', 'l_' + (lo ? lo.dataset.t : '0'), lo ? lo.textContent : '3D');
+    const vo = document.querySelector('#vw button.on'), lo = document.querySelector('#look button[data-t].on'); setIc('pp-dev', devType(devName()), devName()); setIc('pp-view', 'v_' + (vo ? vo.dataset.v : 'free'), vo ? vo.textContent : 'FREE');
     { const on = document.querySelector('#skins button.on') || document.querySelector('#skins button'); if (on) { $('pp-col1').setAttribute('aria-label', 'Color: ' + (on.title || '')); } } drawOpt();
   }, 400); } /* 아이폰 세로 (형 2026-12-02: 돌리지 않고 세로로 쓰는 게 기본) */
 if (PHONE) document.querySelectorAll('#cdm [data-cm]').forEach((b) => { b.textContent = 'CD ' + b.dataset.cm; }); if (PHONE) document.querySelectorAll('#tpm [data-tm]').forEach((b) => { b.textContent = 'TAPE ' + b.dataset.tm; }); if (PHONE) document.querySelectorAll('#tvm [data-vm]').forEach((b) => { b.textContent = 'TV ' + b.dataset.vm; }); if (PHONE) document.querySelectorAll('#lpm [data-m]').forEach((b) => { b.textContent = b.dataset.m === 'vintage' ? 'LP 2' : 'LP 1'; }); if (PHONE) document.querySelectorAll('#radm [data-d]').forEach((b) => { b.textContent = b.dataset.d === 'dab' ? 'RADIO 2' : 'RADIO 1'; }); /* 아이폰: LP 1 · LP 2 (형 2026-11-30) */
@@ -1080,7 +1086,7 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
   } catch (e) {} return []; };
   /* 화면 단추 (모든 기기 공통) */
   const uiP = () => [['#albtn', 'Albums', 'Pick an album'], ['#stbtn', 'Settings', 'Language · sources · sound'], ['#pp .t-now', 'Now playing', 'Track and time'],
-    ['#pp-dev', 'Device', 'Pick a player and model'], ['#pp-view', 'View', 'Camera angle. Drag to rotate, pinch to zoom.'], ['#pp-look', 'Look', '3D, illustration or lines'], ['#pp-col1', 'Color', 'Change the body color'], ['#pp-opt', 'Options', 'Choices for the tile you picked']]; /* 아이폰 (형 2026-12-04): 점만 보이고 누르면 그 설명 하나 */
+    ['#pp-dev', 'Device', 'Pick a player and model'], ['#pp-view', 'View', 'Camera angle. Drag to rotate, pinch to zoom.'], ['#pp-col1', 'Color', 'Change the body color'], ['#pp-tune', 'Tuning', 'Record, label and parts'], ['#pp-opt', 'Options', 'Choices for the tile you picked']]; /* 아이폰 (형 2026-12-04): 점만 보이고 누르면 그 설명 하나 */
   const PHD = { 'Drag or scroll': 'Drag', 'Turn the knob or scroll': 'Turn the knob', 'Tap for the next channel. Drag or scroll to step.': 'Tap for the next channel. Drag to step.' }; /* 아이폰엔 스크롤 없음 */
   const uiL = () => [['#albtn', 'Albums', 'Pick an album', 'below far2'], ['#uitog', 'Text', 'Show or hide the text on screen', 'below far'], ['#stbtn', 'Settings', 'Language · sources · sound', 'below'], [deck === 'tv' ? '#tvlist' : deck === 'radio' || deck === 'dab' ? '#rlist' : '#list', ...(deck === 'tv' ? ['Channels', 'Tap a channel to watch'] : deck === 'radio' || deck === 'dab' ? ['Stations', 'Tap a station to listen'] : ['Tracks', 'Tap a track to play it']), 'left'],
     ['#deck', 'Device', 'Switch the player', 'above'], ['#vw', 'View', 'Camera angle. Drag to rotate, scroll to zoom, right-drag to move.', 'above'], ['#look', 'Look', '3D, illustration or lines', 'above'],
@@ -1114,7 +1120,7 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
 } /* 전체 숨김 (형 2026-11-30) */
 // 일러스트 모드 (형 2026-12-01 시안): 같은 3D를 납작한 면 색으로 — 지금은 LP만
 const LINE_ON = (() => { try { return localStorage.getItem('apLineBtn') === '1'; } catch (e) { return false; } })();   /* 형 2026-12-06: LINE은 뺌 (효과 없고 심심) — 다시 켜기: localStorage apLineBtn='1' */
-let toon = (() => { try { const t = +(localStorage.getItem('alListenToon') || 0) || 0; return t === 2 && !LINE_ON ? 0 : t; } catch (e) { return 0; } })(); /* 0 = 3D · 1 = 일러스트(면+선) · 2 = 선만 (형 2026-12-01) */
+let toon = (() => { try { const t = +(localStorage.getItem('alListenToon') || 0) || 0; return PHONE ? 0 : t === 2 && !LINE_ON ? 0 : t;   /* 아이폰은 늘 3D (형 2026-12-07) */ } catch (e) { return 0; } })(); /* 0 = 3D · 1 = 일러스트(면+선) · 2 = 선만 (형 2026-12-01) */
 { const bg = $('tbg'); if (bg) { const show = () => bg.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.b === dbgPick)); show(); bg.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !DBG[b.dataset.b]) return; e.stopPropagation(); dbgPick = b.dataset.b; show(); document.documentElement.classList.toggle('toon-light', toon >= 1 && !PHONE && dbgPick === 'white'); try { localStorage.setItem('alToonBg', dbgPick); } catch (x) {} }); } } /* ILLUST·LINE 배경색 */
 { const lk = $('look'); if (lk && !LINE_ON) { const lb = lk.querySelector('button[data-t="2"]'); if (lb) lb.remove(); } if (lk) { const show = () => { lk.querySelectorAll('button[data-t]').forEach((b) => b.classList.toggle('on', +b.dataset.t === toon)); document.documentElement.classList.toggle('toon-line', toon === 2); document.documentElement.classList.toggle('toon-flat', toon >= 1); document.documentElement.classList.toggle('toon-light', toon >= 1 && !PHONE && dbgPick === 'white'); }; show(); /* 모습 칸: 3D · ILLUST · LINE 중 하나는 늘 켜짐 (형 2026-12-01: 아래 줄 다시 설계) */
   lk.addEventListener('click', (e) => { const b = e.target.closest('button[data-t]'); if (!b) return; e.stopPropagation(); toon = +b.dataset.t || 0; show(); try { localStorage.setItem('alListenToon', String(toon)); } catch (x) {} }); } }
@@ -1150,7 +1156,7 @@ const LP_LABEL_LIST = [['cover', 'Album cover', '--c:#555;--lbi:var(--lbcv)'], [
 const lblStyle = (k) => (LP_LABEL_LIST.find((r) => r[0] === k) || LP_LABEL_LIST[0])[2];
 var LID_BTN = (() => { try { return localStorage.getItem('apLidBtn') === '1'; } catch (e) { return false; } })();
 const LBL_BTNS = '<button data-vcopen="1" title="Record colour"></button><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button>'   /* 순서 (형 2026-12-06): 판 색 → 라벨 → 카트리지 */ + (LID_BTN ? '<button data-lid="1" title="Dust cover"></button>' : '');
-const LBL_DOTS = PHONE ? '<span class="gsep"></span>' + LBL_BTNS : '';   /* 형 2026-12-06: 데스크탑은 아래 줄 '튜닝' 칸으로 옮김 (재킷·라벨·카트리지·판 색깔), 아이폰은 색상 칸 그대로 — 다시 켜기: localStorage apLidBtn='1' (덮개) */
+const LBL_DOTS = ''   /* 형 2026-12-07: 아이폰도 색 줄엔 색만 — 꾸미기는 튜닝 칸으로 */;   /* 형 2026-12-06: 데스크탑은 아래 줄 '튜닝' 칸으로 옮김 (재킷·라벨·카트리지·판 색깔), 아이폰은 색상 칸 그대로 — 다시 켜기: localStorage apLidBtn='1' (덮개) */
 /* 목록이 길면 아래 화살표 (형 2026-12-06): 더 있다는 표시, 누르면 한 화면 내려감, 끝까지 내리면 사라짐 */
 function lbMore(pop) { requestAnimationFrame(() => { if (pop.scrollHeight <= pop.clientHeight + 4) return; const m = document.createElement('button'); m.type = 'button'; m.className = 'lbmore'; m.setAttribute('aria-label', 'More');
   m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>'; pop.appendChild(m);

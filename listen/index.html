@@ -339,6 +339,7 @@ html.phone .pp .t-now .pp-run,html.phone:not(.pt) .pp .t-now .pp-run{grid-column
 html.phone .pp .t-ic{align-items:center!important;justify-content:center!important;padding:0!important}
 .t-ic svg{width:37px;height:37px;fill:none;stroke:#fff;stroke-width:.85;stroke-linecap:round;stroke-linejoin:round}
 html.phone .pp .t-opt,html.phone:not(.pt) .pp .t-opt{--tw:calc((100% - 30px)/4);--w:min(100%,max(var(--tw),calc((var(--n,2) - 2)*44px + 80px)));--cx:calc((var(--tw) + 10px)*var(--i,0) + var(--tw)/2);grid-column:1/5!important;grid-row:3!important;position:absolute!important;top:0;bottom:0;width:var(--w)!important;left:clamp(0px,calc(var(--cx) - var(--w)/2),calc(100% - var(--w)));flex-direction:row!important;align-items:stretch!important;justify-content:stretch!important;gap:0;padding:4px!important;cursor:default} /* 누른 칸 바로 아래, 선택지 수만큼의 폭 (형 2026-12-03 그림) */
+html.phone .pp .t-ic.dim{opacity:.3;pointer-events:none} /* 형 2026-12-07: 튜닝 없는 기기(TAPE·RADIO·TV)는 튜닝 칸 흐리게 */
 html.phone .pp .t-opt button{all:unset;flex:1 1 0;min-width:0;display:grid;place-items:center;cursor:pointer;border-radius:10px;opacity:.5} html.phone .pp .t-opt button[data-o^=c],html.phone .pp .t-opt button[data-o^=l]{opacity:1} html.phone .pp .t-opt button.on{opacity:1;background:rgba(255,255,255,.2)}
 html.phone .pp .t-opt svg{width:31px;height:31px;fill:none;stroke:#fff;stroke-width:.9;stroke-linecap:round;stroke-linejoin:round} html.phone .pp .t-opt svg.mic{width:35px;height:24px;stroke-width:.85}
 html.phone .pp .t-ic.on{background:rgba(255,255,255,.24)!important}
@@ -729,6 +730,6 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t784"></script>
+<script type="module" src="./listen.js?v=t785"></script>
 </body>
 </html>
