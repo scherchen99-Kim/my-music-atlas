@@ -1567,7 +1567,7 @@ function soundTick() { if (MINI || deck !== 'lp') return;
 // ---------- frame loop ----------
 let last = performance.now(), frame = 0;
 let miniPaused = false; if (MINI) addEventListener('message', (e) => { if (e.data && e.data.alMini) miniPaused = e.data.alMini === 'pause'; }); // 메인 칸이 화면 밖이면 그리기 쉼
-let lastDraw = 0;
+let lastDraw = 0, snapReq = null;   /* 잠금화면 그림: 다 그린 바로 그 순간 화면을 찍음 */
 function tick() {
   requestAnimationFrame(tick);
   if (miniPaused) { last = performance.now(); return; }
@@ -1647,8 +1647,25 @@ function tick() {
     try { cd.draw({ mono: MONO(), toon, stab: cdStab, jacket: jkFloor(), cdCase, ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: MONOF() ? 'black' : cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: -0.5 * Math.PI - v01 * 5 / 3 * Math.PI /* 0 = 6시 → 100% = 4시 (형 2026-12-01: 평소 10시쯤, 4시 넘으면 불안해서 막음) */, lit: cd1Off ? 0 : 1, power: !cd1Off, distK: (S.distK || 1) * (jkFloor() ? 1.32 : 1) /* 케이스 바닥: 케이스까지 들어오게 뒤로 */ * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: (S.shiftY || 0) + (jkFloor() ? 0.05 : 0), pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (frame++ % 15 === 0) hud(); return; }
   try { renderer.draw({ toon, cart: lpCart, vc: lpVc, jacket: jkFloor(), lid: lidTick(), discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: SKINS[skin], mono: MONO(), faderY: S.faderY || 0, ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+  if (snapReq) { const f = snapReq; snapReq = null; try { f(canvas); } catch (e) {} }
   if (frame++ % 15 === 0) hud();
 }
+/* 잠금화면·제어센터 (형 2026-12-07 '애플뮤직 것인 줄 알았다'): 이 기기에서 소리 날 때(Apple Music·데모)만 — 곡 / 연주자 / Analog Play · 기기, 그림 = 지금 우리 기기 화면, 버튼 = 이전·다음 곡.
+   Roon은 소리가 집에서 나서 아이폰 잠금화면에 안 나옴 (앱이 돼야 함). 없애려면 이 덩어리와 tick의 snapReq 줄을 지움 */
+{ const MS = navigator.mediaSession;
+  if (MS && window.MediaMetadata && (AM || DEMO) && !MINI) {
+    const DN = { lp: 'LP', cd: 'CD', tape: 'Cassette' }; let key = '', art = '', artKey = '', artAt = 0;
+    const H = { play: () => cdButton(1), pause: () => cdButton(1), previoustrack: () => cdButton(0), nexttrack: () => cdButton(3), seekbackward: null, seekforward: null };
+    const hook = () => { for (const k in H) try { MS.setActionHandler(k, H[k]); } catch (e) {} };
+    const shot = () => new Promise((res) => { snapReq = (c) => { const W = c.width, Hh = c.height, z = Math.min(W, Hh), o = document.createElement('canvas'); o.width = o.height = 512;
+      o.getContext('2d').drawImage(c, (W - z) / 2, (Hh - z) / 2, z, z, 0, 0, 512, 512); res(o.toDataURL('image/jpeg', 0.85)); }; setTimeout(() => res(''), 1500); }); window.__apSnap = shot;   /* 점검용 */
+    setInterval(async () => { try {
+      if (!['lp', 'cd', 'tape'].includes(deck) || !now || !now.ok || !now.line1 || !(now.state === 'playing' || now.state === 'paused')) return;
+      const al = 'Analog Play · ' + DN[deck], k = now.line1 + '|' + (now.line2 || '') + '|' + al;
+      const ak = k + '|' + skin + '|' + monoK; if (ak !== artKey && Date.now() - artAt > 3000 && !document.hidden) { artAt = Date.now(); const u = await shot(); if (u) { art = u; artKey = ak; key = ''; } }
+      const m = MS.metadata; if (k === key && m && m.album === al && (!art || (m.artwork && m.artwork.length))) return;   /* Apple Music이 제 것으로 덮으면 다시 씀 */
+      MS.metadata = new MediaMetadata({ title: now.line1, artist: now.line2 || '', album: al, artwork: art ? [{ src: art, sizes: '512x512', type: 'image/jpeg' }] : (album && album.cover ? [{ src: album.cover, sizes: '512x512' }] : []) }); key = k; hook();
+    } catch (e) {} }, 1000); } }
 
 (async () => {
   if (DEMO && !MINI && !ATLAS && ALDECK()) { const go = await Promise.race([followDemo(), new Promise((r) => setTimeout(() => r(false), 2500))]); if (go) return; } /* 그리기 전에: Roon 앨범으로 넘어갈지 (형 2026-12-05 껌뻑임) */
