@@ -1174,7 +1174,7 @@ function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.se
 let monoOv = new Set((() => { try { return (localStorage.getItem('alListenMonoOv') || '').split(',').filter(Boolean); } catch (e) { return []; } })());
 const bodyK = () => { let d = ''; try { d = deck; } catch (e) {} return 'body:' + d; };   /* 본체 색은 기기마다 따로 */
 const ovAdd = (k) => { if (!monoK || monoOv.has(k)) return; monoOv.add(k); try { localStorage.setItem('alListenMonoOv', [...monoOv].join(',')); } catch (e) {} if (k === 'cdpr') try { cdPrApply(); } catch (e) {} monoCss(); };
-const MONO = () => (monoK ? { ...MONOS[monoK], keepBody: monoOv.has(bodyK()), keepDisc: monoOv.has('disc'), keepLabel: true, keepPr: true, keepFace: true }   /* 형 2026-12-07 '중요 부분만(바닥·판 색·기기 색)': 라벨·디스크 인쇄·카세트는 원래 색 */ : null);
+const MONO = () => (monoK ? { ...MONOS[monoK], keepBody: monoOv.has(bodyK()), keepDisc: true,   /* 판 색은 SET과 상관없이 고른 색 그대로, 기본 검정 (형 2026-12-07 '색상은 부담') */ keepLabel: true, keepPr: true, keepFace: true }   /* 형 2026-12-07 '중요 부분만(바닥·판 색·기기 색)': 라벨·디스크 인쇄·카세트는 원래 색 */ : null);
 const MONOF = () => !!monoK && !monoOv.has(bodyK());   /* 본체까지 통일 중 → 기기 마감은 검정 기준 */
 const MONO_BTN = '<button type="button" data-monoopen="1" class="monobtn" title="Set one colour for everything">SET</button>';
 function setMono(k) { monoK = k in MONOS ? k : ''; monoOv = new Set(); try { localStorage.removeItem('alListenMonoOv'); } catch (e) {} try { localStorage.setItem('alListenMono', monoK); } catch (e) {} try { cdPrApply(); } catch (e) {} if (typeof skinDots === 'function') skinDots(); else monoCss(); }
