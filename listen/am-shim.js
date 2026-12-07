@@ -13,12 +13,17 @@ const Q = new URLSearchParams(location.search);
 const real = window.fetch.bind(window);
 const TOKEN = new URL('am-token.json', import.meta.url).href;
 const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
-let mk = null, mkP = null;
+let mk = null, mkP = null, devTok = '';
+/* 아이폰 앱 안 (형 2026-12-07): 웹 로그인 창 대신 아이폰에 로그인된 Apple Music 계정으로 '허용'만 → 앱이 사용자 토큰을 넘겨줌 */
+const NAU = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apAuth;
+const natTok = (dev, ask) => new Promise((res) => { const t = setTimeout(() => res(''), ask ? 120000 : 5000); window.__apMUTDone = (tok) => { clearTimeout(t); res(tok || ''); }; try { NAU().postMessage({ dev, ask }); } catch (e) { clearTimeout(t); res(''); } });
+const useTok = (m, t) => { if (!t) return false; try { m.storekit.userToken = t; } catch (e) {} return !!m.isAuthorized; };
 const loadMK = () => mkP || (mkP = (async () => {
   const tk = await real(TOKEN, { cache: 'no-store' }).then((r) => r.json());
   if (!window.MusicKit) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK; s.async = true; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); });
   if (!window.MusicKit || !window.MusicKit.configure) await new Promise((ok) => document.addEventListener('musickitloaded', ok, { once: true }));
-  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' } });
+  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' } }); devTok = tk.token;
+  if (NAU() && !mk.isAuthorized) useTok(mk, await natTok(tk.token, false));   /* 이미 허용했으면 묻지 않고 바로 */
   return mk;
 })().catch((e) => { mkP = null; throw e; }));
 /* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
@@ -29,7 +34,7 @@ window.apAM = {
   load: loadMK,
   get on() { return !!(mk && mk.isAuthorized); },
   /* 로그인 — 꼭 사용자가 누른 순간에 부를 것 (애플 로그인 창) */
-  signIn: async () => { const m = await loadMK(); await m.authorize(); return m.isAuthorized; },
+  signIn: async () => { const m = await loadMK(); if (NAU() && useTok(m, await natTok(devTok, true))) return true; await m.authorize(); return m.isAuthorized; },
   signOut: async () => { const m = await loadMK(); await m.unauthorize(); },
   search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', { term, types: 'albums', limit: 25 }); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
