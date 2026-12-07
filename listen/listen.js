@@ -302,7 +302,7 @@ function hud() {
   $('i-nt').textContent = w ? (album.tracks[w.idx] ? album.tracks[w.idx].title : now.line1) : album && album.tracks && album.tracks[0] ? album.tracks[0].title || '' : (now && now.ok && now.line1 ? now.line1 : ''); /* Roon이 다른 판을 틀고 있으면 그 곡명을 이 판 표지·연주자와 섞지 않음 — 올려 둔 판의 첫 곡 (형 2026-12-06) */
   $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
   $('i-bar').style.width = w ? (Math.min(1, w.frac) * 100).toFixed(1) + '%' : '0%';
-  $('h-tm').innerHTML = w ? ('<span>TRACK ' + String(w.idx + 1).padStart(2, '0') + ' / ' + String(album.tracks.length).padStart(2, '0') + '</span><span>' + fmt(w.pos) + ' / ' + fmt(w.len) + '</span>') : ''; // 형 2026-11-28: 곡 번호와 시간을 양끝으로
+  $('h-tm').innerHTML = w ? ('<span>TRACK ' + String(w.idx + 1).padStart(2, '0') + ' / ' + String(album.tracks.length).padStart(2, '0') + '</span><span>' + srcLab() + fmt(w.pos) + ' / ' + fmt(w.len) + '</span>') : ''; // 형 2026-11-28: 곡 번호와 시간을 양끝으로
 }
 
 // ---------- dropping the needle = play from there ----------
@@ -317,6 +317,7 @@ async function playAt(r) { endSeen = 0;
   return playIdx(idx, frac);
 }
 // 그 곡·그 지점부터 재생 (바늘·CD 버튼 공통)
+function srcLab() { const k = (window.apAlbumKind() || {}).kind, n = k === 'apple' ? 'Apple Music' : k === 'demo' ? (window.__t || ((x) => x))('Demo') : k === 'roon' ? 'Roon' : ''; return n ? '<b class="tm-src">' + n + '</b> · ' : ''; }   /* 형 2026-12-08: 지금 소리가 어디서 나는지 — 시간 앞에 굵은 글자 (Apple Music·Roon·데모) */
 window.apAlbumKind = () => { if (AM) return { kind: 'apple' }; if (DEMO || !album) return { kind: DEMO ? 'demo' : '' }; const z = (now && (now.selected || now.zone)) || ''; return { kind: album.kind === 'roon' || album.pend || (NOWM && now && !now.local) ? 'roon' : album.id ? 'file' : '', zone: z }; };
 /* 출력 자동 (형 2026-12-06): Roon(·폴더)이 실제로 재생 중이면 설정 출력을 'DAC · Roon'으로 — 지금 소리 나는 곳에 맞춤.
    형이 설정에서 직접 '이 기기'를 고르면 그 곡(존+앨범)이 계속 나오는 동안은 다시 바꾸지 않음(apOutPin). 화면만 바꾸고 Roon에는 아무 명령도 안 보냄 (R6) */
@@ -947,7 +948,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
         const x = xx + 'px', y = Math.round(yy) + 'px', w = z + 'px', xl = Math.round(innerWidth * 0.07);   /* 형 2026-12-06: 가로 = 아랫선을 곡명 줄 아랫선에 맞춤(곡명은 표지 오른쪽부터), 세로 = 아이콘 바로 위, 작게 */
         document.documentElement.style.setProperty('--cvp', L0 ? '4px' : z + 14 + 'px'); document.documentElement.style.setProperty('--cvr', L0 ? z + 12 + 'px' : '0px'); /* 가로: 곡명은 표지 오른쪽 12px부터 */   /* 곡명 줄 왼쪽 끝에서 표지 오른쪽+12까지 비움 */ document.documentElement.classList.toggle('cv-on', L0);   /* 형 2026-12-06: 세로 = 기기 아이콘 바로 위, 가로 = 곡명 바로 위, 왼쪽 7% */
         { const fe = $('pp-fmt'), ft = Math.round(yy) + (L0 ? -15 : z + 3) + 'px'; /* 가로는 아래 공간이 없어 음질 글자를 표지 위에 */ if (fe.style.left !== x || fe.style.top !== ft || fe.style.width !== w) { fe.style.left = x; fe.style.top = ft; fe.style.width = w; } } if (cv.style.left !== x || cv.style.top !== y || cv.style.width !== w) { cv.style.left = x; cv.style.top = y; cv.style.width = cv.style.height = w; } } }   /* 음반 이름은 지금 곡 칸 위 줄로 (형 2026-12-02: 타이틀 위치 애매) */
-    const sp = $('h-tm').querySelectorAll('span'); { const tm = sp.length ? sp[sp.length - 1].textContent : '', fm = (now && now.ok && now.state !== 'stopped' && deck !== 'tv' && !RAD() && now.format) || '', h = tm; { const fe = $('pp-fmt'), ft = String(fm); if (fe.textContent !== ft) fe.textContent = ft; }   /* 형 2026-12-06: 음질은 앨범 그림 아래 작게 */ if ($('pp-tm').innerHTML !== h) $('pp-tm').innerHTML = h; }   /* 시간 앞에 포맷 (형 2026-12-06: 중요한 정보) */ $('pp-bar').style.width = $('i-bar').style.width;
+    const sp = $('h-tm').querySelectorAll('span'); { const tm = sp.length ? sp[sp.length - 1].innerHTML : '', fm = (now && now.ok && now.state !== 'stopped' && deck !== 'tv' && !RAD() && now.format) || '', h = tm; { const fe = $('pp-fmt'), ft = String(fm); if (fe.textContent !== ft) fe.textContent = ft; }   /* 형 2026-12-06: 음질은 앨범 그림 아래 작게 */ if ($('pp-tm').innerHTML !== h) $('pp-tm').innerHTML = h; }   /* 시간 앞에 포맷 (형 2026-12-06: 중요한 정보) */ $('pp-bar').style.width = $('i-bar').style.width;
     const vo = document.querySelector('#vw button.on'), lo = document.querySelector('#look button[data-t].on'); setIc('pp-dev', devType(devName()), devName()); setIc('pp-view', 'v_' + (vo ? vo.dataset.v : 'free'), vo ? vo.textContent : 'FREE');
     { const on = document.querySelector('#skins button.on') || document.querySelector('#skins button'); if (on) { $('pp-col1').setAttribute('aria-label', 'Color: ' + (on.title || '')); } } drawOpt();
   }, 400); } /* 아이폰 세로 (형 2026-12-02: 돌리지 않고 세로로 쓰는 게 기본) */
