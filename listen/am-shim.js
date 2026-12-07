@@ -58,19 +58,25 @@ if (Q.get('am') === '1') {
   /* 곡 줄은 미리 세워 둠 (형 2026-12-07 아이폰 무음): 누른 순간 바로 재생해야 아이폰이 막지 않음 — 누른 뒤 앨범을 받아 오면 늦음 */
   const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => { watchEnd(m); return m.setQueue({ album: AID, startWith: 0 }); }).then(() => { queued = true; }).catch(() => { qP = null; }));
   /* 곡이 끝나면 다음 곡 (형 2026-12-07 '다음 트랙 안 넘어감'): MusicKit이 곡 끝에서 '정지'로 서 버림 → 틀던 중(want)이면 직접 다음 곡.
-     사용자가 멈춘 건 want=false라 그대로 둠. 마지막 곡이면 멈춤 */
-  let advAt = -1, endWatch = false;
+     사용자가 멈춘 건 want=false라 그대로 둠. 마지막 곡이면 멈춤.
+     아이폰 화면 꺼짐 (형 '화면 다시 켜면 재생'): 소리가 멈추면 아이폰이 페이지를 재움 → 소리 나는 동안(끝 1초 전) 미리 넘김.
+     한 곡 건너뜀 (형 '1악장 다음 3악장'): 미리 넘김 + 예비가 둘 다 넘겨서 두 칸 감 → 곡마다(id) 한 번만, 넘긴 뒤 5초는 아무것도 안 함,
+     넘길 곳은 '지금 곡+1'이 아니라 결정한 순간의 번호+1 로 못 박음 */
+  let endWatch = false;
   const watchEnd = (m) => { if (endWatch) return; endWatch = true; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {};
-    let lastT = 0, lastD = 0; m.addEventListener('playbackTimeDidChange', () => { lastT = m.currentPlaybackTime || 0; lastD = m.currentPlaybackDuration || lastD;
-      /* 아이폰 화면 꺼짐 (형 2026-12-07 '화면 다시 켜면 재생'): 곡이 끝나 소리가 멈추면 아이폰이 페이지를 재워서 다음 곡을 못 틂 →
-         소리가 나는 동안(끝 1초 전) 미리 다음 곡으로 넘김. 아래 '끝나면 다음 곡'은 그래도 놓친 경우의 예비 */
-      const i = m.nowPlayingItemIndex, n = (m.queue && m.queue.length) || 0;
-      if (want && m.isPlaying && lastD > 5 && lastD - lastT <= 1.0 && i >= 0 && i < n - 1 && advAt !== i) { advAt = i; Promise.resolve(m.skipToNextItem()).then(() => { advAt = -1; if (!m.isPlaying && want) return m.play(); }).catch(() => { advAt = -1; }); } }); m.addEventListener('nowPlayingItemDidChange', () => { lastT = 0; lastD = 0; });   /* 멈춘 뒤엔 시간이 0으로 돌아가서 마지막 시간을 기억 */
+    const done = new Set(); let busyTill = 0, lastT = 0, lastD = 0, lastId = null;
+    const curId = () => { const it = m.nowPlayingItem; return it ? String(it.id || '') + '#' + m.nowPlayingItemIndex : null; };
+    const adv = (i, id) => { const n = (m.queue && m.queue.length) || 0; if (Date.now() < busyTill || done.has(id)) return; done.add(id);
+      if (i < 0 || i >= n - 1) { want = false; return; } busyTill = Date.now() + 5000;
+      Promise.resolve(m.changeToMediaAtIndex(i + 1)).then(() => { if (!m.isPlaying && want) return m.play(); }).catch(() => {}); };
+    m.addEventListener('nowPlayingItemDidChange', () => { lastT = 0; lastD = 0; lastId = curId(); });
+    m.addEventListener('playbackTimeDidChange', () => { const id = curId(); if (id !== lastId) { lastId = id; lastT = 0; lastD = 0; }
+      const t = m.currentPlaybackTime || 0, d = m.currentPlaybackDuration || 0; lastT = t; if (d) lastD = d;
+      if (want && m.isPlaying && d > 5 && t > 3 && d - t <= 1.0) adv(m.nowPlayingItemIndex, id); });
     m.addEventListener('playbackStateDidChange', () => { const s = m.playbackState; if (!want || ![P.ended, P.completed, P.stopped].includes(s)) return;
-      const i = m.nowPlayingItemIndex, n = (m.queue && m.queue.length) || 0, d = lastD || m.currentPlaybackDuration || 0, t = Math.max(lastT, m.currentPlaybackTime || 0);
-      if (s === P.stopped && d && t < d - 2.5) return;   /* 곡 중간 정지는 끝난 게 아님 */
-      if (i < 0 || i >= n - 1) { want = false; return; } if (advAt === i) return; advAt = i;
-      Promise.resolve(m.changeToMediaAtIndex(i + 1)).then(() => { advAt = -1; return m.play(); }).catch(() => { advAt = -1; }); }); };
+      const id = curId(); if (id !== lastId) return;   /* 다른 곡 시간으로 판단하지 않음 */
+      if (s === P.stopped && (!lastD || lastT < lastD - 2.5)) return;   /* 곡 중간 정지는 끝난 게 아님 */
+      adv(m.nowPlayingItemIndex, id); }); };
   prep();
   /* 아이폰: 바늘을 끌어 놓는 건 '누름'으로 안 쳐서 소리가 막힘 → 데모처럼 한 줄 안내, 다음 톡에 바로 재생 */
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
