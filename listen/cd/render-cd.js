@@ -2,7 +2,7 @@
 // Shape is our own (no brand), built in code with vinyl's helpers and lighting (MIT, Guillermo Rauch) so it sits
 // in the same room as the turntable. Shares the turntable renderer's WebGL context, shadow map and camera.
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
-import { monoItems } from './mono.js?v=2';
+import { monoItems } from './mono.js?v=3';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
@@ -473,7 +473,7 @@ export class CdRenderer {
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
-    gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(u.uKind, 0); gl.uniform1i(u.uPr, this.prCode); gl.uniform4fv(u.uMonoA, st.mono ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(u.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);  gl.uniform1f(u.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(u.uM, false, spin);
+    gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(u.uKind, 0); gl.uniform1i(u.uPr, this.prCode); gl.uniform4fv(u.uMonoA, st.mono && !st.mono.keepPr ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(u.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);  gl.uniform1f(u.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(u.uM, false, spin);
     gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count);
     gl.bindTexture(gl.TEXTURE_2D, this.tex.disp); gl.uniform1i(u.uKind, 1); gl.uniformMatrix4fv(u.uM, false, I);
     gl.uniform4f(u.uRect, CD.DISP[0], CD.DISP[1], CD.DISP[2], CD.DISP[3]); gl.uniform1f(u.uGlow, 1.25 * lit);

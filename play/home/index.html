@@ -178,7 +178,7 @@ setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || d
   const fit = () => { el.classList.toggle('ph', PH || innerWidth <= 600); bgTint(); }; draw(); fit(); addEventListener('resize', fit);
   el.addEventListener('pointerdown', (e) => { e.stopPropagation(); touched = performance.now(); }); el.addEventListener('pointerup', (e) => e.stopPropagation());
   el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; touched = performance.now(); 
-    cur = b.dataset.k; try { if (cur) localStorage.setItem('alBg', cur); else localStorage.removeItem('alBg'); } catch (x) {} draw(); bgTint(); if (PH && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) { try { sessionStorage.setItem('apHomePos', String(Math.round(target))); } catch (x) {} location.reload(); } });   /* 사파리 위·아래 막대는 처음 열 때만 색을 읽음 → 휴대폰 사파리에선 바로 새로 불러옴 (형 2026-12-05) */
+    cur = b.dataset.k; try { if (cur) localStorage.setItem('alBg', cur); else localStorage.removeItem('alBg'); localStorage.setItem('alListenMono', cur); localStorage.removeItem('alListenMonoOv'); /* 메인에서 고른 색으로 기기까지 통일 (형 2026-12-07), 자동 = 통일 끔 */ } catch (x) {} draw(); bgTint(); if (PH && !(navigator.standalone || matchMedia('(display-mode: standalone)').matches)) { try { sessionStorage.setItem('apHomePos', String(Math.round(target))); } catch (x) {} location.reload(); } });   /* 사파리 위·아래 막대는 처음 열 때만 색을 읽음 → 휴대폰 사파리에선 바로 새로 불러옴 (형 2026-12-05) */
 })();
 /* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
 (() => {

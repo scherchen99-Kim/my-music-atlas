@@ -1,7 +1,7 @@
 // TV 2 (형 2026-12-02 참고 사진: 레트로 느낌의 현대식 TV) — 짙은 원목 통 + 크림 앞판, 위는 둥근 네모 화면이 판 안으로 파여 들어감,
 // 아래는 조금 앞으로 나온 조작판(양끝 타원 스피커 · 전원·다음 단추 · 볼륨 노브 · 가운데 큰 채널 다이얼), 긴 원목 다리 넷 + 쇠 받침.
 // 화면 속 영상은 TV 1처럼 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음. 상표 없음. vinyl 도구·조명 (MIT, Guillermo Rauch). +z 위, +y 뒤.
-import { monoItems } from './mono.js?v=2';
+import { monoItems } from './mono.js?v=3';
 import * as G from '../vinyl/gl-util.js';
 import { tvScreenProg } from './render-tv.js?v=t106m'; /* listen.js와 같은 v */
 

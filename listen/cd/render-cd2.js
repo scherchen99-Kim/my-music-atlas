@@ -1,7 +1,7 @@
 // CD 2 (형 2026-12-01): 정면은 원목 통 + 알루미늄 앞판 (양쪽 둥근 스피커 · 가운데 표시창 · 볼륨 노브 · 버튼 넷),
 // 윗면은 은색 판에 뒤로 젖혀 여는 탑로딩 뚜껑 (뚜껑 안쪽에 누름쇠). CD 1이 현대식이라 이건 아날로그 느낌.
 // CD 1 렌더러의 판 그림·표시창·셰이더를 같이 씀. 상표·모델명 없음.
-import { monoItems } from './mono.js?v=2';
+import { monoItems } from './mono.js?v=3';
 import * as G from '../vinyl/gl-util.js';
 
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -243,7 +243,7 @@ export class Cd2Renderer {
     gl.uniform1f(u.uWoodOn, 0);
     // 판 그림 · 표시창 · 앞판 인쇄 (CD 1 셰이더)
     const pu = cd.prog.u; gl.useProgram(cd.prog.p); common(pu); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
-    if ((st.discUp || 0) < 0.6) { gl.bindTexture(gl.TEXTURE_2D, cd.tex.art); gl.uniform1i(pu.uKind, 0); gl.uniform1i(pu.uPr, cd.prCode); gl.uniform4fv(pu.uMonoA, st.mono ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);  gl.uniform1f(pu.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(pu.uM, false, spin); gl.bindVertexArray(cd.m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, cd.m.disc.count); }
+    if ((st.discUp || 0) < 0.6) { gl.bindTexture(gl.TEXTURE_2D, cd.tex.art); gl.uniform1i(pu.uKind, 0); gl.uniform1i(pu.uPr, cd.prCode); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepPr ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);  gl.uniform1f(pu.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(pu.uM, false, spin); gl.bindVertexArray(cd.m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, cd.m.disc.count); }
     if (this._infoDirty) { cd._upload(this.tex.info, this.ic); this._infoDirty = false; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.activeTexture(gl.TEXTURE0); }
     gl.bindTexture(gl.TEXTURE_2D, this.tex.info); gl.uniform1i(pu.uKind, 1); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform4f(pu.uRect, T.INFO[0], T.INFO[1], T.INFO[2], T.INFO[3]); gl.uniform1f(pu.uGlow, 0.75 * lit);
     gl.bindVertexArray(m.info.vao); gl.drawArrays(gl.TRIANGLES, 0, m.info.count);   /* 미터 창 안 음반 정보 (주황) */

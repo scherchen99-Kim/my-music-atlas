@@ -3,7 +3,7 @@
 // 앞판 위쪽 = 천을 씌운 스피커 (앞판 구멍 3mm 뒤), 가운데 = 가로로 긴 유리 눈금창 (창 9mm 뒤에 인쇄한 눈금판, 뒤에서 전구가 비춤, 빨간 바늘),
 // 아래 = 왼쪽 VOLUME 노브 · 가운데 동조 표시등(초록 매직 아이) · 오른쪽 TUNING 노브. 노브 바깥선 = 스피커·눈금창 바깥선 (딱 맞춤).
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
-import { monoItems } from './mono.js?v=2';
+import { monoItems } from './mono.js?v=3';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 import { STATIONS, BAND } from '../radio/tuner.js?v=wh4';
@@ -289,9 +289,9 @@ export class RadioRenderer {
     if (st.mono) monoItems(items, st.mono, m.floor, [m.slab, m.backP], []);   /* 한 색 모드 (형 2026-12-07) */
     for (const it of items) {
       if (it === 'sleeve') {
-        const pu = mine(3), wt = !st.mono && F.wood && base.woodTex ? base.woodTex(F.wood) : null /* 한 색 모드: 나무 없음 */;
+        const pu = mine(3), wt = !(st.mono && !st.mono.keepBody) && F.wood && base.woodTex ? base.woodTex(F.wood) : null /* 한 색 모드: 나무 없음 */;
         gl.uniform4f(pu.uRect, (R.BOTTOM + R.TOP) / 2, (R.X1 - R.X0) / 2, (R.TOP - R.BOTTOM) / 2, R.RAD);
-        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform1f(pu.uWoodSat, F.sat ?? 1); gl.uniform3fv(pu.uWoodMul, F.mul || [1, 1, 1]); gl.uniform3fv(pu.uWoodCol, st.mono ? st.mono.body : F.wood ? [0.09, 0.05, 0.03] : F.col); gl.activeTexture(gl.TEXTURE3);
+        gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform1f(pu.uWoodSat, F.sat ?? 1); gl.uniform3fv(pu.uWoodMul, F.mul || [1, 1, 1]); gl.uniform3fv(pu.uWoodCol, st.mono && !st.mono.keepBody ? st.mono.body : F.wood ? [0.09, 0.05, 0.03] : F.col); gl.activeTexture(gl.TEXTURE3);
         gl.bindVertexArray(m.sleeve.vao); gl.drawArrays(gl.TRIANGLES, 0, m.sleeve.count); u = stdOn(); continue;
       }
       if (it === 'cloth') { const pu = mine(2); gl.uniform3fv(pu.uCloth, st.mono ? st.mono.map(F.cloth) : F.cloth); const ct = st.mono ? null : this.clothTex(F.clothImg); gl.uniform1f(pu.uGlow, ct ? 1 : 0); if (ct) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ct); gl.uniform1i(pu.uTex, 0); gl.uniform4f(pu.uRect, F.clothTile || 0.07, F.clothGain || 1, 0, 0); } gl.bindVertexArray(m.cloth.vao); gl.drawArrays(gl.TRIANGLES, 0, m.cloth.count); u = stdOn(); continue; }

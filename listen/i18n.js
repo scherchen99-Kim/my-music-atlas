@@ -32,7 +32,7 @@ const D = {
   'Red': ['빨강', '赤', '红', 'Rojo'],
   'Album jacket on the floor': ['재킷을 바닥에', 'ジャケットを床に', '封套放在地上', 'Funda en el suelo'],
   'Record colour': ['판 색깔', 'レコードの色', '唱片颜色', 'Color del disco'],
-  'Yellow': ['노랑', '黄', '黄色', 'Amarillo'],
+  'Yellow': ['노랑', '黄', '黄色', 'Amarillo'], 'Off': ['끔', 'オフ', '关', 'No'], 'Set one colour for everything': ['한 색으로 통일', '一色にそろえる', '统一为一种颜色', 'Un solo color para todo'],
   'More': ['더 보기', 'もっと見る', '更多', 'Más'],
   'Tuning': ['튜닝', 'チューニング', '调校', 'Ajustes'],
   'Dust cover': ['먼지 덮개', 'ダストカバー', '防尘罩', 'Tapa antipolvo'],
