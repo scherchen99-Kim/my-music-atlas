@@ -1585,7 +1585,7 @@ function tick() {
   tick();
 })();
 window.__listen = { S, VIEWS, renderer, get AC() { return AC; }, get noiseG() { return noiseG; }, get now() { return now; }, get rec() { return rec; }, where, playAt };
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); }); canvas.addEventListener('webglcontextrestored', () => location.reload()); /* 아이폰이 메모리 모자라 3D를 잃으면 빈 화면으로 남던 것 → 되살아나면 새로 그림 (코덱스 검사, 2026-12-02) */
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); clearTimeout(window.__glT); window.__glT = setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('apGLr') || 0; } catch (x) {} if (Date.now() - t < 30000) return; try { sessionStorage.setItem('apGLr', String(Date.now())); } catch (x) {} location.reload(); }, 2500); }); canvas.addEventListener('webglcontextrestored', () => clearTimeout(window.__glT)); /* 아이폰이 3D를 잃고 안 돌려주면 검은 화면으로 남던 것 (형 2026-12-07 공개용, Roon 재생 중 Apple Music 고름) → 2.5초 뒤 한 번 새로 엶. 30초 안엔 다시 안 함 */ canvas.addEventListener('webglcontextrestored', () => location.reload()); /* 아이폰이 메모리 모자라 3D를 잃으면 빈 화면으로 남던 것 → 되살아나면 새로 그림 (코덱스 검사, 2026-12-02) */
 let _safeL = 0, _safeAt = 0; function safeL() { const t = performance.now(); if (t - _safeAt > 500) { _safeAt = t; _safeL = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sal')) || 0; } return _safeL; } /* 화면 왼쪽 안전 여백 (0.5초마다만 읽음) */
 const wakeTunerAudio = () => { try { if (tuner && tuner.ac && tuner.ac.state !== 'running' && tuner.ac.state !== 'closed') tuner.ac.resume(); } catch (e) {} };
 ['pointerup', 'touchend', 'click', 'keydown'].forEach((ev) => addEventListener(ev, wakeTunerAudio, { capture: true, passive: true }));
