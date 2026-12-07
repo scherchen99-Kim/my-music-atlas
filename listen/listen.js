@@ -841,7 +841,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     if (['dev', 'view', 'col', 'tune'].includes(a)) { if (tab !== a) { tab = a; drawOpt(); return; } if (a === 'tune') return;
       if (a === 'dev') { const ts = TYPES.filter((t) => modsOf(t[1]).length && /^(RADIO|TV)$/.test(t[0]) === BCAST(deck)), /* 같은 묶음끼리만 */ n = ts.findIndex((t) => t[0] === devType(devName())), id = ts[(n + 1) % ts.length][1], m = modsOf(id); (m[lastM[id] || 0] || m[0]).click(); }
       else if (a === 'view') cycle('#vw button[data-v]'); else if (a === 'look') cycle('#look button[data-t]');
-      else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.tune && !b.dataset.lbopen && !b.dataset.cartopen && !b.dataset.vcopen && !b.dataset.lid), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
+      else { const bs = [...document.querySelectorAll('#skins button')].filter((b) => !b.dataset.p && !b.dataset.monoopen && !b.dataset.tune && !b.dataset.lbopen && !b.dataset.cartopen && !b.dataset.vcopen && !b.dataset.lid), k = bs.findIndex((b) => b.classList.contains('on')); if (bs.length) bs[(k + 1) % bs.length].click(); }
       setTimeout(drawOpt, 60); return; }
     if (deck === 'tv') { if (a === 'prev') tvTune(tvS.ch - 1); else if (a === 'next') tvTune(tvS.ch + 1); else if (a === 'play') { tvPower(!tvS.on); powerSnd(tvS.on); } else if (tvS.on) { tvPower(false); powerSnd(false); } }
     else if (RAD()) { if (a === 'prev') radioSeek(-1); else if (a === 'next') radioSeek(1); else if (a === 'play') { if (!tuner.on) { const st = tuner.station(); if (!st) tuner.tune(tuner.list[0].f); } powerSnd(tuner.power()); } else if (tuner.on) { tuner.power(false); powerSnd(false); } }
@@ -850,6 +850,8 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   const lookSvg = (t) => { const f = t === '0' ? ['url(#lkg)', '#a3a3a7', '#58585c'] : t === '1' ? ['none', '#e4e4e6', 'none'] : ['none', 'none', 'none'];
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bdbdc1"/></linearGradient></defs><path fill="' + f[0] + '" d="M12 2.8l8 4.6-8 4.6-8-4.6z"/><path fill="' + f[1] + '" d="M4 7.4v9.2l8 4.6V12z"/><path fill="' + f[2] + '" d="M20 7.4v9.2l-8 4.6V12z"/></svg>'; };
   const colSvg = (st) => '<svg viewBox="0 0 24 24" aria-hidden="true" style="' + (st || '') + '"><path style="fill:color-mix(in srgb,var(--c) 82%,#fff)" d="M12 2.8l8 4.6-8 4.6-8-4.6z"/><path style="fill:var(--c)" d="M4 7.4v9.2l8 4.6V12z"/><path style="fill:color-mix(in srgb,var(--c) 72%,#000)" d="M20 7.4v9.2l-8 4.6V12z"/></svg>';
+  /* SET 상자: 세 면을 서로 다른 색으로 — 기기 색 상자와 구별 (형 2026-12-07) */
+  const setSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0621a" d="M12 2.8l8 4.6-8 4.6-8-4.6z"/><path fill="#1568dc" d="M4 7.4v9.2l8 4.6V12z"/><path fill="#d60f1c" d="M20 7.4v9.2l-8 4.6V12z"/></svg>';
   let optKey = '', tab = 'dev'; const lastM = {};   /* 기기마다 마지막에 고른 모델 기억 */
   const TYPES = [['LP', 'lpm'], ['CD', 'cdm'], ['TAPE', 'tpm'], ['RADIO', 'radm'], ['TV', 'tvm']];
   const modsOf = (id) => DEVS.filter((d) => d.closest('#' + id));
@@ -865,7 +867,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
       : tab === 'view' ? vis('#vw button[data-v]').map((b) => it('vw:' + b.dataset.v, b.textContent, on(b), '<svg viewBox="0 0 24 24">' + (IC['v_' + b.dataset.v] || '') + '</svg>'))
       : tab === 'look' ? vis('#look button[data-t]').map((b) => it('lk:' + b.dataset.t, b.textContent, on(b), lookSvg(b.dataset.t)))
       : tab === 'tune' ? tuneItems().map(([o, lab, inner]) => it('tn:' + o, lab, false, inner))
-      : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.tune ? '<i class="lbth tuneth" style="' + tuneStyle() + '"></i>' : b.dataset.cartopen ? '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>' : b.dataset.vcopen ? '<i class="lbth vcth" style="' + vcStyle(lpVc) + '"></i>' : b.dataset.lid ? '<i class="lbth lidth">' + LID_SVG + '</i>' : b.dataset.lbopen ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : colSvg(b.getAttribute('style'))));
+      : vis('#skins button').map((b, i) => it('cl:' + i, b.title || '', on(b), b.dataset.tune ? '<i class="lbth tuneth" style="' + tuneStyle() + '"></i>' : b.dataset.cartopen ? '<i class="lbth cartth">' + cartSvg(lpCart) + '</i>' : b.dataset.vcopen ? '<i class="lbth vcth" style="' + vcStyle(lpVc) + '"></i>' : b.dataset.lid ? '<i class="lbth lidth">' + LID_SVG + '</i>' : b.dataset.lbopen ? '<i class="lbth" style="' + b.getAttribute('style') + '"></i>' : b.dataset.monoopen ? setSvg : colSvg(b.getAttribute('style'))));
     const h = L.join(''); if (h + tab === optKey) return; optKey = h + tab; const el = $('pp-opt'); el.innerHTML = h;
     el.style.setProperty('--n', L.length); el.dataset.n = L.length; el.dataset.tab = tab; el.style.setProperty('--i', ['dev', 'view', 'col', 'tune'].indexOf(tab)); pp.querySelectorAll('.t-ic').forEach((t) => t.classList.toggle('on', t.dataset.a === tab)); if (window.__fitOpt) window.__fitOpt(); };
   $('pp-opt').addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if (!b) return; e.stopPropagation(); const [k, v] = b.dataset.o.split(':');
