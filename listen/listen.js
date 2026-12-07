@@ -1357,11 +1357,11 @@ const PD_SRC = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 미미 판 (형 2026-
 let pdShown = '';
 function pdApply() { VC_BG.photo = 'url(' + (pdUrl || pdEmptyThumb()) + ') center/cover'; pdShown = ''; }
 function pdTex() { const src = lpVc === 'photo' ? pdUrl : PD_SRC[lpVc]; if (!src || pdShown === src) return; pdShown = src; const im = new Image(); im.onload = () => { if (pdShown === src) try { renderer.setPhotoDisc(im); } catch (e) {} }; im.src = src; }   /* 그림 판은 고른 것만 올림 (사진 판·미미 판이 같은 자리를 씀) */
-function pdPick(done) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+function pdPick(done) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(inp); setTimeout(() => inp.remove(), 600000);   /* 형 2026-12-08 '아이폰에서 사진 골랐는데 적용 안 됨': 아이폰은 화면에 안 붙은 고르기 칸을 버려서 고른 뒤 신호가 안 올 수 있음 → 붙여 둠 */
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
     im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, n = Math.min(w, h), S = Math.min(1600, n), c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(im, (w - n) / 2, (h - n) / 2, n, n, 0, 0, S, S); URL.revokeObjectURL(u);
       let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e2) {} }
-      pdUrl = d; pdApply(); try { delete cdPrImgs.photo; } catch (e) {} if (done) done(); else setLpVc('photo'); };   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
+      pdUrl = d; pdApply(); try { delete cdPrImgs.photo; } catch (e) {} if (done) done(); else { lpVc = 'photo'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); pdTex(); } };   /* 이미 '내 사진'일 때 새로 고르면 setLpVc가 고르기 창을 또 열려고 해 새 사진이 안 붙던 것 → 바로 붙임 */   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
     im.onerror = () => URL.revokeObjectURL(u); im.src = u; };
   inp.click(); }
 pdApply();
