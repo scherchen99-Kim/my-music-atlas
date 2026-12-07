@@ -165,7 +165,7 @@ let shown = performance.now();
 setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || document.hidden || start !== null) { shown = now; return; }
   if (now - shown > 4500 && (!touched || now - touched > 10000)) { shown = now; target = Math.round(target); choose(target + 1); } }, 250);
 /* 처음 안내: 인트로를 거쳐 왔거나 이 창에서 처음일 때만 (감상실에서 돌아올 땐 안 나옴) */
-(() => { const g = document.getElementById('guide'); let seen = ''; const SA = navigator.standalone || matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search); try { seen = SA ? localStorage.getItem('apGuideApp') : sessionStorage.getItem('apGuide'); } catch (e) {} if (seen && (SA || !/[?&]intro=[12]/.test(location.search))) return;   /* 홈 화면 앱: 안내는 처음 한 번만 */
+(() => { const g = document.getElementById('guide'); let seen = ''; const SA = navigator.standalone || matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search) || window.__apNative /* 아이폰 앱도 (형 2026-12-07 '앱 켜면 시작 애니') */; try { seen = SA ? localStorage.getItem('apGuideApp') : sessionStorage.getItem('apGuide'); } catch (e) {} if (seen && (SA || !/[?&]intro=[12]/.test(location.search))) return;   /* 홈 화면 앱: 안내는 처음 한 번만 */
   let t0 = 0; const off = () => { clearInterval(iv); g.classList.remove('on'); };
   const iv = setInterval(() => { if (!H || LT < 1 || document.hidden) return; const now = performance.now();
     if (!t0) { t0 = now; shown = now; try { sessionStorage.setItem('apGuide', '1'); if (SA) localStorage.setItem('apGuideApp', '1'); } catch (e) {} g.querySelectorAll('svg').forEach((v) => { v.style.top = G.fy - G.w0 * 0.22 + 'px'; }); g.classList.add('on'); } else if (now - t0 > 5000) off(); }, 200);
@@ -182,7 +182,7 @@ setInterval(() => { const now = performance.now(); if (!H || gone || LT < 1 || d
 })();
 /* 로고 시작 (형 2026-12-03): 로고가 가운데서 그려지고 → 그대로 작아지며 제자리로 올라가고 → 어둠이 걷히고 → 무대 조명이 켜짐. 화면을 바꾸지 않고 한 화면에서. ?intro=1 일 때만 */
 (() => {
-const SA = navigator.standalone || matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search);   /* 홈 화면 아이콘으로 열었을 때 */
+const SA = navigator.standalone || matchMedia('(display-mode: standalone)').matches || /[?&]app=1/.test(location.search) || window.__apNative /* 아이폰 앱도 (형 2026-12-07 '앱 켜면 시작 애니') */;   /* 홈 화면 아이콘으로 열었을 때 */
 let seen3 = ''; try { seen3 = sessionStorage.getItem('apIntro3') || ''; sessionStorage.setItem('apIntro3', '1'); } catch (e) {}
 const MODE = /[?&]back=1/.test(location.search) || seen3 ? 0 : SA ? 3 : +(/[?&]intro=(\d)/.exec(location.search) || [])[1] || 0; /* 형 2026-12-06: 감상실에서 홈 눌러 돌아올 땐 로고 없이 바로 메인 — 앱 로고는 앱을 처음 열 때 한 번만 */   /* 3: 앱처럼 짧게 — 다 그려진 로고가 잠깐 떴다가 바로 첫 화면 (형 2026-12-05: 유튜브·넷플릭스처럼) */   /* 1: 홈이 그려지는 로고 · 2: 판이 왼쪽에서 굴러옴 */
 const L0 = document.getElementById('s'), ON = MODE > 0 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
