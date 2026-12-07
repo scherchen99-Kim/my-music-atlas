@@ -129,6 +129,7 @@ const D = {
   'Genre': ['장르', 'ジャンル', '流派', 'Género'],
   'All genres': ['모든 장르', 'すべてのジャンル', '全部流派', 'Todos los géneros'],
   'Recently added': ['최근 추가', '最近追加', '最近添加', 'Añadidos recientemente'],
+  'Recently played': ['최근 재생', '最近再生', '最近播放', 'Reproducidos recientemente'],
   'Recently Added': ['최근 추가', '最近追加', '最近添加', 'Añadidos recientemente'],
   'Title A–Z': ['제목 가나다순', 'タイトル順', '按标题', 'Título A–Z'],
   'Artist A–Z': ['아티스트 가나다순', 'アーティスト順', '按艺术家', 'Artista A–Z'],

@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=11'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=12'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj13';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=48'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=49'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -264,9 +264,17 @@ function where() { // { idx, frac } of the playing track, or null
   let pos = Number(now.seek) || 0; const len = Number(now.length) || 0; if (now.state === 'playing') pos += (Date.now() - nowAt) / 1000;
   return { idx, frac: len ? Math.min(1, pos / len) : 0, pos, len };
 }
+/* 최근 재생 기록 (형 2026-12-08 'Recently played'): 이 앱으로 튼 앨범을 이 기기에 저장 — Roon·데모용. Apple Music은 Apple 기록을 씀 */
+const plN = (v) => String(v || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, '');
+const plGet = () => { try { const L = JSON.parse(localStorage.getItem('apPlayed') || '[]'); return Array.isArray(L) ? L : []; } catch (e) { return []; } };
+let plLast = '';
+const plAdd = (t, a) => { const k = plN(t); if (!k) return; const ka = plN(a); if (plLast === k + '|' + ka) return; plLast = k + '|' + ka; const L = plGet().filter((e) => !(e.t === k && e.a === ka)); L.unshift({ t: k, a: ka }); try { localStorage.setItem('apPlayed', JSON.stringify(L.slice(0, 500))); } catch (e) {} };
+const plSame = (e, t, a) => e.t === t && (!e.a || !a || a.includes(e.a.slice(0, 8)) || e.a.includes(a.slice(0, 8)));   /* 연주자 표기가 출처마다 조금 달라 앞 8글자만 맞춤 */
+window.apPlayedRank = (x, L) => { const t = plN(x.title), a = plN(x.artist), i = (L || plGet()).findIndex((e) => plSame(e, t, a)); return i < 0 ? 1e9 : i; };   /* 안 들은 판은 맨 뒤 */
 let miniBusy = false;
 async function poll() {
   try { now = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); nowAt = Date.now(); } catch (e) {}
+  if (!MINI && now && now.ok && now.state === 'playing') { const t = (album && album.title) || now.line3, a = (album && album.artist) || now.line2; if (t) plAdd(t, a); }   /* 최근 재생 기록 */
   autoOut();
   // 오토 리턴 (형 2026-11-28): 마지막 곡이 끝나면 바늘이 들려 거치대로, 판은 천천히 멈춤 · Roon이 다른 음반을 이어 틀면 멈춤
   { const w = where(), last = album ? album.tracks.length - 1 : -1;
@@ -995,7 +1003,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     function rnLoad(q) { rnQ = q; if (rlib === false) return rnLoadOld(q);
       if (!rlib) { rnAll = null; rnL = null; rnBusy = true; rnErr = ''; rnList(); rlibLoad(() => { if (q !== rnQ || src !== 'roon') return; if (rlib === false) return rnLoadOld(q); if (!rlib) { rnBusy = false; rnErr = rlibErr; rnList(); return; } rnLoad(q); }); return; }
       const k = q.toLowerCase(); let V = rlib.filter((x) => rlibIn(x, alG) && (!k || (x.title + ' ' + x.artist).toLowerCase().includes(k)));
-      V = alS === 'recent' || alS === 'genre' ? V.sort((a, b) => rlibHs(a, b) || alCmp(a, b)) : V.sort(alCmp);
+      if (alS === 'played') { const PL = plGet(); V.sort((a, b) => window.apPlayedRank(a, PL) - window.apPlayedRank(b, PL) || rlibHs(a, b) || alCmp(a, b)); } else V = alS === 'recent' || alS === 'genre' ? V.sort((a, b) => rlibHs(a, b) || alCmp(a, b)) : V.sort(alCmp);
       let M = V.map((x) => ({ title: x.title, artist: x.artist, img: x.img, u: '/rl/library/favorites/play', b: rlibB(x), gk: alGk(x) }));
       if (alS === 'genre' && !q) M = alGrp(M, rlibGenres().map(([v]) => v).filter((v) => !v.includes('|')));
       rnBusy = false; rnErr = ''; rnEnd = true; rnRs = null;
@@ -1014,7 +1022,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     const srcOn = () => { let off = []; try { off = (localStorage.getItem('apSrcOff') || '').split(','); } catch (e) {} const L = SRC.filter(([k]) => !off.includes(k)); return L.length ? L : SRC; }, srcFix = () => { const L = srcOn(); if (!L.some(([k]) => k === src)) src = L[0][0]; }; /* 설정에서 끈 칸은 안 보임, 지금 칸이 꺼졌으면 남은 첫 칸으로 (형 2026-12-05) */
     addEventListener('apsrc', () => { if (al.innerHTML) draw(); if (lb.innerHTML) try { lbHead(); } catch (e) {} });
     const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-    const alOpts = () => [['recent', src === 'roon' && rlib ? 'Recent hearts' : 'Recently added'], ...(src === 'local' ? [] : [['genre', 'By genre']]), ['title', 'Title A–Z'], ['artist', 'Artist A–Z']]; /* 형 2026-12-07: 장르별 추가 — 재생 횟수·음질 순은 Roon·Apple이 알려 주지 않아 없음 */
+    const alOpts = () => [['recent', src === 'roon' && rlib ? 'Recent hearts' : 'Recently added'], ...(src === 'local' ? [] : [['genre', 'By genre']]), ['played', 'Recently played'], ['title', 'Title A–Z'], ['artist', 'Artist A–Z']]; /* 형 2026-12-08: 최근 재생 순 추가 */ /* 형 2026-12-07: 장르별 추가 — 재생 횟수·음질 순은 Roon·Apple이 알려 주지 않아 없음 */
     const alSortH = () => '<select class="al-sort" aria-label="Sort">' + alOpts().map(([v, t]) => '<option value="' + v + '"' + (alS === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>'; /* 라이브러리엔 최근 추가 순서가 없음 */
     const lcV = () => { const k = lcQ.toLowerCase(); let V = lc.map((x, i) => [x, i]); if (k) V = V.filter(([x]) => (x.title + ' ' + x.artist).toLowerCase().includes(k)); if (alS !== 'recent') V.sort((a, b) => alCmp(a[0], b[0])); return V; }; /* 내 파일: 찾기·정렬 (형 2026-12-05) */
     const body = () => { if (src === 'apple') { if (!amSt) setTimeout(() => amLoad(amQ, amDraw), 0); const n = amNote(); return amSignH() + (n ? '<p class="al-note">' + n + '</p>' : amRows((x, i) => alRowH(x, 'data-am="' + i + '"'))); } if (src === 'roon') { if (!rnL && !rnBusy && !rnErr) setTimeout(() => rnLoad(''), 0); return rnBody(); } if (src === 'local') { if (!lc && !lcErr) { lcLoad(() => { if (src === 'local') draw(); }); return '<p class="al-note">Loading…</p>'; } if (lcErr) return '<p class="al-note">' + lcErr + '</p>'; if (!lc.length) return '<p class="al-note">No music files yet.</p>'; const V = lcV(); if (!V.length) return '<p class="al-note">No albums found.</p>'; return '' + V.slice(0, lcN).map(([x, i]) => '<button class="al-row" data-lc="' + i + '"><span class="al-cv">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : '') + '</span><span class="al-tx"><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + '</i></span></button>').join(''); }
@@ -1039,9 +1047,9 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     addEventListener('aprlib', () => { if (src === 'roon' && rnBusy) rnList(); if (lb.classList.contains('open') && lbSrc() === 'roon') { if (rlib) fvErr = ''; else if (rlibErr) fvErr = rlibErr; lbHead(); } }); /* 라이브러리 정리 중 안내·끝나면 다시 그림 */
     const lb = document.createElement('div'); lb.id = 'al-lib'; lb.className = 'al-lib'; document.body.appendChild(lb); /* Apple Music 칸 (형 2026-12-07): 로그인 전 = 로그인 단추 + 찾기, 로그인 후 = 내 보관함 + 찾기. 고르면 ?am=1 로 그 앨범을 기기에 올림 */
     let amL = null, amSt = '', amQ = '', amMsg = '', amT = 0;
-    const amLoad = (q, done) => { const W = window.apAM; if (!W) return; amQ = q; amSt = 'busy'; amMsg = ''; (q ? W.search(q) : W.load().then(() => W.library())).then((L) => { if (q === amQ) { amL = L; amSt = 'ok'; amSort(); } }).catch(() => { if (q === amQ) { amL = null; amSt = 'err'; amMsg = 'Apple Music is not available right now.'; } }).finally(() => { if (q === amQ && done) done(); }); };
+    const amLoad = (q, done) => { const W = window.apAM; if (!W) return; amQ = q; amSt = 'busy'; amMsg = ''; (q ? W.search(q) : W.load().then(() => (W.recent ? W.recent().catch(() => null) : null)).then(() => W.library())).then((L) => { if (q === amQ) { amL = L; amSt = 'ok'; amSort(); } }).catch(() => { if (q === amQ) { amL = null; amSt = 'err'; amMsg = 'Apple Music is not available right now.'; } }).finally(() => { if (q === amQ && done) done(); }); };
     /* Apple Music 정렬 (형 2026-12-07): 최근 추가(보관함에 넣은 날) · 장르별 · 제목 · 연주자. 찾기 결과는 Apple 순서 그대로 */
-    const amSort = () => { if (!amL || amQ) return; const L = amL.map((x, i) => [x, i]); if (alS === 'title' || alS === 'artist') L.sort((a, b) => alCmp(a[0], b[0])); else L.sort((a, b) => String(b[0].added || '').localeCompare(String(a[0].added || '')) || a[1] - b[1]); amL = L.map(([x]) => x); if (alS === 'genre') { const B = {}; amL.forEach((x) => { B[x.g || ''] = (B[x.g || ''] || 0) + 1; }); amL.sort((a, b) => (!a.g) - (!b.g) || B[b.g || ''] - B[a.g || ''] || alCo.compare(a.g || '', b.g || '')); } };
+    const amSort = () => { if (!amL || amQ) return; const L = amL.map((x, i) => [x, i]); if (alS === 'played') { const PL = [...((window.apAM && window.apAM.recentL) || []), ...plGet()]; L.sort((a, b) => window.apPlayedRank(a[0], PL) - window.apPlayedRank(b[0], PL) || String(b[0].added || '').localeCompare(String(a[0].added || '')) || a[1] - b[1]); } else if (alS === 'title' || alS === 'artist') L.sort((a, b) => alCmp(a[0], b[0]));   /* 최근 재생: Apple 기록(없으면 이 기기 기록) */ else L.sort((a, b) => String(b[0].added || '').localeCompare(String(a[0].added || '')) || a[1] - b[1]); amL = L.map(([x]) => x); if (alS === 'genre') { const B = {}; amL.forEach((x) => { B[x.g || ''] = (B[x.g || ''] || 0) + 1; }); amL.sort((a, b) => (!a.g) - (!b.g) || B[b.g || ''] - B[a.g || ''] || alCo.compare(a.g || '', b.g || '')); } };
     const amRows = (H) => { let out = '', g = null; (amL || []).forEach((x, i) => { if (alS === 'genre' && !amQ && (x.g || '') !== g) { g = x.g || ''; out += '<h3 class="al-gr">' + esc(g || 'No genre') + '</h3>'; } out += H(x, i); }); return out; };
     const amNote = () => amSt === 'err' ? amMsg : amSt !== 'ok' ? 'Loading…' : amL && !amL.length ? (amQ ? 'No albums found.' : 'Your library is empty.') : '';
     const amSignH = () => window.apAM && window.apAM.on ? '' : '<div class="am-in"><p>Sign in to play full albums.</p><button type="button" class="al-amin">Sign in to Apple Music</button></div>';
@@ -1062,7 +1070,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     const lbFilter = () => { let L = lbData(); const q = lbQ.toLowerCase();
       if (lbG === '-') L = L.filter((x) => Array.isArray(x.g) && !x.g.length); /* 장르 없음: Roon이 정보를 못 찾은 판·라이브러리에 없는 하트 (형 2026-12-06) */ else if (lbG) L = L.filter((x) => Array.isArray(x.g) && x.g.some(([g, sub]) => (lbG.includes('|') ? g + '|' + sub === lbG : g === lbG)));
       if (q) L = L.filter((x) => (x.title + ' ' + x.artist).toLowerCase().includes(q));
-      if ((alS === 'recent' || alS === 'genre') && lbSrc() === 'roon' && rlib) L = [...L].sort((x, y) => rlibHs(x, y) || alCo.compare(x.title, y.title)); else if (alS === 'title') L = [...L].sort((x, y) => x.title.localeCompare(y.title)); else if (alS === 'artist') L = [...L].sort((x, y) => x.artist.localeCompare(y.artist));
+      if (alS === 'played') { const PL = plGet(); L = L.map((x, i) => [x, i]).sort((a, b) => window.apPlayedRank(a[0], PL) - window.apPlayedRank(b[0], PL) || (lbSrc() === 'roon' && rlib ? rlibHs(a[0], b[0]) : 0) || a[1] - b[1]).map(([x]) => x); } else if ((alS === 'recent' || alS === 'genre') && lbSrc() === 'roon' && rlib) L = [...L].sort((x, y) => rlibHs(x, y) || alCo.compare(x.title, y.title)); else if (alS === 'title') L = [...L].sort((x, y) => x.title.localeCompare(y.title)); else if (alS === 'artist') L = [...L].sort((x, y) => x.artist.localeCompare(y.artist));
       if (alS === 'genre' && !q && lbSrc() !== 'demo') { const G = lbG && !lbG.includes('|') && lbG !== '-' ? lbG : ''; L = alGrp(L.map((x) => { const g = Array.isArray(x.g) ? x.g : []; const h = G ? g.find(([a]) => a === G) : g[0]; return Object.assign({}, x, { gk: h ? (G && h[1] ? h[1] : h[0]) : '' }); }), lbGenres().map(([v]) => v).filter((v) => !v.includes('|'))); } /* 장르별 (형 2026-12-07) */ return L; };
     const lbCard = (x, i, k) => '<button class="lb-al" data-' + k + '="' + i + '"><span class="lb-cv">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : '') + '</span><b>' + esc(x.title) + '</b><i>' + esc(x.artist) + '</i></button>';
     const lbMore = () => { const g = lb.querySelector('.lb-grid'); if (!g) return; const end = Math.min(lbL.length, lbN + 160); g.insertAdjacentHTML('beforeend', lbL.slice(lbN, end).map((x, i) => x.hdr ? '<h3 class="lb-h lb-gh">' + esc(x.hdr) + '</h3>' : lbCard(x, lbN + i, 'li')).join('')); lbN = end; };

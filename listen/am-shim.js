@@ -37,6 +37,9 @@ window.apAM = {
   signIn: async () => { const m = await loadMK(); if (NAU() && useTok(m, await natTok(devTok, true))) return true; await m.authorize(); return m.isAuthorized; },
   signOut: async () => { const m = await loadMK(); await m.unauthorize(); },
   search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', { term, types: 'albums', limit: 25 }); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
+  /* 최근 재생 (형 2026-12-08): Apple 계정의 최근 들은 앨범 — 아이폰 음악 앱에서 들은 것 포함. 최대 50개 */
+  recentL: null,
+  recent: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; for (let off = 0; off < 50; off += 10) { const r = await m.api.music('/v1/me/recent/played', { limit: 10, offset: off }); const d = (r.data || {}).data || []; d.filter((x) => x.type === 'albums' || x.type === 'library-albums').forEach((x) => { const a = x.attributes || {}; const t = String(a.name || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''), ar = String(a.artistName || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''); if (t && !out.some((e) => e.t === t && e.a === ar)) out.push({ t, a: ar }); }); if (d.length < 10) break; } window.apAM.recentL = out; return out; },
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
     for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', { limit: 100, offset: off }); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
 };
