@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=46'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=47'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -221,7 +221,7 @@ async function useAlbum(a) {
   $('h-al').textContent = a.artist || ''; $('h-tt').textContent = a.title || ''; $('i-cv').src = a.cover || '';
   if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setJacket(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
   const tot = a.tracks.reduce((s, t) => s + (t.d || 0), 0);
-  $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', a.format || ''].filter(Boolean).join('<br>');
+  $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', (() => { const sn = AM ? '' : DEMO ? 'Demo' : (a.kind === 'roon' || a.pend) ? 'Roon' : ''; return sn ? '<span class="src-en">' + sn + '</span>' + (a.format ? ' · ' + a.format : '') : String(a.format || '').replace(/^Apple Music/, '<span class="src-en">Apple Music</span>'); })()].filter(Boolean).join('<br>');   /* 형 2026-12-08: 데스크탑도 음질 줄 앞에 출처 'Roon · FLAC 24/96' */
   buildStrip(a);
   $('list').innerHTML = a.tracks.map((t, i) => '<button data-i="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
 }
@@ -303,7 +303,7 @@ function hud() {
   $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
   $('i-bar').style.width = w ? (Math.min(1, w.frac) * 100).toFixed(1) + '%' : '0%';
   $('h-tm').innerHTML = w ? ('<span>TRACK ' + String(w.idx + 1).padStart(2, '0') + ' / ' + String(album.tracks.length).padStart(2, '0') + '</span><span>' + fmt(w.pos) + ' / ' + fmt(w.len) + '</span>') : ''; // 형 2026-11-28: 곡 번호와 시간을 양끝으로
-  { const st = document.getElementById('al-srctag'), v = w ? srcLab().replace(/ · $/, '') : ''; if (st && st.innerHTML !== v) st.innerHTML = v; }   /* 형 2026-12-08: 출처 글자는 음반 아이콘 옆에 (데스크탑·아이폰) */
+  if (window.__apTopSrc) { const st = document.getElementById('al-srctag'), v = w ? srcLab().replace(/ · $/, '') : ''; if (st && st.innerHTML !== v) st.innerHTML = v; }   /* 형 2026-12-08: 위 아이콘 옆 출처 글자는 취소(데스크탑·아이폰) — 다시 켜려면 window.__apTopSrc = 1 */
 }
 
 // ---------- dropping the needle = play from there ----------
@@ -948,8 +948,8 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
           else { z = Math.max(36, Math.min(Z, Math.round(r.top - 12 - hb.top))); xx = Math.round(hb.left) - 12 - z; yy = hb.top; } }
         const x = xx + 'px', y = Math.round(yy) + 'px', w = z + 'px', xl = Math.round(innerWidth * 0.07);   /* 형 2026-12-06: 가로 = 아랫선을 곡명 줄 아랫선에 맞춤(곡명은 표지 오른쪽부터), 세로 = 아이콘 바로 위, 작게 */
         document.documentElement.style.setProperty('--cvp', L0 ? '4px' : z + 14 + 'px'); document.documentElement.style.setProperty('--cvr', L0 ? z + 12 + 'px' : '0px'); /* 가로: 곡명은 표지 오른쪽 12px부터 */   /* 곡명 줄 왼쪽 끝에서 표지 오른쪽+12까지 비움 */ document.documentElement.classList.toggle('cv-on', L0);   /* 형 2026-12-06: 세로 = 기기 아이콘 바로 위, 가로 = 곡명 바로 위, 왼쪽 7% */
-        { const fe = $('pp-fmt'), ft = Math.round(yy) + (L0 ? -15 : z + 3) + 'px'; /* 가로는 아래 공간이 없어 음질 글자를 표지 위에 */ if (fe.style.left !== x || fe.style.top !== ft || fe.style.width !== w) { fe.style.left = x; fe.style.top = ft; fe.style.width = w; } } if (cv.style.left !== x || cv.style.top !== y || cv.style.width !== w) { cv.style.left = x; cv.style.top = y; cv.style.width = cv.style.height = w; } } }   /* 음반 이름은 지금 곡 칸 위 줄로 (형 2026-12-02: 타이틀 위치 애매) */
-    const sp = $('h-tm').querySelectorAll('span'); { const tm = sp.length ? sp[sp.length - 1].innerHTML : '', fm = (now && now.ok && now.state !== 'stopped' && deck !== 'tv' && !RAD() && now.format) || '', h = tm; { const fe = $('pp-fmt'), ft = String(fm); if (fe.textContent !== ft) fe.textContent = ft; }   /* 형 2026-12-06: 음질은 앨범 그림 아래 작게 */ if ($('pp-tm').innerHTML !== h) $('pp-tm').innerHTML = h; }   /* 시간 앞에 포맷 (형 2026-12-06: 중요한 정보) */ $('pp-bar').style.width = $('i-bar').style.width;
+        { const fe = $('pp-fmt'), fl = L0 ? xx + z + 12 + 'px' : x, fw = 'auto', ft = L0 ? Math.round(pp.querySelector('.t-now').getBoundingClientRect().bottom - 1) + 'px' : Math.round(yy) + z + 3 + 'px'; /* 형 2026-12-08: 가로는 곡명 아래, 앨범 그림 오른쪽 (전엔 표지 위) */ fe.classList.toggle('fmt-land', L0); if (fe.style.left !== fl || fe.style.top !== ft || fe.style.width !== fw) { fe.style.left = fl; fe.style.top = ft; fe.style.width = fw; } } if (cv.style.left !== x || cv.style.top !== y || cv.style.width !== w) { cv.style.left = x; cv.style.top = y; cv.style.width = cv.style.height = w; } } }   /* 음반 이름은 지금 곡 칸 위 줄로 (형 2026-12-02: 타이틀 위치 애매) */
+    const sp = $('h-tm').querySelectorAll('span'); { const tm = sp.length ? sp[sp.length - 1].innerHTML : '', fm = (now && now.ok && now.state !== 'stopped' && deck !== 'tv' && !RAD() && now.format) || '', h = tm; { const fe = $('pp-fmt'), k = (window.apAlbumKind() || {}).kind, sn = k === 'demo' ? 'Demo' : k === 'roon' ? 'Roon' : '', ft = !fm ? '' : sn ? '<span class="src-en">' + sn + '</span> · ' + String(fm).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]) : String(fm).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]).replace(/^Apple Music/, '<span class="src-en">Apple Music</span>'); if (fe.innerHTML !== ft) fe.innerHTML = ft; }   /* 형 2026-12-08: 음질 줄 앞에 지금 출처(Demo·Roon, 영어로만). Apple Music은 음질 대신 이름이 이미 나옴. 한 줄 'Roon · FLAC 24/96' */   /* 형 2026-12-06: 음질은 앨범 그림 아래 작게 */ if ($('pp-tm').innerHTML !== h) $('pp-tm').innerHTML = h; }   /* 시간 앞에 포맷 (형 2026-12-06: 중요한 정보) */ $('pp-bar').style.width = $('i-bar').style.width;
     const vo = document.querySelector('#vw button.on'), lo = document.querySelector('#look button[data-t].on'); setIc('pp-dev', devType(devName()), devName()); setIc('pp-view', 'v_' + (vo ? vo.dataset.v : 'free'), vo ? vo.textContent : 'FREE');
     { const on = document.querySelector('#skins button.on') || document.querySelector('#skins button'); if (on) { $('pp-col1').setAttribute('aria-label', 'Color: ' + (on.title || '')); } } drawOpt();
   }, 400); } /* 아이폰 세로 (형 2026-12-02: 돌리지 않고 세로로 쓰는 게 기본) */

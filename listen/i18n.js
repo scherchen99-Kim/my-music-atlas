@@ -303,7 +303,7 @@ const P = [
   [/^Color: (.+)$/, ['색상: $1', 'カラー: $1', '颜色: $1', 'Color: $1']]
 ];
 /* 음반 내용 칸은 건드리지 않음 */
-const SKIP = '#h-al,#h-tt,#i-nt,#list,.lb-al,.al-row,.al-tx,#pp-t,#pp-al,script,style,svg,#st,.al-srctag';   /* .al-srctag: 재생 출처는 영어로만 (형 2026-12-08) */
+const SKIP = '#h-al,#h-tt,#i-nt,#list,.lb-al,.al-row,.al-tx,#pp-t,#pp-al,script,style,svg,#st,.al-srctag,.src-en';   /* .al-srctag: 재생 출처는 영어로만 (형 2026-12-08) */
 
 const ORIG = new WeakMap(); /* 바꾸기 전 영어 원문 — 다시 English로 돌릴 때 씀 */
 const lang = () => (window.__apLang ? window.__apLang() : 'en');
