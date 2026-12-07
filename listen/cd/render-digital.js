@@ -3,6 +3,7 @@
 // 왼쪽 = 둥근 구멍이 촘촘한 타공 스피커 · 오른쪽 위 = 검은 유리 화면(방송국 이름 크게, 곡 제목 흐름)
 // 화면 아래 = 둥근 버튼 셋(⏻ 전원 · ◀ 이전 · ▶ 다음) · 오른쪽 아래 = 큰 볼륨 노브(좌우로 끌기·마우스 스크롤).
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
+import { monoItems } from './mono.js?v=2';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
@@ -242,6 +243,7 @@ export class DabRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); { const wt = B.wood && base.woodTex ? base.woodTex(B.wood) : null; gl.uniform4f(u.uWoodBox, R.X0, R.X1, R.Y0, R.TOP); { const t = B.tint || [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, t[0], t[1], t[2], t[3]); } gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); } /* 원목 통 */
+    if (st.mono) monoItems(items, st.mono, m.floor, [m.body], [m.panel]);   /* 한 색 모드 (형 2026-12-07) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);

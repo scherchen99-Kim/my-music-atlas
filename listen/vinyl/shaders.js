@@ -190,7 +190,7 @@ void main() {
 export const REC_FS = COMMON + `
 in vec3 vP, vN; in vec2 vQ; out vec4 o;
 uniform mat4 uM; uniform sampler2D uLut, uVis, uLabel; uniform sampler2D uPd; /* 내 사진 판 (형 2026-12-06: 미미 사진) */
-uniform float uRLo, uRHi, uRows, uRevEnd, uW, uDust; uniform vec4 uScr[12]; uniform int uNScr; uniform vec4 uVc; uniform vec3 uVc2;   /* 판 색깔 (형 2026-12-06): a 0=검정 1=한 색 2=마블(rgb↔uVc2) */
+uniform float uRLo, uRHi, uRows, uRevEnd, uW, uDust; uniform vec4 uScr[12]; uniform int uNScr; uniform vec4 uVc; uniform vec3 uVc2; uniform vec4 uMonoA; uniform vec3 uMonoB;   /* 한 색 모드 라벨: 어두운 색(rgb)~밝은 색, a=켬 */   /* 판 색깔 (형 2026-12-06): a 0=검정 1=한 색 2=마블(rgb↔uVc2) */
 float lut(float r) {
   float x = clamp((r - uRLo) / (uRHi - uRLo), 0.0, 1.0) * 2047.0; int i = int(floor(x));
   return mix(texelFetch(uLut, ivec2(i, 0), 0).r, texelFetch(uLut, ivec2(min(i + 1, 2047), 0), 0).r, x - float(i));
@@ -205,6 +205,7 @@ void main() {
   vec3 c;
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
+    if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114)));   /* 한 색 모드: 라벨도 그 색의 명암만 */
     gAmb = 0.9; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */
   } else {
     float revs = lut(r);

@@ -54,9 +54,6 @@ if (Q.get('mini') !== '1') {
   const srcOff = () => { try { return (localStorage.getItem('apSrcOff') || '').split(',').filter((x) => ['demo', 'apple', 'roon', 'local'].includes(x)); } catch (e) { return []; } }; /* 앨범 판 칸 보이기 (형 2026-12-05): 셋 다 보임이 기본, 하나는 꼭 남김 */
   const general = () => SEC(t().gen, G(R(t().lang, '<select class="st-sel" aria-label="Language">' + LANGS.map(([k, n]) => '<option value="' + k + '"' + (k === apLang() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>') + R(t().albs, '<div class="st-seg">' + [['demo', t().sD], ['apple', 'Apple Music'], ['roon', 'Roon'], ['local', t().sL]].filter(([k]) => k !== 'local' || localStorage.getItem('apLocalTab') === '1') /* 형 2026-12-06: 내 파일은 Roon 칸에 합침 → 칸 숨김 (apLocalTab='1'이면 다시 보임) */.map(([k, n]) => '<button data-srcv="' + k + '"' + (srcOff().includes(k) ? '' : ' class="on"') + '>' + n + '</button>').join('') + '</div>')) + N(t().albsN));
 
-  /* 색상 세트 (형 2026-12-07): 누르면 LP·CD·카세트 색을 한 번에 — 실제 적용은 listen.js window.apColorSet */
-  const CSETS = [['black', '#1a1a1c'], ['white', '#ecebe8'], ['red', '#8a1622'], ['blue', '#1d2a7a'], ['orange', '#e8551c'], ['wood', '#6b4a33']];
-  const colorSet = () => { if (!window.apColorSet) return ''; const cur = window.apColorSet(); return SEC(t().cset, '<div class="st-cset">' + CSETS.map(([k, c], i) => '<button data-cset="' + k + '"' + (k === cur ? ' class="on"' : '') + '><i style="--c:' + c + '"></i><span>' + t().csN[i] + '</span></button>').join('') + '</div>' + N(t().csNote)); };
   const sound = () => SEC(t().snd, G(R(t().fx, '<div class="st-seg">' + t().lv.map((x, i) => '<button data-sfx="' + i + '"' + (i === lv() ? ' class="on"' : '') + '>' + x + '</button>').join('') + '</div>')));
 
   /* 출력 (형 2026-12-05): 일반 사용자용 두 갈래 — [이 기기 | Roon] 단추.
@@ -104,7 +101,7 @@ if (Q.get('mini') !== '1') {
       + (!ron ? N(L.rOff.replace('{x}', x)) : '') + (msg ? N(esc(msg)) : ''));
   };
   const draw = () => { const y = pn.querySelector('.st-body') ? pn.querySelector('.st-body').scrollTop : 0; const f = pn.querySelector('.st-add input'), fv = f ? f.value : '', ff = f && document.activeElement === f;
-    pn.innerHTML = '<div class="st-top"><b>' + t().set + '</b><button class="st-x" aria-label="' + t().close + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="st-body">' + colorSet() + library() + output() + sound() + general() + '</div>';
+    pn.innerHTML = '<div class="st-top"><b>' + t().set + '</b><button class="st-x" aria-label="' + t().close + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="st-body">' + library() + output() + sound() + general() + '</div>';
     pn.querySelector('.st-body').scrollTop = y; const g = pn.querySelector('.st-add input'); if (g) { g.value = fv; if (ff) g.focus(); } };
 
   const load = () => (AB() ? fetch(AB() + '/api/state', { cache: 'no-store' }) : Promise.reject()).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { st = d; err = ''; }).catch(() => { err = 'off'; })
@@ -121,7 +118,6 @@ if (Q.get('mini') !== '1') {
     if (e.target.closest('.st-x')) return close();
     const ob = e.target.closest('[data-out]'); if (ob) { localStorage.setItem('apOut', ob.dataset.out); { const pl = window.apRoonNow ? window.apRoonNow() : null; if (ob.dataset.out === 'dev' && pl) localStorage.setItem('apOutPin', pl.key); else localStorage.removeItem('apOutPin'); } /* 직접 고른 건 자동이 덮지 않음 */ if (ob.dataset.out === 'roon') rcFind(); else draw(); return; }
     const sv = e.target.closest('[data-srcv]'); if (sv) { const k = sv.dataset.srcv, off = srcOff(); const nx = off.includes(k) ? off.filter((x) => x !== k) : off.concat(k); if (nx.length > 3) return; localStorage.setItem('apSrcOff', nx.join(',')); draw(); dispatchEvent(new CustomEvent('apsrc')); return; } /* 마지막 하나는 못 끔 */
-    const cs = e.target.closest('[data-cset]'); if (cs) { if (window.apColorSet) window.apColorSet(cs.dataset.cset); draw(); return; }
     const s = e.target.closest('[data-sfx]'); if (s) { localStorage.setItem('apSfx', s.dataset.sfx); draw(); return; }
     const rm = e.target.closest('[data-rm]'); if (rm) { if (rmP === rm.dataset.rm) { rmP = ''; act(post('/api/folders', { remove: rm.dataset.rm })); } else { rmP = rm.dataset.rm; draw(); } return; }
     const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;

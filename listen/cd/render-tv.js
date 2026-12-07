@@ -1,6 +1,7 @@
 // Atlas — 70~80년대 컬러 TV (형 2026-11-30 참고 사진: 칠한 플라스틱 몸통, 왼쪽 볼록 브라운관, 오른쪽 채널·볼륨 다이얼, 아래 스피커 홈, 토끼 귀 안테나, 크롬 다리).
 // 화면 속 영상은 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음 (tv/overlay.js). 여기선 몸통과 꺼진/켜지는 브라운관만 그림.
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
+import { monoItems } from './mono.js?v=2';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 
@@ -240,6 +241,7 @@ export class TvRenderer {
       if (st.play) return [0.44, 0.46, 0.50, K * 0.9]; if (st.snow) return [0.30, 0.32, 0.36, K * st.snow]; return [0, 0, 0, 0]; })();
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ gl.uniform4f(u.uScrA, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform4f(u.uScrB, this.GY, sl[3], FY, 0); gl.uniform4f(u.uScrO, this.OPEN[0], this.OPEN[1], this.OPEN[2], this.OPEN[3]); gl.uniform3f(u.uScrC, sl[0], sl[1], sl[2]); };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); { const wt = F.wood && base.woodTex ? base.woodTex(F.wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, 1, 1, 1, 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); } /* 나무: 원목 사진 */
+    if (st.mono) monoItems(items, st.mono, m.floor, [m.body, m.hood], [], true, 1.7);   /* 한 색 모드 (형 2026-12-07) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu);
     gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 12); gl.uniform4f(pu.uRect, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform1f(pu.uTime, performance.now() / 1000); gl.uniform1f(pu.uSnow, st.snow || 0); gl.uniform1f(pu.uBoot, st.boot || 0); gl.uniform1f(pu.uTest, st.test || 0); gl.uniform2f(pu.uBow, T.BOW / ((T.SCR[2] - T.SCR[0]) / 2), T.BOW / ((T.SCR[3] - T.SCR[1]) / 2));
