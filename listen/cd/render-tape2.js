@@ -3,7 +3,7 @@
 // 오른쪽: 카운터 창 · VU 미터 둘(뒤에서 불 켜짐) · 아래 테이프 선택 노브·스위치 둘·볼륨 노브·마이크 잭 둘.
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import * as G from '../vinyl/gl-util.js';
-import { TAPE } from './render-tape.js?v=an38s';
+import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an44s';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,
@@ -98,7 +98,22 @@ export class Tape2Renderer {
           bPrint: m((() => { const n = [0, 1, 0], y = BY + 0.0004, x0 = PX1, x1 = PX0, z0 = T.BOTTOM + 0.004, z1 = PZ1; return new Float32Array([x0, y, z0, ...n, x1, y, z0, ...n, x1, y, z1, ...n, x0, y, z0, ...n, x1, y, z1, ...n, x0, y, z1, ...n]); })()),
         }; })(),
     };
-    this.tex = { print: gl.createTexture(), keyPrint: gl.createTexture(), rear: gl.createTexture(), cnt: gl.createTexture(), vu: [gl.createTexture(), gl.createTexture()], vuL: [gl.createTexture(), gl.createTexture()] };
+    /* 카세트 케이스 (형 2026-12-07 테이프 꾸미기 4): 바닥에 눕힌 실제 크기 노렐코 케이스 110×70×17mm.
+       층: 투명 뚜껑 → 속지(J카드) 앞면 = 앨범 표지 → 속지 등(경첩 쪽 긴 벽) → 안의 카세트(고른 껍데기 색) → 투명 바닥.
+       투명 플라스틱은 CD 쥬얼케이스처럼 색 없이 반사만 더함(_caseClear) */
+    { const L = 0.0550, W = 0.0350, H = 0.0170, t = 0.0012;
+      this.tc = {
+        cas: m(G.box(-0.0500, -0.0315, 0.0016, 0.0500, 0.0315, 0.0136)),   /* 안의 카세트 100×63×12mm */
+        win: m(G.box(-0.0150, -0.0080, 0.01361, 0.0150, 0.0080, 0.01366)),   /* 카세트 가운데 창 자리 (위에선 속지에 가려짐, 옆 틈으로만 살짝) */
+        spine: m(G.box(-0.0520, -W + t, 0.0014, 0.0520, -W + t + 0.0007, H - t - 0.0004)),   /* 속지 등: 경첩 쪽 긴 벽 안쪽에 선 종이 */
+        flap: m(G.box(-0.0520, -W + t, 0.0010, 0.0520, W - 0.0060, 0.0014)),   /* 속지 뒷날개: 카세트 밑 */
+        shell: m(G.merge(G.box(-L, -W, H - t, L, W, H), G.box(-L, -W, 0, L, W, t), G.box(-L, -W, t, -L + t, W, H - t), G.box(L - t, -W, t, L, W, H - t), G.box(-L + t, W - t, t, L - t, W, H - t), G.box(-L + t, -W, t, L - t, -W + t, H - t))),   /* 바깥 투명 껍데기: 뚜껑·바닥·네 벽 */
+        rim: m(G.merge(G.box(-L, -W, H - 0.0008, L, -W + 0.0010, H + 0.0001), G.box(-L, W - 0.0010, H - 0.0008, L, W, H + 0.0001), G.box(-L, -W, H - 0.0008, -L + 0.0010, W, H + 0.0001), G.box(L - 0.0010, -W, H - 0.0008, L, W, H + 0.0001))),   /* 뚜껑 가장자리: 두꺼운 투명 모서리가 빛을 받음 */
+        edge: m(G.merge(G.box(-L, W - 0.0005, 0, L, W, H), G.box(-L, -W, 0, -L + 0.0005, W, H), G.box(L - 0.0005, -W, 0, L, W, H))),   /* 벽 단면(경첩 쪽 빼고 셋): 옆에서 보면 옅은 회색 — 경첩 쪽은 투명해서 속지 등이 보임 */
+        hinge: m(G.merge(G.box(-L, -W - 0.0012, H - 0.0030, -L + 0.0080, -W, H - 0.0002), G.box(L - 0.0080, -W - 0.0012, H - 0.0030, L, -W, H - 0.0002))),   /* 경첩 귀 둘 */
+        shade: m(G.box(-L + 0.001, -W + 0.001, 0.00005, L - 0.001, W - 0.001, 0.0002)),   /* 케이스 밑 바닥 그늘 */
+      }; }
+    this.tex = { print: gl.createTexture(), keyPrint: gl.createTexture(), rear: gl.createTexture(), cnt: gl.createTexture(), vu: [gl.createTexture(), gl.createTexture()], vuL: [gl.createTexture(), gl.createTexture()], jcard: gl.createTexture() };
     const font = (x, mm, w, PPM) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; };
     { // 앞판 인쇄 (상표 없음): 왼쪽 이름 · POWER · PHONES · 미터 LEFT/RIGHT · TAPE · NR · INPUT · VOLUME 눈금 0~10 · MIC
       const PPM = 6000, c = document.createElement('canvas'); c.width = Math.round((PX1 - PX0) * PPM); c.height = Math.round((PZ1 - PZ0) * PPM); const x = c.getContext('2d');
@@ -158,6 +173,31 @@ export class Tape2Renderer {
     this._cntDirty = true; }
 
   // st: door 0..1, lift 0..1, q (테이프 진행), spinL/R, press (건반 0~5), knob, vu [L,R], power, finish, toon, camera fields
+  /* J카드(속지) 앞면 그림: 표지 평균 색의 종이 + 오른쪽 정사각 표지 + 왼쪽 곡명·연주자 (CD 슬리브와 같은 방식) */
+  _jcard() { const t1 = this.t1, img = t1.img, key = [!!img, t1.title, t1.artist, img && img.src, t1.lstyle === 'stereo'].join('|'); if (key === this._jcKey) return this._jcOk; this._jcKey = key; this._jcOk = false; if (!img) return false;
+    const W = 1000, H = 660, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    let r = 61, g = 58, b = 56; try { const q = document.createElement('canvas'); q.width = q.height = 16; const qx = q.getContext('2d'); qx.drawImage(img, 0, 0, 16, 16); const d = qx.getImageData(0, 0, 16, 16).data; r = g = b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } r /= 256; g /= 256; b /= 256; } catch (e) { return false; }
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let h = 0; if (mx !== mn) { const dd = mx - mn; h = mx === r ? ((g - b) / dd) % 6 : mx === g ? (b - r) / dd + 2 : (r - g) / dd + 4; h *= 60; if (h < 0) h += 360; }
+    const sat = mx ? Math.min(0.55, Math.max(0.30, (mx - mn) / mx * 1.2)) : 0.3; x.fillStyle = 'hsl(' + h.toFixed(0) + ',' + (sat * 100).toFixed(0) + '%,18%)'; x.fillRect(0, 0, W, H); { const q = document.createElement('canvas'); q.width = q.height = 1; const qx = q.getContext('2d'); qx.fillStyle = x.fillStyle; qx.fillRect(0, 0, 1, 1); const d = qx.getImageData(0, 0, 1, 1).data; this._jcBg = [d[0], d[1], d[2]].map((v) => Math.pow(v / 255, 2.2) * 0.75); }   /* 속지 등 색 = 앞면 종이 색 */   /* 어두운 종이 → 글자는 흰색 */
+    const sb = t1.lstyle === 'stereo' ? 78 : 0; if (sb) stereoBand(x, 0, 0, W, sb, t1.title);   /* 라벨이 '스테레오 띠'면 속지 위에도 같은 띠 (형 2026-12-07) */
+    const cs = H - 60 - sb, cx0 = W - cs - 30, cy0 = 30 + sb, w = img.naturalWidth || img.width, hh = img.naturalHeight || img.height, n = Math.min(w, hh); try { x.drawImage(img, (w - n) / 2, (hh - n) / 2, n, n, cx0, cy0, cs, cs); } catch (e) {}
+    const tx = 34, mw = cx0 - tx - 26, wrap = (s, font, max) => { x.font = font; const out = []; let line = ''; for (const wd of String(s || '').split(/\s+/)) { const tryL = line ? line + ' ' + wd : wd; if (x.measureText(tryL).width > mw && line) { out.push(line); line = wd; if (out.length === max) break; } else line = tryL; } if (out.length < max && line) out.push(line); return out; };
+    x.fillStyle = 'rgba(255,255,255,.95)'; x.textBaseline = 'top'; let y = 44 + sb; for (const ln of wrap(t1.title, '700 40px Georgia, "Times New Roman", serif', 6)) { x.fillText(ln, tx, y); y += 50; }
+    x.fillStyle = 'rgba(255,255,255,.7)'; y += 14; for (const ln of wrap(t1.artist, '400 30px "Helvetica Neue", Helvetica, Arial, sans-serif', 3)) { x.fillText(ln, tx, y); y += 38; }
+    x.fillStyle = 'rgba(255,255,255,.45)'; x.font = '600 24px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.fillText('STEREO  ·  C-60', tx, H - 64);
+    const sq = document.createElement('canvas'); sq.width = sq.height = 1024; sq.getContext('2d').drawImage(c, 0, 0, 1024, 1024);   /* 셰이더는 윗면 전체에 그림을 펴므로 정사각으로 올려도 비율은 상자 모양대로 */
+    this.cd1._upload(this.tex.jcard, sq); this._jcOk = true; return true; }
+  _caseP(st) { return G.chain(G.T(-0.303, -0.045, TAPE2.FLOOR + 0.0002), G.Rz(0.30), (() => { const q = G.ident(); q[0] = q[5] = q[10] = 1.1; return q; })()); }   /* 실제 크기에서 10% 크게 (형 2026-12-07) */
+  _caseItems(st, off) { const base = this.base; if (!st.jacket || !base.jkOn) return []; const P = this._caseP(st), tc = this.tc, sh = TAPE_SHELL[this.t1.shell || 'black'];
+    const cc = sh ? sh[0].match(/\w\w/g).map((v) => Math.pow(parseInt(v, 16) / 255, 2.2) * 0.8) : [0.03, 0.03, 0.032];   /* 안의 카세트 = 데크에 든 카세트와 같은 껍데기 색 */
+    return [[tc.shade, P, [0.010, 0.010, 0.011], 0.6, 0, 0, off], [tc.flap, P, [0.05, 0.05, 0.05], 0.7, 0, 0, off], [tc.cas, P, cc, 0.45, 0, 0, off, [0.3, 0.5]], [tc.spine, P, (this._jcard() && this._jcBg) || [0.03, 0.03, 0.03], 0.7, 0, 0, off], [tc.win, P, [0.006, 0.006, 0.007], 0.3, 0, 0, off],
+      [tc.edge, P, [0.20, 0.205, 0.22], 0.18, 0, 0, off, [1.0, 0.6]], [tc.hinge, P, [0.20, 0.21, 0.23], 0.2, 0, 0, off, [1.0, 0.6]], 'jcard']; }
+  _caseClear(st, common) { const base = this.base, gl = this.gl; if (!st.jacket || !base.jkOn || st.toon) return; const P = this._caseP(st), u = base.std.u; gl.useProgram(base.std.p); common(u);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); gl.depthMask(false);   /* 반사 세기: 뚜껑은 약하게(표지가 바래지 않게), 모서리는 또렷하게 */
+    for (const [mesh, col, ro, k] of [[this.tc.shell, [0.004, 0.004, 0.005], 0.03, 0.16], [this.tc.rim, [0.030, 0.031, 0.034], 0.05, 1.0]]) { gl.blendColor(k, k, k, 1);
+      gl.uniformMatrix4fv(u.uM, false, P); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.2);
+      gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    gl.depthMask(true); gl.disable(gl.BLEND); }
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, t1 = this.t1, FY = this.FY;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -194,11 +234,12 @@ export class Tape2Renderer {
       [m.bRca, I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off, [0.3, 1.6]], [m.bRcaHole, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], [m.bInsW, I, [0.80, 0.80, 0.78], 0.5, 0, 0, off, [0.2, 1.0]], [m.bInsR, I, [0.60, 0.05, 0.04], 0.5, 0, 0, off, [0.2, 1.0]],
       [m.bDin, I, [0.02, 0.02, 0.022], 0.6, 0, 0, off], [m.bDinPins, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off],
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], [m.bCord, I, [0.015, 0.015, 0.016], 0.55, 0, 0, off, [0.3, 0.6]],
+      ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.filter((it) => it[0] !== m.floor)) { if (it === 'face') continue; gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+    for (const it of items.filter((it) => it[0] !== m.floor)) { if (typeof it === 'string') continue; gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -213,6 +254,9 @@ export class Tape2Renderer {
         const pu = t1.prog.u; gl.useProgram(t1.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, t1.tex.art); gl.uniform1i(pu.uKind, 1);
         gl.uniform4f(pu.uRect, TAPE.CAS[0], TAPE.CAS[1], TAPE.CAS[2], TAPE.CAS[3]); gl.uniform1f(pu.uGlow, TAPE.WIN[3]); gl.bindVertexArray(m.casFace.vao); gl.drawArrays(gl.TRIANGLES, 0, m.casFace.count);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); stdOn(); continue; }
+      if (it === 'jcard') { const ok = this._jcard(); /* 속지 앞면: 뚜껑 바로 아래 */ gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, ok ? this.tex.jcard : base.tex.jk); gl.uniform1i(u.uJk, 7);
+        gl.uniformMatrix4fv(u.uM, false, G.chain(this._caseP(st), G.T(0.0015, 0.0010, 0.0150), (() => { const q = G.ident(); q[0] = 0.1030 / 0.314; q[5] = 0.0660 / 0.314; q[10] = 0.25; return q; })())); gl.uniform3fv(u.uCol, [0.5, 0.5, 0.5]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.6); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 9); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
+        gl.bindVertexArray(base.jacket.vao); gl.drawArrays(gl.TRIANGLES, 0, base.jacket.count); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.activeTexture(gl.TEXTURE3); continue; }
       const [mesh, M, col, ro, me, mode, emis, e2] = it;
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
@@ -232,11 +276,12 @@ export class Tape2Renderer {
     gl.uniformMatrix4fv(pu.uM, false, D); gl.bindTexture(gl.TEXTURE_2D, this.tex.keyPrint); gl.uniform4f(pu.uRect, T.BAY[0] + 0.0015, T.BAY[1] + 0.003, T.BAY[2] - 0.0015, T.BAY[1] + 0.0175); gl.bindVertexArray(m.keyPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.keyPrint.count); gl.uniformMatrix4fv(pu.uM, false, I);
     gl.uniform1i(pu.uKind, 5); gl.bindTexture(gl.TEXTURE_2D, this.tex.rear); gl.uniform4f(pu.uRect, T.X0 + T.WOOD, T.BOTTOM + 0.004, T.X1 - T.WOOD, T.TOP - T.WOOD); gl.uniform4f(pu.uInk, 0.82, 0.82, 0.82, 0.8); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
     gl.depthMask(true); gl.disable(gl.BLEND);
+    this._caseClear(st, common);   /* 카세트 케이스 투명 플라스틱 (형 2026-12-07) */
     // 미터 유리: 반사만 더함
     if (toon !== 2) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0.6); gl.uniform1f(u.uAmb, 0);
       gl.bindVertexArray(m.vuGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.vuGlass.count); gl.depthMask(true); gl.disable(gl.BLEND); }
-    if (toon) { const REAR = new Set([m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => it !== 'face').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
+    if (toon) { const REAR = new Set([m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => typeof it !== 'string').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
     this.cam = cam; return cam;
   }
 }
