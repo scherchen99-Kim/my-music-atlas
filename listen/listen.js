@@ -421,7 +421,7 @@ function volPump() {
   volLoop = setTimeout(volPump, 150); volHoldTill = Date.now() + 1800;
 }
 const devOut = () => { try { return localStorage.getItem('apOut') !== 'roon'; } catch (e) { return true; } }; /* 이 기기에서 소리 남 (Roon 출력 아님) */
-const phoneVolNote = () => { const nr = deck === 'tv' || deck === 'radio' || deck === 'dab'; /* 라디오·TV는 Roon과 무관 */ if (!PHONE || !(DEMO || deck === 'tv') || (!nr && !devOut())) return; const n = $('dnote'); if (n) { n.textContent = nr ? 'On iPhone, use the side buttons for volume' : 'Playing on this iPhone: use the side buttons for volume. With Roon output, this knob works.'; /* 형 2026-12-05: 아이폰에선 손잡이가 아예 안 되는 줄 오해 → Roon이면 된다고 같이 */ n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 2600); } }; /* 아이폰 데모: 웹에서 볼륨을 못 바꿈 — 만지는 순간 한 줄 (형 2026-11-30: 단순하게) */
+const phoneVolNote = () => { const nr = deck === 'tv' || deck === 'radio' || deck === 'dab' || AM; /* 라디오·TV는 Roon과 무관 — Apple Music도 (형 2026-12-07 'CD 볼륨 줄였는데 원위치': 아이폰은 웹에서 Apple Music 소리 크기를 못 바꿈) */ if (!PHONE || !(DEMO || AM || deck === 'tv') || (!nr && !devOut())) return; const n = $('dnote'); if (n) { n.textContent = nr ? 'On iPhone, use the side buttons for volume' : 'Playing on this iPhone: use the side buttons for volume. With Roon output, this knob works.'; /* 형 2026-12-05: 아이폰에선 손잡이가 아예 안 되는 줄 오해 → Roon이면 된다고 같이 */ n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 2600); } }; /* 아이폰 데모: 웹에서 볼륨을 못 바꿈 — 만지는 순간 한 줄 (형 2026-11-30: 단순하게) */
 function setVolFromY(py) { phoneVolNote();
   const v = volInfo(); if (!v) return;
   vol = Math.max(0, Math.min(1, (py - (FAD.lo + 0.008)) / (FAD.hi - FAD.lo - 0.016))); volHoldTill = Date.now() + 2500;
