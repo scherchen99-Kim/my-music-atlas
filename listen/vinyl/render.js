@@ -22,7 +22,7 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !('letterSpacing' in Canv
   const draw = (f) => function (t, x, y, ...r) { const s = sp(this); t = String(t); if (!s || t.length < 2) return f.call(this, t, x, y, ...r); const al = this.textAlign, W = this.measureText(t).width; let x0 = al === 'center' ? x - W / 2 : al === 'right' || al === 'end' ? x - W : x; this.textAlign = 'left'; for (const ch of t) { f.call(this, ch, x0, y); x0 += mT.call(this, ch).width + s; } this.textAlign = al; };
   P.fillText = draw(fT); P.strokeText = draw(sT); }
 const MD = -0.010; /* 스타일 1: 몸체를 1cm 낮춰 플래터가 두꺼워 보이게 — 판·바늘·암 높이는 그대로 */
-const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = PHONE_Q ? 1024 : 2048; // 아이폰: 그림자 지도·화면 해상도를 낮춰 가볍게 (형 2026-11-29)
+const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = 2048; /* 아이폰도 2048 (형 2026-12-07 '그림자 경계 화질') — 예전 아이폰 1024는 그림자 가장자리가 계단처럼 보임 */
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
 // arm tube: a J-shaped bend from the pivot to the headshell collar, in the arm frame (+x = pivot -> stylus)
 const P3 = [ARM_LE - 0.040 * CB, 0.040 * SB, -0.0125];
