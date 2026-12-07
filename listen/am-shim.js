@@ -30,18 +30,22 @@ const loadMK = () => mkP || (mkP = (async () => {
 const sf = () => (mk && mk.isAuthorized && mk.storefrontId) || ((navigator.language || '').split('-')[1] || 'us').toLowerCase();
 const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : '');
 const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
+/* 글자 언어 (형 2026-12-08 '언어를 영어로 맞췄는데 연주자가 한국어'): Apple은 계정 나라 언어로 이름을 줌 → 앱 언어에 맞는 표기를 그 나라가 지원하면 l= 로 요청 */
+let ltP = null, ltFor = '';
+const lt = async (m) => { const want = (window.__apLang ? window.__apLang() : 'en'), key = sf() + '|' + want; if (ltP && ltFor === key) return ltP; ltFor = key; ltP = m.api.music('/v1/storefronts/' + sf()).then((r) => { const T = ((((r.data || {}).data || [])[0] || {}).attributes || {}).supportedLanguageTags || []; return T.find((t) => t.toLowerCase().startsWith(want)) || ''; }).catch(() => ''); return ltP; };
+const LQ = async (m, q) => { const l = await lt(m); return l ? Object.assign({}, q, { l }) : q; };
 window.apAM = {
   load: loadMK,
   get on() { return !!(mk && mk.isAuthorized); },
   /* 로그인 — 꼭 사용자가 누른 순간에 부를 것 (애플 로그인 창) */
   signIn: async () => { const m = await loadMK(); if (NAU() && useTok(m, await natTok(devTok, true))) return true; await m.authorize(); return m.isAuthorized; },
   signOut: async () => { const m = await loadMK(); await m.unauthorize(); },
-  search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', { term, types: 'albums', limit: 25 }); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
+  search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', await LQ(m, { term, types: 'albums', limit: 25 })); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
   /* 최근 재생 (형 2026-12-08): Apple 계정의 최근 들은 앨범 — 아이폰 음악 앱에서 들은 것 포함. 최대 50개 */
   recentL: null,
-  recent: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; for (let off = 0; off < 50; off += 10) { const r = await m.api.music('/v1/me/recent/played', { limit: 10, offset: off }); const d = (r.data || {}).data || []; d.filter((x) => x.type === 'albums' || x.type === 'library-albums').forEach((x) => { const a = x.attributes || {}; const t = String(a.name || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''), ar = String(a.artistName || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''); if (t && !out.some((e) => e.t === t && e.a === ar)) out.push({ t, a: ar }); }); if (d.length < 10) break; } window.apAM.recentL = out; return out; },
+  recent: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; for (let off = 0; off < 50; off += 10) { const r = await m.api.music('/v1/me/recent/played', await LQ(m, { limit: 10, offset: off })); const d = (r.data || {}).data || []; d.filter((x) => x.type === 'albums' || x.type === 'library-albums').forEach((x) => { const a = x.attributes || {}; const t = String(a.name || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''), ar = String(a.artistName || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''); if (t && !out.some((e) => e.t === t && e.a === ar)) out.push({ t, a: ar }); }); if (d.length < 10) break; } window.apAM.recentL = out; return out; },
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
-    for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', { limit: 100, offset: off }); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
+    for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', await LQ(m, { limit: 100, offset: off })); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
 };
 if (Q.get('am') === '1') {
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
@@ -49,7 +53,7 @@ if (Q.get('am') === '1') {
   try { if (AID) localStorage.setItem('apAmAlbum', AID); } catch (e) {}
   let A = null, want = false;
   const albumP = (async () => { const m = await loadMK(); const lib = AID.startsWith('l.');
-    const r = await m.api.music(lib ? '/v1/me/library/albums/' + AID : '/v1/catalog/' + sf() + '/albums/' + AID, lib ? { include: 'tracks' } : {});
+    const r = await m.api.music(lib ? '/v1/me/library/albums/' + AID : '/v1/catalog/' + sf() + '/albums/' + AID, await LQ(m, lib ? { include: 'tracks' } : {}));
     const x = ((r.data || {}).data || [])[0]; if (!x) throw new Error('album');
     const T = (((x.relationships || {}).tracks || {}).data || []).filter((t) => t.type !== 'music-videos' && t.type !== 'library-music-videos');
     A = { id: 'am-' + AID, kind: 'apple', title: x.attributes.name || '', artist: x.attributes.artistName || '', cover: art(x.attributes.artwork, 1000), year: String(x.attributes.releaseDate || '').slice(0, 4), format: 'Apple Music',
