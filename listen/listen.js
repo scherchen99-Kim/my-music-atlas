@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './demo-shim.js?v=sm34'; import './am-shim.js?v=1'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=2'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer } from './vinyl/render.js?v=hy3';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an38s';
@@ -18,7 +18,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=26'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=32'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=33'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -210,7 +210,7 @@ async function useAlbum(a) {
   img.onload = () => { setCover(img); renderer.setJacket(img); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(img, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(img, a.title || '', a.artist || ''); };
   img.onerror = () => { setCover(null); renderer.setJacket(null); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(null, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(null, a.title || '', a.artist || ''); };
   const cv = a.cover || '', far = ATLAS && /^https:/i.test(cv); // http 주소(8792·8794 자체 표지)는 그대로 // Atlas: 바깥 사이트 표지는 8794 중계로 (라벨에 그리려면)
-  img.src = far ? RL + '/cover?u=' + encodeURIComponent(cv) : ((ATLAS || /\/img\?key=/.test(cv)) && cv ? cv + (cv.includes('?') ? '&' : '?') + 'lp=1' : cv); /* Roon 표지(Connect)도 라벨용 주소를 따로 — 왼쪽 표지가 허락 표시 없이 먼저 받아 둔 것을 쓰면 막힘 (형 2026-12-05) */ // 상세창이 CORS 없이 받아 둔 같은 그림(캐시)을 피하려고 주소를 살짝 바꿈 if (!cv) img.onerror();
+  img.src = far ? RL + '/cover?u=' + encodeURIComponent(cv) : ((ATLAS || AM || /\/img\?key=/.test(cv)) && cv ? cv + (cv.includes('?') ? '&' : '?') + 'lp=1' : cv); /* Roon 표지(Connect)도 라벨용 주소를 따로 — 왼쪽 표지가 허락 표시 없이 먼저 받아 둔 것을 쓰면 막힘 (형 2026-12-05) */ // 상세창이 CORS 없이 받아 둔 같은 그림(캐시)을 피하려고 주소를 살짝 바꿈 if (!cv) img.onerror();
   renderer.setRecord(built.rec, built.vis);
   $('h-al').textContent = a.artist || ''; $('h-tt').textContent = a.title || ''; $('i-cv').src = a.cover || '';
   if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setJacket(im); renderer.setRecord(built.rec, built.vis); if (cd) cd.setCover(im, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */

@@ -3,6 +3,11 @@
    - ?am=1 이면 감상실이 묻는 주소(/rl/now, /rl/control, /api/play …)에 이 파일이 대신 답함 — demo-shim과 같은 방식
    - 소리는 이 기기(브라우저)에서만. Roon으로는 못 보냄. Apple Music 곡에는 LP 잡음을 얹지 않음(listen.js의 AM)
    - 개발자 토큰 = am-token.json (공개용 토큰, 주소 제한 있음). 비밀 키(.p8)는 tools/musickit-token.js 로만 씀 */
+{ /* 다시 들어오면 (형 2026-12-07: 원상복귀됨): 처음 화면은 데모 주소(demo=1)로 엶 → 마지막으로 고른 게 Apple Music이면 그 앨범 주소로 바꿈. demo-shim보다 먼저 읽혀야 함 */
+  const q = new URLSearchParams(location.search); let last = '', id = '';
+  try { last = localStorage.getItem('apLast') || ''; id = localStorage.getItem('apAmAlbum') || ''; } catch (e) {}
+  if (q.get('demo') === '1' && last === 'apple' && id && !q.get('mini') && !q.get('src') && !q.get('rp')) { q.delete('demo'); q.delete('now'); q.set('am', '1'); q.set('id', 'am-' + id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); }
+}
 const Q = new URLSearchParams(location.search);
 const real = window.fetch.bind(window);
 const TOKEN = new URL('am-token.json', import.meta.url).href;
@@ -32,6 +37,7 @@ window.apAM = {
 if (Q.get('am') === '1') {
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
   const AID = decodeURIComponent(String(Q.get('id') || '').replace(/^am-/, ''));   /* 카탈로그 id 또는 보관함 id(l.…) */
+  try { if (AID) localStorage.setItem('apAmAlbum', AID); } catch (e) {}
   let A = null, want = false;
   const albumP = (async () => { const m = await loadMK(); const lib = AID.startsWith('l.');
     const r = await m.api.music(lib ? '/v1/me/library/albums/' + AID : '/v1/catalog/' + sf() + '/albums/' + AID, lib ? { include: 'tracks' } : {});
@@ -48,13 +54,25 @@ if (Q.get('am') === '1') {
   } catch (e) {} };
   const say = (txt) => { let d = document.getElementById('dnote2'); if (!d) { d = document.createElement('div'); d.id = 'dnote2'; d.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;max-width:86vw;text-align:center;padding:10px 16px;border-radius:14px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(d); }
     d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
-  let queued = false;
+  let queued = false, qP = null;
+  /* 곡 줄은 미리 세워 둠 (형 2026-12-07 아이폰 무음): 누른 순간 바로 재생해야 아이폰이 막지 않음 — 누른 뒤 앨범을 받아 오면 늦음 */
+  const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => m.setQueue({ album: AID, startWith: 0 })).then(() => { queued = true; }).catch(() => { qP = null; }));
+  prep();
+  /* 아이폰: 바늘을 끌어 놓는 건 '누름'으로 안 쳐서 소리가 막힘 → 데모처럼 한 줄 안내, 다음 톡에 바로 재생 */
+  const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
+  let pending = null, tip = null;
+  const showTip = (on) => { if (!on) { if (tip) tip.style.display = 'none'; return; } if (!tip) { tip = document.createElement('div'); tip.textContent = 'Tap once for sound'; tip.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:14px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(tip); } tip.style.display = ''; clearTimeout(showTip.t); showTip.t = setTimeout(() => showTip(false), 4000); };
+  const seekF = (f, i) => { if ((f || 0) <= 0.01) return; const go = () => { const d = mk.currentPlaybackDuration || (A && A.tracks[i] && A.tracks[i].secs) || 0; if (d) mk.seekToTime(d * f).catch(() => {}); }; setTimeout(go, 600); };
+  const blocked = (i, f) => { pending = { i, f }; showTip(true); };
+  const go = (i, f) => { /* 누른 순간 그대로 (await 없이) */ const p = mk.nowPlayingItemIndex === i && mk.nowPlayingItem ? mk.play() : mk.changeToMediaAtIndex(i); Promise.resolve(p).then(() => { pending = null; seekF(f, i); }).catch((e) => { if (TOUCH && want) blocked(i, f); }); };
+  const onTap = () => { if (!pending || !mk || !queued) return; const x = pending; pending = null; showTip(false); go(x.i, x.f); };
+  if (TOUCH) for (const t of ['touchend', 'click']) addEventListener(t, onTap, true);
   const start = async (i, f) => { try { localStorage.setItem('apLast', 'apple'); } catch (e) {}
     let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') say('Apple Music plays on this device.');
-    const m = await loadMK(); await albumP; want = true; hushRoon();
-    if (!queued) { await m.setQueue({ album: AID, startWith: i || 0 }); queued = true; } else await m.changeToMediaAtIndex(i || 0);
-    await m.play().catch(() => {});
-    if ((f || 0) > 0.01) { const d = m.currentPlaybackDuration || (A && A.tracks[i] && A.tracks[i].secs) || 0; if (d) await m.seekToTime(d * f).catch(() => {}); } };
+    want = true; hushRoon(); i = i || 0;
+    if (!mk || !queued) { await prep(); if (!queued) return; if (TOUCH) { blocked(i, f); return; } } /* 아직 준비 안 됐으면: 아이폰은 다음 톡에 */
+    go(i, f);
+    if (TOUCH) setTimeout(() => { if (want && !pending && !mk.isPlaying && state() !== 'playing') blocked(i, f); }, 2500); /* 조용히 막힌 경우도 */ };
   const idx = () => (mk && mk.nowPlayingItemIndex >= 0 ? mk.nowPlayingItemIndex : 0);
   const PS = () => (window.MusicKit && window.MusicKit.PlaybackStates) || {};
   const state = () => { if (!mk || !mk.nowPlayingItem) return 'stopped'; const s = mk.playbackState, P = PS();
@@ -70,10 +88,10 @@ if (Q.get('am') === '1') {
     if (p === '/rl/now') return J(now());
     if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
     if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false });
-      if (a === 'pause') { want = false; mk.pause(); }
-      else if (a === 'play') { want = true; if (queued) mk.play().catch(() => {}); else return start(0, 0).then(() => J({ ok: true })); }
-      else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; mk.play().catch(() => {}); } }
-      else if (a === 'stop') { want = false; mk.stop(); }
+      if (a === 'pause') { want = false; pending = null; mk.pause(); }
+      else if (a === 'play') { want = true; if (queued) mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); else return start(0, 0).then(() => J({ ok: true })); }
+      else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); } }
+      else if (a === 'stop') { want = false; pending = null; mk.stop(); }
       else if (a === 'next') mk.skipToNextItem().catch(() => {});
       else if (a === 'previous') mk.skipToPreviousItem().catch(() => {});
       return J({ ok: true }); }
