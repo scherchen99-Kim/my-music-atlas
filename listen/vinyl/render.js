@@ -69,6 +69,16 @@ export class Renderer {
     const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]];
     const foot = L([[0, FLOOR_Z], [0.026, FLOOR_Z], [0.028, FLOOR_Z + 0.002], [0.028, -0.066], [0.024, -0.062], [0, -0.062]], 32);
     const led = L([[0.0016, 0], [0.0016, 0.0006], [0, 0.0006]], 12);
+    /* 버튼 아이콘 (형 2026-12-07 '동그라미 있으니 뭐가뭔지 모르겠어'): 동그라미 불 대신 ▶ 처음부터 · ❚❚ 잠시 멈춤 · ↩ 멈춤(바늘 돌아감). 버튼 윗면에 얇게, 불은 예전처럼 아이콘이 켜짐 */
+    const ico = (kind, cx, cy, z, k) => {
+      const v = [], P = (x, y) => [cx + x * 0.001 * k, cy + y * 0.001 * k, z, 0, 0, 1], T3 = (a, b, c) => v.push(...P(...a), ...P(...b), ...P(...c)), R = (x0, y0, x1, y1) => { T3([x0, y0], [x1, y0], [x1, y1]); T3([x0, y0], [x1, y1], [x0, y1]); };
+      if (kind === 0) T3([-1.5, -2], [2.1, 0], [-1.5, 2]);
+      else if (kind === 1) { R(-1.7, -2, -0.5, 2); R(0.5, -2, 1.7, 2); }
+      else { const r0 = 1.0, r1 = 1.9, cx2 = 0.4; R(-1.6, 1.0, cx2, 1.9); R(-0.6, -1.9, cx2, -1.0); /* 위 막대 · 아래 막대 */
+        for (let i = 0; i < 12; i++) { const a0 = Math.PI / 2 - i / 12 * Math.PI, a1 = Math.PI / 2 - (i + 1) / 12 * Math.PI, q = (r, a) => [cx2 + r * Math.cos(a), r * Math.sin(a)]; T3(q(r0, a0), q(r1, a0), q(r1, a1)); T3(q(r0, a0), q(r1, a1), q(r0, a1)); }
+        T3([-0.6, -2.7], [-2.3, -1.45], [-0.6, -0.2]); /* 왼쪽을 가리키는 화살촉 */ }
+      return new Float32Array(v);
+    };
     const [rx, ry] = [PIVOT_X + REST_PT[0] * Math.cos(ALPHA_REST) - REST_PT[1] * Math.sin(ALPHA_REST), PIVOT_Y + REST_PT[0] * Math.sin(ALPHA_REST) + REST_PT[1] * Math.cos(ALPHA_REST)];
     const [rxm, rym] = [PIVOT_X + REST_PT[0] * Math.cos(ALPHA_REST_M) - REST_PT[1] * Math.sin(ALPHA_REST_M), PIVOT_Y + REST_PT[0] * Math.sin(ALPHA_REST_M) + REST_PT[1] * Math.cos(ALPHA_REST_M)];
     const restZ = PIVOT_H + REST_PT[2] + 0.005 * REST_PT[0] / ARM_LE - 0.0042;
@@ -94,8 +104,8 @@ export class Renderer {
       fader: m(G.rbox(0.122, -0.1745, 0.138, -0.1615, DECK_Z, DECK_Z + 0.009, 0.002, 0.001)), /* 형 2026-12-06: 볼륨을 앞쪽 가로로 — 바늘 쪽과 안 겹치게 */ // Album Library: 볼륨 손잡이 (따로 움직임)
       slot: m(G.rbox(0.085, -0.1725, 0.175, -0.1635, DECK_Z, DECK_Z + 0.0005, 0.002, 0.0002)),
       btnL: [m(G.rbox(-0.128, -0.174, -0.106, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006)), m(G.rbox(-0.100, -0.174, -0.078, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006)), m(G.rbox(-0.072, -0.174, -0.050, -0.162, DECK_Z, DECK_Z + 0.003, 0.002, 0.0006))], /* 스타일 1 버튼 셋을 따로 — 누르면 그 버튼만 들어감 (형 2026-11-29) */ /* 스타일 1 버튼 셋 같은 크기·아이콘 없음 (형 2026-11-29): 곡 시작 · 잠시 멈춤 · 멈춤 */
-      bLed1: m(G.merge(at(led, -0.124, -0.168, DECK_Z + 0.003))), bLed2: m(G.merge(at(led, -0.096, -0.168, DECK_Z + 0.003))), bLed3: m(G.merge(at(led, -0.068, -0.168, DECK_Z + 0.003))),
-      vLed1: m(G.merge(at(led, -0.150, -0.161, DECK_Z + 0.0045))), vLed2: m(G.merge(at(led, -0.122, -0.161, DECK_Z + 0.0045))), vLed3: m(G.merge(at(led, -0.094, -0.161, DECK_Z + 0.0045))),
+      bLed1: m(ico(0, -0.117, -0.168, DECK_Z + 0.0033, 0.85)), bLed2: m(ico(1, -0.089, -0.168, DECK_Z + 0.0033, 0.85)), bLed3: m(ico(2, -0.061, -0.168, DECK_Z + 0.0033, 0.85)),
+      vLed1: m(ico(0, -0.150, -0.161, DECK_Z + 0.0048, 1)), vLed2: m(ico(1, -0.122, -0.161, DECK_Z + 0.0048, 1)), vLed3: m(ico(2, -0.094, -0.161, DECK_Z + 0.0048, 1)),
       ledStart: m(G.merge(at(led, -0.132, -0.1635, DECK_Z + 0.004))), led33: m(G.merge(at(led, -0.084, -0.180, DECK_Z + 0.003))),
       led45: m(G.merge(at(led, -0.056, -0.180, DECK_Z + 0.003))), ledPitch: m(G.merge(at(led, 0.076, -0.168, DECK_Z))),
       postV: m(G.merge(at(L([[0.0035, DECK_Z - 0.012], [0.0035, restZv - 0.003], [0.007, restZv - 0.003], [0.007, restZv], [0, restZv]], 20), rxv, ryv))), postM: m(G.merge(at(L([[0.0035, DECK_Z - 0.012], [0.0035, restZ - 0.003], [0.007, restZ - 0.003], [0.007, restZ], [0, restZ]], 20), rxm, rym))), /* 거치대 기둥: 빈티지 / 스타일 1 */
@@ -407,8 +417,8 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       [m.spindle, I, CHROME, 0.14, 1, 1, off],
       [m.strobe, D, [0.02, 0.02, 0.022], 0.4, 0.5, 0, off], [m.lens, G.chain(D, lensM), [0.15, 0.01, 0.01], 0.3, 0, 0, [2.4 * on, 0.16 * on, 0.05 * on]],
       ...m.btnL.map((mb, k) => [mb, k === st.press ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off]), /* 누른 버튼 1.8mm 들어감 */ [m.slot, D, [0.004, 0.004, 0.004], 0.25, 0, 0, off],
-      [m.bLed1, st.press === 0 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.bLed2, st.press === 1 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)],
-      [m.bLed3, st.press === 2 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])], [m.ledPitch, D, [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(st.faderY || 0, 0, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
+      [m.bLed1, st.press === 0 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.bLed2, st.press === 1 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(on)],
+      [m.bLed3, st.press === 2 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])], [m.ledPitch, D, [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(st.faderY || 0, 0, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
       [m.postM, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off], [m.cueLever, cueM, CHROME, 0.16, 1, 0, off],
       [m.tube, arm, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.rear, armS, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.weight, armS, [0.022, 0.022, 0.024], 0.42, 0.7, 0, off], [m.dial, armS, CHROME, 0.28, 1, 0, off],
       [m.collar, headS, CHROME, 0.2, 1, 0, off], [m.shell, headS, [0.014, 0.014, 0.015], 0.4, 0.2, 0, off], ...cartItems(headS),
@@ -424,7 +434,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         [m.platter, spin, [0.50, 0.51, 0.53], 0.22, 1, 3, off], ...(st.toon ? [] : [[m.vDots, spin, [0.015, 0.015, 0.016], 0.5, 0, 0, off]]), /* 일러스트: 플래터 테두리 점(스트로브)은 오돌토돌해 보여 뺌 (형 2026-12-01) */ [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
         [m.spindle, I, CHROME, 0.14, 1, 1, off], /* 뒤쪽 사각 버튼은 기능이 없어 뺌 (형 2026-11-29) */ ...m.vBtn.map((mb, k) => [mb, k === st.press ? G.T(0, 0, -0.0025) : I, SILVER, 0.18, 1, 0, off]),
         [m.fader, G.T((st.faderY || 0) + 0.080, 0.007, -0.0055) /* 빈티지는 나무 위 오른쪽 (8cm 옮김) */, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, G.T(0.080, 0.007, -0.0055), [0.004, 0.004, 0.004], 0.25, 0, 0, off], // 나무 윗면에 딱 붙게
-        [m.vLed1, st.press === 0 ? G.T(0, 0, -0.0025) : I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.vLed2, st.press === 1 ? G.T(0, 0, -0.0025) : I, [0.05, 0.03, 0.01], 0.3, 0, 0, glow(on)], [m.vLed3, st.press === 2 ? G.T(0, 0, -0.0025) : I, [0.05, 0.015, 0.012], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])],
+        [m.vLed1, st.press === 0 ? G.T(0, 0, -0.0025) : I, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(r33 ? 1 : 0)], [m.vLed2, st.press === 1 ? G.T(0, 0, -0.0025) : I, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(on)], [m.vLed3, st.press === 2 ? G.T(0, 0, -0.0025) : I, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])],
         [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.postV, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, SILVER, 0.16, 1, 0, off], [m.cueLever, cueM, SILVER, 0.16, 1, 0, off],
         [m.vTube, arm, SILVER, 0.12, 1, 1, off], [m.vRear, armV, SILVER, 0.12, 1, 1, off], [m.weight, armV, [0.025, 0.025, 0.027], 0.35, 0.6, 0, off], [m.dial, armV, CHROME, 0.28, 1, 0, off],
         [m.vCollar, head, CHROME, 0.18, 1, 1, off], ...(vCart ? [[this.vPlate, head, [0.010, 0.010, 0.011], 0.18, 0.2, 0, off], [this.cant, head, CHROME, 0.2, 1, 0, off], ...cartItems(head)] : [[m.vShell, head, [0.010, 0.010, 0.011], 0.18, 0.2, 0, off]]), /* 형 2026-12-06: 카트리지를 고르면 헤드셸 판 + 그 카트리지 */ [m.vBadge, head, [0.75, 0.55, 0.18], 0.25, 1, 1, off], [m.vLift, head, [0.78, 0.58, 0.20], 0.25, 1, 0, off]);
