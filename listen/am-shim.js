@@ -29,7 +29,7 @@ const loadMK = () => mkP || (mkP = (async () => {
 /* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
 const sf = () => (mk && mk.isAuthorized && mk.storefrontId) || ((navigator.language || '').split('-')[1] || 'us').toLowerCase();
 const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : '');
-const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id });
+const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
 window.apAM = {
   load: loadMK,
   get on() { return !!(mk && mk.isAuthorized); },
@@ -38,7 +38,7 @@ window.apAM = {
   signOut: async () => { const m = await loadMK(); await m.unauthorize(); },
   search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', { term, types: 'albums', limit: 25 }); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
-    for (let i = 0; i < 4; i++) { const r = await m.api.music('/v1/me/library/albums', { limit: 100, offset: off }); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
+    for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', { limit: 100, offset: off }); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
 };
 if (Q.get('am') === '1') {
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));

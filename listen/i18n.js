@@ -146,6 +146,7 @@ const D = {
   'Search Roon': ['Roon 검색', 'Roon を検索', '搜索 Roon', 'Buscar en Roon'],
   'Search favorites and Roon': ['즐겨찾기와 Roon 검색', 'お気に入りと Roon を検索', '搜索收藏和 Roon', 'Buscar en favoritos y Roon'],
   'Recent hearts': ['최근 하트', '最近のお気に入り', '最近收藏', 'Favoritos recientes'],
+  'By genre': ['장르별', 'ジャンル別', '按流派', 'Por género'],
   'Search library and Roon': ['라이브러리와 Roon 검색', 'ライブラリと Roon を検索', '搜索资料库和 Roon', 'Buscar en la biblioteca y Roon'],
   'No matches in your library.': ['라이브러리에 맞는 앨범이 없습니다.', 'ライブラリに一致するものがありません。', '资料库中没有匹配项。', 'Sin coincidencias en tu biblioteca.'],
   'Reading your Roon library… The first time takes a minute or two.': ['Roon 라이브러리를 읽는 중입니다. 처음 한 번은 1~2분 걸립니다.', 'Roon ライブラリを読み込み中… 初回は1〜2分かかります。', '正在读取 Roon 资料库… 首次需要一两分钟。', 'Leyendo tu biblioteca de Roon… La primera vez tarda uno o dos minutos.'],
