@@ -7,7 +7,6 @@ const D = {
   /* 상태·정보 */
   'STOPPED': ['정지', '停止中', '已停止', 'DETENIDO'],
   'PAUSED': ['일시정지', '一時停止', '已暂停', 'EN PAUSA'],
-  'Playing in Roon': ['Roon에서 재생 중', 'Roonで再生中', '正在 Roon 中播放', 'Sonando en Roon'],
   'NOW PLAYING': ['지금 재생 중', '再生中', '正在播放', 'REPRODUCIENDO'],
   'LISTENING ROOM': ['감상실', 'リスニングルーム', '聆听室', 'SALA DE ESCUCHA'],
   'Nothing playing': ['재생 중인 곡 없음', '再生していません', '没有正在播放', 'Nada en reproducción'],
@@ -303,7 +302,7 @@ const P = [
   [/^Color: (.+)$/, ['색상: $1', 'カラー: $1', '颜色: $1', 'Color: $1']]
 ];
 /* 음반 내용 칸은 건드리지 않음 */
-const SKIP = '#h-al,#h-tt,#i-nt,#list,.lb-al,.al-row,.al-tx,#pp-t,#pp-al,script,style,svg,#st,.al-srctag,.src-en';   /* .al-srctag: 재생 출처는 영어로만 (형 2026-12-08) */
+const SKIP = '#h-al,#h-tt,#i-nt,#list,.lb-al,.al-row,.al-tx,#pp-t,#pp-al,script,style,svg,#st,.src-en';   /* .src-en: 재생 출처는 영어로만 (형 2026-12-08) */
 
 const ORIG = new WeakMap(); /* 바꾸기 전 영어 원문 — 다시 English로 돌릴 때 씀 */
 const lang = () => (window.__apLang ? window.__apLang() : 'en');
