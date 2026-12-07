@@ -45,7 +45,7 @@ const snd = (k, auto) => sfx.play(k, auto);
 /* 아이폰: 바닥·지평선 없이 기기마다 단색 배경 (형 2026-12-04) — LP 검정 · CD 주황 · TAPE 남색 · RADIO 보라 · TV 진회색 */
 const BGC = { lp: [0.035, 0.035, 0.038], cd: [0.80, 0.36, 0.10], tape: [0.085, 0.15, 0.31], radio: [0.215, 0.125, 0.33], dab: [0.215, 0.125, 0.33], tv: [0.165, 0.165, 0.175] };
 /* COLOR 아래에서 고르면 모든 기기에 그 배경 하나로 (형 2026-12-04), AUTO = 기기마다 다르게 */
-const BGP = { black: BGC.lp, blue: [21 / 255, 104 / 255, 220 / 255], red: [214 / 255, 15 / 255, 28 / 255], orange: [224 / 255, 98 / 255, 26 / 255], green: [18 / 255, 128 / 255, 60 / 255], purple: [120 / 255, 64 / 255, 238 / 255], pink: [208 / 255, 42 / 255, 104 / 255] }; let bgPick = ''; try { bgPick = localStorage.getItem('alBg') || ''; } catch (e) {} if (!BGP[bgPick]) bgPick = '';
+const BGP = { black: BGC.lp, blue: [21 / 255, 104 / 255, 220 / 255], red: [214 / 255, 15 / 255, 28 / 255], orange: [224 / 255, 98 / 255, 26 / 255], green: [18 / 255, 128 / 255, 60 / 255], navy: [28 / 255, 42 / 255, 90 / 255], purple: [28 / 255, 42 / 255, 90 / 255], pink: [208 / 255, 42 / 255, 104 / 255] }; let bgPick = ''; try { bgPick = localStorage.getItem('alBg') || ''; } catch (e) {} if (!BGP[bgPick]) bgPick = '';
 /* 바닥 색 시험 (형 2026-12-04): ?floor=orange 등 — 데스크탑 바닥(0.020,0.020,0.022)만 그 색으로. 주소에 붙일 때만 */
 { const FT = { orange: [0.060, 0.022, 0.006], red: [0.055, 0.006, 0.008], blue: [0.006, 0.020, 0.060], green: [0.006, 0.036, 0.014], purple: [0.026, 0.012, 0.060], wood: [0.045, 0.024, 0.012], cream: [0.060, 0.052, 0.040] }[Q.get('floor')];
   if (FT) { const P = WebGL2RenderingContext.prototype, o = P.uniform3fv; P.uniform3fv = function (loc, v) { if (v && v.length === 3 && Math.abs(v[0] - 0.020) < 1e-6 && Math.abs(v[1] - 0.020) < 1e-6 && Math.abs(v[2] - 0.022) < 1e-6) v = FT; return o.call(this, loc, v); }; } }
@@ -1145,7 +1145,7 @@ if (PHONE && $('dsw')) $('dsw').addEventListener('click', () => { const M = ['lp
 
 // 몸체 색 (형 2026-11-28) → 한 색 모드 (형 2026-12-07 '메인 색 하나 고르면 배경·본체·플래터·판·라벨·톤암·버튼·볼륨·아래 단추 줄까지 그 한 색의 명도 단계로만'):
 // 원목·다른 색 없음, 색 조합 세트 없앰, 기본 블랙. 옛 몸체 색은 listen.before-mono-1207.js 의 SKINS
-const MONO_HEX = { black: '#1a1a1c', white: '#e6e6e3', red: '#d60f1c', orange: '#e0621a', yellow: '#e8b210', green: '#12803c', blue: '#1568dc', purple: '#7840ee', pink: '#d02a68' };   /* 메인 화면 바탕색과 같은 색 (형 2026-12-04 대표색) */
+const MONO_HEX = { black: '#1a1a1c', white: '#e6e6e3', red: '#d60f1c', orange: '#e0621a', yellow: '#e8b210', green: '#12803c', blue: '#1568dc', navy: '#1c2a5a', pink: '#d02a68' };   /* 메인 화면 바탕색과 같은 색 (형 2026-12-04 대표색) */
 const monoOf = (k) => { const hx = MONO_HEX[k] || MONO_HEX.black, n = parseInt(hx.slice(1), 16), R = (n >> 16 & 255) / 255, Gc = (n >> 8 & 255) / 255, B = (n & 255) / 255;
   const mx = Math.max(R, Gc, B), mn = Math.min(R, Gc, B), Lb = (mx + mn) / 2, d = mx - mn, sat = d ? d / (1 - Math.abs(2 * Lb - 1)) : 0;
   const hue = !d ? 0 : mx === R ? ((Gc - B) / d + 6) % 6 : mx === Gc ? (B - R) / d + 2 : (R - Gc) / d + 4;   /* 0~6 */
@@ -1166,7 +1166,7 @@ const SKINS = { black: null, white: { body: [0.50, 0.50, 0.49], plate: [0.60, 0.
   walnut: { wood: 'walnut', body: [0.08, 0.04, 0.02], plate: [0.08, 0.04, 0.02], metal: 0.0, rough: 0.45, coat: 0.2, amb: 0.9 } }; /* 원목 월넛 (형 2026-11-29) */
 /* 메인 색 SET (형 2026-12-07 저녁 '색상 칸 맨 앞에 SET 버튼 만들어서 그때 통일'): 기기 색(원목·흰색…)은 그대로, SET에서 색을 고를 때만 전체를 그 한 색 명도 단계로. 기본 = 끔 */
 const MONOS = Object.fromEntries(Object.keys(MONO_HEX).map((k) => [k, monoOf(k)]));
-let monoK = (() => { try { const v = localStorage.getItem('alListenMono') || ''; return v in MONOS ? v : ''; } catch (e) { return ''; } })();
+let monoK = (() => { try { let v = localStorage.getItem('alListenMono') || ''; if (v === 'purple') v = 'navy'; /* 보라 → 네이비 (형 2026-12-07) */ return v in MONOS ? v : ''; } catch (e) { return ''; } })();
 let skin = (() => { try { const k = localStorage.getItem('alListenSkin'); return k in SKINS ? k : 'black'; } catch (e) { return 'black'; } })();
 function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.setItem('alListenSkin', k); } catch (e) {} document.querySelectorAll('#skins button').forEach((b) => b.classList.toggle('on', b.dataset.s === k)); monoCss(); }
 /* 한 색 모드: 아래 단추 줄·아이폰 칸도 그 색 — 모든 기기 */
@@ -1180,7 +1180,7 @@ const MONO_BTN = '<button type="button" data-monoopen="1" class="monobtn" title=
 function setMono(k) { monoK = k in MONOS ? k : ''; monoOv = new Set(); try { localStorage.removeItem('alListenMonoOv'); } catch (e) {} try { localStorage.setItem('alListenMono', monoK); } catch (e) {} try { cdPrApply(); } catch (e) {} if (typeof skinDots === 'function') skinDots(); else monoCss(); }
 function openMonoPop(anchor) { let pop = document.querySelector('.lbpop[data-k=mono]'); if (pop) { pop.remove(); return; }
   pop = document.createElement('div'); pop.className = 'lbpop'; pop.dataset.k = 'mono';
-  pop.innerHTML = '<button data-mk="" title="Off"' + (monoK ? '' : ' class="on"') + '><i style="--c:transparent"></i><span>Off</span></button>' + ['black', 'blue', 'red', 'orange', 'green', 'purple', 'pink'] /* 메인 화면과 같은 7색·같은 순서 (형 2026-12-07) */.map((k) => '<button data-mk="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '"' + (k === monoK ? ' class="on"' : '') + '><i style="--c:' + MONO_HEX[k] + '"></i><span>' + k[0].toUpperCase() + k.slice(1) + '</span></button>').join('');
+  pop.innerHTML = '<button data-mk="" title="Off"' + (monoK ? '' : ' class="on"') + '><i style="--c:transparent"></i><span>Off</span></button>' + ['black', 'navy', 'red', 'orange', 'green', 'blue', 'pink'] /* 메인 화면과 같은 7색·같은 순서 (형 2026-12-07) */.map((k) => '<button data-mk="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '"' + (k === monoK ? ' class="on"' : '') + '><i style="--c:' + MONO_HEX[k] + '"></i><span>' + k[0].toUpperCase() + k.slice(1) + '</span></button>').join('');
   document.body.appendChild(pop); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
   const r = anchor.getBoundingClientRect(); pop.style.left = Math.max(8, Math.min(innerWidth - pop.offsetWidth - 8, r.left + r.width / 2 - pop.offsetWidth / 2)) + 'px'; pop.style.top = Math.max(8, r.top - pop.offsetHeight - 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('button[data-mk]'); if (!b) return; e.stopPropagation(); setMono(b.dataset.mk); pop.remove(); });
