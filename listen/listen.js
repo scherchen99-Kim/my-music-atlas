@@ -45,7 +45,7 @@ const snd = (k, auto) => sfx.play(k, auto);
 /* 아이폰: 바닥·지평선 없이 기기마다 단색 배경 (형 2026-12-04) — LP 검정 · CD 주황 · TAPE 남색 · RADIO 보라 · TV 진회색 */
 const BGC = { lp: [0.035, 0.035, 0.038], cd: [0.80, 0.36, 0.10], tape: [0.085, 0.15, 0.31], radio: [0.215, 0.125, 0.33], dab: [0.215, 0.125, 0.33], tv: [0.165, 0.165, 0.175] };
 /* COLOR 아래에서 고르면 모든 기기에 그 배경 하나로 (형 2026-12-04), AUTO = 기기마다 다르게 */
-const BGP = { black: BGC.lp, blue: [21 / 255, 104 / 255, 220 / 255], red: [214 / 255, 15 / 255, 28 / 255], orange: [198 / 255, 80 / 255, 8 / 255], green: [18 / 255, 128 / 255, 60 / 255], purple: [120 / 255, 64 / 255, 238 / 255], pink: [208 / 255, 42 / 255, 104 / 255] }; let bgPick = ''; try { bgPick = localStorage.getItem('alBg') || ''; } catch (e) {} if (!BGP[bgPick]) bgPick = '';
+const BGP = { black: BGC.lp, blue: [21 / 255, 104 / 255, 220 / 255], red: [214 / 255, 15 / 255, 28 / 255], orange: [224 / 255, 98 / 255, 26 / 255], green: [18 / 255, 128 / 255, 60 / 255], purple: [120 / 255, 64 / 255, 238 / 255], pink: [208 / 255, 42 / 255, 104 / 255] }; let bgPick = ''; try { bgPick = localStorage.getItem('alBg') || ''; } catch (e) {} if (!BGP[bgPick]) bgPick = '';
 /* 바닥 색 시험 (형 2026-12-04): ?floor=orange 등 — 데스크탑 바닥(0.020,0.020,0.022)만 그 색으로. 주소에 붙일 때만 */
 { const FT = { orange: [0.060, 0.022, 0.006], red: [0.055, 0.006, 0.008], blue: [0.006, 0.020, 0.060], green: [0.006, 0.036, 0.014], purple: [0.026, 0.012, 0.060], wood: [0.045, 0.024, 0.012], cream: [0.060, 0.052, 0.040] }[Q.get('floor')];
   if (FT) { const P = WebGL2RenderingContext.prototype, o = P.uniform3fv; P.uniform3fv = function (loc, v) { if (v && v.length === 3 && Math.abs(v[0] - 0.020) < 1e-6 && Math.abs(v[1] - 0.020) < 1e-6 && Math.abs(v[2] - 0.022) < 1e-6) v = FT; return o.call(this, loc, v); }; } }
@@ -1145,7 +1145,7 @@ if (PHONE && $('dsw')) $('dsw').addEventListener('click', () => { const M = ['lp
 
 // 몸체 색 (형 2026-11-28) → 한 색 모드 (형 2026-12-07 '메인 색 하나 고르면 배경·본체·플래터·판·라벨·톤암·버튼·볼륨·아래 단추 줄까지 그 한 색의 명도 단계로만'):
 // 원목·다른 색 없음, 색 조합 세트 없앰, 기본 블랙. 옛 몸체 색은 listen.before-mono-1207.js 의 SKINS
-const MONO_HEX = { black: '#1a1a1c', white: '#e6e6e3', red: '#d60f1c', orange: '#c65008', yellow: '#e8b210', green: '#12803c', blue: '#1568dc', purple: '#7840ee', pink: '#d02a68' };   /* 메인 화면 바탕색과 같은 색 (형 2026-12-04 대표색) */
+const MONO_HEX = { black: '#1a1a1c', white: '#e6e6e3', red: '#d60f1c', orange: '#e0621a', yellow: '#e8b210', green: '#12803c', blue: '#1568dc', purple: '#7840ee', pink: '#d02a68' };   /* 메인 화면 바탕색과 같은 색 (형 2026-12-04 대표색) */
 const monoOf = (k) => { const hx = MONO_HEX[k] || MONO_HEX.black, n = parseInt(hx.slice(1), 16), R = (n >> 16 & 255) / 255, Gc = (n >> 8 & 255) / 255, B = (n & 255) / 255;
   const mx = Math.max(R, Gc, B), mn = Math.min(R, Gc, B), Lb = (mx + mn) / 2, d = mx - mn, sat = d ? d / (1 - Math.abs(2 * Lb - 1)) : 0;
   const hue = !d ? 0 : mx === R ? ((Gc - B) / d + 6) % 6 : mx === Gc ? (B - R) / d + 2 : (R - Gc) / d + 4;   /* 0~6 */
