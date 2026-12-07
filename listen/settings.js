@@ -105,7 +105,7 @@ if (Q.get('mini') !== '1') {
     pn.querySelector('.st-body').scrollTop = y; const g = pn.querySelector('.st-add input'); if (g) { g.value = fv; if (ff) g.focus(); } };
 
   const load = () => (AB() ? fetch(AB() + '/api/state', { cache: 'no-store' }) : Promise.reject()).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { st = d; err = ''; }).catch(() => { err = 'off'; })
-    .then(() => { draw(); clearTimeout(timer); if (pn.classList.contains('open') && !err) timer = setTimeout(load, st && ((st.scan && st.scan.running) || (st.roon && st.roon.building)) ? 1500 : 6000); });
+    .then(() => { const sf = document.activeElement; if (!(sf && sf.tagName === 'SELECT' && pn.contains(sf))) draw(); /* 목록을 펼쳐 둔 동안엔 새로 그리지 않음 — 6초마다 다시 그려서 2~3초 만에 닫히던 것 (형 2026-12-07) */ clearTimeout(timer); if (pn.classList.contains('open') && !err) timer = setTimeout(load, st && ((st.scan && st.scan.running) || (st.roon && st.roon.building)) ? 1500 : 6000); });
   const open = () => { pn.classList.add('open'); html.classList.add('st-open'); msg = ''; rmP = ''; fOpen = false; draw(); load(); rcFind(); };
   addEventListener('apout', () => { if (pn.classList.contains('open')) rcFind(); }); /* 열려 있는 동안 Roon이 재생을 시작하면 바로 DAC · Roon으로 */
   const close = () => { pn.classList.remove('open'); html.classList.remove('st-open'); clearTimeout(timer); };

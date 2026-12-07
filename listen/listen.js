@@ -17,7 +17,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t104s';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v23s';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=26'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=27'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=33'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
