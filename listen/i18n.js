@@ -121,6 +121,12 @@ const D = {
   'Title A–Z': ['제목 가나다순', 'タイトル順', '按标题', 'Título A–Z'],
   'Artist A–Z': ['아티스트 가나다순', 'アーティスト順', '按艺术家', 'Artista A–Z'],
   'Search': ['검색', '検索', '搜索', 'Buscar'],
+  /* Apple Music 칸 (형 2026-12-07) */
+  'Sign in to play full albums.': ['로그인하면 앨범 전체를 들을 수 있습니다.', 'サインインするとアルバム全体を再生できます。', '登录后可播放完整专辑。', 'Inicia sesión para escuchar álbumes completos.'],
+  'Sign in to Apple Music': ['Apple Music 로그인', 'Apple Music にサインイン', '登录 Apple Music', 'Iniciar sesión en Apple Music'],
+  'Your library is empty.': ['보관함이 비어 있습니다.', 'ライブラリは空です。', '资料库为空。', 'Tu biblioteca está vacía.'],
+  'Apple Music is not available right now.': ['지금은 Apple Music을 쓸 수 없습니다.', '現在 Apple Music を利用できません。', '目前无法使用 Apple Music。', 'Apple Music no está disponible ahora.'],
+  'Apple Music plays on this device.': ['Apple Music은 이 기기에서 재생됩니다.', 'Apple Music はこのデバイスで再生されます。', 'Apple Music 在此设备上播放。', 'Apple Music se reproduce en este dispositivo.'],
   'Search Roon': ['Roon 검색', 'Roon を検索', '搜索 Roon', 'Buscar en Roon'],
   'Search favorites and Roon': ['즐겨찾기와 Roon 검색', 'お気に入りと Roon を検索', '搜索收藏和 Roon', 'Buscar en favoritos y Roon'],
   'Recent hearts': ['최근 하트', '最近のお気に入り', '最近收藏', 'Favoritos recientes'],

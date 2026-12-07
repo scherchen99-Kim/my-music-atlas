@@ -1,0 +1,89 @@
+/* Apple Music (형 2026-12-07): MusicKit JS로 감상실에서 Apple Music 앨범을 재생.
+   - window.apAM: 앨범 판의 Apple Music 칸이 씀 (로그인 · 검색 · 내 보관함). 언제나 있음, MusicKit은 처음 쓸 때 불러옴
+   - ?am=1 이면 감상실이 묻는 주소(/rl/now, /rl/control, /api/play …)에 이 파일이 대신 답함 — demo-shim과 같은 방식
+   - 소리는 이 기기(브라우저)에서만. Roon으로는 못 보냄. Apple Music 곡에는 LP 잡음을 얹지 않음(listen.js의 AM)
+   - 개발자 토큰 = am-token.json (공개용 토큰, 주소 제한 있음). 비밀 키(.p8)는 tools/musickit-token.js 로만 씀 */
+const Q = new URLSearchParams(location.search);
+const real = window.fetch.bind(window);
+const TOKEN = new URL('am-token.json', import.meta.url).href;
+const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
+let mk = null, mkP = null;
+const loadMK = () => mkP || (mkP = (async () => {
+  const tk = await real(TOKEN, { cache: 'no-store' }).then((r) => r.json());
+  if (!window.MusicKit) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK; s.async = true; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); });
+  if (!window.MusicKit || !window.MusicKit.configure) await new Promise((ok) => document.addEventListener('musickitloaded', ok, { once: true }));
+  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' } });
+  return mk;
+})().catch((e) => { mkP = null; throw e; }));
+/* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
+const sf = () => (mk && mk.isAuthorized && mk.storefrontId) || ((navigator.language || '').split('-')[1] || 'us').toLowerCase();
+const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : '');
+const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id });
+window.apAM = {
+  load: loadMK,
+  get on() { return !!(mk && mk.isAuthorized); },
+  /* 로그인 — 꼭 사용자가 누른 순간에 부를 것 (애플 로그인 창) */
+  signIn: async () => { const m = await loadMK(); await m.authorize(); return m.isAuthorized; },
+  signOut: async () => { const m = await loadMK(); await m.unauthorize(); },
+  search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', { term, types: 'albums', limit: 25 }); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
+  library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
+    for (let i = 0; i < 4; i++) { const r = await m.api.music('/v1/me/library/albums', { limit: 100, offset: off }); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
+};
+if (Q.get('am') === '1') {
+  const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
+  const AID = decodeURIComponent(String(Q.get('id') || '').replace(/^am-/, ''));   /* 카탈로그 id 또는 보관함 id(l.…) */
+  let A = null, want = false;
+  const albumP = (async () => { const m = await loadMK(); const lib = AID.startsWith('l.');
+    const r = await m.api.music(lib ? '/v1/me/library/albums/' + AID : '/v1/catalog/' + sf() + '/albums/' + AID, lib ? { include: 'tracks' } : {});
+    const x = ((r.data || {}).data || [])[0]; if (!x) throw new Error('album');
+    const T = (((x.relationships || {}).tracks || {}).data || []).filter((t) => t.type !== 'music-videos' && t.type !== 'library-music-videos');
+    A = { id: 'am-' + AID, kind: 'apple', title: x.attributes.name || '', artist: x.attributes.artistName || '', cover: art(x.attributes.artwork, 1000), year: String(x.attributes.releaseDate || '').slice(0, 4), format: 'Apple Music',
+      tracks: T.map((t) => ({ title: t.attributes.name || '', secs: Math.round((t.attributes.durationInMillis || 0) / 1000) })) };
+    return A; })();
+  albumP.catch(() => {});
+  /* 이 기기에서 틀면 Roon에서 나오던 음악은 멈춤 (데모와 같음) */
+  const hushRoon = async () => { try { const c = window.apHome ? location.origin + '/rl' : (window.apConnBase() || await window.apConnFind()); if (!c) return;
+    const n = await real(c + '/now', { cache: 'no-store' }).then((r) => r.json());
+    if (n && n.ok !== false && n.state === 'playing' && n.zone && n.zone !== 'demo') await real(c + '/control', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'pause', zone: n.zone }) });
+  } catch (e) {} };
+  const say = (txt) => { let d = document.getElementById('dnote2'); if (!d) { d = document.createElement('div'); d.id = 'dnote2'; d.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;max-width:86vw;text-align:center;padding:10px 16px;border-radius:14px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(d); }
+    d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
+  let queued = false;
+  const start = async (i, f) => { try { localStorage.setItem('apLast', 'apple'); } catch (e) {}
+    let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') say('Apple Music plays on this device.');
+    const m = await loadMK(); await albumP; want = true; hushRoon();
+    if (!queued) { await m.setQueue({ album: AID, startWith: i || 0 }); queued = true; } else await m.changeToMediaAtIndex(i || 0);
+    await m.play().catch(() => {});
+    if ((f || 0) > 0.01) { const d = m.currentPlaybackDuration || (A && A.tracks[i] && A.tracks[i].secs) || 0; if (d) await m.seekToTime(d * f).catch(() => {}); } };
+  const idx = () => (mk && mk.nowPlayingItemIndex >= 0 ? mk.nowPlayingItemIndex : 0);
+  const PS = () => (window.MusicKit && window.MusicKit.PlaybackStates) || {};
+  const state = () => { if (!mk || !mk.nowPlayingItem) return 'stopped'; const s = mk.playbackState, P = PS();
+    if (mk.isPlaying || (want && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; if (s === P.paused) return 'paused'; return 'stopped'; };
+  const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
+    return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
+      seek: (mk && mk.currentPlaybackTime) || 0, length: (mk && mk.currentPlaybackDuration) || (t && t.secs) || 0,
+      volume: { type: 'number', value: Math.round(((mk && mk.volume) ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: true, next: true, pause: true, play: true } }; };
+  window.fetch = (u, opt = {}) => {
+    let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}
+    let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
+    if (p.startsWith('/api/album/am-')) return albumP.then((a) => J(a)).catch(() => J({ id: 'am-' + AID, title: '', artist: '', tracks: [] }));
+    if (p === '/rl/now') return J(now());
+    if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
+    if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false });
+      if (a === 'pause') { want = false; mk.pause(); }
+      else if (a === 'play') { want = true; if (queued) mk.play().catch(() => {}); else return start(0, 0).then(() => J({ ok: true })); }
+      else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; mk.play().catch(() => {}); } }
+      else if (a === 'stop') { want = false; mk.stop(); }
+      else if (a === 'next') mk.skipToNextItem().catch(() => {});
+      else if (a === 'previous') mk.skipToPreviousItem().catch(() => {});
+      return J({ ok: true }); }
+    if (p === '/rl/seek') { if (mk) { const d = mk.currentPlaybackDuration || 0; mk.seekToTime(d * (b.fraction || 0)).catch(() => {}); } return J({ ok: true }); }
+    if (p === '/rl/volume') { if (mk) mk.volume = Math.max(0, Math.min(100, Number(b.value) || 0)) / 100; return J({ ok: true }); }
+    if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true })).catch(() => J({ ok: false }));
+    if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 앨범 판의 Roon 칸은 진짜 Roon으로 */
+      const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind(); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }
+    if (p.startsWith('/rl/')) return J({ ok: false });
+    return real(u, opt);
+  };
+  document.documentElement.classList.add('am');
+}
