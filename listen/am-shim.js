@@ -61,7 +61,11 @@ if (Q.get('am') === '1') {
      사용자가 멈춘 건 want=false라 그대로 둠. 마지막 곡이면 멈춤 */
   let advAt = -1, endWatch = false;
   const watchEnd = (m) => { if (endWatch) return; endWatch = true; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {};
-    let lastT = 0, lastD = 0; m.addEventListener('playbackTimeDidChange', () => { lastT = m.currentPlaybackTime || 0; lastD = m.currentPlaybackDuration || lastD; }); m.addEventListener('nowPlayingItemDidChange', () => { lastT = 0; lastD = 0; });   /* 멈춘 뒤엔 시간이 0으로 돌아가서 마지막 시간을 기억 */
+    let lastT = 0, lastD = 0; m.addEventListener('playbackTimeDidChange', () => { lastT = m.currentPlaybackTime || 0; lastD = m.currentPlaybackDuration || lastD;
+      /* 아이폰 화면 꺼짐 (형 2026-12-07 '화면 다시 켜면 재생'): 곡이 끝나 소리가 멈추면 아이폰이 페이지를 재워서 다음 곡을 못 틂 →
+         소리가 나는 동안(끝 1초 전) 미리 다음 곡으로 넘김. 아래 '끝나면 다음 곡'은 그래도 놓친 경우의 예비 */
+      const i = m.nowPlayingItemIndex, n = (m.queue && m.queue.length) || 0;
+      if (want && m.isPlaying && lastD > 5 && lastD - lastT <= 1.0 && i >= 0 && i < n - 1 && advAt !== i) { advAt = i; Promise.resolve(m.skipToNextItem()).then(() => { advAt = -1; if (!m.isPlaying && want) return m.play(); }).catch(() => { advAt = -1; }); } }); m.addEventListener('nowPlayingItemDidChange', () => { lastT = 0; lastD = 0; });   /* 멈춘 뒤엔 시간이 0으로 돌아가서 마지막 시간을 기억 */
     m.addEventListener('playbackStateDidChange', () => { const s = m.playbackState; if (!want || ![P.ended, P.completed, P.stopped].includes(s)) return;
       const i = m.nowPlayingItemIndex, n = (m.queue && m.queue.length) || 0, d = lastD || m.currentPlaybackDuration || 0, t = Math.max(lastT, m.currentPlaybackTime || 0);
       if (s === P.stopped && d && t < d - 2.5) return;   /* 곡 중간 정지는 끝난 게 아님 */
