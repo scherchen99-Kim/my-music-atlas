@@ -1652,17 +1652,20 @@ function tick() {
 }
 /* 잠금화면·제어센터 (형 2026-12-07 '애플뮤직 것인 줄 알았다'): 이 기기에서 소리 날 때(Apple Music·데모)만 — 곡 / 연주자 / Analog Play · 기기, 그림 = 지금 우리 기기 화면, 버튼 = 이전·다음 곡.
    Roon은 소리가 집에서 나서 아이폰 잠금화면에 안 나옴 (앱이 돼야 함). 없애려면 이 덩어리와 tick의 snapReq 줄을 지움 */
-{ const MS = navigator.mediaSession;
-  if (MS && window.MediaMetadata && (AM || DEMO) && !MINI) {
+{ const MS = navigator.mediaSession, NAT = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apNow;   /* NAT: 아이폰 앱 안이면 위젯으로도 보냄 (형 2026-12-07) */
+  if (((MS && window.MediaMetadata) || NAT()) && (AM || DEMO) && !MINI) {
     const DN = { lp: 'LP', cd: 'CD', tape: 'Cassette' }; let key = '', art = '', artKey = '', artAt = 0;
     const H = { play: () => cdButton(1), pause: () => cdButton(1), previoustrack: () => cdButton(0), nexttrack: () => cdButton(3), seekbackward: null, seekforward: null };
-    const hook = () => { for (const k in H) try { MS.setActionHandler(k, H[k]); } catch (e) {} };
+    const hook = () => { if (MS) for (const k in H) try { MS.setActionHandler(k, H[k]); } catch (e) {} };
+    let natKey = '';
     const shot = () => new Promise((res) => { snapReq = (c) => { const W = c.width, Hh = c.height, z = Math.min(W, Hh), o = document.createElement('canvas'); o.width = o.height = 512;
       o.getContext('2d').drawImage(c, (W - z) / 2, (Hh - z) / 2, z, z, 0, 0, 512, 512); res(o.toDataURL('image/jpeg', 0.85)); }; setTimeout(() => res(''), 1500); }); window.__apSnap = shot;   /* 점검용 */
     setInterval(async () => { try {
       if (!['lp', 'cd', 'tape'].includes(deck) || !now || !now.ok || !now.line1 || !(now.state === 'playing' || now.state === 'paused')) return;
       const al = 'Analog Play · ' + DN[deck], k = now.line1 + '|' + (now.line2 || '') + '|' + al;
       const ak = k + '|' + skin + '|' + monoK; if (ak !== artKey && Date.now() - artAt > 3000 && !document.hidden) { artAt = Date.now(); const u = await shot(); if (u) { art = u; artKey = ak; key = ''; } }
+      { const n = NAT(), nk = k + '|' + now.state + '|' + art.length; if (n && nk !== natKey) { natKey = nk; try { n.postMessage({ title: now.line1, artist: now.line2 || '', album: al, playing: now.state === 'playing', art }); } catch (e) {} } }
+      if (!MS || !window.MediaMetadata) return;
       const m = MS.metadata; if (k === key && m && m.album === al && (!art || (m.artwork && m.artwork.length))) return;   /* Apple Music이 제 것으로 덮으면 다시 씀 */
       MS.metadata = new MediaMetadata({ title: now.line1, artist: now.line2 || '', album: al, artwork: art ? [{ src: art, sizes: '512x512', type: 'image/jpeg' }] : (album && album.cover ? [{ src: album.cover, sizes: '512x512' }] : []) }); key = k; hook();
     } catch (e) {} }, 1000); } }
