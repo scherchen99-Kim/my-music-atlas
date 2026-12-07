@@ -4,7 +4,7 @@
 // 구조: 윗면·아랫면·양옆이 한 장으로 감긴 원목 통(두께 1cm, 바깥 모서리 둥글게, 결은 통을 따라 빙 돎),
 // 그 안에 4mm 들어가 끼운 앞판(도장) — 왼쪽 타공 스피커, 오른쪽 카세트 문(문 안에 실제 카세트), 오른쪽 아래 볼륨 노브.
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
-import { monoItems } from './mono.js?v=3';
+import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 

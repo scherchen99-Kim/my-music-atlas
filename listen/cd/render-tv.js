@@ -1,7 +1,7 @@
 // Atlas — 70~80년대 컬러 TV (형 2026-11-30 참고 사진: 칠한 플라스틱 몸통, 왼쪽 볼록 브라운관, 오른쪽 채널·볼륨 다이얼, 아래 스피커 홈, 토끼 귀 안테나, 크롬 다리).
 // 화면 속 영상은 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음 (tv/overlay.js). 여기선 몸통과 꺼진/켜지는 브라운관만 그림.
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
-import { monoItems } from './mono.js?v=3';
+import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 

@@ -3,7 +3,7 @@
 // 앞판 위쪽 = 천을 씌운 스피커 (앞판 구멍 3mm 뒤), 가운데 = 가로로 긴 유리 눈금창 (창 9mm 뒤에 인쇄한 눈금판, 뒤에서 전구가 비춤, 빨간 바늘),
 // 아래 = 왼쪽 VOLUME 노브 · 가운데 동조 표시등(초록 매직 아이) · 오른쪽 TUNING 노브. 노브 바깥선 = 스피커·눈금창 바깥선 (딱 맞춤).
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
-import { monoItems } from './mono.js?v=3';
+import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn17';
 import { STATIONS, BAND } from '../radio/tuner.js?v=wh4';
@@ -294,7 +294,7 @@ export class RadioRenderer {
         gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(pu.uWood, 5); gl.uniform1f(pu.uWoodOn, wt ? 1 : 0); gl.uniform1f(pu.uWoodSat, F.sat ?? 1); gl.uniform3fv(pu.uWoodMul, F.mul || [1, 1, 1]); gl.uniform3fv(pu.uWoodCol, st.mono && !st.mono.keepBody ? st.mono.body : F.wood ? [0.09, 0.05, 0.03] : F.col); gl.activeTexture(gl.TEXTURE3);
         gl.bindVertexArray(m.sleeve.vao); gl.drawArrays(gl.TRIANGLES, 0, m.sleeve.count); u = stdOn(); continue;
       }
-      if (it === 'cloth') { const pu = mine(2); gl.uniform3fv(pu.uCloth, st.mono ? st.mono.map(F.cloth) : F.cloth); const ct = st.mono ? null : this.clothTex(F.clothImg); gl.uniform1f(pu.uGlow, ct ? 1 : 0); if (ct) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ct); gl.uniform1i(pu.uTex, 0); gl.uniform4f(pu.uRect, F.clothTile || 0.07, F.clothGain || 1, 0, 0); } gl.bindVertexArray(m.cloth.vao); gl.drawArrays(gl.TRIANGLES, 0, m.cloth.count); u = stdOn(); continue; }
+      if (it === 'cloth') { const pu = mine(2); gl.uniform3fv(pu.uCloth, F.cloth); const ct = this.clothTex(F.clothImg);   /* 천은 원래 색 (형 2026-12-07 중요 부분만) */ gl.uniform1f(pu.uGlow, ct ? 1 : 0); if (ct) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, ct); gl.uniform1i(pu.uTex, 0); gl.uniform4f(pu.uRect, F.clothTile || 0.07, F.clothGain || 1, 0, 0); } gl.bindVertexArray(m.cloth.vao); gl.drawArrays(gl.TRIANGLES, 0, m.cloth.count); u = stdOn(); continue; }
       if (it === 'plate') { const pu = mine(9); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.plate); gl.uniform1i(pu.uTex, 0); gl.uniform4f(pu.uRect, R.DIAL[0], R.DIAL[1], R.DIAL[2], R.DIAL[3]); gl.uniform1f(pu.uGlow, glow);
         gl.bindVertexArray(m.plate.vao); gl.drawArrays(gl.TRIANGLES, 0, m.plate.count); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); u = stdOn(); continue; }
       if (it === 'eye') { const pu = mine(10); gl.uniformMatrix4fv(pu.uM, false, G.chain(G.T(R.EYE[0], FY - 0.0006, R.EYE[1]), FACE)); gl.uniform4f(pu.uRect, R.EYE_R, 0, 0, 0); gl.uniform1f(pu.uGlow, glow); gl.uniform1f(pu.uSig, st.sig || 0);

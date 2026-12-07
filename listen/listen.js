@@ -3,18 +3,18 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=8'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm34'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer } from './vinyl/render.js?v=hy7';
+import { Renderer } from './vinyl/render.js?v=hy8';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl7' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an53m';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs4m';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k55m';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs6m';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k56m';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs7m';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn45m';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn46m';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d75m';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t107m';
-import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v25m';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d76m';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
+import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t15';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
@@ -1174,7 +1174,7 @@ function setSkin(k) { if (!(k in SKINS)) return; skin = k; try { localStorage.se
 let monoOv = new Set((() => { try { return (localStorage.getItem('alListenMonoOv') || '').split(',').filter(Boolean); } catch (e) { return []; } })());
 const bodyK = () => { let d = ''; try { d = deck; } catch (e) {} return 'body:' + d; };   /* 본체 색은 기기마다 따로 */
 const ovAdd = (k) => { if (!monoK || monoOv.has(k)) return; monoOv.add(k); try { localStorage.setItem('alListenMonoOv', [...monoOv].join(',')); } catch (e) {} if (k === 'cdpr') try { cdPrApply(); } catch (e) {} monoCss(); };
-const MONO = () => (monoK ? { ...MONOS[monoK], keepBody: monoOv.has(bodyK()), keepDisc: monoOv.has('disc'), keepLabel: monoOv.has('label'), keepPr: monoOv.has('cdpr'), keepFace: monoOv.has('face') } : null);
+const MONO = () => (monoK ? { ...MONOS[monoK], keepBody: monoOv.has(bodyK()), keepDisc: monoOv.has('disc'), keepLabel: true, keepPr: true, keepFace: true }   /* 형 2026-12-07 '중요 부분만(바닥·판 색·기기 색)': 라벨·디스크 인쇄·카세트는 원래 색 */ : null);
 const MONOF = () => !!monoK && !monoOv.has(bodyK());   /* 본체까지 통일 중 → 기기 마감은 검정 기준 */
 const MONO_BTN = '<button type="button" data-monoopen="1" class="monobtn" title="Set one colour for everything">SET</button>';
 function setMono(k) { monoK = k in MONOS ? k : ''; monoOv = new Set(); try { localStorage.removeItem('alListenMonoOv'); } catch (e) {} try { localStorage.setItem('alListenMono', monoK); } catch (e) {} try { cdPrApply(); } catch (e) {} if (typeof skinDots === 'function') skinDots(); else monoCss(); }
@@ -1332,7 +1332,7 @@ const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: �
 const cdPrStyle = (k) => { if (k === 'photo') return '--vcb:' + VC_BG.photo; if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
 let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; } catch (e) { return 'cover'; } })();
 const cdPrImgs = {};   /* 그림 판(미미·옛 레이블)은 한 번 불러 두고 다시 씀 */
-function cdPrApply() { if (!cd) return; const k = monoK && !monoOv.has('cdpr') ? 'cover' : cdPr /* 한 색 모드: 표지를 그 색 명암으로 */, u = k === 'photo' ? pdUrl : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
+function cdPrApply() { if (!cd) return; const k = cdPr /* 한 색 모드: 표지를 그 색 명암으로 */, u = k === 'photo' ? pdUrl : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
   if (cdPrImgs[k]) { cd.setPrint(k, cdPrImgs[k]); return; } const im = new Image(); im.onload = () => { cdPrImgs[k] = im; if (cdPr === k) try { cd.setPrint(k, im); } catch (e) {} }; im.src = u; }
 function setCdPr(v) { cdPr = CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; try { localStorage.setItem('alListenCdPr', cdPr); } catch (e) {} cdPrApply(); }
 cdPrApply();
