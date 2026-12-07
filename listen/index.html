@@ -606,6 +606,12 @@ html.phone:not(.pt) .pp .t-now #pp-al{display:block!important;flex:0 1 auto;min-
 html.phone:not(.pt) .pp .t-now .pp-bar{display:none!important}
 html.phone:not(.pt) .pp .t-now .t-tm{position:static!important;flex:none;font-size:12px;opacity:.6}
 html.phone:not(.pt) .pp .t-now .pp-run,html.phone:not(.pt) .pp .t-now .pp-run.flow{-webkit-mask-image:none!important;mask-image:none!important;flex:0 1 auto!important;min-width:0!important} html.phone:not(.pt) .pp .t-now .pp-run span{display:block!important;animation:none!important;padding-right:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} html.phone:not(.pt) .pp .t-now #pp-al{flex:0 0 auto!important;max-width:34%} /* 가로 곡목: 흘러가며 사라지지 않게 — 곡명·연주자·시간 한 줄 고정, 곡명이 길면 뒤를 … (형 2026-12-06) */
+/* 가로 (형 2026-12-07): 칸 네 개 한 줄 · 고르는 아이콘은 그 왼쪽 — 위가 비어 꾸미기 창이 길게 펼쳐짐. 예전 2×2로 돌리려면 이 블록만 지우면 됨 */
+html.phone:not(.pt) .pp{width:min(420px,46vw)!important;grid-template-columns:repeat(4,1fr)!important;grid-template-rows:46px!important}
+html.phone:not(.pt) .pp .t-dev{grid-column:1!important;grid-row:1!important} html.phone:not(.pt) .pp .t-view{grid-column:2!important;grid-row:1!important} html.phone:not(.pt) .pp .t-look{grid-column:3!important;grid-row:1!important} html.phone:not(.pt) .pp .t-col{grid-column:4!important;grid-row:1!important}
+html.phone:not(.pt) .pp .t-opt{grid-column:1/5!important;grid-row:1!important;top:0!important;bottom:0!important;left:auto!important;right:calc(100% + 12px)!important;width:auto!important;translate:none!important;padding:0 4px!important;border-radius:14px!important}
+html.phone:not(.pt) .pp .t-opt button{flex:0 0 44px!important}
+html.phone:not(.pt) .pp .t-ic.on{border-radius:14px!important;margin-bottom:0!important;padding-bottom:0!important}
 /* 설정 창 가로 (형 2026-12-06: 가로에서는 좌우로 다 들어가게) — 칸을 두 줄(왼쪽·오른쪽)로 나눠 놓고 줄 높이를 줄임 */
 @media (orientation:landscape) and (max-height:500px){
 html.phone .st-top{padding:12px 20px 6px}
@@ -730,6 +736,6 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t785"></script>
+<script type="module" src="./listen.js?v=t786"></script>
 </body>
 </html>
