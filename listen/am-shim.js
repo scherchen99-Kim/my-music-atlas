@@ -6,7 +6,8 @@
 { /* 다시 들어오면 (형 2026-12-07: 원상복귀됨): 처음 화면은 데모 주소(demo=1)로 엶 → 마지막으로 고른 게 Apple Music이면 그 앨범 주소로 바꿈. demo-shim보다 먼저 읽혀야 함 */
   const q = new URLSearchParams(location.search); let last = '', id = '';
   try { last = localStorage.getItem('apLast') || ''; id = localStorage.getItem('apAmAlbum') || ''; } catch (e) {}
-  if (q.get('demo') === '1' && last === 'apple' && id && !q.get('mini') && !q.get('src') && !q.get('rp')) { q.delete('demo'); q.delete('now'); q.set('am', '1'); q.set('id', 'am-' + id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); }
+  const dk = q.get('deck') || (() => { try { return localStorage.getItem('alListenDeck') || ''; } catch (e) { return ''; } })(), bc = dk === 'radio' || dk === 'dab' || dk === 'tv';   /* RADIO·TV는 앨범을 안 틀어서 그대로 데모 — 메인에서 고르면 LP로 가던 것 (형 2026-12-07) */
+  if (q.get('demo') === '1' && !bc && last === 'apple' && id && !q.get('mini') && !q.get('src') && !q.get('rp')) { q.delete('demo'); q.delete('now'); q.set('am', '1'); q.set('id', 'am-' + id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); }
 }
 const Q = new URLSearchParams(location.search);
 const real = window.fetch.bind(window);
