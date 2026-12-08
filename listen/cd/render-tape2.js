@@ -89,7 +89,7 @@ export class Tape2Renderer {
         const RC = [[0.028, 0.008], [0.028, -0.016], [-0.002, 0.008], [-0.002, -0.016]];   // 뒤에서 볼 때 왼쪽(+x) = LINE IN, 오른쪽 = LINE OUT · 위 L, 아래 R
         const DIN = [0.013, -0.004], X = -0.150, Z = -0.040, F = T.FLOOR + 0.0026, P0 = [X, BY + 0.002, Z], C1 = [X, BY + 0.030, Z + 0.002], C2 = [X - 0.004, BY + 0.040, F], P1 = [X - 0.012, BY + 0.085, F], p = [];
         for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; p.push([0, 1, 2].map((k) => u * u * u * P0[k] + 3 * u * u * t * C1[k] + 3 * u * t * t * C2[k] + t * t * t * P1[k])); }
-        for (let i = 1; i <= 30; i++) p.push([X - 0.012 - 0.018 * Math.sin(i * 0.35) * Math.min(1, i / 6), BY + 0.085 + i * 0.03, F]);
+        /* 바닥 위 꼬리는 짧게: 바닥 없는 스킨·아이폰에서 기기 뒤 허공에 긴 선이 떠 보이던 오류 (형 2026-12-08) */ for (let i = 1; i <= 2; i++) p.push([X - 0.012 - 0.018 * Math.sin(i * 0.35) * Math.min(1, i / 6), BY + 0.085 + i * 0.03, F]);
         return {
           bRca: m(G.merge(...RC.map(([x, z]) => rca(x, z)))), bRcaHole: m(G.merge(...RC.map(([x, z]) => B(disc(0.0016, 0.0091), x, z)))),
           bInsW: m(G.merge(...RC.filter((r, i) => i % 2 === 0).map(([x, z]) => B(ring(0.0018, 0.0036, 0.00895), x, z)))), bInsR: m(G.merge(...RC.filter((r, i) => i % 2 === 1).map(([x, z]) => B(ring(0.0018, 0.0036, 0.00895), x, z)))),
