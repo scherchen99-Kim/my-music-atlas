@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=31'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=57'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=58'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -220,7 +220,7 @@ const VSAVED = (() => { try { const v = localStorage.getItem('alListenView'); re
 let view = VSAVED && PHONE ? (VSAVED === 'front' ? 'phone' : 'ph_' + VSAVED) : '', camT = null; /* 데스크탑은 늘 FREE로 시작 (형 2026-12-04: FREE = 홈 화면) */
 const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).el;
 const restA = () => model === 'vintage' ? ALPHA_REST : ALPHA_REST_M; /* 스타일 1은 세로 거치 */
-const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false }; if (location.port === '8800') window.__S = S; if (location.port === '8800') window.__dbg = () => ({ parked, hold, power, lastState, mine: mine(), w: where(), endSeen, contOn, at: album && album.title, al: album, ak: album && album.key, nl3: now && now.line3, ns: now && now.site }); /* 시험 앱에서만: 바늘 상태 확인 */ /* 시험 앱에서만: 카메라 확인용 */
+const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false }; if (location.port === '8800') window.__S = S; if (location.port === '8800') window.__dbg = () => ({ parked, hold, power, lastState, mine: mine(), w: where(), endSeen, contOn, at: album && album.title, al: album, ak: album && album.key, nl3: now && now.line3, ns: now && now.site }); /* 시험 앱에서만: 바늘 상태 확인 */ if (location.port === '8800') window.__phEdit = (...a) => phEdit(...a); /* 시험 앱에서만: 카메라 확인용 */
 let power = false; // START/STOP 버튼 = 모터 (형 2026-11-28): 켜면 판이 돌고, 끄면 천천히 멈춤 · 바늘이 판 위면 소리도 멈췄다가 다시 켜면 이어서
 let now = null, nowAt = 0, album = null, rec = null, drag = null, hold = null, parked = false, lastState = ''; // parked: 바늘을 거치대에 올려 둠 // hold: 놓은 자리에 바늘을 붙잡아 둠 — 고른 곡이 실제로 나올 때까지
 
@@ -1493,9 +1493,9 @@ function openTunePop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if
   const col = (cls, head, html) => '<div class="tcol ' + cls + '"><div class="th">' + head + '</div>' + html + '</div>';
   const draw = () => { pop.innerHTML = col('', 'Label', LP_LABEL_LIST.map((r) => r[0] === '-' ? '<div class="lbh"></div>' : '<button type="button" data-lbk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpLabel ? 'on' : '') + '"><i style="' + r[2] + '"></i></button>').join(''))
       + col('cartpop', 'Cartridge', CART_LIST.map((r) => '<button type="button" data-ck="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpCart ? 'on' : '') + '"><i>' + cartSvg(r[0]) + '</i></button>').join(''))
-      + col('vcpop', 'Record colour', VC_LIST.map((r) => '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join(''));
+      + col('vcpop', 'Record colour', vcList().map((r) => '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join(''));
     try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} };
-  draw(); document.body.appendChild(pop);
+  draw(); document.body.appendChild(pop); const reDraw = () => { if (pop.isConnected) draw(); else removeEventListener('apphoto', reDraw); }; addEventListener('apphoto', reDraw); /* 사진 저장하면 빈 칸(+)이 새로 생김 */
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const d = b.dataset;
     if (d.lbk) setLpLabel(d.lbk); else if (d.ck) setLpCart(d.ck); else if (d.vk) setLpVc(d.vk); else return;
@@ -1527,34 +1527,75 @@ function marbleThumb() {   /* 마블 작은 그림: 3D 판과 같은 계산(셰�
 }
 const VC_BG = { black: '#121213', red: '#a5141a', blue: '#1d3f9a', yellow: '#e3ad16', white: '#e8e6e1', marble: 'url(' + marbleThumb() + ') center/cover', swirl: 'url(' + swirlThumb() + ') center/cover', spiral: 'url(' + spiralThumb() + ') center/cover', mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover' };
 /* 내 사진 판 (형 2026-12-06: 미미 사진) — 고른 사진은 이 기기(localStorage)에만, 어디로도 안 올림. 이미 고른 상태에서 다시 누르면 사진 바꾸기 */
-let pdUrl = (() => { try { return localStorage.getItem('alListenPhotoDisc') || ''; } catch (e) { return ''; } })();
+/* 사진 여러 장 (형 2026-12-08 '하나 저장하면 아래에 추가 빈칸'): photo·photo2…photo8, 이 기기 localStorage에만. 사진이 있는 칸 + 빈 칸 하나 */
+const PH_MAX = 8, PH_KEYS = Array.from({ length: PH_MAX }, (_, i) => i ? 'photo' + (i + 1) : 'photo'), isPh = (k) => PH_KEYS.includes(k), phStore = (k) => 'alListenPhotoDisc' + (k === 'photo' ? '' : k.slice(5));
+const PHU = {}; PH_KEYS.forEach((k) => { try { const v = localStorage.getItem(phStore(k)); if (v) PHU[k] = v; } catch (e) {} });
+const phSlots = () => { const have = PH_KEYS.filter((k) => PHU[k]), next = PH_KEYS.find((k) => !PHU[k]); return next ? have.concat(next) : have; };   /* 사진 칸들 + 빈 칸(+) 하나 */
+let pdUrl = PHU.photo || '';
 function pdEmptyThumb() { const N = 96, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#2c2c2e'; x.fillRect(0, 0, N, N); x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(N / 2 - 1.5, 66, 3, 18); x.fillRect(N / 2 - 9, 73.5, 18, 3); return c.toDataURL(); }
 const PD_SRC = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 미미 판 (형 2026-12-06: 아리가 그린 우리 미미, 기본 목록) */
 let pdShown = '';
-function pdApply() { VC_BG.photo = 'url(' + (pdUrl || pdEmptyThumb()) + ') center/cover'; pdShown = ''; }
-function pdTex() { const src = lpVc === 'photo' ? pdUrl : PD_SRC[lpVc]; if (!src || pdShown === src) return; pdShown = src; const im = new Image(); im.onload = () => { if (pdShown === src) try { renderer.setPhotoDisc(im); } catch (e) {} }; im.src = src; }   /* 그림 판은 고른 것만 올림 (사진 판·미미 판이 같은 자리를 씀) */
-function pdPick(done) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(inp); setTimeout(() => inp.remove(), 600000);   /* 형 2026-12-08 '아이폰에서 사진 골랐는데 적용 안 됨': 아이폰은 화면에 안 붙은 고르기 칸을 버려서 고른 뒤 신호가 안 올 수 있음 → 붙여 둠 */
+function pdApply() { pdUrl = PHU.photo || ''; const em = pdEmptyThumb(); PH_KEYS.forEach((k) => { VC_BG[k] = 'url(' + (PHU[k] || em) + ') center/cover'; VC_RING[k] = '#8a8a8a'; }); pdShown = ''; }
+function pdTex() { const src = isPh(lpVc) ? PHU[lpVc] : PD_SRC[lpVc]; if (!src || pdShown === src) return; pdShown = src; const im = new Image(); im.onload = () => { if (pdShown === src) try { renderer.setPhotoDisc(im); } catch (e) {} }; im.src = src; }   /* 그림 판은 고른 것만 올림 (사진 판·미미 판이 같은 자리를 씀) */
+/* 사진 맞추기 창 (형 2026-12-08 '신분증 찍을 때처럼'): 원 안에서 끌어 옮기고, 두 손가락·휠·막대로 크기. 원 밖은 어둡게, 가운데 점선 = 가려지는 자리 */
+function phEdit(im, inner, cb) {
+  const W = im.naturalWidth, H = im.naturalHeight, ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;touch-action:none;-webkit-user-select:none;user-select:none';
+  const D = Math.round(Math.min(innerWidth * 0.86, innerHeight * 0.62, 460)), dpr = Math.min(2, devicePixelRatio || 1), cv = document.createElement('canvas');
+  cv.width = cv.height = Math.round(D * dpr); cv.style.cssText = 'position:static;inset:auto;display:block;flex:none;width:' + D + 'px;height:' + D + 'px;cursor:grab;touch-action:none';   /* 3D 캔버스용 공통 설정이 먹지 않게 */
+  const zr = document.createElement('input'); zr.type = 'range'; zr.min = 0; zr.max = 1000; zr.style.cssText = 'width:' + Math.min(D, 320) + 'px;accent-color:#fff';
+  const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:12px';
+  const bt = (t, main) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.style.cssText = 'min-width:110px;padding:11px 18px;border-radius:999px;font:600 15px -apple-system,system-ui,sans-serif;color:#fff;background:' + (main ? 'rgba(255,255,255,.22)' : 'transparent') + ';border:1px solid rgba(255,255,255,' + (main ? '.6' : '.35') + ')'; return b; };
+  const no = bt('Cancel'), ok = bt('Save', true); row.append(no, ok);
+  const tip = document.createElement('div'); tip.textContent = 'Drag to move. Pinch or scroll to resize.'; tip.style.cssText = 'color:rgba(255,255,255,.6);font:13px -apple-system,system-ui,sans-serif;text-align:center;padding:0 20px';
+  ov.append(cv, zr, tip, row); document.body.appendChild(ov); try { window.__i18n && window.__i18n.apply(ov); } catch (e) {}
+  const sMin = D / Math.max(W, H) * 0.6, sCov = D / Math.min(W, H), sMax = sCov * 6;   /* 처음 = 원을 꽉 채움 */
+  let sc = sCov, ox = 0, oy = 0;   /* sc: 사진 1px → 화면 px, ox·oy: 사진 가운데가 원 가운데에서 떨어진 거리(화면 px) */
+  const zv = () => Math.round(Math.log(sc / sMin) / Math.log(sMax / sMin) * 1000), setZ = (v, cx = 0, cy = 0) => { const n = Math.max(sMin, Math.min(sMax, v)), k = n / sc; ox = cx + (ox - cx) * k; oy = cy + (oy - cy) * k; sc = n; };
+  const x = cv.getContext('2d');
+  const draw = () => { const R = D / 2; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.clearRect(0, 0, D, D); x.fillStyle = '#000'; x.fillRect(0, 0, D, D);
+    x.drawImage(im, R + ox - W * sc / 2, R + oy - H * sc / 2, W * sc, H * sc);
+    x.fillStyle = 'rgba(0,0,0,.62)'; x.beginPath(); x.rect(0, 0, D, D); x.arc(R, R, R - 1, 0, Math.PI * 2, true); x.fill('evenodd');   /* 원 밖은 어둡게 */
+    x.strokeStyle = 'rgba(255,255,255,.9)'; x.lineWidth = 1.5; x.beginPath(); x.arc(R, R, R - 1, 0, Math.PI * 2); x.stroke();
+    x.setLineDash([5, 5]); x.strokeStyle = 'rgba(255,255,255,.55)'; x.beginPath(); x.arc(R, R, R * inner, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+    zr.value = zv(); };
+  draw();
+  const P = new Map(); let last = null;
+  const mid = () => { const a = [...P.values()]; return a.length > 1 ? { x: (a[0].x + a[1].x) / 2, y: (a[0].y + a[1].y) / 2, d: Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y) } : { x: a[0].x, y: a[0].y, d: 0 }; };
+  cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); last = mid(); cv.style.cursor = 'grabbing'; });
+  cv.addEventListener('pointermove', (e) => { if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); const m = mid(), r = cv.getBoundingClientRect();
+    if (last) { ox += m.x - last.x; oy += m.y - last.y; if (m.d && last.d) setZ(sc * m.d / last.d, m.x - r.left - D / 2, m.y - r.top - D / 2); } last = m; draw(); });
+  const up = (e) => { P.delete(e.pointerId); last = P.size ? mid() : null; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); setZ(sc * Math.exp(-e.deltaY * 0.0015), e.clientX - r.left - D / 2, e.clientY - r.top - D / 2); draw(); }, { passive: false });
+  zr.addEventListener('input', () => { setZ(sMin * Math.pow(sMax / sMin, zr.value / 1000)); draw(); });
+  const end = (c) => { ov.remove(); cb(c); };
+  no.addEventListener('click', () => end(null));
+  ok.addEventListener('click', () => { const S = Math.min(1600, Math.max(512, Math.round(D / sc))), k = S / D, c = document.createElement('canvas'); c.width = c.height = S; const y = c.getContext('2d');   /* 원 지름 = 사진 원본 해상도만큼 (최대 1600) */
+    y.fillStyle = '#000'; y.fillRect(0, 0, S, S); y.drawImage(im, (D / 2 + ox - W * sc / 2) * k, (D / 2 + oy - H * sc / 2) * k, W * sc * k, H * sc * k); end(c); });
+}
+function pdPick(done, k) { k = isPh(k) ? k : 'photo'; const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(inp); setTimeout(() => inp.remove(), 600000);   /* 형 2026-12-08 '아이폰에서 사진 골랐는데 적용 안 됨': 아이폰은 화면에 안 붙은 고르기 칸을 버려서 고른 뒤 신호가 안 올 수 있음 → 붙여 둠 */
   inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
-    im.onload = () => { const w = im.naturalWidth, h = im.naturalHeight, n = Math.min(w, h), S = Math.min(1600, n), c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(im, (w - n) / 2, (h - n) / 2, n, n, 0, 0, S, S); URL.revokeObjectURL(u);
-      let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem('alListenPhotoDisc', d); } catch (e2) {} }
-      pdUrl = d; pdApply(); try { delete cdPrImgs.photo; } catch (e) {} if (done) done(); else { lpVc = 'photo'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); pdTex(); } };   /* 이미 '내 사진'일 때 새로 고르면 setLpVc가 고르기 창을 또 열려고 해 새 사진이 안 붙던 것 → 바로 붙임 */   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
+    im.onload = () => phEdit(im, done ? 0.39 : R_LABEL / R_DISC, (c) => { URL.revokeObjectURL(u); if (!c) return;   /* 형 2026-12-08: 원형 틀에서 위치·크기 맞춘 뒤 저장 (CD 가운데 투명 테 / LP 라벨 자리를 점선으로) */
+      let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem(phStore(k), d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem(phStore(k), d); } catch (e2) {} }
+      PHU[k] = d; pdApply(); try { delete cdPrImgs[k]; } catch (e) {} dispatchEvent(new CustomEvent('apphoto')); if (done) done(); else { lpVc = k; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); pdTex(); } });   /* 이미 '내 사진'일 때 새로 고르면 setLpVc가 고르기 창을 또 열려고 해 새 사진이 안 붙던 것 → 바로 붙임 */   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
     im.onerror = () => URL.revokeObjectURL(u); im.src = u; };
   inp.click(); }
 pdApply();
 const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
-const VC_LIST = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['spiral', 'Spiral'], ['mimi', 'Mimi'], ['photo', 'My photo']];
-let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG && (v !== 'photo' || localStorage.getItem('alListenPhotoDisc')) ? v : 'black'; } catch (e) { return 'black'; } })();
+const VC_BASE = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['spiral', 'Spiral'], ['mimi', 'Mimi']], vcList = () => VC_BASE.concat(phSlots().map((k) => [k, 'My photo']));
+let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG && (!isPh(v) || PHU[v]) ? v : 'black'; } catch (e) { return 'black'; } })();
 pdTex();
-function setLpVc(v) { if (v === 'photo' && (!pdUrl || lpVc === 'photo') && !setLpVc.inPick) { setLpVc.inPick = 1; pdPick(); setLpVc.inPick = 0; return; } lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots();  pdTex(); }
+function setLpVc(v) { if (isPh(v) && (!PHU[v] || lpVc === v) && !setLpVc.inPick) { setLpVc.inPick = 1; pdPick(null, v); setLpVc.inPick = 0; return; } /* 빈 칸 = 새 사진, 고른 사진을 다시 누르면 바꾸기 */ lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots();  pdTex(); }
 function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'vc') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'vc';
-  pop.innerHTML = VC_LIST.map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join('');
+  pop.innerHTML = vcList().map((r, i) => (i === 1 ? '<div class="lbh"></div>' : '') + '<button type="button" data-vk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === lpVc ? 'on' : '') + '"><i style="' + vcStyle(r[0]) + '"></i></button>').join('');
   document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
 /* CD 인쇄면 (형 2026-12-06): 표지 그림 / 은색 반사면에 글자만(초기 CD) / 흰 인쇄 / 골드 CD */
-const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['gold', 'Gold'], ['dg', 'Yellow band'], ['philips', 'Red band'], ['decca', 'Blue & red'], ['emi', 'Red ring'], ['bluenote', 'Blue'], ['orange', 'Orange'], ['mimi', 'Mimi'], ['photo', 'My photo']];   /* 형 2026-12-07: 흰색·조용한 은색 뺌(다시 넣으려면 ['white', 'White'], ['ecm', 'Quiet silver'] 를 이 목록에), 미미 끝, 내 사진 추가 */   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
+const CDPR_LIST = [['cover', 'Album cover'], ['silver', 'Silver'], ['gold', 'Gold'], ['g-kpop-taeguk', 'K-pop taegeuk'], ['g-kpop-bubble', 'K-pop bubble'], ['g-hiphop-star', 'Hip-hop star'], ['g-hiphop-type', 'Hip-hop type'], ['g-disco-star', 'Disco shooting star'], ['g-disco-heart', 'Disco heart'], ['g-electronic', 'Electronic white'], ['g-electronic-dance', 'Electronic dancers'], /* 형 2026-12-08: LP 장르 라벨 8개를 CD 인쇄로도 (라벨 원만 잘라 판 전체에) */ ['dg', 'Yellow band'], ['philips', 'Red band'], /* 형 2026-12-08: 파랑·빨강 줄·주황 뺌 — 되살리려면 ['decca', 'Blue & red'] (빨간 띠 뒤), ['orange', 'Orange'] (파랑 뒤) */ ['emi', 'Red ring'], ['bluenote', 'Blue'], ['mimi', 'Mimi']], cdList = () => CDPR_LIST.concat(phSlots().map((k) => [k, 'My photo']));   /* 형 2026-12-07: 흰색·조용한 은색 뺌(다시 넣으려면 ['white', 'White'], ['ecm', 'Quiet silver'] 를 이 목록에), 미미 끝, 내 사진 추가 */   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
 const CDPR_IMG = { mimi: './vinyl/mimi-disc.jpg?v=1' };   /* 6종 CD 인쇄는 그림 대신 코드로 (형 2026-12-07, cd/cd-ink.js) — 옛 아리 그림은 cdprint/ 에 남겨 둠 */
 const CDPR_BG = { mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover', dg: 'url(./cdprint/cd-dg-s.jpg?v=1) center/cover', philips: 'url(./cdprint/cd-philips-s.jpg?v=1) center/cover', decca: 'url(./cdprint/cd-decca-s.jpg?v=1) center/cover', emi: 'url(./cdprint/cd-emi-s.jpg?v=1) center/cover', ecm: 'url(./cdprint/cd-ecm-s.jpg?v=1) center/cover', bluenote: 'url(./cdprint/cd-bluenote-s.jpg?v=1) center/cover', silver: 'conic-gradient(from 30deg,#cfd2d6,#f2f3f5,#b9c4d0,#e9e2d4,#cfd2d6,#f4f4f6,#c3cbd6,#cfd2d6)', white: '#e8e6e1', gold: 'conic-gradient(from 30deg,#c9952f,#f3d27a,#b07d22,#e9c262,#c9952f,#f6dc8c,#b8862a,#c9952f)' };
 const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: 은색 위에 그 인쇄를 작게 */
@@ -1562,12 +1603,12 @@ const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: �
   const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.scale(160 / 1024, 160 / 1024);
   try { drawInk(x, k, (album && album.title) || 'Album', (album && album.artist) || 'Artist', ((album && album.tracks) || []).map((t) => t.title || '')); } catch (e) {}
   return (inkThumbs[key] = 'url(' + c.toDataURL('image/png') + ') center/cover,' + CDPR_BG.silver); }
-const cdPrStyle = (k) => { if (k === 'photo') return '--vcb:' + VC_BG.photo; if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
-let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; } catch (e) { return 'cover'; } })();
+const cdPrStyle = (k) => { if (isPh(k)) return '--vcb:' + VC_BG[k]; if (k.startsWith('g-')) return '--vcb:url(labels/ap-' + k.slice(2) + '-s.jpg) center/cover'; if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
+let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) || (isPh(v) && PHU[v]) ? v : 'cover'; } catch (e) { return 'cover'; } })();
 const cdPrImgs = {};   /* 그림 판(미미·옛 레이블)은 한 번 불러 두고 다시 씀 */
-function cdPrApply() { if (!cd) return; const k = cdPr /* 한 색 모드: 표지를 그 색 명암으로 */, u = k === 'photo' ? pdUrl : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
-  if (cdPrImgs[k]) { cd.setPrint(k, cdPrImgs[k]); return; } const im = new Image(); im.onload = () => { cdPrImgs[k] = im; if (cdPr === k) try { cd.setPrint(k, im); } catch (e) {} }; im.src = u; }
-function setCdPr(v) { cdPr = CDPR_LIST.some((r) => r[0] === v) ? v : 'cover'; try { localStorage.setItem('alListenCdPr', cdPr); } catch (e) {} cdPrApply(); }
+function cdPrApply() { if (!cd) return; const k = cdPr /* 한 색 모드: 표지를 그 색 명암으로 */, G = k.startsWith('g-') && LP_LABELS[k.slice(2)], u = isPh(k) ? PHU[k] : G ? G.src : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
+  if (cdPrImgs[k]) { cd.setPrint(k, cdPrImgs[k]); return; } const im = new Image(); im.onload = () => { let pic = im; if (G && G.c) { const [cx, cy, r] = G.c, c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(im, cx - r, cy - r, r * 2, r * 2, 0, 0, 1024, 1024); pic = c; } /* LP 라벨: 라벨 원만 잘라 CD 판 크기로 */ cdPrImgs[k] = pic; if (cdPr === k) try { cd.setPrint(k, pic); } catch (e) {} }; im.src = u; }
+function setCdPr(v) { cdPr = CDPR_LIST.some((r) => r[0] === v) || (isPh(v) && PHU[v]) ? v : 'cover'; try { localStorage.setItem('alListenCdPr', cdPr); } catch (e) {} cdPrApply(); }
 cdPrApply();
 /* 테이프 종류 (형 2026-12-07 튜닝) — TAPE 1·2 같이 (카세트 앞면 그림을 같이 씀) */
 const TT_LIST = [['normal', 'Normal (Type I)'], ['chrome', 'Chrome (Type II)'], ['metal', 'Metal (Type IV)']];
@@ -1613,11 +1654,11 @@ function openTtPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (
 }
 function openCdPrPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'cdpr') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'cdpr';
-  pop.innerHTML = CDPR_LIST.map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === cdPr ? 'on' : '') + '"><i style="' + cdPrStyle(r[0]) + '"></i></button>').join('');
+  pop.innerHTML = cdList().map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" class="' + (r[0] === cdPr ? 'on' : '') + '"><i style="' + cdPrStyle(r[0]) + '"></i></button>').join('');
   document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {} lbMore(pop);
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if (!b) return; e.stopPropagation(); const v = b.dataset.pk; pop.remove();
-    if (v === 'photo' && (!pdUrl || cdPr === 'photo')) { pdPick(() => { delete cdPrImgs.photo; setCdPr('photo'); }); return; }   /* 내 사진: 사진이 없거나 이미 골랐으면 파일 고르기 */
+    if (isPh(v) && (!PHU[v] || cdPr === v)) { pdPick(() => { delete cdPrImgs[v]; setCdPr(v); }, v); return; }   /* 빈 칸 = 새 사진, 고른 사진을 다시 누르면 바꾸기 (형 2026-12-08 여러 장) */   /* 내 사진: 사진이 없거나 이미 골랐으면 파일 고르기 */
     setCdPr(v); });
 }
 /* CD 1 스테빌라이저(누름쇠) 교체 (형 2026-12-06: 카트리지 대신) — CD 2는 누름쇠 없음 */
@@ -1879,7 +1920,7 @@ function tick() {
     if (pl && cd1Off && !CD2ON()) cd1Off = false;   /* 목록에서 틀면 전원 켜짐 */
     try { cd.draw({ mono: MONO(), toon, stab: cdStab, jacket: jkFloor(), cdCase, ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: MONOF() ? 'black' : cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: -0.5 * Math.PI - v01 * 5 / 3 * Math.PI /* 0 = 6시 → 100% = 4시 (형 2026-12-01: 평소 10시쯤, 4시 넘으면 불안해서 막음) */, lit: cd1Off ? 0 : 1, power: !cd1Off, distK: (S.distK || 1) * (jkFloor() ? 1.32 : 1) /* 케이스 바닥: 케이스까지 들어오게 뒤로 */ * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: (S.shiftY || 0) + (jkFloor() ? 0.05 : 0), pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
     if (frame++ % 15 === 0) hud(); return; }
-  try { renderer.draw({ toon, cart: lpCart, vc: lpVc, jacket: jkFloor(), lid: lidTick(), discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: model === 'dj' ? DJ_SKINS[djFin] : SKINS[skin], mono: MONO(), faderY: S.faderY || 0, dialV: dialV(), ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
+  try { renderer.draw({ toon, cart: lpCart, vc: isPh(lpVc) ? 'photo' : lpVc /* 사진 여러 장 — 그리기는 모두 '사진 판' */, jacket: jkFloor(), lid: lidTick(), discUp: lpUp(), press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: model === 'dj' ? DJ_SKINS[djFin] : SKINS[skin], mono: MONO(), faderY: S.faderY || 0, dialV: dialV(), ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { if (!frame) console.error(e); }
   if (snapReq) { const f = snapReq; snapReq = null; try { f(canvas); } catch (e) {} }
   if (frame++ % 15 === 0) hud();
 }

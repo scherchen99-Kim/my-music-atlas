@@ -258,6 +258,8 @@ const D = {
   'Jazz': ['재즈', 'ジャズ', '爵士', 'Jazz'], 'Soundtrack': ["영화음악", "サウンドトラック", "原声带", "Bandas sonoras"], 'Pop / Rock': ['팝 / 록', 'ポップ / ロック', '流行 / 摇滚', 'Pop / Rock'],
   'Korean': ['한국 음악', '韓国音楽', '韩国音乐', 'Coreana'], 'Electronic': ['전자음악', 'エレクトロニック', '电子', 'Electrónica'], 'World': ['월드', 'ワールド', '世界音乐', 'Música del mundo'],
   /* 창·단추 설명 */
+  'Cancel': ['취소', 'キャンセル', '取消', 'Cancelar'], 'Save': ['저장', '保存', '保存', 'Guardar'],   /* 사진 맞추기 창 (2026-12-08) */
+  'Drag to move. Pinch or scroll to resize.': ['끌어서 옮기고, 두 손가락이나 휠로 크기를 바꾸세요.', 'ドラッグで移動、ピンチかスクロールで拡大・縮小します。', '拖动可移动，双指或滚轮可缩放。', 'Arrastra para mover. Pellizca o desplaza para cambiar el tamaño.'],
   'Close': ['닫기', '閉じる', '关闭', 'Cerrar'], 'Home': ['처음으로', 'ホーム', '首页', 'Inicio'], 'Play': ['재생', '再生', '播放', 'Reproducir'], 'Next': ['다음', '次へ', '下一首', 'Siguiente'], 'Previous': ['이전', '前へ', '上一首', 'Anterior'],
   'Hide text': ["글자 숨기기", "文字を非表示", "隐藏文字", "Ocultar texto"], 'Hide / show text': ['글자 숨기기 / 보이기', '文字の表示 / 非表示', '隐藏 / 显示文字', 'Ocultar / mostrar texto'],
   'Show cover large': ['표지 크게 보기', 'ジャケットを大きく表示', '放大显示封面', 'Ver portada grande'],
