@@ -436,7 +436,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     const dpr = Math.min(2, window.devicePixelRatio || 1) /* 아이폰도 2배 (형 2026-12-07 '톱니 느낌') — 예전 1.5 */, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const cam = this.camera(st);
-    const spin = G.Rz(-st.thp), discM = G.chain(G.T(0, 0, st.discUp || 0), spin, G.T(ecc[0], ecc[1], 0)); /* LP 고르면 판이 위에서 내려앉음 (형 2026-12-01) */
+    const spin = G.Rz(-st.thp), fl = st.flip || 0, flM = (() => { const m = G.ident(), c = Math.cos(fl), s = Math.sin(fl); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; })() /* 판 뒤집기 (형 2026-12-09 A·B면): 지름을 축으로 돌림 */, discM = G.chain(G.T(0, 0, st.discUp || 0), flM, spin, G.T(ecc[0], ecc[1], 0)); /* LP 고르면 판이 위에서 내려앉음 (형 2026-12-01) */
     const cueM = G.chain(G.T(PIVOT_X + 0.042, PIVOT_Y - 0.046, -0.0135), G.Rz(-Math.PI / 2), /* 앞뒤 방향 — 앞쪽으로 (형 2026-12-04: 90° 틀렸던 것) */ G.Ry(-0.42 * Math.max(0, Math.min(1, (st.zt || 0) / 5e-3)))); /* 바늘 높이만큼 레버가 위로 (최대 약 24°) */
     const arm = G.chain(G.T(PIVOT_X, PIVOT_Y, PIVOT_H), G.Rz(st.al), G.Ry(-Math.asin(Math.max(-0.2, Math.min(0.2, st.zt / ARM_LE)))));
     const head = G.chain(arm, G.T(ARM_LE, 0, 0), G.Rz(-ARM_BETA)), armS = G.chain(arm, G.Rz(SANG)), headS = G.chain(arm, G.T(ARM_LE, 0, 0)); // 뒤쪽 추를 일자 관과 한 줄로
