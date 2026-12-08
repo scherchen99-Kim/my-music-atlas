@@ -325,7 +325,7 @@ export class TapeRenderer {
   }
   /* 테이프 종류 (형 2026-12-07 튜닝): normal = TYPE I 갈색 산화철 / chrome = TYPE II 검은 갈색 / metal = TYPE IV 검정 — 창 안 테이프 색과 라벨 표기가 바뀜 */
   /* 라벨 (형 2026-12-07 튜닝): cover = 앨범 표지·대표색(지금 것) / white = 흰 종이에 손글씨 / stripe = 80년대 줄무늬 / kraft = 갈색 크라프트지 / black = 검정에 금박 / silver = 은박 */
-  setLabelStyle(k) { this.lstyle = ['cover', 'white', 'stripe', 'kraft', 'black', 'silver', 'stereo'].includes(k) ? k : 'cover'; this.faceKey = ''; }
+  setLabelStyle(k, img, circ) { if (img) { this.lstyle = 'pic'; this.limg = img; this.lcirc = !!circ; this.lpk = k; this.faceKey = ''; return; } /* 형 2026-12-08: 장르 라벨(원 그림 → 가운데를 크게)·내 사진(라벨 틀로 잘라 옴) */ this.lstyle = ['cover', 'white', 'stripe', 'kraft', 'black', 'silver', 'stereo'].includes(k) ? k : 'cover'; this.limg = null; this.faceKey = ''; }
   /* 껍데기 색 (형 2026-12-07 튜닝): 실사 검정 카세트 그림에 색을 '밝게 얹기(screen)'로 입힘 — 결·그림자는 그대로, 나사는 원래 은색 */
   setShell(k) { this.shell = TAPE_SHELL[k] !== undefined ? k : 'black'; this.faceKey = ''; }
   _bodyFor(P) { const k = this.shell || 'black', C = TAPE_SHELL[k]; if (!C) return P.body; this._bodies = this._bodies || {}; if (this._bodies[k]) return this._bodies[k];
@@ -367,7 +367,7 @@ export class TapeRenderer {
   }
   drawFace(q, aL, aR) {
     const P = this.pics; if (!P.ok) { if (!this.faceInit) { this.faceInit = 1; const c = this.fc, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.fillRect(0, 0, c.width, c.height); this._upload(this.tex.art, c); } return; }
-    const key = [Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist, !!this.img, this.ttype || 'normal', this.lstyle || 'cover', this.shell || 'black'].join('|');
+    const key = [Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist, !!this.img, this.ttype || 'normal', this.lstyle === 'pic' ? 'pic:' + this.lpk : this.lstyle || 'cover', this.shell || 'black'].join('|');
     const now = performance.now(); if (key === this.faceKey || (this.faceKey && now - (this.faceAt || 0) < 50 && this.faceKey.split('|').slice(3).join('|') === key.split('|').slice(3).join('|'))) return;
     this.faceKey = key; this.faceAt = now;
     const c = this.fc, x = c.getContext('2d'), k = c.width / 1568;
@@ -408,9 +408,11 @@ export class TapeRenderer {
     else if (LS === 'kraft') { x.fillStyle = '#b48d63'; x.fillRect(100, 110, 1370, 600); x.globalAlpha = 0.08; for (let i = 0; i < 900; i++) { x.fillStyle = i % 2 ? '#5a3d22' : '#e6cfa8'; x.fillRect(100 + ((i * 397) % 1370), 110 + ((i * 211) % 600), 3, 2); } x.globalAlpha = 1; /* 종이 결 */ }
     else if (LS === 'black') { x.fillStyle = '#121212'; x.fillRect(100, 110, 1370, 600); x.strokeStyle = '#b89a52'; x.lineWidth = 3; rr6(124, 138, 1320, 545, 24); x.stroke(); /* 금 테 */ }
     else if (LS === 'stereo') { x.fillStyle = '#f2ece0'; x.fillRect(100, 110, 1370, 600); stereoBand(x, 100, 117, 1370, 92, this.title); /* 옛 LP 스테레오 띠 (형 2026-12-07) */ }
+    else if (LS === 'pic' && this.limg) { const im = this.limg; try { if (this.lcirc) { const S = 1300; x.drawImage(im, 784 - S / 2, 500 - S / 2, S, S); } /* 원 라벨: 크게 + 아래로 내려서 원 윗부분 그림(로고 글자)이 창 위 띠에 오게. 원 밖 모서리는 listen.js가 테 색으로 채워 둠 */ else { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(1362 / w, 587 / h); x.drawImage(im, 784 - w * s / 2, 410.5 - h * s / 2, w * s, h * s); } } catch (e) {} }
     else if (LS === 'silver') { const g = x.createLinearGradient(0, 117, 0, 704); g.addColorStop(0, '#e9eaec'); g.addColorStop(0.45, '#b9bcc1'); g.addColorStop(0.55, '#d4d6da'); g.addColorStop(1, '#9fa3a9'); x.fillStyle = g; x.fillRect(100, 110, 1370, 600); }
     x.restore();
     if (LS === 'cover' && this.img) { x.save(); rr6(133, 140, 178, 178, 6); x.clip(); const im = this.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(178 / w, 178 / h); try { x.drawImage(im, 222 - w * s / 2, 229 - h * s / 2, w * s, h * s); } catch (e) {} x.restore(); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.25)'; rr6(133, 140, 178, 178, 6); x.stroke(); }
+    if (LS !== 'pic') { /* 그림 라벨엔 글자 없음 (형 2026-12-08) */
     const fit = (t, f, max) => { x.font = f; let s2 = String(t || ''); const o = s2; while (s2.length > 3 && x.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === o ? s2 : s2.replace(/\s+$/, '') + '…'; };
     x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     const f1 = '700 62px Pretendard, -apple-system, sans-serif', f2 = '500 42px Pretendard, -apple-system, sans-serif';
@@ -421,7 +423,7 @@ export class TapeRenderer {
       const pill = () => { x.beginPath(); x.moveTo(bx + bh / 2, by); x.lineTo(bx + bw - bh / 2, by); x.arc(bx + bw - bh / 2, by + bh / 2, bh / 2, -Math.PI / 2, Math.PI / 2); x.lineTo(bx + bh / 2, by + bh); x.arc(bx + bh / 2, by + bh / 2, bh / 2, Math.PI / 2, Math.PI * 1.5); x.closePath(); };
       if (TT === 'chrome') { pill(); x.fillStyle = '#1d4fa8'; x.fill(); x.fillStyle = '#fff'; x.font = '800 30px Pretendard, -apple-system, sans-serif'; x.fillText('HIGH  ·  CrO₂', bx + bw / 2, by + bh / 2 + 2); }
       else if (TT === 'metal') { pill(); const g = x.createLinearGradient(bx, by, bx + bw, by + bh); g.addColorStop(0, '#5b5f66'); g.addColorStop(0.35, '#e4e6ea'); g.addColorStop(0.55, '#9a9ea6'); g.addColorStop(1, '#3d4046'); x.fillStyle = g; x.fill(); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.45)'; x.stroke(); x.fillStyle = '#111'; x.font = '900 32px Pretendard, -apple-system, sans-serif'; x.fillText('METAL', bx + bw / 2, by + bh / 2 + 2); }
-      x.globalAlpha = 0.6; x.fillStyle = ink; x.textAlign = 'right'; x.font = '600 26px Pretendard, -apple-system, sans-serif'; x.fillText('C - 6 0', TT === 'normal' ? 1432 : bx - 24, by + bh / 2 + 2); /* 종류 단추를 빼서(형 2026-12-07) 보통은 C-60만 */ x.textBaseline = 'alphabetic'; } /* STEREO는 문에 인쇄했으니 라벨엔 C-60만 (형 2026-11-29: 겹침) */ x.globalAlpha = 1;
+      x.globalAlpha = 0.6; x.fillStyle = ink; x.textAlign = 'right'; x.font = '600 26px Pretendard, -apple-system, sans-serif'; x.fillText('C - 6 0', TT === 'normal' ? 1432 : bx - 24, by + bh / 2 + 2); /* 종류 단추를 빼서(형 2026-12-07) 보통은 C-60만 */ x.textBaseline = 'alphabetic'; } /* STEREO는 문에 인쇄했으니 라벨엔 C-60만 (형 2026-11-29: 겹침) */ x.globalAlpha = 1; }
     lab(); const gp = x.createLinearGradient(0, 117, 0, 704); gp.addColorStop(0, 'rgba(255,255,255,.12)'); gp.addColorStop(0.5, 'rgba(255,255,255,0)'); gp.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = gp; x.fill('evenodd'); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.3)'; x.stroke();
     x.beginPath(); x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke();
     this._upload(this.tex.art, c);
