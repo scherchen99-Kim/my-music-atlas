@@ -1666,8 +1666,8 @@ function tlApply() { const k = tpLabel; if (!tape) return; const G = tlSrc(k), u
   if (tlImgs[k]) { try { tape.setLabelStyle(k, tlImgs[k], !!G); } catch (e) {} return; }
   const im = new Image(); im.onload = () => { const pic = G ? circCrop(im, G.c, 1024) : im; tlImgs[k] = pic; if (tpLabel === k) try { tape.setLabelStyle(k, pic, !!G); } catch (e) {} }; im.src = u; }
 function setTpLabel(v, force) { if (isTph(v) && !force && (!PHT[v] || tpLabel === v)) { pdPick(() => { delete tlImgs[v]; setTpLabel(v, 1); }, v); return; }   /* 빈 칸(+) = 새 사진, 고른 사진을 다시 누르면 바꾸기 (LP·CD와 같게) */
-  tpLabel = tlOk(v) ? v : 'cover'; try { localStorage.setItem('alListenTapeLabel', tpLabel); } catch (e) {} tlApply(); if (typeof skinDots === 'function') skinDots(); }
-setTpLabel(tpLabel, 1);
+  tpLabel = tlOk(v) ? v : 'cover'; try { localStorage.setItem('alListenTapeLabel', tpLabel); } catch (e) {} tlApply(); if (force !== 2 && typeof skinDots === 'function') skinDots(); }
+setTpLabel(tpLabel, 2);   /* 처음 한 번: 점 목록(VINT_DOTS)은 아래에서 만들어지므로 skinDots 부르지 않음 — LP로 열면 검은 화면 되던 오류 (형 2026-12-08) */
 function openTlPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'tl') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop vcpop'; pop.dataset.k = 'tl';
   pop.innerHTML = tlList().map((r) => '<button type="button" data-pk="' + r[0] + '" aria-label="' + r[1] + '" title="' + r[1] + '" class="' + (r[0] === tpLabel ? 'on' : '') + (isTph(r[0]) && !PHT[r[0]] ? ' add' : '') + '"><i style="' + tlStyle(r[0]) + '"></i></button>').join('');
