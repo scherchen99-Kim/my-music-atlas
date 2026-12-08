@@ -176,7 +176,7 @@ const Q = new URLSearchParams(location.search);
     requestAnimationFrame(frame);
   });
   addEventListener('DOMContentLoaded', () => { // 출처: 다섯 음반 모두 (CC BY는 표기가 조건)
-    const c = document.querySelector('.credit'); if (c) { c.innerHTML = '<a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a>'; return; } /* 형 2026-11-30: 출처는 새 창에 — 화면을 덮고 버튼을 가렸음 */ if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
+    const c = document.querySelector('.credit'); if (c) { c.innerHTML = '<span class="cpy">© 2026 Analog Play. All rights reserved.</span> · <a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a>'; return; } /* Copyright (형 2026-12-08 'B 문구') */ /* 형 2026-11-30: 출처는 새 창에 — 화면을 덮고 버튼을 가렸음 */ if (c) c.insertAdjacentHTML('beforeend', ' · Music: ' + ALBUMS.map((x) => '<a href="' + x.src + '" target="_blank" rel="noopener">' + x.artist + '</a> (' + x.lic + ')').join(', ') + ALBUMS.filter((x) => x.photo).map((x) => ' · Cover photo: <a href="' + x.photo.src + '" target="_blank" rel="noopener">' + x.photo.by + '</a>').join(''));
   });
 }
 }

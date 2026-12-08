@@ -101,7 +101,7 @@ if (Q.get('mini') !== '1') {
       + (!ron ? N(L.rOff.replace('{x}', x)) : '') + (msg ? N(esc(msg)) : ''));
   };
   const draw = () => { const y = pn.querySelector('.st-body') ? pn.querySelector('.st-body').scrollTop : 0; const f = pn.querySelector('.st-add input'), fv = f ? f.value : '', ff = f && document.activeElement === f;
-    pn.innerHTML = '<div class="st-top"><b>' + t().set + '</b><button class="st-x" aria-label="' + t().close + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="st-body">' + library() + output() + sound() + general() + '</div>';
+    pn.innerHTML = '<div class="st-top"><b>' + t().set + '</b><button class="st-x" aria-label="' + t().close + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="st-body">' + library() + output() + sound() + general() + '<p class="st-cpy">© 2026 Analog Play. All rights reserved. · <a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a></p></div>'; /* Copyright — 아이폰에만 보임 (형 2026-12-08) */
     pn.querySelector('.st-body').scrollTop = y; const g = pn.querySelector('.st-add input'); if (g) { g.value = fv; if (ff) g.focus(); } };
 
   const load = () => (AB() ? fetch(AB() + '/api/state', { cache: 'no-store' }) : Promise.reject()).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { st = d; err = ''; }).catch(() => { err = 'off'; })

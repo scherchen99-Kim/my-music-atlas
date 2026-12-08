@@ -3,6 +3,7 @@
   "k": "80s",
   "name": "80s Pop",
   "genre": "Pop hits from the 1980s",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video116/v4/cb/93/77/cb93771a-8a64-4fdb-c3ef-d8f8296ea975/dj.qryxponk.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "275530279",
@@ -160,6 +161,7 @@
   "k": "90s",
   "name": "90s Hits",
   "genre": "Pop, R&B and rock hits from the 1990s",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video126/v4/97/94/f6/9794f6ec-9332-e291-d109-aea377f4d8af/dj.zsiewudu.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "1445847344",
@@ -317,6 +319,7 @@
   "k": "citypop",
   "name": "City Pop",
   "genre": "Japanese city pop and its modern revival (Japanese and Korean artists)",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video118/v4/6f/6b/47/6f6b4749-35d0-5e80-99db-d1288789eb55/4538182634608.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "1123516021",
@@ -419,6 +422,7 @@
   "k": "kpop",
   "name": "K-Pop",
   "genre": "K-pop hits from the 2010s and 2020s",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video126/v4/3f/73/75/3f7375f5-b33c-b1a3-4632-8b578acd45e0/Job8b8eb6c3-7496-4213-ad22-e9568d9ba339-128979352-PreviewImage_preview_image_210766_video_sdr-Time1645251540333.png/320x180mv.jpg",
   "v": [
    {
     "id": "1610820817",
@@ -576,6 +580,7 @@
   "k": "hiphop",
   "name": "Hip-Hop",
   "genre": "Hip-hop classics and modern hits",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video124/v4/2a/fe/fc/2afefced-5239-23d1-a286-22851cba0778/dj.ibqqsnxf.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "275081369",
@@ -733,6 +738,7 @@
   "k": "rock",
   "name": "Rock Classics",
   "genre": "Classic rock and alternative rock",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video211/v4/62/1f/88/621f889e-240d-fd71-88d0-ed21d348a5c0/1968738476100101.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "6783150036",
@@ -890,6 +896,7 @@
   "k": "jazz",
   "name": "Jazz Live",
   "genre": "Jazz live performances and jazz music videos",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video122/v4/fe/78/16/fe78161e-875e-520a-3f68-5c960ca78d33/dj.sanrxsex.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "720135087",
@@ -1047,6 +1054,7 @@
   "k": "acoustic",
   "name": "Acoustic",
   "genre": "Acoustic, unplugged and stripped-down performances",
+  "img": "https://is1-ssl.mzstatic.com/image/thumb/Video/fb/57/37/mzi.vycduaxc.jpg/320x180mv.jpg",
   "v": [
    {
     "id": "1445836556",

@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=18'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=18'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm36'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj13';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
@@ -19,7 +19,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=30'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=57'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -134,7 +134,7 @@ function setModel(v) { model = v === 'vintage' || v === 'dj' ? v : 'modern'; /* 
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
 const VIEWS = { top: { az: 0, el: 1.55, k: 0.651, y: 0.07 }, r45: { az: -0.785, el: 0.62, k: 0.64, y: 0.12 }, l45: { az: 0.785, el: 0.62, k: 0.688, y: 0.13 }, front: { az: 0, el: 0.74, k: 0.67, y: 0.10 }, phone: { az: 0, el: 0.74, k: 0.8, y: 0.04 }, ph_top: { az: 0, el: 1.55, k: 0.86, y: -0.02 }, ph_r45: { az: -0.785, el: 0.62, k: 1.06, y: 0.07 }, ph_l45: { az: 0.785, el: 0.62, k: 1.02, y: 0.03 }, mini: { az: -0.35, el: 0.55, k: 0.6, y: 0.1 }, tv_front: { az: 0, el: 0.04, k: 0.67, y: 0.10 }, /* FRONT: 지평선이 TV 한가운데 (형 2026-11-30) */ tv_r45: { az: -0.42, el: 0.30, k: 0.67, y: 0.10 }, tv_l45: { az: 0.42, el: 0.30, k: 0.67, y: 0.10 }, /* TV 고정 각도 (형 2026-11-30 캡처 셋) */ miniTop: { az: 0.5, el: 1.5, k: 0.36, y: 0.0 }, miniSide: { az: 0, el: 0.26, k: 0.58, y: 0.02 } }, FREE = { k: 0.67, y: 0.10 } /* FREE 시작 = FRONT와 같은 자리 (형 2026-11-30) */; let freeK = 1; // FREE에서만 휠·손가락 확대, 오른쪽 버튼(또는 Shift)으로 끌면 이동 (형 2026-11-28: 재미로)
-const TV_FREE = { az: 0, el: 0.02 }; /* TV FREE 시작: 정면 (형 2026-12-08 '기울어져 있어 정면으로', 아이폰 저장값과 같은 높이 — 옛 el 0.16 윗면 살짝) — VIEWS 밖에 둠: tv_ 이름이면 고정 각도로 잘못 잡혀 크기 계산이 깨짐 */
+const TV_FREE = { get az() { return typeof tvModel !== 'undefined' && tvModel === 2 ? -0.04 : 0; }, el: 0.02 }; /* TV 2는 몸체가 살짝 돌아가 있어 아이폰 저장값(az -0.04)처럼 반대로 돌려 정면 (형 2026-12-08 'TV2도 기울어져 있음') */ /* TV FREE 시작: 정면 (형 2026-12-08 '기울어져 있어 정면으로', 아이폰 저장값과 같은 높이 — 옛 el 0.16 윗면 살짝) — VIEWS 밖에 둠: tv_ 이름이면 고정 각도로 잘못 잡혀 크기 계산이 깨짐 */
 const VSAVED = (() => { try { const v = localStorage.getItem('alListenView'); return ['front', 'top', 'r45', 'l45'].includes(v) ? v : ''; } catch (e) { return ''; } })(); /* 형 2026-11-30: 기본은 FREE(시작은 FRONT 자리), 고정 각도에서 닫았으면 그 각도로 열기 */
 let view = VSAVED && PHONE ? (VSAVED === 'front' ? 'phone' : 'ph_' + VSAVED) : '', camT = null; /* 데스크탑은 늘 FREE로 시작 (형 2026-12-04: FREE = 홈 화면) */
 const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).el;
@@ -1112,19 +1112,19 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.classList.contains('open')) lb.classList.remove('open'); });
     /* TV 목록 창 (형 2026-12-08 'Apple / YouTube / 내 파일로 나누고 Apple 고르면 목록'): TV일 때 앨범 단추 = 영상 고르기. 앨범 창과 같은 모양. Roon은 영상이 없어 뺌 */
     const tvs = document.createElement('div'); tvs.id = 'tv-sheet'; tvs.className = 'al-sheet'; document.body.appendChild(tvs);
-    let tvFirst = true, tvSrc = 'youtube', tvTop = null, tvLib = null, tvBusy = false, tvCh = null, tvChOn = -1, tvChL = null; const tvChV = {}; /* Apple 채널 (형 2026-12-08): tvCh = 채널 목록 파일, tvChOn = 지금 튼 채널, tvChL = 그 채널 영상들 */ fetch('./tv/am-channels.json?v=2').then((r) => (r.ok ? r.json() : [])).then((d) => { tvCh = (d || []).filter((c) => c.v && c.v.length); }).catch(() => { tvCh = []; }); try { const v = localStorage.getItem('apTvSrc'); if (v === 'apple' || v === 'mine') tvSrc = v; } catch (e) {} swipeClose(tvs);
-    const TVSI = { apple: SRCI.apple, youtube: '<span>YouTube</span>', mine: '<span>My Videos</span>' };
+    let tvFirst = true, tvSrc = 'youtube', tvTop = null, tvLib = null, tvBusy = false, tvCh = null, tvChOn = -1, tvChL = null; const tvChV = {}; /* Apple 채널 (형 2026-12-08): tvCh = 채널 목록 파일, tvChOn = 지금 튼 채널, tvChL = 그 채널 영상들 */ fetch('./tv/am-channels.json?v=3').then((r) => (r.ok ? r.json() : [])).then((d) => { tvCh = (d || []).filter((c) => c.v && c.v.length); }).catch(() => { tvCh = []; }); try { const v = localStorage.getItem('apTvSrc'); if (v === 'apple' || v === 'mine') tvSrc = v; } catch (e) {} swipeClose(tvs);
+    const TVSI = { apple: SRCI.apple, youtube: '<svg class="si f" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6z"/></svg><span>YouTube</span>' /* 로고 (형 2026-12-08) — 흰색 한 색 */, mine: '<span>My Videos</span>' };
     const tvLoad = () => { const W = window.apAM; if (!W || tvBusy) return; tvBusy = true; Promise.all([W.topVideos().catch(() => []), W.load().then((m) => (m.isAuthorized ? W.videos() : null)).catch(() => null)]).then(([t, l]) => { tvTop = t || []; tvLib = l; }).finally(() => { tvBusy = false; if (tvs.classList.contains('open')) tvDraw(); tvLists(); }); };
     const tvLists = () => { try { buildStrip(); } catch (e) {} try { tvListFill(); } catch (e) {} }; /* 아래 줄·오른쪽 목록 = 위에서 고른 칸만 (형 2026-12-08) */
     const tvPlayFrom = (L, k) => { if (!tvO || !L || !L[k]) return; const ai = TVCH.findIndex((x) => x.amv); tvS.ch = ai; try { localStorage.setItem('alListenTvCh', ai); } catch (x) {} if (!tvS.on) { tvS.on = true; tvS.bootAt = Date.now(); tvO.power(true); tvO.setVol(tvS.vol); if (tvModel === 2 && tvS.vol < 0.05) tvSetVol(0.3); powerSnd(true); } tvS.tuneAt = Date.now(); tvO.cur = ai; tvO.amPlay(L, k); tvHud(); };
     window.__tvSrc = () => tvSrc; window.__tvVids = () => { if (tvChOn >= 0 && tvChL) return tvChL.map((x, i) => ({ x, a: 'data-tq="' + i + '"' })); if (!tvTop && !tvBusy) setTimeout(tvLoad, 0); return [...(tvLib || []).map((x, i) => ({ x, a: 'data-tl="' + i + '"' })), ...(tvTop || []).map((x, i) => ({ x, a: 'data-tt="' + i + '"' }))]; };
     window.__tvPlayV = (b) => { if (b.dataset.tq != null) { tvPlayFrom(tvChL, +b.dataset.tq); return; } tvChOn = -1; tvChL = null; const lib = b.dataset.tl != null; tvPlayFrom(lib ? tvLib : tvTop, +(lib ? b.dataset.tl : b.dataset.tt)); };
     const tvRow = (x, a) => alRowH(x, a).replace('class="al-row"', 'class="al-row' + (tvO && tvO.amCur === x.id ? ' on' : '') + '"');
-    const tvBody = () => { if (tvSrc === 'youtube') return TVCH.map((c, i) => c.file || c.amv ? '' : '<button class="al-row tv-ch' + (tvS.on && tvS.ch === i ? ' on' : '') + '" data-tc="' + i + '"><span class="al-tx"><b>' + esc(c.name) + '</b><i>' + esc(c.genre) + '</i></span></button>').join('');
+    const tvBody = () => { if (tvSrc === 'youtube') return TVCH.map((c, i) => c.file || c.amv ? '' : alRowH({ title: c.name, artist: c.genre, img: c.channel ? 'tv/logo/' + c.channel + '.jpg' : '' }, 'data-tc="' + i + '"').replace('class="al-row"', 'class="al-row tv-ch tv-yt' + (tvS.on && tvS.ch === i ? ' on' : '') + '"')).join(''); /* 채널 로고 (형 2026-12-08) */
       if (tvSrc === 'mine') { const i = TVCH.findIndex((c) => c.file); return '<button class="al-row tv-ch" data-tmine="' + i + '"><span class="al-tx"><b>Choose videos</b><i>Video files on this device</i></span></button>'; }
       if (!tvTop && !tvBusy) setTimeout(tvLoad, 0); if (!tvTop) return '<p class="al-note">Loading…</p>';
       const on = window.apAM && window.apAM.on; return (on ? '' : '<div class="am-in"><p>Sign in to watch full music videos.</p><button type="button" class="tv-amin al-amin">Sign in to Apple Music</button></div>')
-        + (tvCh && tvCh.length ? '<h3 class="al-gr">Channels</h3>' + tvCh.map((c, i) => '<button class="al-row tv-ch' + (tvChOn === i ? ' on' : '') + '" data-tac="' + i + '"><span class="al-tx"><b>' + esc(c.name) + '</b><i>' + esc(c.genre) + '</i></span></button>').join('') : '')
+        + (tvCh && tvCh.length ? '<h3 class="al-gr">Channels</h3>' + tvCh.map((c, i) => alRowH({ title: c.name, artist: c.genre, img: c.img || '' }, 'data-tac="' + i + '"').replace('class="al-row"', 'class="al-row tv-ch' + (tvChOn === i ? ' on' : '') + '"')).join('') /* 채널 첫 영상 표지 (형 2026-12-08) */ : '')
         + (tvLib && tvLib.length ? '<h3 class="al-gr">Library</h3>' + tvLib.map((x, i) => tvRow(x, 'data-tl="' + i + '"')).join('') : '')
         + (tvTop.length ? '<h3 class="al-gr">Top music videos</h3>' + tvTop.map((x, i) => tvRow(x, 'data-tt="' + i + '"')).join('') : '<p class="al-note">No music videos.</p>'); };
     const tvDraw = () => { tvs.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-bar"><div class="al-src">' + ['apple', 'youtube', 'mine'].map((k) => '<button data-tsrc="' + k + '"' + (k === tvSrc ? ' class="on"' : '') + '>' + TVSI[k] + '</button>').join('') + '</div></div><div class="al-list">' + tvBody() + '</div></div>'; try { window.__i18n && window.__i18n.apply(tvs); } catch (e) {} };
@@ -1672,7 +1672,7 @@ if (!PHONE && !MINI && $('mdl')) { /* 데스크탑 (형 2026-12-03): 윗줄은 �
   $('deck').addEventListener('click', () => setTimeout(sync, 30)); addEventListener('resize', () => { mk = ''; sync(); }); setInterval(sync, 400); sync(); }
 for (const id of ['deck', 'mdl']) if ($(id)) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.closest('#one')) return; e.stopPropagation(); // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
   if (b.id === 'dcov') { try { localStorage.setItem('atlasDeckMode', 'cover'); AP() && AP().postMessage({ alDeckCover: true }, O); } catch (x) {} return; }
-  if (b.dataset.vm) { setTvModel(+b.dataset.vm); setDeck('tv'); } else if (b.dataset.tm) { const ch = deck === 'tape' && tapeModel !== +b.dataset.tm; setTapeModel(+b.dataset.tm); setDeck('tape'); if (ch) tapeIntro(); /* 모델 바꿔도 시작 장면 */ } else if (b.dataset.cm) { setCdModel(+b.dataset.cm); setDeck('cd'); } else if (b.dataset.m) { setModel(b.dataset.m); setDeck('lp'); } else if (b.dataset.d) setDeck(b.dataset.d);
+  if (b.dataset.vm) { setTvModel(+b.dataset.vm); setDeck('tv'); if (!PHONE && !view) camT = TV_FREE; /* 데스크탑: TV 1↔2 바꾸면 그 모델 정면으로 */ } else if (b.dataset.tm) { const ch = deck === 'tape' && tapeModel !== +b.dataset.tm; setTapeModel(+b.dataset.tm); setDeck('tape'); if (ch) tapeIntro(); /* 모델 바꿔도 시작 장면 */ } else if (b.dataset.cm) { setCdModel(+b.dataset.cm); setDeck('cd'); } else if (b.dataset.m) { setModel(b.dataset.m); setDeck('lp'); } else if (b.dataset.d) setDeck(b.dataset.d);
   try { localStorage.setItem('atlasDeckMode', deck); } catch (x) {} });
 $('snd').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSnd(b.dataset.m); });
 document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode));
