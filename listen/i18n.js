@@ -24,6 +24,7 @@ const D = {
   'Update Analog Play Connect to play Roon radio.': ['Roon 라디오를 틀려면 Analog Play Connect를 업데이트하세요.', 'Roon ラジオを再生するには Analog Play Connect を更新してください。', '要播放 Roon 电台，请更新 Analog Play Connect。', 'Actualiza Analog Play Connect para escuchar la radio de Roon.'],
   'Top music videos': ['인기 뮤직비디오', '人気ミュージックビデオ', '热门音乐视频', 'Videoclips populares'],
   'Sign in to listen to Apple Music radio.': ['로그인하면 Apple Music 라디오를 들을 수 있어요.', 'サインインすると Apple Music ラジオを聴けます。', '登录后可收听 Apple Music 电台。', 'Inicia sesión para escuchar la radio de Apple Music.'],
+  'Roon · Live radio': ['Roon · 실시간 라디오', 'Roon · ライブラジオ', 'Roon · 直播电台', 'Roon · Radio en directo'],
   'Apple Music · Live radio': ['Apple Music · 실시간 라디오', 'Apple Music · ライブラジオ', 'Apple Music · 直播电台', 'Apple Music · Radio en directo'],
   'Sign in to watch full music videos.': ['로그인하면 뮤직비디오 전체를 볼 수 있어요.', 'サインインするとミュージックビデオを全編見られます。', '登录后可观看完整音乐视频。', 'Inicia sesión para ver los videoclips completos.'],
   'Video files on this device': ['이 기기에 있는 영상 파일', 'このデバイスのビデオファイル', '此设备上的视频文件', 'Archivos de vídeo de este dispositivo'],
