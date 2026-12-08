@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=17'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=18'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj13';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=55'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=56'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -295,7 +295,7 @@ async function poll() {
 }
 // 아이폰 가로: 맨 아래 곡 번호 줄 (형 2026-11-30) — 누르면 그 곡, 라디오일 땐 주파수
 function buildStrip(a) { if (!PHONE) return; let el = $('tstrip'); if (!el) { el = document.createElement('div'); el.id = 'tstrip'; el.className = 'tstrip'; document.body.appendChild(el);
-    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if ((b.dataset.tl != null || b.dataset.tt != null) && window.__tvPlayV) { window.__tvPlayV(b); return; } if (b.dataset.c != null) { const t = $('tvlist') && $('tvlist').querySelector('[data-c="' + b.dataset.c + '"]'); if (t) t.click(); } else if (b.dataset.r != null) { const t = $('rlist') && $('rlist').querySelector('[data-r="' + b.dataset.r + '"]'); if (t) t.click(); } else { const t = $('list').querySelector('[data-i="' + b.dataset.i + '"]'); if (t) t.click(); } }); }
+    el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; if ((b.dataset.tl != null || b.dataset.tt != null || b.dataset.tq != null) && window.__tvPlayV) { window.__tvPlayV(b); return; } if (b.dataset.c != null) { const t = $('tvlist') && $('tvlist').querySelector('[data-c="' + b.dataset.c + '"]'); if (t) t.click(); } else if (b.dataset.r != null) { const t = $('rlist') && $('rlist').querySelector('[data-r="' + b.dataset.r + '"]'); if (t) t.click(); } else { const t = $('list').querySelector('[data-i="' + b.dataset.i + '"]'); if (t) t.click(); } }); }
   el.dataset.k = stripKey();
   el.innerHTML = deck === 'tv' ? tvItemsH((c, i) => '<button data-c="' + i + '">' + c.name + '</button>', (v) => '<button ' + v.a + '>' + String(v.x.title).replace(/[<&]/g, '') + '</button>') : RAD() ? STATIONS.map((s, i) => '<button data-r="' + i + '">' + s.name + '</button>').join('') : (a || album || { tracks: [] }).tracks.map((t, i) => '<button data-i="' + i + '">' + String(i + 1).padStart(2, '0') + '<em class="tn">' + String(t.title || '').replace(/[<&]/g, '') + '</em></button>').join(''); } /* 곡 이름은 세로에서만 보임 */
 function stripCur(i) { const el = $('tstrip'); if (!el) return; el.querySelectorAll('button').forEach((b) => { const on = +(b.dataset.r ?? b.dataset.c ?? b.dataset.i) === i; if (on !== b.classList.contains('cur')) { b.classList.toggle('cur', on); if (on) b.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } }); }
@@ -643,7 +643,7 @@ function tvInfo(on) { // TV로 바꾸면 왼쪽 정보·오른쪽 목록을 채�
   if (on) { if (!tvSaved) tvSaved = { al: $('h-al').textContent, tt: $('h-tt').textContent, meta: $('i-meta').innerHTML };
     let tl = $('tvlist'); if (!tl && TVCH.length) { tl = document.createElement('div'); tl.id = 'tvlist'; tl.className = 'list'; $('list').after(tl); tl.style.top = $('list').style.top; tl.style.bottom = $('list').style.bottom;
       setTimeout(tvListFill, 0);
-      tl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; if ((b.dataset.tl != null || b.dataset.tt != null) && window.__tvPlayV) { window.__tvPlayV(b); return; } const i = +b.dataset.c; if (TVCH[i] && TVCH[i].amv && window.__tvSheet) { window.__tvSheet('apple'); return; } /* Apple Music = 한 채널이 아니라 영상 목록 창으로 (형 2026-12-08 '맨 아래 하나 뜨는데?') */ if (TVCH[i] && TVCH[i].file && tvO && (!tvO.files.length || (tvS.on && tvS.ch === i))) { if (!(tvS.on && tvS.ch === i)) tvTune(i); tvO.pick(); return; } /* 내 영상: 누르면 파일 고르기 (다시 누르면 다른 영상 고르기) */ if (tvS.on && tvS.ch === i) { tvPower(false); return; } tvTune(i); }); } /* 채널 누르면 그 채널, 나오는 채널 다시 누르면 끄기 */
+      tl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; if ((b.dataset.tl != null || b.dataset.tt != null || b.dataset.tq != null) && window.__tvPlayV) { window.__tvPlayV(b); return; } const i = +b.dataset.c; if (TVCH[i] && TVCH[i].amv && window.__tvSheet) { window.__tvSheet('apple'); return; } /* Apple Music = 한 채널이 아니라 영상 목록 창으로 (형 2026-12-08 '맨 아래 하나 뜨는데?') */ if (TVCH[i] && TVCH[i].file && tvO && (!tvO.files.length || (tvS.on && tvS.ch === i))) { if (!(tvS.on && tvS.ch === i)) tvTune(i); tvO.pick(); return; } /* 내 영상: 누르면 파일 고르기 (다시 누르면 다른 영상 고르기) */ if (tvS.on && tvS.ch === i) { tvPower(false); return; } tvTune(i); }); } /* 채널 누르면 그 채널, 나오는 채널 다시 누르면 끄기 */
     $('h-al').textContent = 'TV'; $('i-meta').innerHTML = ((TVCH.length || 12) - 2) + ' channels · YouTube<br>Official YouTube videos of each channel<br>My Videos: video files on this device<br>Apple Music: music videos in your library'; tvHud(); }
   else if (tvSaved) { $('h-al').textContent = tvSaved.al; $('h-tt').textContent = tvSaved.tt; $('i-meta').innerHTML = tvSaved.meta; tvSaved = null; }
 }
@@ -1112,18 +1112,19 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && lb.classList.contains('open')) lb.classList.remove('open'); });
     /* TV 목록 창 (형 2026-12-08 'Apple / YouTube / 내 파일로 나누고 Apple 고르면 목록'): TV일 때 앨범 단추 = 영상 고르기. 앨범 창과 같은 모양. Roon은 영상이 없어 뺌 */
     const tvs = document.createElement('div'); tvs.id = 'tv-sheet'; tvs.className = 'al-sheet'; document.body.appendChild(tvs);
-    let tvFirst = true, tvSrc = 'youtube', tvTop = null, tvLib = null, tvBusy = false; try { const v = localStorage.getItem('apTvSrc'); if (v === 'apple' || v === 'mine') tvSrc = v; } catch (e) {} swipeClose(tvs);
+    let tvFirst = true, tvSrc = 'youtube', tvTop = null, tvLib = null, tvBusy = false, tvCh = null, tvChOn = -1, tvChL = null; const tvChV = {}; /* Apple 채널 (형 2026-12-08): tvCh = 채널 목록 파일, tvChOn = 지금 튼 채널, tvChL = 그 채널 영상들 */ fetch('./tv/am-channels.json?v=2').then((r) => (r.ok ? r.json() : [])).then((d) => { tvCh = (d || []).filter((c) => c.v && c.v.length); }).catch(() => { tvCh = []; }); try { const v = localStorage.getItem('apTvSrc'); if (v === 'apple' || v === 'mine') tvSrc = v; } catch (e) {} swipeClose(tvs);
     const TVSI = { apple: SRCI.apple, youtube: '<span>YouTube</span>', mine: '<span>My Videos</span>' };
     const tvLoad = () => { const W = window.apAM; if (!W || tvBusy) return; tvBusy = true; Promise.all([W.topVideos().catch(() => []), W.load().then((m) => (m.isAuthorized ? W.videos() : null)).catch(() => null)]).then(([t, l]) => { tvTop = t || []; tvLib = l; }).finally(() => { tvBusy = false; if (tvs.classList.contains('open')) tvDraw(); tvLists(); }); };
     const tvLists = () => { try { buildStrip(); } catch (e) {} try { tvListFill(); } catch (e) {} }; /* 아래 줄·오른쪽 목록 = 위에서 고른 칸만 (형 2026-12-08) */
     const tvPlayFrom = (L, k) => { if (!tvO || !L || !L[k]) return; const ai = TVCH.findIndex((x) => x.amv); tvS.ch = ai; try { localStorage.setItem('alListenTvCh', ai); } catch (x) {} if (!tvS.on) { tvS.on = true; tvS.bootAt = Date.now(); tvO.power(true); tvO.setVol(tvS.vol); if (tvModel === 2 && tvS.vol < 0.05) tvSetVol(0.3); powerSnd(true); } tvS.tuneAt = Date.now(); tvO.cur = ai; tvO.amPlay(L, k); tvHud(); };
-    window.__tvSrc = () => tvSrc; window.__tvVids = () => { if (!tvTop && !tvBusy) setTimeout(tvLoad, 0); return [...(tvLib || []).map((x, i) => ({ x, a: 'data-tl="' + i + '"' })), ...(tvTop || []).map((x, i) => ({ x, a: 'data-tt="' + i + '"' }))]; };
-    window.__tvPlayV = (b) => { const lib = b.dataset.tl != null; tvPlayFrom(lib ? tvLib : tvTop, +(lib ? b.dataset.tl : b.dataset.tt)); };
+    window.__tvSrc = () => tvSrc; window.__tvVids = () => { if (tvChOn >= 0 && tvChL) return tvChL.map((x, i) => ({ x, a: 'data-tq="' + i + '"' })); if (!tvTop && !tvBusy) setTimeout(tvLoad, 0); return [...(tvLib || []).map((x, i) => ({ x, a: 'data-tl="' + i + '"' })), ...(tvTop || []).map((x, i) => ({ x, a: 'data-tt="' + i + '"' }))]; };
+    window.__tvPlayV = (b) => { if (b.dataset.tq != null) { tvPlayFrom(tvChL, +b.dataset.tq); return; } tvChOn = -1; tvChL = null; const lib = b.dataset.tl != null; tvPlayFrom(lib ? tvLib : tvTop, +(lib ? b.dataset.tl : b.dataset.tt)); };
     const tvRow = (x, a) => alRowH(x, a).replace('class="al-row"', 'class="al-row' + (tvO && tvO.amCur === x.id ? ' on' : '') + '"');
     const tvBody = () => { if (tvSrc === 'youtube') return TVCH.map((c, i) => c.file || c.amv ? '' : '<button class="al-row tv-ch' + (tvS.on && tvS.ch === i ? ' on' : '') + '" data-tc="' + i + '"><span class="al-tx"><b>' + esc(c.name) + '</b><i>' + esc(c.genre) + '</i></span></button>').join('');
       if (tvSrc === 'mine') { const i = TVCH.findIndex((c) => c.file); return '<button class="al-row tv-ch" data-tmine="' + i + '"><span class="al-tx"><b>Choose videos</b><i>Video files on this device</i></span></button>'; }
       if (!tvTop && !tvBusy) setTimeout(tvLoad, 0); if (!tvTop) return '<p class="al-note">Loading…</p>';
       const on = window.apAM && window.apAM.on; return (on ? '' : '<div class="am-in"><p>Sign in to watch full music videos.</p><button type="button" class="tv-amin al-amin">Sign in to Apple Music</button></div>')
+        + (tvCh && tvCh.length ? '<h3 class="al-gr">Channels</h3>' + tvCh.map((c, i) => '<button class="al-row tv-ch' + (tvChOn === i ? ' on' : '') + '" data-tac="' + i + '"><span class="al-tx"><b>' + esc(c.name) + '</b><i>' + esc(c.genre) + '</i></span></button>').join('') : '')
         + (tvLib && tvLib.length ? '<h3 class="al-gr">Library</h3>' + tvLib.map((x, i) => tvRow(x, 'data-tl="' + i + '"')).join('') : '')
         + (tvTop.length ? '<h3 class="al-gr">Top music videos</h3>' + tvTop.map((x, i) => tvRow(x, 'data-tt="' + i + '"')).join('') : '<p class="al-note">No music videos.</p>'); };
     const tvDraw = () => { tvs.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-bar"><div class="al-src">' + ['apple', 'youtube', 'mine'].map((k) => '<button data-tsrc="' + k + '"' + (k === tvSrc ? ' class="on"' : '') + '>' + TVSI[k] + '</button>').join('') + '</div></div><div class="al-list">' + tvBody() + '</div></div>'; try { window.__i18n && window.__i18n.apply(tvs); } catch (e) {} };
@@ -1131,7 +1132,9 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       if (e.target.closest('.tv-amin')) { window.apAM && window.apAM.signIn().then(() => { tvLib = null; tvTop = null; tvLoad(); }).catch(() => {}); return; }
       const c = e.target.closest('[data-tc]'); if (c) { tvs.classList.remove('open'); tvTune(+c.dataset.tc); return; }
       const mi = e.target.closest('[data-tmine]'); if (mi) { tvs.classList.remove('open'); const i = +mi.dataset.tmine; if (!(tvS.on && tvS.ch === i)) tvTune(i); if (tvO) tvO.pick(); return; }
-      const v = e.target.closest('[data-tl],[data-tt]'); if (v && tvO) { tvs.classList.remove('open'); window.__tvPlayV(v); return; } });
+      const ac = e.target.closest('[data-tac]'); if (ac && tvO) { const i = +ac.dataset.tac, c = tvCh[i], W = window.apAM; if (!W) return; if (!W.on) { W.signIn().then(() => { tvLib = null; tvTop = null; tvLoad(); }).catch(() => {}); return; } tvs.classList.remove('open'); /* 채널 = 그 목록을 아무 데서나 시작해 차례로 (TV 켜면 방송 중인 느낌) */
+        (tvChV[c.k] ? Promise.resolve(tvChV[c.k]) : W.videosByIds(c.v.map((x) => x.id)).then((L) => (tvChV[c.k] = L))).then((L) => { if (!L.length) return; tvChOn = i; tvChL = L; tvPlayFrom(L, Math.floor(Math.random() * L.length)); tvLists(); }).catch(() => {}); return; }
+      const v = e.target.closest('[data-tl],[data-tt],[data-tq]'); if (v && tvO) { tvs.classList.remove('open'); window.__tvPlayV(v); return; } });
     ab.addEventListener('click', () => { if (deck === 'tv') { if (tvFirst) { tvFirst = false; if (window.apAM && window.apAM.on && tvSrc !== 'apple') { tvSrc = 'apple'; tvLists(); } } tvDraw(); tvs.classList.add('open'); return; } if (deck === 'radio' || deck === 'dab') { window.__rdSheet(); return; } });
     window.__tvSheet = (k) => { if (k) tvSrc = k; tvDraw(); tvs.classList.add('open'); };
     /* RADIO 목록 창 (형 2026-12-08 'Roon 라디오 연계'): 우리 방송 / Roon(사용자가 Roon에 추가한 방송국 = My Live Radio). Roon 방송은 Roon 존에서 나옴 */
