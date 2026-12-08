@@ -53,7 +53,7 @@ window.apAM = {
   playVideo: async (id, box, vol) => { const m = await loadMK(); try { m.videoContainerElement = box; } catch (e) {} if (vol != null) m.volume = vol; stOn = ''; await m.setQueue({ musicVideo: id }); await m.play(); return m; },
   /* Apple Music 라디오 (형 2026-12-08 '애플도 라디오 있네'): 실시간 방송국(Apple Music 1·Hits·Country…) — 구독자만 */
   stations: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/stations', await LQ(m, { 'filter[featured]': 'apple-music-live-radio' })); return (((r.data || {}).data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', sub: (a.editorialNotes && (a.editorialNotes.short || a.editorialNotes.tagline)) || '', img: a.artwork && a.artwork.url ? a.artwork.url.replace('{w}', 200).replace('{h}', 200).replace('{c}', 'bb').replace('{f}', 'jpg') : '' }; }); },
-  playStation: async (id, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; await m.setQueue({ station: id }); await m.play(); stOn = id; return m; },
+  playStation: async (id, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = id; try { await m.setQueue({ station: id }); await m.play(); } catch (e) { if (stOn === id) stOn = ''; throw e; } return m; },   /* stOn 먼저: 트는 동안 화면이 '안 나옴'으로 보지 않게 */
   stopStation: () => { if (!stOn) return; stOn = ''; try { mk && mk.stop(); } catch (e) {} },   /* 우리가 튼 방송일 때만 */
   get stationOn() { return stOn; },
   stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} },   /* 영상일 때만 — 음악은 건드리지 않음 */
