@@ -33,7 +33,7 @@ let stOn = ''; const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).repla
 const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
 /* 글자 언어 (형 2026-12-08 '언어를 영어로 맞췄는데 연주자가 한국어'): Apple은 계정 나라 언어로 이름을 줌 → 앱 언어에 맞는 표기를 그 나라가 지원하면 l= 로 요청 */
 let ltP = null, ltFor = '';
-const lt = async (m) => { const want = (window.__apLang ? window.__apLang() : 'en'), key = sf() + '|' + want; if (ltP && ltFor === key) return ltP; ltFor = key; ltP = m.api.music('/v1/storefronts/' + sf()).then((r) => { const T = ((((r.data || {}).data || [])[0] || {}).attributes || {}).supportedLanguageTags || []; return T.find((t) => t.toLowerCase().startsWith(want)) || ''; }).catch(() => ''); return ltP; };
+const lt = async (m) => { const want = 'en' /* 형 2026-12-08: 앨범·연주자 이름은 화면 언어와 상관없이 언제나 영어 — 기기마다 달라 보이거나 다른 나라 사람에게 한글이 나오지 않게 */, key = sf() + '|' + want; if (ltP && ltFor === key) return ltP; ltFor = key; ltP = m.api.music('/v1/storefronts/' + sf()).then((r) => { const T = ((((r.data || {}).data || [])[0] || {}).attributes || {}).supportedLanguageTags || []; return T.find((t) => t.toLowerCase().startsWith(want)) || ''; }).catch(() => ''); return ltP; };
 const LQ = async (m, q) => { const l = await lt(m); return l ? Object.assign({}, q, { l }) : q; };
 window.apAM = {
   load: loadMK,
