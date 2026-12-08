@@ -10,7 +10,7 @@
   if (q.get('demo') === '1' && !bc && last === 'apple' && id && !q.get('mini') && !q.get('src') && !q.get('rp')) { q.delete('demo'); q.delete('now'); q.set('am', '1'); q.set('id', 'am-' + id); history.replaceState(null, '', location.pathname + '?' + q + location.hash); }
 }
 const Q = new URLSearchParams(location.search);
-const real = window.fetch.bind(window);
+const real = window.fetch.bind(window); if (new URLSearchParams(location.search).get('am') === '1' && !window.apRealFetch) window.apRealFetch = real; /* 형 2026-12-08 '포즈 후 재생하면 2-3초 뒤 끊김': Roon 상태를 물을 때 이 가짜 응답(우리 Apple Music)이 대답해서 'Roon이 새로 켜짐'으로 보고 우리 소리를 껐음 → 진짜 fetch를 따로 둠 */
 const TOKEN = new URL('am-token.json', import.meta.url).href;
 const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
 let mk = null, mkP = null, devTok = '';
