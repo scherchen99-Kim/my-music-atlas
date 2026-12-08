@@ -435,7 +435,7 @@ html:not(.phone) .albtn svg{width:28px!important;height:28px!important}
 .al-all{display:grid;grid-template-columns:1fr 1fr}
 .al-tx{min-width:0} .al-tx b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} .al-tx i{display:block;font-style:normal;font-size:12px;opacity:.55;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .al-note{font-size:14px;opacity:.6;text-align:center;padding:28px 12px;margin:0}
-/* Apple Music 로그인 (형 2026-12-07): 겹치지 않는 단추라 선만 */ .am-in{text-align:center;padding:18px 12px 10px;grid-column:1/-1} .am-in p{margin:0 0 12px;font-size:14px;opacity:.6} .al-amin{all:unset;cursor:pointer;padding:9px 20px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:13px;font-weight:600;color:#fff}
+#rd-sheet .am-in p:first-child{opacity:.85} /* Roon 빈 칸 안내: 첫 줄 진하게 */ /* Apple Music 로그인 (형 2026-12-07): 겹치지 않는 단추라 선만 */ .am-in{text-align:center;padding:18px 12px 10px;grid-column:1/-1} .am-in p{margin:0 0 12px;font-size:14px;opacity:.6} .al-amin{all:unset;cursor:pointer;padding:9px 20px;border:1px solid rgba(255,255,255,.55);border-radius:999px;font-size:13px;font-weight:600;color:#fff}
 /* 형 2026-12-05: 아이폰 앨범 판 — 목록/격자 바꾸기, TOP 단추 */
 .al-sh{position:relative}
 .al-bar{display:flex;align-items:stretch;gap:6px}
@@ -748,6 +748,6 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t954"></script>
+<script type="module" src="./listen.js?v=t955"></script>
 </body>
 </html>

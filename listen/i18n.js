@@ -24,6 +24,8 @@ const D = {
   'Update Analog Play Connect to play Roon radio.': ['Roon 라디오를 틀려면 Analog Play Connect를 업데이트하세요.', 'Roon ラジオを再生するには Analog Play Connect を更新してください。', '要播放 Roon 电台，请更新 Analog Play Connect。', 'Actualiza Analog Play Connect para escuchar la radio de Roon.'],
   'Top music videos': ['인기 뮤직비디오', '人気ミュージックビデオ', '热门音乐视频', 'Videoclips populares'],
   'Sign in to listen to Apple Music radio.': ['로그인하면 Apple Music 라디오를 들을 수 있어요.', 'サインインすると Apple Music ラジオを聴けます。', '登录后可收听 Apple Music 电台。', 'Inicia sesión para escuchar la radio de Apple Music.'],
+  'No radio stations in Roon yet.': ['Roon에 추가한 라디오 방송국이 없어요.', 'Roon に追加したラジオ局がありません。', 'Roon 中还没有添加电台。', 'Aún no hay emisoras en Roon.'],
+  'In the Roon app, open Live Radio and add stations. They will appear here.': ['Roon 앱의 라이브 라디오에서 방송국을 추가하면 여기에 나와요.', 'Roon アプリのライブラジオで局を追加すると、ここに表示されます。', '在 Roon 应用的直播电台中添加电台后，会显示在这里。', 'En la app de Roon, abre Radio en directo y añade emisoras. Aparecerán aquí.'],
   'Roon · Live radio': ['Roon · 실시간 라디오', 'Roon · ライブラジオ', 'Roon · 直播电台', 'Roon · Radio en directo'],
   'Apple Music · Live radio': ['Apple Music · 실시간 라디오', 'Apple Music · ライブラジオ', 'Apple Music · 直播电台', 'Apple Music · Radio en directo'],
   'Sign in to watch full music videos.': ['로그인하면 뮤직비디오 전체를 볼 수 있어요.', 'サインインするとミュージックビデオを全編見られます。', '登录后可观看完整音乐视频。', 'Inicia sesión para ver los videoclips completos.'],
