@@ -316,8 +316,18 @@ function makeRecord(tracks) {
   const thetaEnd = (rTab.length - 1) * TAU / TAB_PER_REV;
   return { rec: { rTab: Float64Array.from(rTab), thetaEnd, warp: [], ecc: [0, 0], scratches: [], condition: { dust: 0.12 }, tracks: tracks.map((t) => ({ title: t.title })) }, vis: { data, cols, rows }, tr };
 }
+/* 곡 길이 채우기 (형 2026-12-09 '모든 악장이 곡 길이와 상관없이 일정'): Roon이 주는 곡 목록엔 길이가 없음 → Apple Music 공개 카탈로그에서
+   같은 앨범(곡 수가 같은 것)을 찾아 길이만 빌려 옴. 판 홈 폭·A·B면 나누기에만 씀. 못 찾으면 예전처럼 같은 폭 */
+async function catDur(a) { const T = a.tracks || [], n = T.length; if (n < 2 || T.some((t) => t.d > 0) || !a.title) return null;
+  const ck = 'apDur:' + norm(a.title) + ':' + n; try { const c = JSON.parse(localStorage.getItem(ck) || 'null'); if (c && c.length === n) return c; } catch (e) {}
+  try { const tk = (await fetch(new URL('./am-token.json', import.meta.url).href).then((r) => r.json())).token, H = { headers: { Authorization: 'Bearer ' + tk } }, sf = ((navigator.language || '').split('-')[1] || 'us').toLowerCase(), A = 'https://api.music.apple.com/v1/catalog/' + sf;
+    const term = (a.title + ' ' + String(a.artist || '').split(/[\/,]/)[0]).slice(0, 120), r = await fetch(A + '/search?types=albums&limit=10&term=' + encodeURIComponent(term), H).then((x) => x.json());
+    const L = ((((r || {}).results || {}).albums || {}).data || []).filter((x) => (x.attributes || {}).trackCount === n); L.sort((x, y) => (norm(y.attributes.name) === norm(a.title)) - (norm(x.attributes.name) === norm(a.title)));
+    for (const x of L.slice(0, 3)) { const d = await fetch(A + '/albums/' + x.id, H).then((q) => q.json()); const tr = ((((((d || {}).data || [])[0] || {}).relationships || {}).tracks || {}).data || []).filter((t) => t.type === 'songs');
+      if (tr.length === n) { const D = tr.map((t) => Math.round(((t.attributes || {}).durationInMillis || 0) / 1000)); if (D.every((v) => v > 0)) { try { localStorage.setItem(ck, JSON.stringify(D)); } catch (e) {} return D; } } }
+  } catch (e) {} return null; }
 async function useAlbum(a) {
-  album = a; lpSide = 0; sideAt = performance.now(); flip = null; const built = buildSide(); rec = built; setLabelInfo(a); try { const u = a.cover || ''; document.documentElement.style.setProperty('--lbcv', u ? 'url("' + u.replace(/"/g, '%22') + '")' : 'none'); } catch (e) {} /* 옛 라벨에 쓸 앨범 이름·연주자, 라벨 고르기의 '앨범 표지' 점 */
+  album = a; lpSide = 0; sideAt = performance.now(); flip = null; const built = buildSide(); rec = built; if (!DEMO && !AM) catDur(a).then((D) => { if (!D || album !== a || flip) return; a.tracks.forEach((t, i) => { t.d = D[i]; }); const w = where(); lpSide = w ? sideOf(w.idx) : 0; rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); }); setLabelInfo(a); try { const u = a.cover || ''; document.documentElement.style.setProperty('--lbcv', u ? 'url("' + u.replace(/"/g, '%22') + '")' : 'none'); } catch (e) {} /* 옛 라벨에 쓸 앨범 이름·연주자, 라벨 고르기의 '앨범 표지' 점 */
   const img = new Image(); img.crossOrigin = 'anonymous';
   img.onload = () => { window.__apCv = (window.__apCv || 0) + 1; window.__apCvAt = Date.now(); /* 위젯 그림: 라벨에 표지가 붙은 뒤 다시 찍게 */ setCover(img); renderer.setJacket(img); renderer.setRecord(rec.rec, rec.vis); if (cd) cd.setCover(img, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(img, a.title || '', a.artist || ''); };
   img.onerror = () => { window.__apCv = (window.__apCv || 0) + 1; window.__apCvAt = Date.now(); setCover(null); renderer.setJacket(null); renderer.setRecord(rec.rec, rec.vis); if (cd) cd.setCover(null, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(null, a.title || '', a.artist || ''); };
