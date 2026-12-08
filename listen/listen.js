@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=18'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm36'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=19'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj13';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
@@ -19,7 +19,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=30'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=31'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=57'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -227,7 +227,10 @@ async function useAlbum(a) {
 }
 
 // ---------- playback state from Roon ----------
-let alias = '', aliasWait = null, endSeen = 0; // Roon 쪽 음반 이름이 우리 이름과 다를 때, 우리가 튼 직후 바뀐 이름을 같은 음반으로 기억
+let alias = '', aliasWait = null, endSeen = 0, contOn = false, contAt = 0, contBusy = false; /* contOn: 앨범이 끝나 같은 서비스의 비슷한 곡으로 이어 트는 중 (형 2026-12-08) */
+const CONT = () => { try { return localStorage.getItem('apAfter') !== 'stop'; } catch (e) { return true; } }; /* 설정 '앨범이 끝나면' — 기본 이어 듣기 */
+/* 이어 듣는 곡의 앨범: 데모는 다음 데모 앨범 전체, Apple·Roon은 지금 곡 한 곡짜리 (곡마다 그 곡 앨범 그림으로 — 형 2026-12-08) */
+const contAlbum = () => DEMO ? loadAlbum('demo', '') : Promise.resolve({ kind: AM ? 'apple' : 'roon', cont: true, title: now.line3, roonAlbum: now.line3, artist: String(now.line2 || '').split(' / ')[0], cover: now.cover || (now.image ? RL + '/img?key=' + now.image + '&s=600' : ''), format: AM ? 'Apple Music' : (now.format || ''), tracks: [{ title: now.line1 || '', d: Math.round(Number(now.length) || 0) }] }); // Roon 쪽 음반 이름이 우리 이름과 다를 때, 우리가 튼 직후 바뀐 이름을 같은 음반으로 기억
 function mine() { return !!(now && now.ok && album && ((album.key && now.site && now.site.key === album.key) || norm(now.line3) === norm(album.title) || (album.roonAlbum && norm(now.line3) === norm(album.roonAlbum)) || (alias && norm(now.line3) === alias))); }
 const CONN_DL = 'https://github.com/scherchen99-Kim/analog-play-connect/releases/latest';
 async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12-05): Connect 꺼짐 = 받기 링크, Connect는 켜졌는데 Roon 허락 전 = 확장 켜기 */
@@ -260,7 +263,7 @@ function where() { // { idx, frac } of the playing track, or null
   if (now.local && Number.isInteger(now.index)) idx = now.index; /* 이 컴퓨터 출력: 곡 번호를 바로 */
   else if (now.dac && now.nas && Number.isInteger(now.nas.track)) idx = now.nas.track; // NAS 파일 재생기: 곡 번호를 바로 알려 줌
   else if (R && R.titles) { idx = R.titles.findIndex((t) => t === l1); if (idx < 0) idx = R.titles.findIndex((t) => l1 && (t.includes(l1) || l1.includes(t))); } else roonTracks(now.line3);
-  if (idx < 0) idx = album.tracks.findIndex((t) => norm(t.title) === l1); if (idx < 0) idx = 0;
+  if (idx < 0) idx = album.tracks.findIndex((t) => norm(t.title) === l1); if (idx < 0 || album.cont) idx = 0; /* 이어 듣기 앨범은 한 곡짜리 */
   let pos = Number(now.seek) || 0; const len = Number(now.length) || 0; if (now.state === 'playing') pos += (Date.now() - nowAt) / 1000;
   return { idx, frac: len ? Math.min(1, pos / len) : 0, pos, len };
 }
@@ -280,10 +283,16 @@ async function poll() {
   { const w = where(), last = album ? album.tracks.length - 1 : -1;
     if (w && w.idx === last && w.frac > 0.9) endSeen = Date.now();
     const ended = !w || w.idx !== last || now.state === 'stopped'; // 다른 음반·다른 곡으로 넘어갔거나 멈춤
-    if (endSeen && !parked && !hold && !cue && Date.now() - endSeen < 15000 && ended) {
+    if (endSeen && !parked && !hold && !cue && Date.now() - endSeen < 15000 && ended && CONT() && !MINI) { endSeen = 0; contOn = true; contAt = Date.now(); } /* 이어 듣기: 멈추지 않고 다음 곡을 기다림 */
+    else if (endSeen && !parked && !hold && !cue && Date.now() - endSeen < 15000 && ended) {
       endSeen = 0; parked = true; power = false;
       if (now && now.ok && now.state === 'playing') post('/rl/control', { action: 'pause', zone: now.selected || now.zone || '', auto: true }); // 저절로 멈춤: 서버가 우리가 건 재생일 때만 따름
     } }
+  if (contOn && now && now.ok) { /* 이어 듣기: 곡이 바뀌면 그 곡 앨범으로 바꿔 보임 · 15초 넘게 아무것도 안 나오면 끝 */
+    if (now.state === 'playing') contAt = Date.now();
+    const diff = now.line3 && album && (norm(now.line3) !== norm(album.title) || (album.cont && norm(now.line1) !== norm((album.tracks[0] || {}).title)));
+    if (now.state === 'playing' && diff && !contBusy) { contBusy = true; contAlbum().then((a) => { if (a && a.title) { useAlbum(a); power = true; parked = false; } }).catch(() => {}).finally(() => { contBusy = false; }); }
+    else if (now.state === 'stopped' && Date.now() - contAt > 15000) { contOn = false; parked = true; power = false; } }
   if (playWait && now && now.ok) { if (mine() || norm(now.line3 || '') !== playWait.from) playWait = null; else if (Date.now() > playWait.until) { playWait = null; hold = null; parked = true; power = false; needWhy = 'notfound'; needNote(); } }
   if (aliasWait && now && now.ok && now.line3) { if (Date.now() > aliasWait.until) aliasWait = null; else if (norm(now.line3) !== aliasWait.from) { alias = norm(now.line3); aliasWait = null; } }
   if (now && now.state === 'playing' && lastState && lastState !== 'playing') { if (mine()) power = true; if (parked && !hold) parked = false; } if (now) lastState = now.state;

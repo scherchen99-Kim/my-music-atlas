@@ -66,7 +66,7 @@ if (Q.get('am') === '1') {
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
   const AID = decodeURIComponent(String(Q.get('id') || '').replace(/^am-/, ''));   /* 카탈로그 id 또는 보관함 id(l.…) */
   try { if (AID) localStorage.setItem('apAmAlbum', AID); } catch (e) {}
-  let A = null, want = false;
+  let A = null, want = false, cont = false; /* cont: 앨범이 끝나 '비슷한 곡' 방송으로 이어 트는 중 (형 2026-12-08) */
   const albumP = (async () => { const m = await loadMK(); const lib = AID.startsWith('l.');
     const r = await m.api.music(lib ? '/v1/me/library/albums/' + AID : '/v1/catalog/' + sf() + '/albums/' + AID, await LQ(m, lib ? { include: 'tracks' } : {}));
     const x = ((r.data || {}).data || [])[0]; if (!x) throw new Error('album');
@@ -90,12 +90,16 @@ if (Q.get('am') === '1') {
      아이폰 화면 꺼짐 (형 '화면 다시 켜면 재생'): 소리가 멈추면 아이폰이 페이지를 재움 → 소리 나는 동안(끝 1초 전) 미리 넘김.
      한 곡 건너뜀 (형 '1악장 다음 3악장'): 미리 넘김 + 예비가 둘 다 넘겨서 두 칸 감 → 곡마다(id) 한 번만, 넘긴 뒤 5초는 아무것도 안 함,
      넘길 곳은 '지금 곡+1'이 아니라 결정한 순간의 번호+1 로 못 박음 */
+  /* 앨범이 끝나면 마지막 곡의 '비슷한 곡' 방송(ra.곡번호)으로 이어서 (형 2026-12-08) — 구독자만, 안 되면 예전처럼 멈춤 */
+  const goCont = (m) => { const it = m.nowPlayingItem, pp = (it && it.attributes && it.attributes.playParams) || {}, sid = pp.catalogId || (it && /^\d+$/.test(String(it.id)) ? it.id : ''); if (!sid || !m.isAuthorized) { want = false; return; }
+    cont = true; stOn = ''; Promise.resolve(m.setQueue({ station: 'ra.' + sid })).then(() => m.play()).catch(() => { cont = false; want = false; }); };
   let endWatch = false;
   const watchEnd = (m) => { if (endWatch) return; endWatch = true; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {};
     const done = new Set(); let busyTill = 0, lastT = 0, lastD = 0, lastId = null;
     const curId = () => { const it = m.nowPlayingItem; return it ? String(it.id || '') + '#' + m.nowPlayingItemIndex : null; };
     const adv = (i, id) => { const n = (m.queue && m.queue.length) || 0; if (Date.now() < busyTill || done.has(id)) return; done.add(id);
-      if (i < 0 || i >= n - 1) { want = false; return; } busyTill = Date.now() + 5000;
+      if (cont) { busyTill = Date.now() + 5000; Promise.resolve(m.skipToNextItem()).then(() => { if (!m.isPlaying && want) return m.play(); }).catch(() => {}); return; } /* 이어 듣기 중: 방송 다음 곡 */
+      if (i < 0 || i >= n - 1) { if (i >= 0 && want && localStorage.getItem('apAfter') !== 'stop') { goCont(m); return; } want = false; return; } busyTill = Date.now() + 5000;
       Promise.resolve(m.changeToMediaAtIndex(i + 1)).then(() => { if (!m.isPlaying && want) return m.play(); }).catch(() => {}); };
     m.addEventListener('nowPlayingItemDidChange', () => { lastT = 0; lastD = 0; lastId = curId(); });
     m.addEventListener('playbackTimeDidChange', () => { const id = curId(); if (id !== lastId) { lastId = id; lastT = 0; lastD = 0; }
@@ -118,6 +122,7 @@ if (Q.get('am') === '1') {
   const start = async (i, f) => { try { localStorage.setItem('apLast', 'apple'); } catch (e) {}
     try { if (localStorage.getItem('apOut') === 'roon') { localStorage.setItem('apOut', 'dev'); dispatchEvent(new CustomEvent('apout')); } } catch (e) {} /* Apple Music은 Roon으로 못 보냄 → 출력을 '이 기기'로 바꿔 둠 (형 2026-12-07). Roon 곡을 틀면 다시 'DAC · Roon'으로 저절로 */
     want = true; hushRoon(); i = i || 0;
+    if (cont && mk) { mk.play().catch(() => { if (TOUCH) blocked(0, 0); }); return; } /* 이어 듣기 중엔 지금 방송 곡을 그대로 */
     if (!mk || !queued) { await prep(); if (!queued) return; if (TOUCH) { blocked(i, f); return; } } /* 아직 준비 안 됐으면: 아이폰은 다음 톡에 */
     go(i, f);
     if (TOUCH) setTimeout(() => { if (want && !pending && !mk.isPlaying && state() !== 'playing') blocked(i, f); }, 2500); /* 조용히 막힌 경우도 */ };
@@ -126,6 +131,8 @@ if (Q.get('am') === '1') {
   const state = () => { if (!mk || !mk.nowPlayingItem) return 'stopped'; const s = mk.playbackState, P = PS();
     if (mk.isPlaying || (want && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; if (s === P.paused) return 'paused'; return 'stopped'; };
   const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
+    if (cont && it) { const a = it.attributes || {}; return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: a.name || it.title || '', line2: a.artistName || '', line3: a.albumName || '', cover: art(a.artwork, 600), format: 'Apple Music', seek: mk.currentPlaybackTime || 0, length: mk.currentPlaybackDuration || 0,
+      volume: { type: 'number', value: Math.round((mk.volume ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */
     return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
       seek: (mk && mk.currentPlaybackTime) || 0, length: (mk && mk.currentPlaybackDuration) || (t && t.secs) || 0,
       volume: { type: 'number', value: Math.round(((mk && mk.volume) ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: true, next: true, pause: true, play: true } }; };
@@ -134,6 +141,7 @@ if (Q.get('am') === '1') {
     let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
     if (/\/api\/album\/am-/.test(p)) return albumP.then((a) => J(a)).catch(() => J({ id: 'am-' + AID, title: '', artist: '', tracks: [] }));
     if (p === '/rl/now') return J(now());
+    if (p === '/rl/tracks' && cont) { const n = now(); return J({ ok: true, album: n.line3, artist: n.line2, tracks: [{ title: n.line1 }] }); }
     if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
     if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false });
       if (a === 'pause') { want = false; pending = null; mk.pause(); }
