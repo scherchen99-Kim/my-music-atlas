@@ -29,6 +29,7 @@ const loadMK = () => mkP || (mkP = (async () => {
 /* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
 const sf = () => (mk && mk.isAuthorized && mk.storefrontId) || ((navigator.language || '').split('-')[1] || 'us').toLowerCase();
 const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : '');
+const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).replace('{h}', 180).replace('{c}', 'bb').replace('{f}', 'jpg') : ''); /* 영상 표지 16:9 */
 const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
 /* 글자 언어 (형 2026-12-08 '언어를 영어로 맞췄는데 연주자가 한국어'): Apple은 계정 나라 언어로 이름을 줌 → 앱 언어에 맞는 표기를 그 나라가 지원하면 l= 로 요청 */
 let ltP = null, ltFor = '';
@@ -44,6 +45,13 @@ window.apAM = {
   /* 최근 재생 (형 2026-12-08): Apple 계정의 최근 들은 앨범 — 아이폰 음악 앱에서 들은 것 포함. 최대 50개 */
   recentL: null,
   recent: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; for (let off = 0; off < 50; off += 10) { const r = await m.api.music('/v1/me/recent/played', await LQ(m, { limit: 10, offset: off })); const d = (r.data || {}).data || []; d.filter((x) => x.type === 'albums' || x.type === 'library-albums').forEach((x) => { const a = x.attributes || {}; const t = String(a.name || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''), ar = String(a.artistName || '').toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]+/gu, ''); if (t && !out.some((e) => e.t === t && e.a === ar)) out.push({ t, a: ar }); }); if (d.length < 10) break; } window.apAM.recentL = out; return out; },
+  /* 뮤직비디오 (형 2026-12-08 'TV로 영상 연결'): 보관함의 뮤직비디오 목록, 그리고 우리 칸(box) 안에서 재생 — 구독자 로그인 필요 */
+  videos: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
+    for (let i = 0; i < 10; i++) { const r = await m.api.music('/v1/me/library/music-videos', await LQ(m, { limit: 100, offset: off })); const d = (r.data || {}).data || []; d.forEach((x) => { const a = x.attributes || {}, pp = a.playParams || {}; out.push({ id: pp.catalogId || pp.id || x.id, title: a.name || '', artist: a.artistName || '', img: vart(a.artwork) }); }); if (d.length < 100) break; off += 100; } return out; },
+  /* 인기 비디오 (형 2026-12-08 캡처 'Apple Music 비디오 목록'): 그 나라 인기 뮤직비디오 순위 — 로그인 없이도 목록은 보임, 재생은 구독자만 */
+  topVideos: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/charts', await LQ(m, { types: 'music-videos', limit: 50 })); const c = ((((r.data || {}).results || {})['music-videos']) || [])[0]; return ((c && c.data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', artist: a.artistName || '', img: vart(a.artwork) }; }); },
+  playVideo: async (id, box, vol) => { const m = await loadMK(); try { m.videoContainerElement = box; } catch (e) {} if (vol != null) m.volume = vol; await m.setQueue({ musicVideo: id }); await m.play(); return m; },
+  stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} },   /* 영상일 때만 — 음악은 건드리지 않음 */
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
     for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', await LQ(m, { limit: 100, offset: off })); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
 };
