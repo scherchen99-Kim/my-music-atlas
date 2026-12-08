@@ -129,7 +129,7 @@ if (Q.get('am') === '1') {
   const idx = () => (mk && mk.nowPlayingItemIndex >= 0 ? mk.nowPlayingItemIndex : 0);
   const PS = () => (window.MusicKit && window.MusicKit.PlaybackStates) || {};
   const state = () => { if (!mk || !mk.nowPlayingItem) return 'stopped'; const s = mk.playbackState, P = PS();
-    if (mk.isPlaying || (want && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; if (s === P.paused) return 'paused'; return 'stopped'; };
+    if (mk.isPlaying || (want && !pending && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; /* 아이폰이 막아 '한 번 누르기'를 기다리는 중엔 재생 아님 (형 2026-12-08) */ if (s === P.paused) return 'paused'; return 'stopped'; };
   const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
     if (cont && it) { const a = it.attributes || {}; return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: a.name || it.title || '', line2: a.artistName || '', line3: a.albumName || '', cover: art(a.artwork, 600), format: 'Apple Music', seek: mk.currentPlaybackTime || 0, length: mk.currentPlaybackDuration || 0,
       volume: { type: 'number', value: Math.round((mk.volume ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */

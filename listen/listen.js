@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=22'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=23'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj15';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
@@ -220,7 +220,7 @@ const VSAVED = (() => { try { const v = localStorage.getItem('alListenView'); re
 let view = VSAVED && PHONE ? (VSAVED === 'front' ? 'phone' : 'ph_' + VSAVED) : '', camT = null; /* 데스크탑은 늘 FREE로 시작 (형 2026-12-04: FREE = 홈 화면) */
 const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).el;
 const restA = () => model === 'vintage' ? ALPHA_REST : ALPHA_REST_M; /* 스타일 1은 세로 거치 */
-const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false }; if (location.port === '8800') window.__S = S; /* 시험 앱에서만: 카메라 확인용 */
+const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false }; if (location.port === '8800') window.__S = S; if (location.port === '8800') window.__dbg = () => ({ parked, hold, power, lastState, mine: mine(), w: where(), endSeen, contOn, at: album && album.title, al: album, ak: album && album.key, nl3: now && now.line3, ns: now && now.site }); /* 시험 앱에서만: 바늘 상태 확인 */ /* 시험 앱에서만: 카메라 확인용 */
 let power = false; // START/STOP 버튼 = 모터 (형 2026-11-28): 켜면 판이 돌고, 끄면 천천히 멈춤 · 바늘이 판 위면 소리도 멈췄다가 다시 켜면 이어서
 let now = null, nowAt = 0, album = null, rec = null, drag = null, hold = null, parked = false, lastState = ''; // parked: 바늘을 거치대에 올려 둠 // hold: 놓은 자리에 바늘을 붙잡아 둠 — 고른 곡이 실제로 나올 때까지
 
@@ -377,6 +377,7 @@ async function poll() {
   if (playWait && now && now.ok) { if (mine() || norm(now.line3 || '') !== playWait.from) playWait = null; else if (Date.now() > playWait.until) { playWait = null; hold = null; parked = true; power = false; needWhy = 'notfound'; needNote(); } }
   if (aliasWait && now && now.ok && now.line3) { if (Date.now() > aliasWait.until) aliasWait = null; else if (norm(now.line3) !== aliasWait.from) { alias = norm(now.line3); aliasWait = null; } }
   if (now && now.state === 'playing' && lastState && lastState !== 'playing') { if (mine()) power = true; if (parked && !hold) parked = false; } if (now) lastState = now.state;
+  if ((DEMO || AM) && !MINI && parked && !hold && !cue && now && now.ok && now.state === 'playing' && mine() && Date.now() - stopUntil > 1500) { parked = false; power = true; } /* 형 2026-12-08 '바늘 제자린데 소리가 계속나': 이 기기에서 나는 소리면 바늘·판도 따라감 */
   if (ATLAS || RPEND) atlasPend();
   if (PUB && pubOk && album && mine() && !album.__q && now.state === 'playing') { album.__q = 1; pubTracks(album.title).then((t) => { if (t.length && t.length !== album.tracks.length) { album.tracks = t; useAlbum(album); } }); }
   if (MINI) { parked = !mine(); power = true; } // 메인 칸: 바늘은 판 위 그 자리, 판은 멈춤이어도 늘 돎 — 움직임이 있게 (형 2026-11-29)
@@ -486,7 +487,7 @@ let cue = null;
 function cueTo(r, idx) {
   if (cue && cue.raf) cancelAnimationFrame(cue.raf);
   const a0 = S.al, a1 = alphaForRadius(r), z0 = S.zt, t0 = performance.now(), LIFT = 350, MOVE = 400 + Math.abs(a1 - a0) * 2600, DROP = 450;
-  const now1 = DEMO && PHONE; /* 아이폰 데모: 누르는 순간에만 소리를 허락 → 소리는 바로, 바늘은 화면에서 그대로 움직임 (형 2026-11-30: 단순하게) */
+  const now1 = (DEMO || AM) && PHONE; /* 형 2026-12-08: 아이폰 Apple Music도 — 바늘이 다 내려간 뒤에 틀면 아이폰이 '누름'으로 안 쳐서 막힘 */ /* 아이폰 데모: 누르는 순간에만 소리를 허락 → 소리는 바로, 바늘은 화면에서 그대로 움직임 (형 2026-11-30: 단순하게) */
   if (now1) playAt(r);
   hold = { idx: idx == null ? -1 : idx, until: Date.now() + 30000 };
   cue = { r, idx, now1 };
@@ -546,9 +547,10 @@ function setVolFromY(py) { phoneVolNote();
   if (!volLoop) { volCur = v.value; volPump(); }
 }
 function toggleMotor() {
+  if ((DEMO || AM) && now && now.ok && now.state === 'playing' && mine()) power = true; /* 형 2026-12-08 '포즈 눌러도 반응없어': 화면은 멈춤인데 소리는 나던 때 → 실제 소리 기준으로 멈춤 */
   power = !power; const zone = (now && (now.selected || now.zone)) || '', w = where();
   if (!power) { if (now && now.ok && now.state === 'playing') { post('/rl/control', { action: 'pause', zone }); now.state = 'paused'; } hold = null; } // 판이 멈추면 소리도 멈춤, 바늘은 그 자리
-  else if (w && !parked && !cue && S.zt < 1e-3 && now.state !== 'playing') (DEMO && PHONE) ? post('/rl/control', { action: 'play', zone }) : setTimeout(() => { if (power && S.zt < 1e-3 && !parked) post('/rl/control', { action: 'play', zone }); }, 1200); /* 아이폰 데모: 누르는 순간 바로 */ // 판이 속도를 낸 뒤 이어서
+  else if (w && !parked && !cue && S.zt < 1e-3 && now.state !== 'playing') ((DEMO || AM) && PHONE) ? post('/rl/control', { action: 'play', zone }) : setTimeout(() => { if (power && S.zt < 1e-3 && !parked) post('/rl/control', { action: 'play', zone }); }, 1200); /* 아이폰 데모: 누르는 순간 바로 */ // 판이 속도를 낸 뒤 이어서
 }
 // ---------- CD 플레이어 조작 (형 2026-11-29) ----------
 // 윗면 버튼 4개: ◀◀ 이전 곡 · ▶❚❚ 재생/잠시 멈춤 · ■ 멈춤 · ▶▶ 다음 곡 / 판을 눌러도 재생·잠시 멈춤 / 오른쪽 손잡이 = 볼륨
