@@ -17,7 +17,7 @@ import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d76m';
 import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
-import { TvOverlay } from './tv/overlay.js?v=t18';
+import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=52'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
@@ -648,7 +648,7 @@ function tvInfo(on) { // TV로 바꾸면 왼쪽 정보·오른쪽 목록을 채�
   else if (tvSaved) { $('h-al').textContent = tvSaved.al; $('h-tt').textContent = tvSaved.tt; $('i-meta').innerHTML = tvSaved.meta; tvSaved = null; }
 }
 function tvHud() { if (deck !== 'tv') return; const c = TVCH[tvS.ch], pl = !!(tvO && tvO.playing), pr = tvO && tvS.on ? tvO.prog() : null;
-  $('h-tt').textContent = c ? c.name : 'TV';
+  $('h-tt').textContent = tvAm() && tvS.on && tvO && tvO.amT ? tvO.amT : c ? c.name : 'TV'; $('h-al').textContent = tvAm() && tvS.on && tvO && tvO.amT ? 'Apple Music' + (tvO.amA ? ' · ' + tvO.amA : '') : 'TV'; /* 데스크탑 윗줄: 가수 */ /* Apple Music 영상: 제목 줄 = 지금 영상 (형 2026-12-08 '영상 정보는 아래에') */
   $('i-st').textContent = tvS.on ? 'CH ' + String(tvS.ch + 1).padStart(2, '0') + (c ? ' · ' + c.genre : '') : 'TV OFF';
   $('i-nt').textContent = !tvS.on ? 'Press the red button or pick a channel' : tvAm() && tvO && tvO.amNeed === 'login' ? 'Sign in to Apple Music to watch' : tvAm() && tvO && tvO.amNeed === 'empty' ? 'No music videos in your Apple Music library' : tvMine() && tvO && tvO.dead ? 'This video format can’t play here. Try MP4.' : tvMine() && tvO && !tvO.files.length ? 'Tap the screen to choose videos' : tvO && tvO.needTap ? 'Tap the screen once' : pl && tvO.title ? '\u266A ' + tvO.title : tvDead() ? 'This channel is not available now' : pl && tvO.title ? '♪ ' + tvO.title : 'Connecting';
   $('i-bar').style.width = pr && pr[1] ? (Math.min(1, pr[0] / pr[1]) * 100).toFixed(1) + '%' : '0%';
@@ -946,7 +946,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
           el.textContent = ''; if (w) { const a = document.createElement('i'); a.className = 'pw'; a.textContent = w + ':\u00a0'; el.appendChild(a); } const b = document.createElement('i'); b.className = 'pm'; b.textContent = m; el.appendChild(b);
           $('pp-cp').textContent = cp; el.parentNode.classList.remove('flow'); }
         else { el.textContent = t; $('pp-cp').textContent = ''; el.parentNode.classList.toggle('flow', el.scrollWidth > el.parentNode.clientWidth); el.style.setProperty('--d', Math.max(8, t.length * 0.28) + 's'); } } } /* 가로: 예전처럼 한 줄 */
-    { const al = deck !== 'tv' && !RAD() && !(window.__demoComposer || roonComp()) && album && album.title ? String(album.title) /* 작곡가 없는 판: 아랫줄 = 앨범 제목 (형 2026-12-07 범용) */ : (deck !== 'tv' && !RAD() && (window.__demoArtist || roonPerf())) || $('h-al').textContent;   /* 아랫줄: 연주자 */ if ($('pp-al').textContent !== al) $('pp-al').textContent = al; }
+    { const al = deck !== 'tv' && !RAD() && !(window.__demoComposer || roonComp()) && album && album.title ? String(album.title) /* 작곡가 없는 판: 아랫줄 = 앨범 제목 (형 2026-12-07 범용) */ : (deck !== 'tv' && !RAD() && (window.__demoArtist || roonPerf())) || (deck === 'tv' && tvAm() && tvS.on && tvO && tvO.amT ? 'Apple Music' + (tvO.amA ? ' · ' + tvO.amA : '') : '') || $('h-al').textContent; /* 아랫줄: 가수 */   /* 아랫줄: 연주자 */ if ($('pp-al').textContent !== al) $('pp-al').textContent = al; }
     { const cv = $('pp-cv'), u = deck !== 'tv' && !RAD() ? $('i-cv').getAttribute('src') || '' : ''; if (cv.dataset.s !== u) { cv.dataset.s = u; if (u) cv.src = u; cv.style.display = u ? '' : 'none'; if (!u) { document.documentElement.style.setProperty('--cvp', '4px'); document.documentElement.style.setProperty('--cvr', '0px'); document.documentElement.classList.remove('cv-on'); } }
       if (u) { const L0 = land(), LR = L0 && deck === 'lp', L = L0 && !LR, ic = $('pp-opt').querySelector('button'), r = L ? $('pp-t').getBoundingClientRect() : (ic || pp).getBoundingClientRect(), Z = L0 ? Math.round(innerHeight * 0.24) : 76;
         let z = Z, xx = L ? Math.round(innerWidth * 0.07) : Math.round(pp.getBoundingClientRect().left), yy = L ? r.bottom - z : r.top - z - 16;   /* 세로: 아래 음질 글자 자리(14px)만큼 위로 */

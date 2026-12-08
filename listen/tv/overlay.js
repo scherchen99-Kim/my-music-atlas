@@ -43,7 +43,7 @@ export class TvOverlay {
   amSignIn() { const AM = window.apAM; if (!AM) return; Promise.resolve(AM.signIn()).then((ok) => { if (ok && this._am() && this.on) { this.amList = null; this._amplay(0); } }).catch(() => {}); } /* 누른 순간에 (애플 로그인 창) */
   amPlay(list, i) { this.amList = list.slice(); this.errs = 0; this.dead = false; this._amplay(i); } /* 목록 창에서 고른 영상부터 그 목록 차례로 */
   get amCur() { const it = this.amList && this.amList[this.idx]; return this._am() && it ? it.id : ''; }
-  _amstop() { this._amTok++; this.wrap.classList.remove('amv'); this.amNeed = ''; try { window.apAM && window.apAM.stopVideo(); } catch (e) {} }
+  _amstop() { this.amT = this.amA = ''; this._amTok++; this.wrap.classList.remove('amv'); this.amNeed = ''; try { window.apAM && window.apAM.stopVideo(); } catch (e) {} }
   _amWatch(m) { if (this._amW === m) return; this._amW = m; m.addEventListener('playbackStateDidChange', () => { if (!this._am() || !this.on) return; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}, s = m.playbackState; const it = m.nowPlayingItem; if (it && it.type !== 'musicVideo') return;
       if (s === P.paused && this.playing) this.paused = true; if (s === P.playing) { this.paused = false; this.playing = true; this.needTap = false; this.wrap.classList.remove('tap'); this.wrap.classList.add('play'); }
       if ((s === P.ended || s === P.completed) && this.playing && Date.now() - this._amAt > 3000) this._amplay(this.idx + 1); }); } /* 끝나면 다음 영상 */
@@ -55,7 +55,7 @@ export class TvOverlay {
     const n = this.amList.length; if (!n) { this.amNeed = 'empty'; this.dead = true; return; } this.amNeed = '';
     this.idx = ((k % n) + n) % n; const it = this.amList[this.idx]; this._amWatch(m); this._amAt = Date.now();
     try { await AM.playVideo(it.id, this.amBox, this.vol / 100); } catch (e) { if (tok !== this._amTok) return; if (e && e.name === 'NotAllowedError') { this.needTap = true; this.wrap.classList.add('tap'); return; } this.errs = (this.errs || 0) + 1; if (this.errs >= n) { this.dead = true; return; } this._amplay(this.idx + 1); return; }
-    if (tok !== this._amTok) return; this.title = it.title + (it.artist ? ' · ' + it.artist : ''); this.playing = true; this.errs = 0; this.dead = false; this.wrap.classList.add('play'); }
+    if (tok !== this._amTok) return; this.amT = it.title; this.amA = it.artist || ''; this.title = it.title + (it.artist ? ' · ' + it.artist : ''); this.playing = true; this.errs = 0; this.dead = false; this.wrap.classList.add('play'); }
   pick() { try { this.inp.click(); } catch (e) {} } /* 누른 순간에만 열림 (브라우저 규칙) */
   _fstop() { const v = this.v; try { v.pause(); } catch (e) {} if (v.getAttribute('src')) { v.removeAttribute('src'); v.load(); } if (this._url) { URL.revokeObjectURL(this._url); this._url = null; } }
   _fplay(k) { const n = this.files.length; this.wrap.classList.add('file'); if (!n) { this.pb.textContent = 'Choose videos'; this._fstop(); this.title = ''; this.playing = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); this.wrap.classList.add('pick'); return; }
