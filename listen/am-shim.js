@@ -64,16 +64,17 @@ window.apAM = {
 };
 if (Q.get('am') === '1') {
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
-  const AID = decodeURIComponent(String(Q.get('id') || '').replace(/^am-/, ''));   /* 카탈로그 id 또는 보관함 id(l.…) */
+  let AID = decodeURIComponent(String(Q.get('id') || '').replace(/^am-/, ''));   /* 카탈로그 id 또는 보관함 id(l.…) */
   try { if (AID) localStorage.setItem('apAmAlbum', AID); } catch (e) {}
   let A = null, want = false, cont = false; /* cont: 앨범이 끝나 '비슷한 곡' 방송으로 이어 트는 중 (형 2026-12-08) */
-  const albumP = (async () => { const m = await loadMK(); const lib = AID.startsWith('l.');
+  const getA = (AID) => (async () => { const m = await loadMK(); const lib = AID.startsWith('l.');
     const r = await m.api.music(lib ? '/v1/me/library/albums/' + AID : '/v1/catalog/' + sf() + '/albums/' + AID, await LQ(m, lib ? { include: 'tracks' } : {}));
     const x = ((r.data || {}).data || [])[0]; if (!x) throw new Error('album');
     const T = (((x.relationships || {}).tracks || {}).data || []).filter((t) => t.type !== 'music-videos' && t.type !== 'library-music-videos');
     A = { id: 'am-' + AID, kind: 'apple', title: x.attributes.name || '', artist: x.attributes.artistName || '', cover: art(x.attributes.artwork, 1000), year: String(x.attributes.releaseDate || '').slice(0, 4), format: 'Apple Music',
       tracks: T.map((t) => ({ title: t.attributes.name || '', secs: Math.round((t.attributes.durationInMillis || 0) / 1000) })) };
     return A; })();
+  let albumP = getA(AID); /* 이어 듣기로 다음 앨범을 틀면 바뀜 (형 2026-12-09) */
   albumP.catch(() => {});
   /* 이 기기에서 틀면 Roon에서 나오던 음악은 멈춤 (데모와 같음) */
   const hushRoon = async () => { try { const c = window.apHome ? location.origin + '/rl' : (window.apConnBase() || await window.apConnFind()); if (!c) return;
@@ -91,8 +92,21 @@ if (Q.get('am') === '1') {
      한 곡 건너뜀 (형 '1악장 다음 3악장'): 미리 넘김 + 예비가 둘 다 넘겨서 두 칸 감 → 곡마다(id) 한 번만, 넘긴 뒤 5초는 아무것도 안 함,
      넘길 곳은 '지금 곡+1'이 아니라 결정한 순간의 번호+1 로 못 박음 */
   /* 앨범이 끝나면 마지막 곡의 '비슷한 곡' 방송(ra.곡번호)으로 이어서 (형 2026-12-08) — 구독자만, 안 되면 예전처럼 멈춤 */
+  /* 형 2026-12-09 '비슷한 곡이 아니라 비슷한 앨범으로 — 비슷한 곡이면 이 앨범 곡만 나옴': 앨범이 끝나면 Apple의 '비슷한 앨범' 하나를 처음부터 끝까지.
+     최근에 튼 앨범(apContSeen 30개)은 건너뜀. 비슷한 앨범이 없으면 같은 가수의 다른 앨범, 그것도 없으면 멈춤 */
+  const nextAlbum = async (m, sid) => { let seen = []; try { seen = JSON.parse(localStorage.getItem('apContSeen') || '[]'); } catch (e) {}
+    const s1 = await m.api.music('/v1/catalog/' + sf() + '/songs/' + sid, { include: 'albums,artists' }), song = ((s1.data || {}).data || [])[0] || {}, rel = song.relationships || {}, cur = (((rel.albums || {}).data || [])[0] || {}).id || '', art0 = (((rel.artists || {}).data || [])[0] || {}).id || '';
+    const skip = new Set([cur, AID].concat(seen)), ok = (x) => x && x.id && !skip.has(x.id) && !(x.attributes && x.attributes.isSingle);
+    let pick = null;
+    if (cur) { try { const r = await m.api.music('/v1/catalog/' + sf() + '/albums/' + cur, { views: 'related-albums' }); const v = ((((r.data || {}).data || [])[0] || {}).views || {})['related-albums']; pick = ((v && v.data) || []).find(ok) || null; } catch (e) {} }
+    if (!pick && art0) { try { const r = await m.api.music('/v1/catalog/' + sf() + '/artists/' + art0 + '/albums', { limit: 25 }); pick = ((r.data || {}).data || []).find(ok) || null; } catch (e) {} }
+    if (!pick) return '';
+    try { localStorage.setItem('apContSeen', JSON.stringify([pick.id].concat(cur ? [cur] : [], seen).slice(0, 30))); } catch (e) {}
+    return pick.id; };
   const goCont = (m) => { const it = m.nowPlayingItem, pp = (it && it.attributes && it.attributes.playParams) || {}, sid = pp.catalogId || (it && /^\d+$/.test(String(it.id)) ? it.id : ''); if (!sid || !m.isAuthorized) { want = false; return; }
-    cont = true; stOn = ''; Promise.resolve(m.setQueue({ station: 'ra.' + sid })).then(() => m.play()).catch(() => { cont = false; want = false; }); };
+    stOn = ''; nextAlbum(m, sid).then((rid) => { if (!rid) throw new Error('none'); AID = rid; albumP = getA(rid); return albumP.then(() => m.setQueue({ album: rid, startWith: 0 })); })
+      .then(() => { queued = true; qP = Promise.resolve(); try { localStorage.setItem('apAmAlbum', AID); const u = new URL(location.href); u.searchParams.set('id', 'am-' + AID); history.replaceState(history.state, '', u); } catch (e) {} return m.play(); })
+      .catch(() => { want = false; }); };
   let endWatch = false;
   const watchEnd = (m) => { if (endWatch) return; endWatch = true; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {};
     const done = new Set(); let busyTill = 0, lastT = 0, lastD = 0, lastId = null;
@@ -134,7 +148,7 @@ if (Q.get('am') === '1') {
   const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
     if (cont && it) { const a = it.attributes || {}; return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: a.name || it.title || '', line2: a.artistName || '', line3: a.albumName || '', cover: art(a.artwork, 600), format: 'Apple Music', seek: mk.currentPlaybackTime || 0, length: mk.currentPlaybackDuration || 0,
       volume: { type: 'number', value: Math.round((mk.volume ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */
-    return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
+    return { ok: true, zone: 'apple', selected: 'apple', state: state(), aidx: mk && mk.nowPlayingItem ? idx() : undefined, /* 형 2026-12-09 '같은 이름 곡(City of Stars 둘)': 곡 번호를 바로 */ line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
       seek: (mk && mk.currentPlaybackTime) || 0, length: (mk && mk.currentPlaybackDuration) || (t && t.secs) || 0,
       volume: { type: 'number', value: Math.round(((mk && mk.volume) ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: true, next: true, pause: true, play: true } }; };
   window.fetch = (u, opt = {}) => {

@@ -2,10 +2,10 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=25'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=27'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj27sd';
 import { setCover, setVintage, setLabelInfo, setSide } from './vinyl/label.js?v=vl18' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an57m';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an58m';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p25';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k58nc';
@@ -19,7 +19,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=33'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=34'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=61'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -272,11 +272,12 @@ const sideK = (T) => { const n = (T || []).length; if (n < 2) return 0; const kn
   const pick = (only) => { let c = 0, best = 0, bd = 1e9; for (let k = 1; k < n; k++) { c += D[k - 1]; if (only && !ok(k)) continue; const e = Math.abs(c - tot / 2); if (e < bd) { bd = e; best = k; } } return best; };
   return pick(true) || pick(false); };
 const sideOn = () => SIDES() && deck === 'lp' && !!album && sideK(album.tracks) > 0;
+const sideList = () => SIDES() && (deck === 'lp' || deck === 'tape') && !!album && sideK(album.tracks) > 0; /* 형 2026-12-09 'TAPE도 AB 있고 CD는 없어': 목록 A1·B1·카세트 라벨 글자는 TAPE에도, 판 뒤집기는 LP만 */
 const sideOf = (i) => (sideOn() && i >= sideK(album.tracks) ? 1 : 0);
-const sideKey = () => (sideOn() ? 's' + lpSide : 'x');
-const tno = (i) => { const k = sideOn() ? sideK(album.tracks) : 0; return k ? (i < k ? 'A' + (i + 1) : 'B' + (i - k + 1)) : String(i + 1).padStart(2, '0'); };
+const sideKey = () => (sideOn() ? 's' + lpSide : sideList() ? 't' : 'x');
+const tno = (i) => { const k = sideList() ? sideK(album.tracks) : 0; return k ? (i < k ? 'A' + (i + 1) : 'B' + (i - k + 1)) : String(i + 1).padStart(2, '0'); };
 function buildSide() { const T = album ? album.tracks : [], k = sideOn() ? sideK(T) : 0, lo = k && lpSide ? k : 0, hi = k && !lpSide ? k : T.length, b = makeRecord(T.slice(lo, hi)); setSide(k ? (lpSide ? 'B' : 'A') : ''); /* 라벨 글자: 다음 setRecord 때 새로 그림 */ b.off = lo; b.key = sideKey(); return b; }
-function listFill() { const a = album; if (!a) return; const k = sideOn() ? sideK(a.tracks) : 0;
+function listFill() { const a = album; if (!a) return; const k = sideList() ? sideK(a.tracks) : 0;
   $('list').innerHTML = a.tracks.map((t, i) => (k && (i === 0 || i === k) ? '<div class="side-h">SIDE ' + (i ? 'B' : 'A') + '</div>' : '') + '<button data-i="' + i + '"><i>' + tno(i) + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
   buildStrip(a); }
 function sideSync() { if (!rec || !album || flip || rec.key === sideKey()) return; rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); }   /* 설정·기기가 바뀌면 판·목록 다시 */
@@ -346,7 +347,7 @@ async function useAlbum(a) {
 let alias = '', aliasWait = null, endSeen = 0, contOn = false, contAt = 0, contBusy = false; /* contOn: 앨범이 끝나 같은 서비스의 비슷한 곡으로 이어 트는 중 (형 2026-12-08) */
 const CONT = () => { try { return localStorage.getItem('apAfter') !== 'stop'; } catch (e) { return true; } }; /* 설정 '앨범이 끝나면' — 기본 이어 듣기 */
 /* 이어 듣는 곡의 앨범: 데모는 다음 데모 앨범 전체, Apple·Roon은 지금 곡 한 곡짜리 (곡마다 그 곡 앨범 그림으로 — 형 2026-12-08) */
-const contAlbum = () => DEMO ? loadAlbum('demo', '') : Promise.resolve({ kind: AM ? 'apple' : 'roon', cont: true, title: now.line3, roonAlbum: now.line3, artist: String(now.line2 || '').split(' / ')[0], cover: now.cover || (now.image ? RL + '/img?key=' + now.image + '&s=600' : ''), format: AM ? 'Apple Music' : (now.format || ''), tracks: [{ title: now.line1 || '', d: Math.round(Number(now.length) || 0) }] }); // Roon 쪽 음반 이름이 우리 이름과 다를 때, 우리가 튼 직후 바뀐 이름을 같은 음반으로 기억
+const contAlbum = () => DEMO ? loadAlbum('demo', '') : AM ? loadAlbum('am-' + String(new URL(location.href).searchParams.get('id') || '').replace(/^am-/, ''), '').then((a) => (a && a.tracks && a.tracks.length ? Object.assign(a, { kind: 'apple' }) : null)) /* 형 2026-12-09: Apple은 비슷한 '앨범' 전체 — am-shim이 주소의 id를 새 앨범으로 바꿔 둠 */ : Promise.resolve({ kind: AM ? 'apple' : 'roon', cont: true, title: now.line3, roonAlbum: now.line3, artist: String(now.line2 || '').split(' / ')[0], cover: now.cover || (now.image ? RL + '/img?key=' + now.image + '&s=600' : ''), format: AM ? 'Apple Music' : (now.format || ''), tracks: [{ title: now.line1 || '', d: Math.round(Number(now.length) || 0) }] }); // Roon 쪽 음반 이름이 우리 이름과 다를 때, 우리가 튼 직후 바뀐 이름을 같은 음반으로 기억
 function mine() { return !!(now && now.ok && album && ((album.key && now.site && now.site.key === album.key) || norm(now.line3) === norm(album.title) || (album.roonAlbum && norm(now.line3) === norm(album.roonAlbum)) || (alias && norm(now.line3) === alias))); }
 const CONN_DL = 'https://github.com/scherchen99-Kim/analog-play-connect/releases/latest';
 async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12-05): Connect 꺼짐 = 받기 링크, Connect는 켜졌는데 Roon 허락 전 = 확장 켜기 */
@@ -378,10 +379,13 @@ if ((DEMO || AM) && !MINI && !ATLAS) {
 function where() { // { idx, frac } of the playing track, or null
   if (!mine()) return null;
   const R = RLT[norm(now.line3)], l1 = norm(now.line1); let idx = -1;
-  if (now.local && Number.isInteger(now.index)) idx = now.index; /* 이 컴퓨터 출력: 곡 번호를 바로 */
+  if (Number.isInteger(now.aidx) && album.tracks[now.aidx]) idx = now.aidx; /* Apple Music: 곡 번호를 바로 (형 2026-12-09 같은 이름 곡) */
+  else if (now.local && Number.isInteger(now.index)) idx = now.index; /* 이 컴퓨터 출력: 곡 번호를 바로 */
   else if (now.dac && now.nas && Number.isInteger(now.nas.track)) idx = now.nas.track; // NAS 파일 재생기: 곡 번호를 바로 알려 줌
   else if (R && R.titles) { idx = R.titles.findIndex((t) => t === l1); if (idx < 0) idx = R.titles.findIndex((t) => l1 && (t.includes(l1) || l1.includes(t))); } else roonTracks(now.line3);
-  if (idx < 0) idx = album.tracks.findIndex((t) => norm(t.title) === l1); if (idx < 0 || album.cont) idx = 0; /* 이어 듣기 앨범은 한 곡짜리 */
+  if (idx < 0) idx = album.tracks.findIndex((t) => norm(t.title) === l1);
+  if (idx >= 0 && !Number.isInteger(now.aidx)) { const L = Number(now.length) || 0, same = album.tracks.map((t, i) => [t, i]).filter(([t]) => norm(t.title) === norm(album.tracks[idx].title)); if (same.length > 1 && L) idx = same.reduce((b, [t, i]) => (Math.abs((t.d || 0) - L) < Math.abs((album.tracks[b].d || 0) - L) ? i : b), same[0][1]); } /* 같은 이름 곡이 둘 이상이면 길이가 맞는 쪽 */
+  if (idx < 0 || album.cont) idx = 0; /* 이어 듣기 앨범은 한 곡짜리 */
   let pos = Number(now.seek) || 0; const len = Number(now.length) || 0; if (now.state === 'playing') pos += (Date.now() - nowAt) / 1000;
   return { idx, frac: len ? Math.min(1, pos / len) : 0, pos, len };
 }
@@ -1939,7 +1943,7 @@ function tick() {
     const f0 = FX ? { k: PB * FX[2] * (/45$/.test(view || '') ? 1.15 : 1) /* 비스듬하면 폭이 넓어져 조금 뒤로 */, y: deck === 'cd' ? 0.06 : 0.02 } : VIEWS[view] || (PHONE ? { k: PB * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && (innerWidth <= 760 || PHONE), /* 아이폰 가로(폭 844)도 휴대폰 규칙 */ f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.08 : 1.1 * (window.__landK || (window.__landKOf ? window.__landKOf() : 1.3)) /* 아이폰 사파리 가로는 주소·탭 막대 때문에 높이가 290pt뿐 → 더 뒤로 (2026-12-02 시뮬레이터) */ /* 가로: 높이가 모자라니 조금 뒤로 (형 2026-12-02) */) /* 세로: 기기를 최대한 크게 (형 2026-12-02: 위가 주인공) */ * (view ? pinchK : 1), y: innerWidth < innerHeight ? f0.y + 0.18 /* 아래 판이 두 줄로 낮아져 기기를 가운데로 (형 2026-12-03) */ : f0.y + (PHONE ? (window.__landY ?? (window.__landYOf ? window.__landYOf() : 0.03)) : -0.06) /* 세로: 기기를 위쪽 3분의 1에 (형 2026-12-02) */ } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
   if (camT) { S.az += (camT.az - S.az) * 0.12; S.el += (camT.el - S.el) * 0.12; if (Math.abs(camT.az - S.az) < 1e-3 && Math.abs(camT.el - S.el) < 1e-3) { S.az = camT.az; S.el = camT.el; camT = null; } }
   const w = where(), playing = !!w && now.state === 'playing';
-  sideSync(); if (w && rec && !flip && !cue && sideOn() && sideOf(w.idx) !== lpSide) { if (performance.now() - sideAt < 4000) { lpSide = sideOf(w.idx); sideSync(); } else if (now.state === 'playing' && !hold) startFlip(sideOf(w.idx), w.idx); } /* 멈춰 있으면 손으로 뒤집은 면 그대로 */ /* A면이 끝나 B면 곡이 시작되면 판 뒤집기 (막 올린 판·멈춘 상태면 그냥 그 면으로) */
+  sideSync(); if (deck === 'tape' && tape && tape.setSide) { const k = sideList() ? sideK(album.tracks) : 0; tape.setSide(k && w && w.idx >= k ? 'B' : 'A'); } /* 카세트 라벨 A·B: 지금 곡의 면 */ if (w && rec && !flip && !cue && sideOn() && sideOf(w.idx) !== lpSide) { if (performance.now() - sideAt < 4000) { lpSide = sideOf(w.idx); sideSync(); } else if (now.state === 'playing' && !hold) startFlip(sideOf(w.idx), w.idx); } /* 멈춰 있으면 손으로 뒤집은 면 그대로 */ /* A면이 끝나 B면 곡이 시작되면 판 뒤집기 (막 올린 판·멈춘 상태면 그냥 그 면으로) */
   // 판 회전 (형 2026-11-28): 바늘을 들어도 계속 돌고, 거치대에 올리거나 멈춘 상태면 천천히 멈춤 · 재생하면 천천히 올라옴
   const spinOn = power;
   S.spd = S.spd == null ? (spinOn ? 1 : 0) : S.spd + ((spinOn ? 1 : 0) - S.spd) * Math.min(1, dt * (spinOn ? 1.6 : 0.45));

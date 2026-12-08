@@ -340,6 +340,7 @@ export class TapeRenderer {
     x.globalCompositeOperation = 'destination-in'; x.drawImage(P.body, 0, 0); /* 뚫린 자리(창·허브)는 그대로 뚫림 */
     x.globalCompositeOperation = 'source-over'; for (const [sx, sy] of [[100, 78], [1468, 78], [100, 925], [1468, 925], [783, 805]]) { x.save(); x.beginPath(); x.arc(sx, sy, 30, 0, Math.PI * 2); x.clip(); x.clearRect(sx - 31, sy - 31, 62, 62); x.drawImage(P.body, 0, 0); x.restore(); } /* 나사는 원래 은색 */
     return (this._bodies[k] = c); }
+  setSide(v) { v = v === 'B' ? 'B' : 'A'; if (v !== this.side) { this.side = v; this.faceKey = ''; } } /* 형 2026-12-09: 카세트 라벨 A·B — 재생 중인 면 */
   setTapeType(k) { this.ttype = ['normal', 'chrome', 'metal'].includes(k) ? k : 'normal'; this.faceKey = ''; }
   // 선만 모드 카세트 앞면 (형 2026-12-01): 앨범 그림 없이 가는 흰 선 + 글자 정보만
   drawFaceLine(q, aL, aR) {
@@ -361,7 +362,7 @@ export class TapeRenderer {
     const fit = (t, f, max) => { x.font = f; let s2 = String(t || ''); const o = s2; while (s2.length > 3 && x.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === o ? s2 : s2.replace(/\s+$/, '') + '…'; };
     x.fillStyle = W; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     x.fillText(fit(this.title, '700 62px Pretendard, -apple-system, sans-serif', 1150), 205, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, '500 42px Pretendard, -apple-system, sans-serif', 1150), 205, 284); /* 문 창 안쪽에 들어오게 */
-    x.globalAlpha = 0.8; x.lineWidth = 3; x.strokeStyle = W; rr(205, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText('A', 230, 673);
+    x.globalAlpha = 0.8; x.lineWidth = 3; x.strokeStyle = W; rr(205, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 230, 673);
     x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('C - 6 0', 1375, 672); x.globalAlpha = 1;
     this._upload(this.tex.art, c);
   }
@@ -417,7 +418,7 @@ export class TapeRenderer {
     x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     const f1 = '700 62px Pretendard, -apple-system, sans-serif', f2 = '500 42px Pretendard, -apple-system, sans-serif';
     { const hand = LS === 'white', tx = LS === 'cover' && this.img ? 345 : 150, mw = 1430 - tx, F1 = hand ? '400 66px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f1, F2 = hand ? '400 46px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f2; const sv = LS === 'stereo' ? 58 : 0; /* 띠 아래로 내림 */ x.fillText(fit(this.title, F1, mw), tx, (hand ? 222 : 212) + sv); x.globalAlpha = hand ? 0.85 : 0.72; x.fillText(fit(this.artist, F2, mw), tx, (hand ? 290 : 284) + sv * 0.62); }
-    x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(133, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText('A', 158, 673);
+    x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(133, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 158, 673);
     x.globalAlpha = 0.6; x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; { /* 테이프 종류 표시 (형 2026-12-07 '변화가 없는데?'): 작은 글자 대신 라벨 오른쪽 아래 색 띠 — Normal 선만 / Chrome 파란 띠 / Metal 금속 띠 */
       const TT = this.ttype || 'normal', bw = 330, bh = 58, bx = 1432 - bw, by = 632; x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle';
       const pill = () => { x.beginPath(); x.moveTo(bx + bh / 2, by); x.lineTo(bx + bw - bh / 2, by); x.arc(bx + bw - bh / 2, by + bh / 2, bh / 2, -Math.PI / 2, Math.PI / 2); x.lineTo(bx + bh / 2, by + bh); x.arc(bx + bh / 2, by + bh / 2, bh / 2, Math.PI / 2, Math.PI * 1.5); x.closePath(); };
