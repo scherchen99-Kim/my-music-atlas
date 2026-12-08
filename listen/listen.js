@@ -839,7 +839,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (onStopBtn(e.clientX, e.clientY)) { drag = null; lpPress = { i: 2, until: Date.now() + 180 }; snd('lpkey'); stopButton(); return; }
   if (volInfo() && onFader(e.clientX, e.clientY)) { const p = renderer.pick(e.clientX, e.clientY, fadZ()); drag = { type: 'fader', sy: e.clientY, v0: dialV(), off: p ? (model === 'dj' ? 0 : FAD.y0 + fdx() + (S.faderY || 0) - p[0]) : 0 }; canvas.style.cursor = 'grabbing'; return; }
   const pa = renderer.pick(e.clientX, e.clientY, 0.018), p = renderer.pick(e.clientX, e.clientY, 0);
-  if (pa && renderer.armDistance(pa, S.al) < (e.pointerType === 'touch' ? 0.03 : 0.02)) { if (lpLidOn) lidSet(true); /* 덮개가 닫혀 있으면 저절로 먼저 열림 */ drag = { type: 'arm', off: S.al - armAngle(pa) }; liftNeedle(); }
+  if (pa && renderer.armDistance(pa, S.al) < (e.pointerType === 'touch' ? 0.03 : 0.02)) { if (lpLidOn) lidSet(true); /* 덮개가 닫혀 있으면 저절로 먼저 열림 */ drag = { type: 'arm', off: S.al - armAngle(pa), x0: e.clientX, y0: e.clientY, pend: e.pointerType === 'touch' }; if (!drag.pend) liftNeedle(); } /* 형 2026-12-09 '확대하려는데 곡이 멈춤': 손가락은 실제로 끌 때만 바늘을 듦 — 두 손가락 확대의 첫 손가락이 바늘에 닿아도 안 멈춤 */
   else if (p && Math.hypot(p[0], p[1]) < R_DISC) { if (lpLidOn) lidSet(true); drag = { type: 'tap', p, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, zt: zoomedTouch(e) }; }
   else if (lidAt(e.clientX, e.clientY)) drag = { type: 'cdtap', act: () => lidSet(!lidOpen), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, zt: zoomedTouch(e) };   /* 덮개 누르면 열고 닫음, 끌면 돌리기 */
   else drag = { type: (!view && (e.button === 2 || e.shiftKey)) || zoomedTouch(e) ? 'pan' : 'orbit', x: e.clientX, y: e.clientY };
@@ -861,7 +861,7 @@ canvas.addEventListener('pointermove', (e) => {
       const p0 = renderer.pick(drag.mx, drag.my, 0), p1 = renderer.pick(mx, my, 0); /* 두 손가락으로 끌면 화면 이동 (형 2026-11-30) */
       if (p0 && p1) { S.pan[0] = Math.max(-0.35, Math.min(0.35, S.pan[0] - (p1[0] - p0[0]))); S.pan[1] = Math.max(-0.35, Math.min(0.35, S.pan[1] - (p1[1] - p0[1]))); } drag.mx = mx; drag.my = my; } } return; }
   if (drag.type === 'fader') { if (model === 'dj') { const v = Math.max(0, Math.min(1, drag.v0 + (drag.sy - e.clientY) / 160)); setVolFromY(FAD.lo + 0.008 + v * (FAD.hi - FAD.lo - 0.016)); return; } /* 다이얼: 위로 끌면 커짐 (160px = 끝까지) */ const p = renderer.pick(e.clientX, e.clientY, fadZ()); if (p) setVolFromY(p[0] - fdx() + drag.off); return; }
-  if (drag.type === 'arm') { const pa = renderer.pick(e.clientX, e.clientY, 0.018); if (pa) { S.al = Math.max(alphaForRadius(0.05), Math.min(restA(), armAngle(pa) + drag.off)); S.zt = 5e-3; } return; }
+  if (drag.type === 'arm') { if (drag.pend) { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) < 6) return; drag.pend = false; liftNeedle(); } const pa = renderer.pick(e.clientX, e.clientY, 0.018); if (pa) { S.al = Math.max(alphaForRadius(0.05), Math.min(restA(), armAngle(pa) + drag.off)); S.zt = 5e-3; } return; }
   if (drag.type === 'tap' && Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.type = drag.zt ? 'pan' : 'orbit';
   if (drag.type === 'pan') { const p0 = renderer.pick(drag.x, drag.y, 0), p1 = renderer.pick(e.clientX, e.clientY, 0);
     if (p0 && p1) { S.pan[0] = Math.max(-0.35, Math.min(0.35, S.pan[0] - (p1[0] - p0[0]))); S.pan[1] = Math.max(-0.35, Math.min(0.35, S.pan[1] - (p1[1] - p0[1]))); }
@@ -881,7 +881,7 @@ const release = () => {
   if (drag.type === 'ant') antSave();
   if (drag.type === 'tch' && !drag.moved) { tvDialSnd(); tvTune(tvS.ch + 1); } /* 채널 다이얼을 누르기만 하면 다음 채널 */
   if (drag.type === 'cdtap') { if (drag.act) drag.act(); else if (album && album.tracks.length) cdPlayPause(); }
-  else if (drag.type === 'arm') { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
+  else if (drag.type === 'arm' && !drag.pend) { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
   else if (drag.type === 'tap') { const r = Math.hypot(drag.p[0], drag.p[1]); if (r > R_LABEL + 0.002) { S.al = alphaForRadius(r); playAt(r); } }
   drag = null; canvas.style.cursor = 'grab';
 };
