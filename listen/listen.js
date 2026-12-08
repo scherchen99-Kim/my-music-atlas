@@ -265,7 +265,7 @@ async function roonTracks(name) {
 
 /* LP A·B면 (형 2026-12-09): 설정 'LP 곡 목록 = A·B면'이면 앨범을 길이 반씩 두 면으로 — 곡 중간은 안 자르고 시간상 가운데에 가장 가까운 곡 사이에서.
    판에는 지금 면의 곡만 새겨지고, A면이 끝나면 바늘이 거치대로 → 판이 들려 뒤집힘 → B면 첫 곡에 바늘. LP에만. 되돌리기 = 설정에서 '원래대로' */
-let lpSide = 0, sideAt = 0, flip = null;
+let lpSide = 0, sideAt = 0, flip = null, sideMis = 0, flipEnd = -1e9;
 const SIDES = () => { try { return localStorage.getItem('apSides') === 'ab'; } catch (e) { return false; } };
 const sideK = (T) => { const n = (T || []).length; if (n < 2) return 0; const kn = T.filter((t) => t.d > 0), avg = kn.length ? kn.reduce((x, t) => x + t.d, 0) / kn.length : 240, D = T.map((t) => t.d || avg), tot = D.reduce((x, d) => x + d, 0); if (tot <= 1800) return 0; /* 형 2026-12-09: 30분 이내 앨범은 안 나눔 (한 면) */
   const W = T.map((t) => { const x = String(t.title || ''), j = x.indexOf(': '); return j > 0 ? x.slice(0, j).trim().toLowerCase() : '#' + x; }), ok = (k) => W[k - 1] !== W[k]; /* 형 2026-12-09 '3·4악장이 이어지는 곡인데 끊김': 'Sonata …: III. Adagio'처럼 같은 작품의 악장 사이에선 안 나눔 — 앨범이 한 작품뿐이면 그때만 악장 사이에서 */
@@ -288,7 +288,7 @@ function flipSt() { if (!flip) return { up: 0, ang: 0 }; const t = performance.n
   const r = io((t - 2100) / 1200), ang = r * Math.PI;
   if (r >= 0.5 && !flip.swapped) { flip.swapped = true; lpSide = flip.side; rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); }
   const up = t < 1500 ? 0 : t < 2100 ? H * io((t - 1500) / 600) : t < 3300 ? H : H * (1 - io((t - 3300) / 600));
-  if (t >= 3900) { const f = flip; flip = null; if (f.quiet) return { up: 0, ang: 0 }; parked = false; power = true; const i = Math.max(rec.off || 0, Math.min(f.idx, (rec.off || 0) + rec.tr.length - 1)), tr = rec.tr[i - (rec.off || 0)]; if (tr) cueTo(grooveRadius(rec.rec.rTab, tr.theta0 + 0.5), i); return { up: 0, ang: 0 }; }
+  if (t >= 3900) { const f = flip; flip = null; flipEnd = performance.now(); if (f.quiet) return { up: 0, ang: 0 }; parked = false; power = true; const i = Math.max(rec.off || 0, Math.min(f.idx, (rec.off || 0) + rec.tr.length - 1)), tr = rec.tr[i - (rec.off || 0)]; if (tr) cueTo(grooveRadius(rec.rec.rTab, tr.theta0 + 0.5), i); return { up: 0, ang: 0 }; }
   return { up, ang: ang < Math.PI / 2 ? ang : ang - Math.PI }; }
 // ---------- the record: grooves laid out from the track list ----------
 function makeRecord(tracks) {
@@ -1943,7 +1943,7 @@ function tick() {
     const f0 = FX ? { k: PB * FX[2] * (/45$/.test(view || '') ? 1.15 : 1) /* 비스듬하면 폭이 넓어져 조금 뒤로 */, y: deck === 'cd' ? 0.06 : 0.02 } : VIEWS[view] || (PHONE ? { k: PB * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && (innerWidth <= 760 || PHONE), /* 아이폰 가로(폭 844)도 휴대폰 규칙 */ f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.08 : 1.1 * (window.__landK || (window.__landKOf ? window.__landKOf() : 1.3)) /* 아이폰 사파리 가로는 주소·탭 막대 때문에 높이가 290pt뿐 → 더 뒤로 (2026-12-02 시뮬레이터) */ /* 가로: 높이가 모자라니 조금 뒤로 (형 2026-12-02) */) /* 세로: 기기를 최대한 크게 (형 2026-12-02: 위가 주인공) */ * (view ? pinchK : 1), y: innerWidth < innerHeight ? f0.y + 0.18 /* 아래 판이 두 줄로 낮아져 기기를 가운데로 (형 2026-12-03) */ : f0.y + (PHONE ? (window.__landY ?? (window.__landYOf ? window.__landYOf() : 0.03)) : -0.06) /* 세로: 기기를 위쪽 3분의 1에 (형 2026-12-02) */ } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
   if (camT) { S.az += (camT.az - S.az) * 0.12; S.el += (camT.el - S.el) * 0.12; if (Math.abs(camT.az - S.az) < 1e-3 && Math.abs(camT.el - S.el) < 1e-3) { S.az = camT.az; S.el = camT.el; camT = null; } }
   const w = where(), playing = !!w && now.state === 'playing';
-  sideSync(); if (deck === 'tape' && tape && tape.setSide) { const k = sideList() ? sideK(album.tracks) : 0; tape.setSide(k && w && w.idx >= k ? 'B' : 'A'); } /* 카세트 라벨 A·B: 지금 곡의 면 */ if (w && rec && !flip && !cue && sideOn() && sideOf(w.idx) !== lpSide) { if (performance.now() - sideAt < 4000) { lpSide = sideOf(w.idx); sideSync(); } else if (now.state === 'playing' && !hold) startFlip(sideOf(w.idx), w.idx); } /* 멈춰 있으면 손으로 뒤집은 면 그대로 */ /* A면이 끝나 B면 곡이 시작되면 판 뒤집기 (막 올린 판·멈춘 상태면 그냥 그 면으로) */
+  sideSync(); if (deck === 'tape' && tape && tape.setSide) { const k = sideList() ? sideK(album.tracks) : 0; tape.setSide(k && w && w.idx >= k ? 'B' : 'A'); } /* 카세트 라벨 A·B: 지금 곡의 면 */ if (w && rec && !flip && !cue && sideOn() && sideOf(w.idx) !== lpSide) { if (performance.now() - sideAt < 4000) { lpSide = sideOf(w.idx); sideSync(); } else if (now.state === 'playing' && !hold && performance.now() - flipEnd > 8000) { if (!sideMis) sideMis = performance.now(); else if (performance.now() - sideMis > 2500) { sideMis = 0; startFlip(sideOf(w.idx), w.idx); } } } else sideMis = 0; /* 형 2026-12-09 'A·B 같은 곡끼리 배틀': 면이 다르다는 신호가 2.5초 이어질 때만, 뒤집고 8초 안엔 다시 안 뒤집음 */ /* 멈춰 있으면 손으로 뒤집은 면 그대로 */ /* A면이 끝나 B면 곡이 시작되면 판 뒤집기 (막 올린 판·멈춘 상태면 그냥 그 면으로) */
   // 판 회전 (형 2026-11-28): 바늘을 들어도 계속 돌고, 거치대에 올리거나 멈춘 상태면 천천히 멈춤 · 재생하면 천천히 올라옴
   const spinOn = power;
   S.spd = S.spd == null ? (spinOn ? 1 : 0) : S.spd + ((spinOn ? 1 : 0) - S.spd) * Math.min(1, dt * (spinOn ? 1.6 : 0.45));
