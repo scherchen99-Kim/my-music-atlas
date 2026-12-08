@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=31'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=60'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=61'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1184,7 +1184,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       const note = lbSrc() === 'apple' ? APL : lbSrc() === 'local' ? (lcErr || (!lc ? 'Loading…' : !lc.length ? 'No music files yet.' : !lbL.length && !lbQ ? 'No albums.' : '')) : fvErr && lbSrc() === 'roon' ? fvErr : lbSrc() === 'roon' && !fv && !rlib ? (rlibMsg || 'Loading…') : !lbL.length && !lbQ ? 'No albums.' : '';
       b.innerHTML = (note ? '<p class="lb-note">' + note + '</p>' : '<div class="lb-grid"></div>') + (lbQ && lbSrc() === 'roon' ? '<h3 class="lb-h">In Roon</h3><div class="lb-rs">' + (lbRs ? lbRs.map((x, i) => lbCard(x, i, 'ri')).join('') || '<p class="lb-note">No albums found.</p>' : '<p class="lb-note">Searching…</p>') + '</div>' : '');
       if (!note && !lbL.length) b.querySelector('.lb-grid').outerHTML = '<p class="lb-note">' + (rlib ? 'No matches in your library.' : 'No matches in favorites.') + '</p>'; else lbMore();
-      const c = lb.querySelector('.lb-n'); if (c) c.textContent = lbL.filter((x) => !x.hdr).length.toLocaleString('en-US') + ' albums'; };
+      const c = lb.querySelector('.lb-n'); if (c) { const L = lbL.filter((x) => !x.hdr), H = lbSrc() === 'roon' && rlib ? L.filter((x) => x.h >= 0).length : -1; c.textContent = L.length.toLocaleString('en-US') + ' albums' + (H >= 0 ? ' · ♥ ' + H.toLocaleString('en-US') : ''); } }; /* Roon 칸: 전체와 하트를 같이 (형 2026-12-08 '둘 다 보여 줘' — 5,705는 라이브러리 전체, 하트는 3,847) */
     const lbHead = () => { srcFix(); lb.innerHTML = '<div class="lb-top"><div class="lb-src">' + srcOn().map(([k, n]) => '<button data-src="' + k + '"' + (k === src ? ' class="on"' : '') + ' aria-label="' + n + '">' + (SRCI[k] || '<span>' + n + '</span>') + '</button>').join('') + '</div>'
       + (lbSrc() !== 'demo' && lbSrc() !== 'apple' ? '<select class="lb-sel lb-g" aria-label="Genre"><option value="">All genres</option>' + lbGenres().map(([v, t]) => '<option value="' + esc(v) + '"' + (v === lbG ? ' selected' : '') + '>' + esc(t) + '</option>').join('') + '</select>' : '')
       + '<input class="lb-find" type="search" placeholder="' + 'Search' /* 형 2026-12-06: 그냥 '검색' */ + '" autocomplete="off" value="' + esc(lbQ) + '">' + (lbSrc() === 'demo' ? '' : '<select class="lb-sel lb-s" aria-label="Sort">' + alOpts().map(([v, t]) => '<option value="' + v + '"' + (alS === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select>') /* 정렬은 찾기 바로 옆 (형 2026-12-07) */ + '<span class="lb-n"></span><button class="lb-rl" type="button">Reload</button><div class="lb-src lb-vw">' + [['grid', 'Grid'], ['covers', 'Covers'], ['list', 'List']].map(([k, n]) => '<button data-vw="' + k + '"' + (k === lbV ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>'
