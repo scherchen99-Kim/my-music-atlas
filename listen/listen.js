@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=15'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=16'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm35'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 import { Renderer, DJF } from './vinyl/render.js?v=dj13';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an54m';
@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=52'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=53'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -668,14 +668,15 @@ function radioInfo(on) { // 라디오로 바꾸면 왼쪽 정보·오른쪽 목�
 let rLock = '';
 function radioBlink(el) { if (!el) return; el.classList.remove('rblink'); void el.offsetWidth; el.classList.add('rblink'); }
 function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f.toFixed(1);
+  if (window.__amSt && (tuner.on || !(window.apAM && window.apAM.stationOn))) { window.__amSt = null; if (tuner.on) try { window.apAM.stopStation(); } catch (e) {} } /* 우리 FM을 켜면 Apple Music 방송은 멈춤 */
   { const locked = tuner.on && s && tuneTo == null && tuner.sig > 0.9 ? s.name : ''; /* 방송이 딱 잡히면 이름이 두 번 깜빡, 찾는 동안은 흐리게 (형 2026-11-30) */
     $('h-tt').classList.toggle('rseek', tuner.on && !locked);
     if (locked && locked !== rLock) { const i = STATIONS.indexOf(s); radioBlink($('h-tt')); radioBlink($('rlist') && $('rlist').querySelector('[data-r="' + i + '"]')); radioBlink($('tstrip') && $('tstrip').querySelector('[data-r="' + i + '"]')); }
     if (radio) radio.lightStation(locked ? STATIONS.indexOf(s) : -1); /* 눈금판 그 이름 뒤에도 불 */
     rLock = locked; }
-  $('h-tt').textContent = s ? s.name : 'FM ' + f;
-  $('i-st').textContent = tuner.on ? (tuner.hold ? '■ Paused · FM ' : 'ON AIR · FM ') + f + ' MHz' : 'RADIO OFF';
-  $('i-nt').textContent = !tuner.on ? (deck === 'dab' ? 'Press ⏻ or pick a station' : 'Slide VOLUME or pick a station') : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · Connecting' : '')) : 'Static · searching'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
+  $('h-tt').textContent = !tuner.on && window.__amSt ? window.__amSt.title : s ? s.name : 'FM ' + f; /* Apple Music 방송 중이면 그 이름 */
+  $('i-st').textContent = !tuner.on && window.__amSt ? 'Apple Music · Live radio' : tuner.on ? (tuner.hold ? '■ Paused · FM ' : 'ON AIR · FM ') + f + ' MHz' : 'RADIO OFF';
+  $('i-nt').textContent = !tuner.on && window.__amSt ? 'Apple Music' : !tuner.on ? (deck === 'dab' ? 'Press ⏻ or pick a station' : 'Slide VOLUME or pick a station') : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · Connecting' : '')) : 'Static · searching'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
   $('i-bar').style.width = (tuner.on ? Math.round(tuner.sig * 100) : 0) + '%';
   $('h-tm').innerHTML = '<span></span><span></span>'; /* 볼륨은 기기 버튼으로 (형 2026-11-30) */ /* 아이폰 + 국내 방송(HLS): 웹에서 볼륨을 못 바꿈 — 문제 순간 한 줄 */
   stripCur(s ? STATIONS.indexOf(s) : -1);
@@ -1136,13 +1137,21 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     let rdCan = null; const RDROON = () => { try { if (localStorage.getItem('apRoonRadio') === '1') return true; } catch (e) {} return rdCan === true; }; /* Roon 칸은 Connect 0.2.5 이상(라디오 재생 명령이 있음)일 때만 — 빈 요청에 옛 Connect는 {ok:false}만, 새 것은 error 글을 줌. 억지로 켜기: localStorage apRoonRadio = '1' */
     const rdProbe = () => { if (rdCan !== null) return; rdCan = false; rnPost('/rl/library/radio/play', {}).then((r) => { rdCan = !!(r && (r.ok || r.error)); if (rdCan && rds.classList.contains('open')) rdDraw(); }).catch(() => {}); };
     const rds = document.createElement('div'); rds.id = 'rd-sheet'; rds.className = 'al-sheet'; document.body.appendChild(rds);
-    let rdSrc = 'radio', rdRoot = '', rdL = null, rdErr = '', rdBusy = false, rdOn = ''; swipeClose(rds); try { if (localStorage.getItem('apRdSrc') === 'roon') rdSrc = 'roon'; } catch (e) {}
+    let rdSrc = 'radio', rdRoot = '', rdL = null, rdErr = '', rdBusy = false, rdOn = '', rdAm = null, rdAmBusy = false; swipeClose(rds); try { const v = localStorage.getItem('apRdSrc'); if (v === 'roon' || v === 'apple') rdSrc = v; } catch (e) {}
+    /* Apple Music 라디오 (형 2026-12-08 '애플도 라디오 있네 → 만들어'): 실시간 방송국 목록, 이 기기에서 재생(구독자만). 틀면 우리 FM은 끔 */
+    const rdAmLoad = () => { const W = window.apAM; if (!W || rdAmBusy) return; rdAmBusy = true; W.stations().then((l) => { rdAm = l || []; }).catch(() => { rdAm = []; }).finally(() => { rdAmBusy = false; if (rds.classList.contains('open')) rdDraw(); }); };
+    const rdAmBody = () => { if (!rdAm) { setTimeout(rdAmLoad, 0); return '<p class="al-note">Loading…</p>'; } const on = window.apAM && window.apAM.on, cur = window.__amSt && window.__amSt.id;
+      return (on ? '' : '<div class="am-in"><p>Sign in to listen to Apple Music radio.</p><button type="button" class="rd-amin al-amin">Sign in to Apple Music</button></div>')
+        + (rdAm.length ? rdAm.map((x, i) => alRowH({ title: x.title, artist: x.sub, img: x.img }, 'data-ra="' + i + '"').replace('class="al-row"', 'class="al-row' + (cur === x.id ? ' on' : '') + '"')).join('') : '<p class="al-note">No stations.</p>'); };
     const rdLoad = async () => { if (rdBusy) return; rdBusy = true; rdErr = ''; try { const r = await rnPost('/rl/library/explore', { path: [], max: 60 }); if (!r || !r.ok) throw 0; const it = (r.items || []).find((x) => /live radio/i.test(x.title)); if (!it) { rdL = []; rdErr = 'No Live Radio in Roon.'; return; } rdRoot = it.title; const l = await rnPost('/rl/library/explore', { path: [rdRoot], max: 300 }); rdL = (l && l.ok ? l.items : []).map((x, i) => ({ title: x.title, artist: String(x.subtitle || ''), img: rnImg(x.image_key), n: i })); } catch (e) { rdL = null; rdErr = (await roonWhy().catch(() => '')) || 'Could not reach Roon.'; } finally { rdBusy = false; if (rds.classList.contains('open')) rdDraw(); } };
-    const rdBody = () => { if (rdSrc === 'radio' || !RDROON()) return STATIONS.map((x, i) => '<button class="al-row' + (tuner && tuner.on && tuner.station() === x ? ' on' : '') + '" data-rr="' + i + '"><span class="al-tx"><b>' + esc(x.name) + '</b><i>' + esc(x.f.toFixed(1) + ' · ' + x.city) + '</i></span></button>').join('');
+    const rdBody = () => { if (rdSrc === 'apple') return rdAmBody(); if (rdSrc === 'radio' || !RDROON()) return STATIONS.map((x, i) => '<button class="al-row' + (tuner && tuner.on && tuner.station() === x ? ' on' : '') + '" data-rr="' + i + '"><span class="al-tx"><b>' + esc(x.name) + '</b><i>' + esc(x.f.toFixed(1) + ' · ' + x.city) + '</i></span></button>').join('');
       if (rdErr) return '<p class="al-note">' + esc(rdErr) + '</p>'; if (!rdL) { setTimeout(rdLoad, 0); return '<p class="al-note">Loading…</p>'; } if (!rdL.length) return '<p class="al-note">No stations. Add stations in Roon → Live Radio.</p>';
       return '<p class="al-note">Plays on your Roon zone.</p>' + rdL.map((x, i) => alRowH(x, 'data-rk="' + i + '"').replace('class="al-row"', 'class="al-row' + (rdOn === x.title ? ' on' : '') + '"')).join(''); };
-    const rdDraw = () => { rds.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-bar"><div class="al-src">' + [['radio', 'Radio'], ['roon', 'Roon']].filter(([k]) => k !== 'roon' || RDROON()).map(([k, n]) => '<button data-rsrc="' + k + '"' + (k === rdSrc ? ' class="on"' : '') + '>' + (k === 'roon' ? SRCI.roon : '<span>' + n + '</span>') + '</button>').join('') + '</div></div><div class="al-list">' + rdBody() + '</div></div>'; try { window.__i18n && window.__i18n.apply(rds); } catch (e) {} };
+    const rdDraw = () => { rds.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-bar"><div class="al-src">' + [['radio', 'Radio'], ['apple', 'Apple Music'], ['roon', 'Roon']].filter(([k]) => k !== 'roon' || RDROON()).map(([k, n]) => '<button data-rsrc="' + k + '"' + (k === rdSrc ? ' class="on"' : '') + '>' + (k === 'roon' ? SRCI.roon : k === 'apple' ? SRCI.apple : '<span>' + n + '</span>') + '</button>').join('') + '</div></div><div class="al-list">' + rdBody() + '</div></div>'; try { window.__i18n && window.__i18n.apply(rds); } catch (e) {} };
     rds.addEventListener('click', (e) => { if (e.target === rds) { rds.classList.remove('open'); return; } const sb = e.target.closest('[data-rsrc]'); if (sb) { rdSrc = sb.dataset.rsrc; try { localStorage.setItem('apRdSrc', rdSrc); } catch (x) {} rdDraw(); return; }
+      if (e.target.closest('.rd-amin')) { window.apAM && window.apAM.signIn().then(() => { rdAm = null; rdDraw(); }).catch(() => {}); return; }
+      const ra = e.target.closest('[data-ra]'); if (ra && rdAm) { const x = rdAm[+ra.dataset.ra], W = window.apAM; if (!x || !W) return; if (!W.on) { W.signIn().then(() => { rdAm = null; rdDraw(); }).catch(() => {}); return; } ra.classList.add('on');
+        try { if (tuner && tuner.on) { tuner.power(false); } } catch (z) {} window.__amSt = { id: x.id, title: x.title }; W.playStation(x.id).then(() => { rds.classList.remove('open'); try { radioHud(); } catch (z) {} }).catch(() => { window.__amSt = null; ra.classList.remove('on'); }); return; }
       const rr = e.target.closest('[data-rr]'); if (rr) { rds.classList.remove('open'); const t = $('rlist') && $('rlist').querySelector('[data-r="' + rr.dataset.rr + '"]'); if (t) t.click(); return; }
       const rk = e.target.closest('[data-rk]'); if (rk && rdL) { const x = rdL[+rk.dataset.rk]; if (!x) return; rk.classList.add('on'); rnPost('/rl/library/radio/play', { root: rdRoot, n: x.n, title: x.title }).then((r) => { if (r && r.ok) { rdOn = x.title; try { if (tuner && tuner.on) { tuner.power(false); radioHud(); } } catch (z) {} rds.classList.remove('open'); } else { rk.classList.remove('on'); rdErr = r && r.error === undefined ? 'Update Analog Play Connect to play Roon radio.' : String((r && r.error) || 'Could not play.'); rdDraw(); rdErr = ''; } }).catch(() => { rk.classList.remove('on'); rdErr = 'Update Analog Play Connect to play Roon radio.'; rdDraw(); rdErr = ''; }); } }); /* 이 기기 방송은 끄고 Roon에서 — 두 군데서 안 나게 */
     window.__rdSheet = () => { rdProbe(); rdDraw(); rds.classList.add('open'); };

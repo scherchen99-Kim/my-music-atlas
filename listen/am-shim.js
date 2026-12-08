@@ -29,7 +29,7 @@ const loadMK = () => mkP || (mkP = (async () => {
 /* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
 const sf = () => (mk && mk.isAuthorized && mk.storefrontId) || ((navigator.language || '').split('-')[1] || 'us').toLowerCase();
 const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : '');
-const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).replace('{h}', 180).replace('{c}', 'bb').replace('{f}', 'jpg') : ''); /* 영상 표지 16:9 */
+let stOn = ''; const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).replace('{h}', 180).replace('{c}', 'bb').replace('{f}', 'jpg') : ''); /* 영상 표지 16:9 */
 const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
 /* 글자 언어 (형 2026-12-08 '언어를 영어로 맞췄는데 연주자가 한국어'): Apple은 계정 나라 언어로 이름을 줌 → 앱 언어에 맞는 표기를 그 나라가 지원하면 l= 로 요청 */
 let ltP = null, ltFor = '';
@@ -50,7 +50,12 @@ window.apAM = {
     for (let i = 0; i < 10; i++) { const r = await m.api.music('/v1/me/library/music-videos', await LQ(m, { limit: 100, offset: off })); const d = (r.data || {}).data || []; d.forEach((x) => { const a = x.attributes || {}, pp = a.playParams || {}; out.push({ id: pp.catalogId || pp.id || x.id, title: a.name || '', artist: a.artistName || '', img: vart(a.artwork) }); }); if (d.length < 100) break; off += 100; } return out; },
   /* 인기 비디오 (형 2026-12-08 캡처 'Apple Music 비디오 목록'): 그 나라 인기 뮤직비디오 순위 — 로그인 없이도 목록은 보임, 재생은 구독자만 */
   topVideos: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/charts', await LQ(m, { types: 'music-videos', limit: 50 })); const c = ((((r.data || {}).results || {})['music-videos']) || [])[0]; return ((c && c.data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', artist: a.artistName || '', img: vart(a.artwork) }; }); },
-  playVideo: async (id, box, vol) => { const m = await loadMK(); try { m.videoContainerElement = box; } catch (e) {} if (vol != null) m.volume = vol; await m.setQueue({ musicVideo: id }); await m.play(); return m; },
+  playVideo: async (id, box, vol) => { const m = await loadMK(); try { m.videoContainerElement = box; } catch (e) {} if (vol != null) m.volume = vol; stOn = ''; await m.setQueue({ musicVideo: id }); await m.play(); return m; },
+  /* Apple Music 라디오 (형 2026-12-08 '애플도 라디오 있네'): 실시간 방송국(Apple Music 1·Hits·Country…) — 구독자만 */
+  stations: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/stations', await LQ(m, { 'filter[featured]': 'apple-music-live-radio' })); return (((r.data || {}).data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', sub: (a.editorialNotes && (a.editorialNotes.short || a.editorialNotes.tagline)) || '', img: a.artwork && a.artwork.url ? a.artwork.url.replace('{w}', 200).replace('{h}', 200).replace('{c}', 'bb').replace('{f}', 'jpg') : '' }; }); },
+  playStation: async (id, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; await m.setQueue({ station: id }); await m.play(); stOn = id; return m; },
+  stopStation: () => { if (!stOn) return; stOn = ''; try { mk && mk.stop(); } catch (e) {} },   /* 우리가 튼 방송일 때만 */
+  get stationOn() { return stOn; },
   stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} },   /* 영상일 때만 — 음악은 건드리지 않음 */
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
     for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', await LQ(m, { limit: 100, offset: off })); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
@@ -77,7 +82,7 @@ if (Q.get('am') === '1') {
     d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
   let queued = false, qP = null;
   /* 곡 줄은 미리 세워 둠 (형 2026-12-07 아이폰 무음): 누른 순간 바로 재생해야 아이폰이 막지 않음 — 누른 뒤 앨범을 받아 오면 늦음 */
-  const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => { watchEnd(m); return m.setQueue({ album: AID, startWith: 0 }); }).then(() => { queued = true; }).catch(() => { qP = null; }));
+  const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => { watchEnd(m); stOn = ''; return m.setQueue({ album: AID, startWith: 0 }); }).then(() => { queued = true; }).catch(() => { qP = null; }));
   /* 곡이 끝나면 다음 곡 (형 2026-12-07 '다음 트랙 안 넘어감'): MusicKit이 곡 끝에서 '정지'로 서 버림 → 틀던 중(want)이면 직접 다음 곡.
      사용자가 멈춘 건 want=false라 그대로 둠. 마지막 곡이면 멈춤.
      아이폰 화면 꺼짐 (형 '화면 다시 켜면 재생'): 소리가 멈추면 아이폰이 페이지를 재움 → 소리 나는 동안(끝 1초 전) 미리 넘김.
