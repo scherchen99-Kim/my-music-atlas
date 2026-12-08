@@ -55,6 +55,7 @@ html.h .cap b{font-size:5.5vw} html.h .cap span{margin-top:2.5vw;font-size:3.25v
 @media (max-height:600px){#guide b{bottom:calc(env(safe-area-inset-bottom,0px) + 2.4vh + 57px);font-size:10px!important}} /* 작은 아이폰 */
 :root{--sat:env(safe-area-inset-top,0px)}
 html:not(.h) #bg.ph{top:auto;right:auto;left:50%;transform:translateX(-50%);bottom:auto} /* 아이폰 가로: 색 고르기를 글자 아래 가운데로 (형 2026-12-06) — 높이는 size()에서 */
+#hint{top:50%;bottom:auto;transform:translateY(-50%);transition:opacity .5s,transform .75s cubic-bezier(.15,.7,.3,1)} #hint span{display:inline-block} #hint.fly{transform:translate(65vw,-160%) rotate(32deg);opacity:0!important;transition:opacity .6s ease-in .1s,transform .75s cubic-bezier(.15,.7,.3,1)} /* TAP TO PLAY 가운데, LP에 부딪혀 날아감 (형 2026-12-08) */
 </style></head><body>
 <svg id="s" class="logo" viewBox="44 62 390 110" xmlns="http://www.w3.org/2000/svg">
   <defs><clipPath id="row1"><rect x="140" y="60" width="300" height="52"/></clipPath><clipPath id="row2"><rect x="140" y="112" width="300" height="60"/></clipPath></defs>
@@ -73,7 +74,7 @@ html:not(.h) #bg.ph{top:auto;right:auto;left:50%;transform:translateX(-50%);bott
 <div id="stage"></div>
 <div id="bg" aria-label="Background"></div>
 <div id="veil"></div>
-<div id="hint">TAP TO PLAY</div>
+<div id="hint"><span>TAP TO PLAY</span></div>
 <div id="guide"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8"/></svg><b>SWIPE TO SELECT</b></div>
 <div class="fade" id="fade"></div>
 <script>
@@ -238,7 +239,7 @@ function lights(v) { LT = v; pool.style.opacity = beam.style.opacity = v; draw()
 function place(u) { L.style.transform = 'translateX(-50%)'; if (u >= 1) return; const r = L.getBoundingClientRect(), dy = innerHeight / 2 - (r.top + r.height / 2);
   L.style.transform = `translate(-50%, ${dy * (1 - u)}px)`; }   /* 크기는 처음부터 메인과 똑같이 (형 2026-12-03: 올라가며 커져 보임) */
 function end() { over = true; $('hint') && $('hint').remove(); if (marks) marks.remove(); logo(99); $('w1').setAttribute('clip-path', 'url(#row1)'); stage.appendChild(L); place(1); veil.style.display = 'none'; lights(1); }
-function frame(now) { if (over) return; if (wait) { roll(0, Math.max(0, now - t0) / 1000); place(0); requestAnimationFrame(frame); return; } const t = Math.max(0, (now - t0) / 1000); show(t);
+function frame(now) { if (over) return; if (wait) { roll(0, Math.max(0, now - t0) / 1000); place(0); requestAnimationFrame(frame); return; } const t = Math.max(0, (now - t0) / 1000); show(t); if (hint.dataset.arm && !hint.classList.contains('fly')) { const d = $('disc').getBoundingClientRect(), h = hint.querySelector('span') || hint; if (d.right >= h.getBoundingClientRect().left + 4 || t >= BACK + HIT - .08) hint.classList.add('fly'); } /* LP가 글자에 닿거나 '툭' 멈추는 순간 날아감 */
   if (!go && t > LEN && (ready || t > 6)) go = now;   /* 기기 그림이 다 온 뒤에 걷힘 */
   const g = go ? (now - go) / 1000 * SP : 0;
   place(eio(seg(g, 0, 1.15))); veil.style.opacity = 1 - eio(seg(g, .45, 1.5)); lights(eio(seg(g, 1.0, 2.2)));
@@ -282,7 +283,7 @@ const unlock = () => { if (TCH) return; try { AC = AC || new (window.AudioContex
 /* 도는 동안 누르면 바로 첫 화면으로 (기기는 안 눌림) */
 for (const n of ['pointerdown', 'pointerup', 'keydown']) addEventListener(n, (e) => { if (over) return; e.stopImmediatePropagation(); if (n === 'pointerdown') { unlock(); return; }
   if (n === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
-  if (wait) { wait = false; hint.style.opacity = 0; t0 = performance.now(); sound(); return; } end(); }, true);
+  if (wait) { wait = false; hint.dataset.arm = '1'; t0 = performance.now(); sound(); return; } /* 글자는 바로 안 지우고, 굴러온 LP에 부딪혀 날아감 (형 2026-12-08) */ end(); }, true);
 veil.style.display = 'block'; history.replaceState(null, '', location.pathname); lights(0);
 const hint = $('hint'); if (wait) { hint.style.display = 'block'; setTimeout(() => { if (wait) hint.style.opacity = .5; }, 500); } else hint.remove();
 Promise.all([...document.querySelectorAll('#stage img')].map((i) => i.decode().catch(() => {})).concat(new Promise((r) => { const b = new Image(); b.onload = b.onerror = r; b.src = stage.style.backgroundImage.slice(5, -2); }))).then(() => { ready = true; });
