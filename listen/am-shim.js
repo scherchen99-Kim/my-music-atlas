@@ -22,7 +22,7 @@ const loadMK = () => mkP || (mkP = (async () => {
   const tk = await real(TOKEN, { cache: 'no-store' }).then((r) => r.json());
   if (!window.MusicKit) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK; s.async = true; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); });
   if (!window.MusicKit || !window.MusicKit.configure) await new Promise((ok) => document.addEventListener('musickitloaded', ok, { once: true }));
-  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' } }); devTok = tk.token;
+  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' }, suppressErrorDialog: true /* Apple 기본 오류 창(영어 'The request is not allowed…') 끔 — 소리 막힘은 우리 'Tap once for sound' 안내로 (형 2026-12-08) */ }); devTok = tk.token;
   if (NAU() && !mk.isAuthorized) useTok(mk, await natTok(tk.token, false));   /* 이미 허용했으면 묻지 않고 바로 */
   return mk;
 })().catch((e) => { mkP = null; throw e; }));
