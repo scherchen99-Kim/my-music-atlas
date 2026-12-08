@@ -60,7 +60,7 @@ window.apAM = {
   get stationOn() { return stOn; },
   stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} },   /* 영상일 때만 — 음악은 건드리지 않음 */
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
-    for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ const r = await m.api.music('/v1/me/library/albums', await LQ(m, { limit: 100, offset: off })); const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
+    for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ let r; for (let k = 0; ; k++) { try { r = await m.api.music('/v1/me/library/albums', await LQ(m, { limit: 100, offset: off })); break; } catch (e) { if (k >= 2) throw e; await new Promise((ok) => setTimeout(ok, 800)); } } /* 형 2026-12-09: 100장 묶음 하나가 실패해도 전체가 오류 나지 않게 그 묶음만 다시 */ const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
 };
 if (Q.get('am') === '1') {
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
