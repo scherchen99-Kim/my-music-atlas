@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=31'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=58'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=59'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1539,7 +1539,7 @@ function pdApply() { pdUrl = PHU.photo || ''; const em = pdEmptyThumb(); PH_KEYS
 function pdTex() { const src = isPh(lpVc) ? PHU[lpVc] : PD_SRC[lpVc]; if (!src || pdShown === src) return; pdShown = src; const im = new Image(); im.onload = () => { if (pdShown === src) try { renderer.setPhotoDisc(im); } catch (e) {} }; im.src = src; }   /* 그림 판은 고른 것만 올림 (사진 판·미미 판이 같은 자리를 씀) */
 /* 사진 맞추기 창 (형 2026-12-08 '신분증 찍을 때처럼'): 원 안에서 끌어 옮기고, 두 손가락·휠·막대로 크기. 원 밖은 어둡게, 가운데 점선 = 가려지는 자리 */
 function phEdit(im, inner, cb) {
-  const W = im.naturalWidth, H = im.naturalHeight, ov = document.createElement('div');
+  const W = im.naturalWidth || im.width, H = im.naturalHeight || im.height, ov = document.createElement('div');
   ov.style.cssText = 'position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;touch-action:none;-webkit-user-select:none;user-select:none';
   const D = Math.round(Math.min(innerWidth * 0.86, innerHeight * 0.62, 460)), dpr = Math.min(2, devicePixelRatio || 1), cv = document.createElement('canvas');
   cv.width = cv.height = Math.round(D * dpr); cv.style.cssText = 'position:static;inset:auto;display:block;flex:none;width:' + D + 'px;height:' + D + 'px;cursor:grab;touch-action:none';   /* 3D 캔버스용 공통 설정이 먹지 않게 */
@@ -1575,11 +1575,19 @@ function phEdit(im, inner, cb) {
     y.fillStyle = '#000'; y.fillRect(0, 0, S, S); y.drawImage(im, (D / 2 + ox - W * sc / 2) * k, (D / 2 + oy - H * sc / 2) * k, W * sc * k, H * sc * k); end(c); });
 }
 function pdPick(done, k) { k = isPh(k) ? k : 'photo'; const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.style.cssText = 'position:fixed;left:-9999px;opacity:0'; document.body.appendChild(inp); setTimeout(() => inp.remove(), 600000);   /* 형 2026-12-08 '아이폰에서 사진 골랐는데 적용 안 됨': 아이폰은 화면에 안 붙은 고르기 칸을 버려서 고른 뒤 신호가 안 올 수 있음 → 붙여 둠 */
-  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return; const u = URL.createObjectURL(f), im = new Image();
-    im.onload = () => phEdit(im, done ? 0.39 : R_LABEL / R_DISC, (c) => { URL.revokeObjectURL(u); if (!c) return;   /* 형 2026-12-08: 원형 틀에서 위치·크기 맞춘 뒤 저장 (CD 가운데 투명 테 / LP 라벨 자리를 점선으로) */
+  inp.onchange = () => { const f = inp.files && inp.files[0]; if (!f) return;
+    /* 형 2026-12-08 '선택을 못함': 아이폰 실기기는 iCloud 원본·큰 HEIC를 여는 데 오래 걸리거나 조용히 실패 → 바로 '불러오는 중' 띄우고, 큰 사진은 줄여서 열고, 실패하면 알림 */
+    const wt = document.createElement('div'); wt.style.cssText = 'position:fixed;inset:0;z-index:61;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;color:#fff;font:15px -apple-system,system-ui,sans-serif;text-align:center;padding:0 30px'; wt.textContent = 'Loading photo…'; document.body.appendChild(wt); try { window.__i18n && window.__i18n.apply(wt); } catch (e) {}
+    const fail = () => { wt.textContent = "Couldn't open this photo. Try another one."; try { window.__i18n && window.__i18n.apply(wt); } catch (e) {} wt.onclick = () => wt.remove(); setTimeout(() => wt.remove(), 4000); };
+    const open = (im) => { wt.remove(); phEdit(im, done ? 0.39 : R_LABEL / R_DISC, onCut); };
+    const shrink = (src, w, h) => { const m = 2400 / Math.max(w, h); if (m >= 1) return null; const c = document.createElement('canvas'); c.width = Math.round(w * m); c.height = Math.round(h * m); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); return c; };   /* 큰 사진은 2400px로: 아이폰 메모리 한도 */
+    const viaImg = () => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = shrink(im, im.naturalWidth, im.naturalHeight); open(c || im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = () => { URL.revokeObjectURL(u); fail(); }; im.src = u; };
+    if (!f.size) { fail(); return; }
+    if (window.createImageBitmap) createImageBitmap(f).then((b) => { const c = shrink(b, b.width, b.height); if (c) { b.close && b.close(); open(c); } else { const c2 = document.createElement('canvas'); c2.width = b.width; c2.height = b.height; c2.getContext('2d').drawImage(b, 0, 0); b.close && b.close(); open(c2); } }).catch(viaImg); else viaImg();
+    function onCut(c) { if (!c) return;   /* 형 2026-12-08: 원형 틀에서 위치·크기 맞춘 뒤 저장 (CD 가운데 투명 테 / LP 라벨 자리를 점선으로) */
       let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem(phStore(k), d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem(phStore(k), d); } catch (e2) {} }
-      PHU[k] = d; pdApply(); try { delete cdPrImgs[k]; } catch (e) {} dispatchEvent(new CustomEvent('apphoto')); if (done) done(); else { lpVc = k; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); pdTex(); } });   /* 이미 '내 사진'일 때 새로 고르면 setLpVc가 고르기 창을 또 열려고 해 새 사진이 안 붙던 것 → 바로 붙임 */   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
-    im.onerror = () => URL.revokeObjectURL(u); im.src = u; };
+      PHU[k] = d; pdApply(); try { delete cdPrImgs[k]; } catch (e) {} dispatchEvent(new CustomEvent('apphoto')); if (done) done(); else { lpVc = k; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); pdTex(); } }   /* 이미 '내 사진'일 때 새로 고르면 setLpVc가 고르기 창을 또 열려고 해 새 사진이 안 붙던 것 → 바로 붙임 */   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
+  };
   inp.click(); }
 pdApply();
 const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
