@@ -319,7 +319,9 @@ async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12
   if (window.apHome || ATLAS) return 'Roon is not connected.';
   let b = ''; try { b = (window.apConnBase && window.apConnBase()) || (window.apConnFind && await window.apConnFind()) || ''; } catch (e) {}
   if (!b) return off;
-  try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.connected === false) return 'In Roon, open Settings → Extensions and enable Analog Play.'; } catch (e) { return off; }
+  try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.connected === false) { /* Connect가 막 켜져 Roon과 잇는 중일 땐 잠깐 false — 바로 '확장 켜기'를 띄우던 것 (형 2026-12-08): 15초 기다려 보고 이어지면 목록 다시 받기 */
+    for (let i = 0; i < 10; i++) { await new Promise((ok) => setTimeout(ok, 1500)); try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); if (k && k.connected) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } } catch (e) {} }
+    return 'In Roon, open Settings → Extensions and enable Analog Play.'; } } catch (e) { return off; }
   return 'Roon is not connected.'; }
 const CD2P = () => !MINI && innerWidth < innerHeight && innerWidth <= 760; /* 휴대폰 세로 */
 function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS || !ALDECK()) return false; if (DEMO || AM) return false; /* 데모는 시작할 때 미리 정함 (껌뻑임 없게) */ if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
@@ -1147,6 +1149,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     al.addEventListener('change', (e) => { if (e.target.classList.contains('al-gen')) { alG = e.target.value; const el = al.querySelector('.al-list'); if (el) el.scrollTop = 0; rnLoad(rnQ); return; } if (!e.target.classList.contains('al-sort')) return; alS = e.target.value; try { localStorage.setItem('apAlSort', alS); } catch (x) {} const el = al.querySelector('.al-list'); if (el) el.scrollTop = 0; if (alS !== 'genre') alG = ''; if (src === 'local') { lcN = 100; if (el) el.innerHTML = body(); } else if (src === 'apple') { amSort(); draw(); } else rnLoad(rnQ); });
     al.addEventListener('input', (e) => { if (!e.target.classList.contains('al-find')) return; clearTimeout(rnT); const v = e.target.value.trim(); if (src === 'apple') { rnT = setTimeout(() => amLoad(v, amDraw), 450); return; } if (src === 'local') { rnT = setTimeout(() => { lcQ = v; lcN = 100; const el = al.querySelector('.al-list'); if (el) el.innerHTML = body(); }, 250); return; } rnT = setTimeout(() => rnLoad(v), 450); });
     /* 데스크탑 라이브러리 (형 2026-12-04): 오른쪽 판 대신 감상실 위를 덮는 큰 창 — 한 줄 머리(출처·장르·찾기·장수·정렬·닫기) + 표지 격자(한 줄 8장쯤). 아이폰은 판 그대로 */
+    addEventListener('aproonup', () => { if (src === 'roon' && rnErr) rnLoad(rnQ); const r = lb.querySelector('.lb-rl'); if (r && lb.classList.contains('open') && lbSrc() === 'roon' && (fvErr || rlibErr)) r.click(); });   /* Roon 연결되면 실패했던 목록 다시 받기 (형 2026-12-08) */
     addEventListener('aprlib', () => { if (src === 'roon' && rnBusy) rnList(); if (lb.classList.contains('open') && lbSrc() === 'roon') { if (rlib) fvErr = ''; else if (rlibErr) fvErr = rlibErr; lbHead(); } }); /* 라이브러리 정리 중 안내·끝나면 다시 그림 */
     const lb = document.createElement('div'); lb.id = 'al-lib'; lb.className = 'al-lib'; document.body.appendChild(lb); /* Apple Music 칸 (형 2026-12-07): 로그인 전 = 로그인 단추 + 찾기, 로그인 후 = 내 보관함 + 찾기. 고르면 ?am=1 로 그 앨범을 기기에 올림 */
     let amL = null, amSt = '', amQ = '', amMsg = '', amT = 0;
