@@ -41,8 +41,8 @@ const VTUBE = (() => { const u = [Math.cos(VANG), Math.sin(VANG)], Ls = 0.082, K
   return pts.concat(bend.slice(1)); })();
 /* LP 3 = DJ 턴테이블 (형 2026-12-07 '기기 B, DJ 턴테이블부터 · 은색'): LP 1 몸체·버튼 자리 그대로, 판·톤암·볼륨만 DJ 기기 구조로 — 이름·로고 없음 */
 const DJTUBE = G.bezier([0, 0, 0], [0.070 * Math.cos(-0.16), 0.070 * Math.sin(-0.16), -0.003], [P3[0] - 0.080 * CB, P3[1] + 0.080 * SB, -0.0085], P3, 40);   /* S자 관: 축에서 바깥으로 살짝, 끝에서 헤드셸 쪽으로 */
-export const DJF = { x: 0.284, y0: -0.120, half: 0.045 };   /* 세로 볼륨 슬라이더: 가운데 y0, 위아래 ±4.5cm (가로 볼륨과 같은 길이) */
-const DJLBL = [0.250, -0.185, 0.302, -0.060];   /* DJ 몸체는 오른쪽으로 3.5cm 더 넓음: 볼륨이 쉬는 바늘과 안 겹치게 (실제 DJ 기기처럼 맨 오른쪽) */
+export const DJF = { x: -0.158, y0: -0.160, r: 0.0135, dial: true };   /* 형 2026-12-08: 볼륨을 앞 왼쪽 다이얼로 (스트로브 등 자리) — 오른쪽 세로 밀대는 뺌. 되살리려면 render.before-djdial-1208.js */   /* 세로 볼륨 슬라이더: 가운데 y0, 위아래 ±4.5cm (가로 볼륨과 같은 길이) */
+const DJLBL = [-0.1835, -0.1855, -0.1325, -0.1345];   /* 다이얼 둘레 눈금 자리 */   /* DJ 몸체는 오른쪽으로 3.5cm 더 넓음: 볼륨이 쉬는 바늘과 안 겹치게 (실제 DJ 기기처럼 맨 오른쪽) */
 const STROBE = [-0.158, -0.160], LAMP = [STROBE[0] + 0.7026 * 0.024, STROBE[1] + 0.7115 * 0.024, -0.013];
 const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66], AMBER = [1.0, 0.55, 0.12];
 
@@ -157,13 +157,14 @@ export class Renderer {
       this.m.djSlope = m(L([[S1[0] + nr * 0.0002, S1[1] + nz * 0.0002], [S0[0] + nr * 0.0002, S0[1] + nz * 0.0002]], 192));   /* 경사면 띠: 짙은 색 (은색 면 바로 위) */
       this.m.djMat = m(L([[0.1500, -0.0028], [0.1500, -0.0013], [0, -0.0013]], 96));   /* 펠트 슬립매트 */
       this.m.djTube = m(G.tube(DJTUBE, 0.0040, 18));
-      this.m.djSlot = m(G.rbox(DJF.x - 0.004, DJF.y0 - DJF.half - 0.008, DJF.x + 0.004, DJF.y0 + DJF.half + 0.008, DECK_Z, DECK_Z + 0.0005, 0.002, 0.0002));
-      this.m.djFader = m(G.merge(G.rbox(DJF.x - 0.011, DJF.y0 - 0.0065, DJF.x + 0.011, DJF.y0 + 0.0065, DECK_Z, DECK_Z + 0.009, 0.002, 0.001)));
-      this.m.djFadLine = m(G.box(DJF.x - 0.009, DJF.y0 - 0.0005, DECK_Z + 0.0090, DJF.x + 0.009, DJF.y0 + 0.0005, DECK_Z + 0.0092));   /* 손잡이 가운데 흰 줄 */
+      /* 볼륨 다이얼 (형 2026-12-08): 가운데가 원점, 위 흰 줄이 +y 쪽 — 그릴 때 자리로 옮기고 돌림 */
+      this.m.djKnob = m(L([[DJF.r, DECK_Z], [DJF.r, DECK_Z + 0.0085], [DJF.r - 0.0012, DECK_Z + 0.0100], [0, DECK_Z + 0.0100]], 48));
+      this.m.djKnobCap = m(L([[DJF.r - 0.0030, DECK_Z + 0.0100], [DJF.r - 0.0030, DECK_Z + 0.0103], [0, DECK_Z + 0.0103]], 48));
+      this.m.djFadLine = m(G.box(-0.0006, 0.0035, DECK_Z + 0.0103, 0.0006, DJF.r - 0.0018, DECK_Z + 0.0105));
       const DR = DJTUBE[16], rx3 = PIVOT_X + DR[0] * Math.cos(ALPHA_REST_M) - DR[1] * Math.sin(ALPHA_REST_M), ry3 = PIVOT_Y + DR[0] * Math.sin(ALPHA_REST_M) + DR[1] * Math.cos(ALPHA_REST_M), rz3 = PIVOT_H + DR[2] + 0.005 * DR[0] / ARM_LE - 0.0040;
       this.m.djPost = m(L([[0.0035, DECK_Z - 0.012], [0.0035, rz3 - 0.003], [0.007, rz3 - 0.003], [0.007, rz3], [0, rz3]], 20).map((v, i) => (i % 6 === 0 ? v + rx3 : i % 6 === 1 ? v + ry3 : v)));   /* 거치대: S자 관 아래 */
-      this.m.djBody = m(G.rbox(-0.185, -0.19, 0.305, 0.19, -0.062, -0.030, 0.0025, 0.0015)); this.m.djPlate = m(G.rbox(-0.1835, -0.1885, 0.3035, 0.1885, -0.030, DECK_Z, 0.0020, 0.0012));   /* 모서리 각지게 (형 2026-12-07 '밑판각을 사각으로') — 예전 둥근 모서리 0.014·0.012 */
-      const fpos = [[-0.150, -0.155], [0.268, -0.155], [-0.150, 0.155], [0.268, 0.155]];   /* 큰 둥근 발: 검정 고무 + 아래 은색 고리 (형 사진) */
+      this.m.djBody = m(G.rbox(-0.185, -0.19, 0.270, 0.19, -0.062, -0.030, 0.0025, 0.0015)); this.m.djPlate = m(G.rbox(-0.1835, -0.1885, 0.2685, 0.1885, -0.030, DECK_Z, 0.0020, 0.0012));   /* 모서리 각지게 (형 2026-12-07 '밑판각을 사각으로') — 예전 둥근 모서리 0.014·0.012 */
+      const fpos = [[-0.150, -0.155], [0.235, -0.155], [-0.150, 0.155], [0.235, 0.155]];   /* 몸체 폭 LP 1과 같게 (형 2026-12-08 '공간 버림') */   /* 큰 둥근 발: 검정 고무 + 아래 은색 고리 (형 사진) */
       this.m.djFeet = m(G.merge(...fpos.map(([x, y]) => at(L([[0, FLOOR_Z + 0.004], [0.031, FLOOR_Z + 0.004], [0.031, -0.066], [0.028, -0.062], [0, -0.062]], 40), x, y))));
       this.m.djFeetR = m(G.merge(...fpos.map(([x, y]) => at(L([[0, FLOOR_Z], [0.0315, FLOOR_Z], [0.0325, FLOOR_Z + 0.001], [0.0325, FLOOR_Z + 0.004], [0, FLOOR_Z + 0.004]], 40), x, y))));
       this.m.djRing = m(G.annulus(0.1666, 0.1682, 2, 192));   /* 판 둘레 파란 불빛 링 (형 사진 2026-12-07) */
@@ -259,9 +260,7 @@ export class Renderer {
       const PPM = 12000, W = Math.round((DJLBL[2] - DJLBL[0]) * PPM), H = Math.round((DJLBL[3] - DJLBL[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
       const X = (v) => (v - DJLBL[0]) * PPM, Y = (v) => H - (v - DJLBL[1]) * PPM, cap = 0.0024;
       x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.font = '300 ' + Math.round(cap * PPM * 1.38) + 'px "Helvetica Neue", "Avenir Next", Helvetica, Pretendard, sans-serif'; try { x.letterSpacing = Math.round(cap * PPM * 0.32) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center';
-      x.fillText('VOLUME', X(DJF.x), Y(DJF.y0 - DJF.half - 0.016));
-      for (let i = 0; i <= 12; i++) { const y = DJF.y0 - DJF.half + i * DJF.half * 2 / 12, L2 = i % 6 === 0 ? 0.008 : 0.005; x.lineWidth = i % 6 === 0 ? 0.0006 * PPM : 0.0004 * PPM; x.beginPath(); x.moveTo(X(DJF.x - 0.0155), Y(y)); x.lineTo(X(DJF.x - 0.0155 - L2), Y(y)); x.stroke(); }
-      x.font = '300 ' + Math.round(0.0036 * PPM * 1.38) + 'px "Helvetica Neue", Helvetica, sans-serif'; x.fillText('+', X(DJF.x - 0.027), Y(DJF.y0 + DJF.half)); x.fillText('\u2212', X(DJF.x - 0.027), Y(DJF.y0 - DJF.half));
+      for (let i = 0; i <= 10; i++) { const t = 0.75 * Math.PI + Math.PI / 2 - i / 10 * 1.5 * Math.PI, big = i === 0 || i === 10 || i === 5, r0 = DJF.r + 0.0022, r1 = r0 + (big ? 0.0042 : 0.0026); x.lineWidth = (big ? 0.0006 : 0.0004) * PPM; x.beginPath(); x.moveTo(X(DJF.x + r0 * Math.cos(t)), Y(DJF.y0 + r0 * Math.sin(t))); x.lineTo(X(DJF.x + r1 * Math.cos(t)), Y(DJF.y0 + r1 * Math.sin(t))); x.stroke(); }   /* 다이얼 둘레 눈금 11개 (형 2026-12-08) */
       this.tex.djlbl = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex.djlbl); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
@@ -464,7 +463,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     ];
     const armV = G.chain(arm, G.Rz(VANG)); // 빈티지: 뒤쪽 추를 일자 관과 한 줄로
     if (st.model === 'dj') { /* LP 3 DJ 턴테이블: LP 1 몸체·버튼 + 알루미늄 플래터(옆 스트로브 점)·펠트 매트·S자 톤암·세로 볼륨 */
-      const D = I; /* LP 3: 몸체를 LP 1보다 1cm 높게 — 판받침 옆면이 얇게 (형 2026-12-07 '두께 너무 높지 않니') */ const BLU = [0.10, 0.45, 1.0], ICB = [0.05, 0.22, 0.60], BTN = [0.030, 0.030, 0.032], DK = [0.018, 0.018, 0.020], ALU = [0.56, 0.57, 0.59], DB = G.chain(D, G.T(0, -0.003, 0)), pr = (k) => (st.press === k ? G.chain(DB, G.T(0, 0, -0.0018)) : DB);   /* 버튼 줄 3mm 앞으로: 파란 링과 안 부딪히게 (형 2026-12-07) */
+      const D = I; /* LP 3: 몸체를 LP 1보다 1cm 높게 — 판받침 옆면이 얇게 (형 2026-12-07 '두께 너무 높지 않니') */ const KN = G.chain(D, G.T(DJF.x, DJF.y0, 0), G.Rz(0.75 * Math.PI - (st.dialV == null ? 0.5 : st.dialV) * 1.5 * Math.PI)), BLU = [0.10, 0.45, 1.0], ICB = [0.05, 0.22, 0.60], BTN = [0.030, 0.030, 0.032], DK = [0.018, 0.018, 0.020], ALU = [0.56, 0.57, 0.59], DB = G.chain(D, G.T(0, -0.003, 0)), pr = (k) => (st.press === k ? G.chain(DB, G.T(0, 0, -0.0018)) : DB);   /* 버튼 줄 3mm 앞으로: 파란 링과 안 부딪히게 (형 2026-12-07) */
       items.length = 0;
       items.push([m.floor, D, [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.djFeet, D, BLACK, 0.7, 0, 0, off], [m.djFeetR, D, [0.62, 0.63, 0.65], 0.2, 1, 1, off],
         [m.djBody, D, (st.skin && st.skin.body) || [0.50, 0.51, 0.53], (st.skin && st.skin.rough) || 0.40, 0, 0, off, st.skin ? [st.skin.coat || 0, st.skin.amb || 0] : [0.1, 0.5]],
@@ -472,10 +471,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         [m.djPlatter, spin, ALU, 0.22, 1, 1, off], [m.djSlope, spin, [0.020, 0.020, 0.022], 0.45, 0.3, 0, off], [m.djDots, spin, [0.78, 0.79, 0.81], 0.25, 1, 1, off], [m.djMat, spin, [0.012, 0.012, 0.013], 0.95, 0, 0, off],
         [m.spindle, I, CHROME, 0.14, 1, 1, off],
         [m.djRing, G.T(0, 0, DECK_Z + 0.0002), [0.02, 0.06, 0.16], 0.3, 0, 0, glow(on ? 0.9 : 0.12, BLU)],
-        [m.strobe, D, [0.62, 0.63, 0.65], 0.22, 1, 1, off], [m.lens, G.chain(D, lensM), [0.01, 0.04, 0.15], 0.3, 0, 0, glow(on, BLU)],
-        ...m.btnL.map((mb, k) => [mb, pr(k), BTN, 0.42, 0.3, 0, off]),
+                ...m.btnL.map((mb, k) => [mb, pr(k), BTN, 0.42, 0.3, 0, off]),
         [m.bLed1, pr(0), ICB, 0.3, 0, 0, glow(r33 ? 1 : 0.25, BLU)], [m.bLed2, pr(1), ICB, 0.3, 0, 0, glow(on ? 1 : 0.25, BLU)], [m.bLed3, pr(2), ICB, 0.3, 0, 0, glow(r45 ? 1 : 0.25, BLU)],   /* 꺼져 있어도 파란 아이콘, 켜지면 밝게 (형 2026-12-07) */   /* 버튼 아이콘 불도 파랑 (형 2026-12-07) */
-        [m.djSlot, D, [0.004, 0.004, 0.004], 0.25, 0, 0, off], [m.djFader, G.T(0, st.faderY || 0, 0), DK, 0.42, 0.3, 0, off], [m.djFadLine, G.T(0, st.faderY || 0, 0), [0.70, 0.70, 0.70], 0.4, 0, 0, off],
+        [m.djKnob, KN, DK, 0.42, 0.3, 0, off], [m.djKnobCap, KN, [0.045, 0.045, 0.048], 0.30, 0.6, 0, off], [m.djFadLine, KN, [0.95, 0.95, 0.95], 0.4, 0, 0, off],   /* 볼륨 다이얼: st.dialV 0~1 → 왼쪽 아래(−135°)에서 시계 방향 270° */
         [m.djPost, I, DK, 0.38, 0.6, 0, off], [m.tower, I, DK, 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off], [m.cueLever, cueM, CHROME, 0.16, 1, 0, off],
         [m.djTube, arm, ALU, 0.14, 1, 1, off], [m.rear, arm, ALU, 0.14, 1, 1, off], [m.weight, arm, DK, 0.42, 0.7, 0, off], [m.dial, arm, CHROME, 0.28, 1, 0, off],
         [m.vCollar, head, CHROME, 0.18, 1, 1, off], [this.vPlate, head, DK, 0.30, 0.3, 0, off], [this.cant, head, CHROME, 0.2, 1, 0, off], ...cartItems(head).map((it) => (it[0] === m.holder ? [it[0], it[1], [0.03, 0.16, 0.55], 0.35, 0, 0, off] : it)), [m.vLift, head, CHROME, 0.2, 1, 0, off]);   /* 바늘 끝(주황 몸통)도 파랑 (형 2026-12-07 '팁도 블루') */
@@ -522,7 +520,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
-      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' ? 0 : on); if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
+      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' ? 0 : on); /* LP 3은 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;
     gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood || 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
