@@ -17,7 +17,7 @@ import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d76m';
 import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
-import { TvOverlay } from './tv/overlay.js?v=t17';
+import { TvOverlay } from './tv/overlay.js?v=t18';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=29'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=51'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
@@ -639,7 +639,7 @@ function tvInfo(on) { // TV로 바꾸면 왼쪽 정보·오른쪽 목록을 채�
   if (on) { if (!tvSaved) tvSaved = { al: $('h-al').textContent, tt: $('h-tt').textContent, meta: $('i-meta').innerHTML };
     let tl = $('tvlist'); if (!tl && TVCH.length) { tl = document.createElement('div'); tl.id = 'tvlist'; tl.className = 'list'; $('list').after(tl); tl.style.top = $('list').style.top; tl.style.bottom = $('list').style.bottom;
       tl.innerHTML = TVCH.map((c, i) => '<button data-c="' + i + '"><i>' + String(i + 1).padStart(2, '0') + '</i><span>' + c.name + ' · ' + c.genre + '<small></small></span></button>').join('');
-      tl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const i = +b.dataset.c; if (TVCH[i] && TVCH[i].amv && tvO && tvO.amNeed === 'login' && tvS.on && tvS.ch === i) { tvO.amSignIn(); return; } /* Apple Music: 로그인 전이면 다시 누를 때 로그인 */ if (TVCH[i] && TVCH[i].file && tvO && (!tvO.files.length || (tvS.on && tvS.ch === i))) { if (!(tvS.on && tvS.ch === i)) tvTune(i); tvO.pick(); return; } /* 내 영상: 누르면 파일 고르기 (다시 누르면 다른 영상 고르기) */ if (tvS.on && tvS.ch === i) { tvPower(false); return; } tvTune(i); }); } /* 채널 누르면 그 채널, 나오는 채널 다시 누르면 끄기 */
+      tl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; const i = +b.dataset.c; if (TVCH[i] && TVCH[i].amv && window.__tvSheet) { window.__tvSheet('apple'); return; } /* Apple Music = 한 채널이 아니라 영상 목록 창으로 (형 2026-12-08 '맨 아래 하나 뜨는데?') */ if (TVCH[i] && TVCH[i].file && tvO && (!tvO.files.length || (tvS.on && tvS.ch === i))) { if (!(tvS.on && tvS.ch === i)) tvTune(i); tvO.pick(); return; } /* 내 영상: 누르면 파일 고르기 (다시 누르면 다른 영상 고르기) */ if (tvS.on && tvS.ch === i) { tvPower(false); return; } tvTune(i); }); } /* 채널 누르면 그 채널, 나오는 채널 다시 누르면 끄기 */
     $('h-al').textContent = 'TV'; $('i-meta').innerHTML = ((TVCH.length || 12) - 2) + ' channels · YouTube<br>Official YouTube videos of each channel<br>My Videos: video files on this device<br>Apple Music: music videos in your library'; tvHud(); }
   else if (tvSaved) { $('h-al').textContent = tvSaved.al; $('h-tt').textContent = tvSaved.tt; $('i-meta').innerHTML = tvSaved.meta; tvSaved = null; }
 }
@@ -1123,6 +1123,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       const mi = e.target.closest('[data-tmine]'); if (mi) { tvs.classList.remove('open'); const i = +mi.dataset.tmine; if (!(tvS.on && tvS.ch === i)) tvTune(i); if (tvO) tvO.pick(); return; }
       const v = e.target.closest('[data-tl],[data-tt]'); if (v && tvO) { const L = v.dataset.tl != null ? tvLib : tvTop, k = +(v.dataset.tl != null ? v.dataset.tl : v.dataset.tt); tvs.classList.remove('open'); const ai = TVCH.findIndex((x) => x.amv); tvS.ch = ai; try { localStorage.setItem('alListenTvCh', ai); } catch (x) {} if (!tvS.on) { tvS.on = true; tvS.bootAt = Date.now(); tvO.power(true); tvO.setVol(tvS.vol); if (tvModel === 2 && tvS.vol < 0.05) tvSetVol(0.3); powerSnd(true); } tvS.tuneAt = Date.now(); tvO.cur = ai; tvO.amPlay(L, k); tvHud(); return; } });
     ab.addEventListener('click', () => { if (deck === 'tv') { tvDraw(); tvs.classList.add('open'); return; } });
+    window.__tvSheet = (k) => { if (k) tvSrc = k; tvDraw(); tvs.classList.add('open'); };
     ab.addEventListener('click', () => { if (deck === 'tv') return; if (PHONE) { draw(); al.classList.add('open'); return; } lb.classList.add('open'); lbLoad(); lbHead(); });
     al.addEventListener('click', (e) => { if (e.target.closest('.al-vw')) { alV = alV === 'grid' ? 'list' : 'grid'; al.dataset.v = alV; try { localStorage.setItem('apAlView', alV); } catch (x) {} e.target.closest('.al-vw').innerHTML = alVwI(); return; } if (e.target.closest('.al-top')) { const el = al.querySelector('.al-list'); if (el) el.scrollTo({ top: 0, behavior: 'smooth' }); return; } const sb = e.target.closest('[data-src]'); if (sb) { src = sb.dataset.src; lcN = 100; try { localStorage.setItem('apAlSrc', src); } catch (x) {} draw(); return; }
       const lr = e.target.closest('[data-lc]'); if (lr) { const x = lc && lc[+lr.dataset.lc]; if (!x) return; lr.classList.add('on'); al.classList.remove('open'); setTimeout(() => lcPut(x.id), 120); return; }

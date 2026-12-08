@@ -50,7 +50,8 @@ export class TvOverlay {
   async _amplay(k) { const AM = window.apAM, tok = ++this._amTok; this.wrap.classList.add('amv'); this.wrap.classList.remove('file', 'pick', 'play', 'tap'); this.playing = false; this.paused = false; this.needTap = false; this.title = '';
     if (!AM) { this.dead = true; return; } let m; try { m = this._m = await AM.load(); } catch (e) { this.dead = true; return; } if (tok !== this._amTok) return;
     if (!m.isAuthorized) { this.amNeed = 'login'; this.pb.textContent = 'Sign in to Apple Music'; this.wrap.classList.add('pick'); return; }
-    if (!this.amList) { try { this.amList = (await AM.videos()) || []; } catch (e) { this.amList = []; } if (!this.amList.length) try { this.amList = (await AM.topVideos()) || []; } catch (e) {} if (tok !== this._amTok) return; } /* 보관함이 비면 인기 비디오 */
+    const TO = (p) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 10000))]); /* 첫 요청이 안 돌아오는 때가 있음 (12/8 시험) — 10초면 다음 길로 */
+    if (!this.amList) { try { this.amList = (await TO(AM.videos())) || []; } catch (e) { this.amList = []; } if (!this.amList.length) try { this.amList = (await TO(AM.topVideos())) || []; } catch (e) {} if (tok !== this._amTok) return; } /* 보관함이 비면 인기 비디오 */
     const n = this.amList.length; if (!n) { this.amNeed = 'empty'; this.dead = true; return; } this.amNeed = '';
     this.idx = ((k % n) + n) % n; const it = this.amList[this.idx]; this._amWatch(m); this._amAt = Date.now();
     try { await AM.playVideo(it.id, this.amBox, this.vol / 100); } catch (e) { if (tok !== this._amTok) return; if (e && e.name === 'NotAllowedError') { this.needTap = true; this.wrap.classList.add('tap'); return; } this.errs = (this.errs || 0) + 1; if (this.errs >= n) { this.dead = true; return; } this._amplay(this.idx + 1); return; }
