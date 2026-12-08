@@ -3,16 +3,16 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=23'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF } from './vinyl/render.js?v=dj15';
+import { Renderer, DJF } from './vinyl/render.js?v=dj16nc';
 import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an57m';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p25';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k57m';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k58nc';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
 import { CdRenderer, CD } from './cd/render-cd.js?v=cs7m';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn46m';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=dn47nc';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh4';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d76m';
 import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
