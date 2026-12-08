@@ -3,8 +3,8 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=25'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm37'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF } from './vinyl/render.js?v=dj17sd';
-import { setCover, setVintage, setLabelInfo } from './vinyl/label.js?v=vl8' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
+import { Renderer, DJF } from './vinyl/render.js?v=dj27sd';
+import { setCover, setVintage, setLabelInfo, setSide } from './vinyl/label.js?v=vl18' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an57m';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p25';
@@ -275,18 +275,19 @@ const sideOn = () => SIDES() && deck === 'lp' && !!album && sideK(album.tracks) 
 const sideOf = (i) => (sideOn() && i >= sideK(album.tracks) ? 1 : 0);
 const sideKey = () => (sideOn() ? 's' + lpSide : 'x');
 const tno = (i) => { const k = sideOn() ? sideK(album.tracks) : 0; return k ? (i < k ? 'A' + (i + 1) : 'B' + (i - k + 1)) : String(i + 1).padStart(2, '0'); };
-function buildSide() { const T = album ? album.tracks : [], k = sideOn() ? sideK(T) : 0, lo = k && lpSide ? k : 0, hi = k && !lpSide ? k : T.length, b = makeRecord(T.slice(lo, hi)); b.off = lo; b.key = sideKey(); return b; }
+function buildSide() { const T = album ? album.tracks : [], k = sideOn() ? sideK(T) : 0, lo = k && lpSide ? k : 0, hi = k && !lpSide ? k : T.length, b = makeRecord(T.slice(lo, hi)); setSide(k ? (lpSide ? 'B' : 'A') : ''); /* 라벨 글자: 다음 setRecord 때 새로 그림 */ b.off = lo; b.key = sideKey(); return b; }
 function listFill() { const a = album; if (!a) return; const k = sideOn() ? sideK(a.tracks) : 0;
   $('list').innerHTML = a.tracks.map((t, i) => (k && (i === 0 || i === k) ? '<div class="side-h">SIDE ' + (i ? 'B' : 'A') + '</div>' : '') + '<button data-i="' + i + '"><i>' + tno(i) + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
   buildStrip(a); }
 function sideSync() { if (!rec || !album || flip || rec.key === sideKey()) return; rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); }   /* 설정·기기가 바뀌면 판·목록 다시 */
-function startFlip(side, idx) { if (cue && cue.raf) cancelAnimationFrame(cue.raf); cue = null; liftNeedle(); parked = true; power = false; flip = { t0: performance.now(), side, idx, swapped: false }; }
+const TAP_PLAY = false; /* 형 2026-12-09 '판 아무 데나 누르면 바늘이 와서 재생 — 어색': 재생은 바늘을 들어 놓을 때만. 되살리기 = true */
+function startFlip(side, idx, quiet) { if (cue && cue.raf) cancelAnimationFrame(cue.raf); cue = null; liftNeedle(); parked = true; power = false; flip = { t0: performance.now(), side, idx, swapped: false, quiet: !!quiet }; } /* quiet: 라벨 눌러 손으로 뒤집기 — 뒤집기만 하고 바늘은 거치대에 (테이프처럼) */
 /* 뒤집기 시간표 (ms): 0~1500 바늘 거치대로·판 멈춤 → 1500~2100 들어 올림 → 2100~3300 뒤집기(가운데서 면 바꿈) → 3300~3900 내려놓음 → 바늘이 그 면 첫 곡으로 */
 function flipSt() { if (!flip) return { up: 0, ang: 0 }; const t = performance.now() - flip.t0, io = (u) => { u = Math.max(0, Math.min(1, u)); return u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2; }, H = 0.17;
   const r = io((t - 2100) / 1200), ang = r * Math.PI;
   if (r >= 0.5 && !flip.swapped) { flip.swapped = true; lpSide = flip.side; rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); }
   const up = t < 1500 ? 0 : t < 2100 ? H * io((t - 1500) / 600) : t < 3300 ? H : H * (1 - io((t - 3300) / 600));
-  if (t >= 3900) { const f = flip; flip = null; sideAt = performance.now(); parked = false; power = true; const i = Math.max(rec.off || 0, Math.min(f.idx, (rec.off || 0) + rec.tr.length - 1)), tr = rec.tr[i - (rec.off || 0)]; if (tr) cueTo(grooveRadius(rec.rec.rTab, tr.theta0 + 0.5), i); return { up: 0, ang: 0 }; }
+  if (t >= 3900) { const f = flip; flip = null; if (f.quiet) return { up: 0, ang: 0 }; parked = false; power = true; const i = Math.max(rec.off || 0, Math.min(f.idx, (rec.off || 0) + rec.tr.length - 1)), tr = rec.tr[i - (rec.off || 0)]; if (tr) cueTo(grooveRadius(rec.rec.rTab, tr.theta0 + 0.5), i); return { up: 0, ang: 0 }; }
   return { up, ang: ang < Math.PI / 2 ? ang : ang - Math.PI }; }
 // ---------- the record: grooves laid out from the track list ----------
 function makeRecord(tracks) {
@@ -437,7 +438,7 @@ function hud() {
   $('i-nt').textContent = w ? (album.tracks[w.idx] ? album.tracks[w.idx].title : now.line1) : album && album.tracks && album.tracks[0] ? album.tracks[0].title || '' : (now && now.ok && now.line1 ? now.line1 : ''); /* Roon이 다른 판을 틀고 있으면 그 곡명을 이 판 표지·연주자와 섞지 않음 — 올려 둔 판의 첫 곡 (형 2026-12-06) */
   $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
   $('i-bar').style.width = w ? (Math.min(1, w.frac) * 100).toFixed(1) + '%' : '0%';
-  $('h-tm').innerHTML = w ? ('<span>' + (sideOn() ? 'SIDE ' + (sideOf(w.idx) ? 'B' : 'A') + ' · ' : '') + 'TRACK ' + String(w.idx + 1).padStart(2, '0') + ' / ' + String(album.tracks.length).padStart(2, '0') + '</span><span>' + fmt(w.pos) + ' / ' + fmt(w.len) + '</span>') : ''; // 형 2026-11-28: 곡 번호와 시간을 양끝으로
+  $('h-tm').innerHTML = w ? ('<span>' + (sideOn() ? 'SIDE ' + (lpSide ? 'B' : 'A') + ' · ' : '') /* 지금 판에 올라간 면 */ + 'TRACK ' + String(w.idx + 1).padStart(2, '0') + ' / ' + String(album.tracks.length).padStart(2, '0') + '</span><span>' + fmt(w.pos) + ' / ' + fmt(w.len) + '</span>') : sideOn() ? '<span>SIDE ' + (lpSide ? 'B' : 'A') + '</span><span></span>' : ''; /* 멈춰 있어도 지금 판의 면 (형 2026-12-09) */ // 형 2026-11-28: 곡 번호와 시간을 양끝으로
 }
 
 // ---------- dropping the needle = play from there ----------
@@ -882,7 +883,7 @@ const release = () => {
   if (drag.type === 'tch' && !drag.moved) { tvDialSnd(); tvTune(tvS.ch + 1); } /* 채널 다이얼을 누르기만 하면 다음 채널 */
   if (drag.type === 'cdtap') { if (drag.act) drag.act(); else if (album && album.tracks.length) cdPlayPause(); }
   else if (drag.type === 'arm' && !drag.pend) { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
-  else if (drag.type === 'tap') { const r = Math.hypot(drag.p[0], drag.p[1]); if (r > R_LABEL + 0.002) { S.al = alphaForRadius(r); playAt(r); } }
+  else if (drag.type === 'tap') { const r = Math.hypot(drag.p[0], drag.p[1]); if (r > R_LABEL + 0.002) { if (TAP_PLAY) { S.al = alphaForRadius(r); playAt(r); } } else if (sideOn() && !flip && album) { const k = sideK(album.tracks), ns = lpSide ? 0 : 1; startFlip(ns, ns ? k : 0, true); } } /* 형 2026-12-09: 라벨을 누르면 판 뒤집기 (A·B면일 때) */
   drag = null; canvas.style.cursor = 'grab';
 };
 for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(t, (e) => { touches.delete(e.pointerId); release(); });
@@ -1938,7 +1939,7 @@ function tick() {
     const f0 = FX ? { k: PB * FX[2] * (/45$/.test(view || '') ? 1.15 : 1) /* 비스듬하면 폭이 넓어져 조금 뒤로 */, y: deck === 'cd' ? 0.06 : 0.02 } : VIEWS[view] || (PHONE ? { k: PB * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && (innerWidth <= 760 || PHONE), /* 아이폰 가로(폭 844)도 휴대폰 규칙 */ f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.08 : 1.1 * (window.__landK || (window.__landKOf ? window.__landKOf() : 1.3)) /* 아이폰 사파리 가로는 주소·탭 막대 때문에 높이가 290pt뿐 → 더 뒤로 (2026-12-02 시뮬레이터) */ /* 가로: 높이가 모자라니 조금 뒤로 (형 2026-12-02) */) /* 세로: 기기를 최대한 크게 (형 2026-12-02: 위가 주인공) */ * (view ? pinchK : 1), y: innerWidth < innerHeight ? f0.y + 0.18 /* 아래 판이 두 줄로 낮아져 기기를 가운데로 (형 2026-12-03) */ : f0.y + (PHONE ? (window.__landY ?? (window.__landYOf ? window.__landYOf() : 0.03)) : -0.06) /* 세로: 기기를 위쪽 3분의 1에 (형 2026-12-02) */ } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
   if (camT) { S.az += (camT.az - S.az) * 0.12; S.el += (camT.el - S.el) * 0.12; if (Math.abs(camT.az - S.az) < 1e-3 && Math.abs(camT.el - S.el) < 1e-3) { S.az = camT.az; S.el = camT.el; camT = null; } }
   const w = where(), playing = !!w && now.state === 'playing';
-  sideSync(); if (w && rec && !flip && !cue && sideOn() && sideOf(w.idx) !== lpSide) { if (performance.now() - sideAt < 4000 || now.state !== 'playing') { lpSide = sideOf(w.idx); sideSync(); } else startFlip(sideOf(w.idx), w.idx); } /* A면이 끝나 B면 곡이 시작되면 판 뒤집기 (막 올린 판·멈춘 상태면 그냥 그 면으로) */
+  sideSync(); if (w && rec && !flip && !cue && sideOn() && sideOf(w.idx) !== lpSide) { if (performance.now() - sideAt < 4000) { lpSide = sideOf(w.idx); sideSync(); } else if (now.state === 'playing' && !hold) startFlip(sideOf(w.idx), w.idx); } /* 멈춰 있으면 손으로 뒤집은 면 그대로 */ /* A면이 끝나 B면 곡이 시작되면 판 뒤집기 (막 올린 판·멈춘 상태면 그냥 그 면으로) */
   // 판 회전 (형 2026-11-28): 바늘을 들어도 계속 돌고, 거치대에 올리거나 멈춘 상태면 천천히 멈춤 · 재생하면 천천히 올라옴
   const spinOn = power;
   S.spd = S.spd == null ? (spinOn ? 1 : 0) : S.spd + ((spinOn ? 1 : 0) - S.spd) * Math.min(1, dt * (spinOn ? 1.6 : 0.45));

@@ -6,6 +6,9 @@ const LOGO = new Image(); LOGO.src = new URL('../labels/ap-logo.png?v=1', import
 export function setCover(img) { cover = img || null; }
 /* 옛 LP 라벨 (형 2026-12-06): 아리가 그린 1950~60년대 라벨 그림 + 비워 둔 자리에 앨범 이름·연주자를 그 시절 인쇄처럼 */
 export function setVintage(v) { vint = v || null; }
+let side = ''; export function setSide(v) { side = v || ''; }   /* LP A·B면 (형 2026-12-09): 라벨에 면 글자 */
+function sideMark(x, out) { if (!side) return; const r = S * (out ? 0.05 : 0.043), cx = out ? C + C * 0.8 : C + C * 0.62, cy = out ? C : C + C * 0.47; /* 형 2026-12-09 'A·B는 보통 아래나 오른쪽': 앨범 표지 라벨 = 오른쪽 가장자리, AP·옛 라벨 = 오른쪽 아래 빈자리(P 다리 오른쪽) */ x.save(); x.fillStyle = 'rgba(0,0,0,.62)'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+  x.fillStyle = '#fff'; x.font = '700 ' + Math.round(r * 1.25) + 'px ' + COND; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(side, cx, cy + r * 0.06); x.restore(); } /* 라벨 가운데 위, 바깥 가장자리 쪽 (형 2026-12-09) */
 export function setLabelInfo(o) { info = { title: (o && o.title) || '', artist: (o && o.artist) || '' }; }
 const SERIF = 'Georgia, "Times New Roman", serif', SANS = '"Futura", "Century Gothic", "Avenir Next", sans-serif', COND = '"Helvetica Neue", Arial, sans-serif';
 function wrap(x, s, maxW, lines, force) {   /* 단어 단위 줄바꿈 — 다 안 들어가면 null (force면 마지막 줄 …) */
@@ -63,7 +66,7 @@ export function drawLabel() {
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);
   if (vint && vint.img) {   /* 그림 속 라벨 원(cx, cy, r)을 라벨 자리 전체에 맞춤 */
     const [cx, cy, r] = vint.c; x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip();
-    x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); vintText(x, vint.k); x.restore(); return c;
+    x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); vintText(x, vint.k); x.restore(); sideMark(x); return c;
   }
   if (cover) {
     const w = cover.naturalWidth || cover.width, h = cover.naturalHeight || cover.height, k = Math.max(S / w, S / h);
@@ -72,5 +75,5 @@ export function drawLabel() {
   } else if (LOGO.complete && LOGO.naturalWidth) {
     x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.drawImage(LOGO, 0, 0, S, S); x.restore();
   }
-  return c;
+  sideMark(x, !!cover); return c;
 }
