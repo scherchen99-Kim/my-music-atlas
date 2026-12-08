@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=31'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=59'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=60'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1584,10 +1584,19 @@ function pdPick(done, k) { k = isPh(k) ? k : 'photo'; const inp = document.creat
     const viaImg = () => { const u = URL.createObjectURL(f), im = new Image(); im.onload = () => { const c = shrink(im, im.naturalWidth, im.naturalHeight); open(c || im); setTimeout(() => URL.revokeObjectURL(u), 1000); }; im.onerror = () => { URL.revokeObjectURL(u); fail(); }; im.src = u; };
     if (!f.size) { fail(); return; }
     if (window.createImageBitmap) createImageBitmap(f).then((b) => { const c = shrink(b, b.width, b.height); if (c) { b.close && b.close(); open(c); } else { const c2 = document.createElement('canvas'); c2.width = b.width; c2.height = b.height; c2.getContext('2d').drawImage(b, 0, 0); b.close && b.close(); open(c2); } }).catch(viaImg); else viaImg();
-    function onCut(c) { if (!c) return;   /* 형 2026-12-08: 원형 틀에서 위치·크기 맞춘 뒤 저장 (CD 가운데 투명 테 / LP 라벨 자리를 점선으로) */
+    function onCut(c) { if (!c) return; try { localStorage.setItem('alPhPickOk', '1'); } catch (e) {}   /* 형 2026-12-08: 원형 틀에서 위치·크기 맞춘 뒤 저장 (CD 가운데 투명 테 / LP 라벨 자리를 점선으로) */
       let d = c.toDataURL('image/jpeg', 0.9); try { localStorage.setItem(phStore(k), d); } catch (e) { d = c.toDataURL('image/jpeg', 0.75); try { localStorage.setItem(phStore(k), d); } catch (e2) {} }
       PHU[k] = d; pdApply(); try { delete cdPrImgs[k]; } catch (e) {} dispatchEvent(new CustomEvent('apphoto')); if (done) done(); else { lpVc = k; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots(); pdTex(); } }   /* 이미 '내 사진'일 때 새로 고르면 setLpVc가 고르기 창을 또 열려고 해 새 사진이 안 붙던 것 → 바로 붙임 */   /* done: CD 인쇄에서 부를 때 (형 2026-12-07) */
   };
+  let seen = false; try { seen = localStorage.getItem('alPhPickOk') === '1'; } catch (e) {}
+  if ((PHONE || /iPhone|iPad/.test(navigator.userAgent)) && !seen) {   /* 형 2026-12-08: 아이폰 사진 창은 고른 뒤 오른쪽 위 ✓까지 눌러야 함 → 모르면 안 되는 줄 앎. 사진 창이 화면 아래를 덮어서 먼저 작은 카드로 알려 주고, 카드 단추로 창을 엶. 한 번 저장하면 다시 안 나옴. 없애려면 이 블록만 지우면 됨 */
+    const bg = document.createElement('div'); bg.style.cssText = 'position:fixed;inset:0;z-index:62;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:0 16px calc(28px + env(safe-area-inset-bottom))';
+    const cd = document.createElement('div'); cd.style.cssText = 'width:100%;max-width:360px;padding:18px;border-radius:16px;background:#1c1c1e;color:#fff;font:15px -apple-system,system-ui,sans-serif;text-align:center;display:flex;flex-direction:column;gap:14px';
+    const tx = document.createElement('div'); tx.textContent = 'After choosing a photo, tap ✓ at the top right.';
+    const go = document.createElement('button'); go.type = 'button'; go.textContent = 'Choose photo'; go.style.cssText = 'padding:12px;border-radius:999px;font:600 15px -apple-system,system-ui,sans-serif;color:#fff;background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.6)';
+    cd.append(tx, go); bg.append(cd); document.body.appendChild(bg); try { window.__i18n && window.__i18n.apply(bg); } catch (e) {}
+    bg.addEventListener('click', (e) => { if (e.target === bg) { bg.remove(); inp.remove(); } });
+    go.addEventListener('click', () => { bg.remove(); inp.click(); }); return; }
   inp.click(); }
 pdApply();
 const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
