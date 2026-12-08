@@ -385,7 +385,7 @@ html.phone:not(.pt) .albtn{top:calc(var(--sat) + 12px);right:calc(env(safe-area-
 html:not(.phone) .albtn svg{width:28px!important;height:28px!important}
 .al-sheet{display:none}
 .al-sheet.open{display:flex;align-items:flex-end;position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.35)}
-.al-sh{box-sizing:border-box;width:100%;max-height:calc(100vh - var(--sat, 0px) - 76px);/* 형 2026-12-07: 많이 보이게 위로 올리되, 맨 위 줄(로고·앨범 단추)은 남겨서 바깥을 눌러 닫을 수 있게 (예전 74vh → 90vh는 닫을 곳이 없었음) */display:flex;flex-direction:column;background:rgba(22,22,24,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
+.al-sh{box-sizing:border-box;width:100%;max-height:calc(100vh - var(--sat, 0px) - 76px);max-height:calc(100dvh - var(--sat, 0px) - 76px);/* 형 2026-12-08 '웹에선 메뉴부터 잘림': 사파리 100vh는 주소창을 뺀 높이라 위가 화면 밖으로 → 보이는 높이(dvh) 기준 *//* 형 2026-12-07: 많이 보이게 위로 올리되, 맨 위 줄(로고·앨범 단추)은 남겨서 바깥을 눌러 닫을 수 있게 (예전 74vh → 90vh는 닫을 곳이 없었음) */display:flex;flex-direction:column;background:rgba(22,22,24,.94);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);border-radius:20px 20px 0 0;padding:8px 14px calc(env(safe-area-inset-bottom) + 12px);color:#fff}
 .al-grab{width:38px;height:5px;border-radius:3px;background:rgba(255,255,255,.25);margin:4px auto 12px}
 .al-src{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(255,255,255,.07)} /* 네 칸 한 줄 (형 2026-12-06) */
 .al-src button{all:unset;flex:1 1 auto;text-align:center;padding:11px 6px;border-radius:11px;font-size:13px;font-weight:600;letter-spacing:0;white-space:nowrap;opacity:.6;cursor:pointer}
@@ -632,7 +632,7 @@ html.phone .st-body>section:nth-child(1){grid-column:1;grid-row:1}html.phone .st
 html.phone .st-g .st-row{min-height:46px}
 }
 /* 곡 목록 (형 2026-12-06): 곡 칸 위로 펼침 — 기기 그림과 겹치니 속을 채움(색판 창과 같은 유리) */
-html.phone .tstrip.open{display:flex!important;flex-direction:column;align-items:stretch!important;position:fixed;left:var(--tk-l)!important;right:auto!important;width:var(--tk-w);top:auto!important;bottom:var(--tk-b)!important;max-height:min(62vh,calc(100vh - var(--tk-b) - var(--sat) - 56px));overflow-y:auto;box-sizing:border-box;padding:6px;gap:2px;border-radius:14px;border-top:0;background:rgba(40,40,44,.72);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.3);z-index:40;opacity:1!important;pointer-events:auto!important;touch-action:pan-y}
+html.phone .tstrip.open{display:flex!important;flex-direction:column;align-items:stretch!important;position:fixed;left:var(--tk-l)!important;right:auto!important;width:var(--tk-w);top:auto!important;bottom:var(--tk-b)!important;max-height:min(62vh,calc(100vh - var(--tk-b) - var(--sat) - 56px));max-height:min(62dvh,calc(100dvh - var(--tk-b) - var(--sat) - 56px));overflow-y:auto;box-sizing:border-box;padding:6px;gap:2px;border-radius:14px;border-top:0;background:rgba(40,40,44,.72);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),0 10px 30px rgba(0,0,0,.3);z-index:40;opacity:1!important;pointer-events:auto!important;touch-action:pan-y}
 html.phone .tstrip.open button{display:flex!important;gap:14px;padding:10px 12px!important;line-height:18px!important;font-size:14px!important;opacity:.6;border-radius:9px;color:#fff}
 html.phone .tstrip.open button.cur{opacity:1;font-weight:700}
 html.phone .tstrip.open button.hov{opacity:1;background:rgba(255,255,255,.18)}
