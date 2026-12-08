@@ -728,6 +728,8 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 .lbpop .lbmore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .lbpop .lbmore.end{opacity:0;pointer-events:none}
 </style>
+
+<style>/* 테이프 라벨 고르기 칸 = 테이프 라벨 모양 네모 + 가운데 알약 창 (형 2026-12-08 '테이프면 기본적으로 사각') */ .lbpop[data-k=tl] button,.lbpop[data-k=ts] button{border-radius:9px} .lbpop[data-k=tl] button i,.lbpop[data-k=ts] button i{width:104px!important;height:45px!important;position:relative;border-radius:7px!important} /* 색상(카세트 몸체) 목록도 같은 네모 (형 2026-12-08 '직사각형으로 통일, 테두리는 테이프처럼 약간 둥글게') */ .lbpop[data-k=tl] button i::after,.lbpop[data-k=ts] button i::after{content:'';position:absolute;left:16.4%;top:37.5%;width:66.3%;height:47.2%;border-radius:99px;background:url('data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%20903%20277%27%3E%3Crect%20width%3D%27903%27%20height%3D%27277%27%20rx%3D%27138.5%27%20fill%3D%27%23111113%27/%3E%3Crect%20x%3D%27278%27%20y%3D%2753%27%20width%3D%27355%27%20height%3D%27174%27%20rx%3D%278%27%20fill%3D%27%233a2c24%27/%3E%3Cg%20fill%3D%27%23d9d9db%27%3E%3Ccircle%20cx%3D%27138.5%27%20cy%3D%27138.5%27%20r%3D%2792%27/%3E%3Ccircle%20cx%3D%27764.5%27%20cy%3D%27138.5%27%20r%3D%2792%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23111113%27%3E%3Ccircle%20cx%3D%27138.5%27%20cy%3D%27138.5%27%20r%3D%2758%27/%3E%3Ccircle%20cx%3D%27764.5%27%20cy%3D%27138.5%27%20r%3D%2758%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23d9d9db%27%3E%3Crect%20x%3D%27130%27%20y%3D%2784%27%20width%3D%2717%27%20height%3D%2726%27/%3E%3Crect%20x%3D%27130%27%20y%3D%27167%27%20width%3D%2717%27%20height%3D%2726%27/%3E%3Crect%20x%3D%27756%27%20y%3D%2784%27%20width%3D%2717%27%20height%3D%2726%27/%3E%3Crect%20x%3D%27756%27%20y%3D%27167%27%20width%3D%2717%27%20height%3D%2726%27/%3E%3C/g%3E%3C/svg%3E') center/100% 100% no-repeat;box-shadow:0 0 0 1px rgba(0,0,0,.35)} /* 형 2026-12-08 '안쪽에 테이프 구멍, 라벨링 느낌 그대로': 실제 라벨 창처럼 두 허브 + 가운데 테이프 창 */ .lbpop[data-k=tl] button.add i::after{content:'+';left:0;top:0;width:100%;height:100%;border-radius:0;background:none;box-shadow:none;color:rgba(255,255,255,.85);font:300 30px/45px system-ui,sans-serif;text-align:center}</style>
 </head>
 <body>
 <canvas id="c"></canvas>
@@ -749,6 +751,6 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1003"></script>
+<script type="module" src="./listen.js?v=t1007"></script>
 </body>
 </html>
