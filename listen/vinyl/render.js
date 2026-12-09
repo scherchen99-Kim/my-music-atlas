@@ -45,7 +45,8 @@ export const DJF = { x: -0.158, y0: -0.160, r: 0.0135, dial: true };   /* 형 20
 const DJLBL = [-0.1835, -0.1855, -0.1325, -0.1345];   /* 다이얼 둘레 눈금 자리 */   /* DJ 몸체는 오른쪽으로 3.5cm 더 넓음: 볼륨이 쉬는 바늘과 안 겹치게 (실제 DJ 기기처럼 맨 오른쪽) */
 /* LP 4 = 작은 상자형 (형 2026-12-09 '젊은이들 취향, 폭 확 줄이고 뚜껑 닫히게'): 판이 딱 들어가는 낮은 상자 + 앞면 스피커 둘 · 가운데 이어폰 구멍·버튼 셋·볼륨 노브, 톤암은 LP 1 일자 톤암. 되돌리려면 render.before-compact-1209.js */
 export const CPB = { x0: -0.170, x1: 0.250, y0: -0.172, y1: 0.168, z0: -0.105, z1: DECK_Z };   /* 몸통 상자 (판 반지름 15.1cm + 여유 2cm, 오른쪽은 톤암 축) */
-export const CPF = { y: -0.172, z: -0.064, btn: [0.000, 0.022, 0.044], br: 0.0068, kx: 0.098, jack: -0.030, kr: 0.0135, sz: -0.064, sr: 0.030 };   /* 형 2026-12-09: 조작부는 처음처럼 앞면 가운데(뚜껑 닫고도 조작) — 이어폰 구멍 · 단추 셋 · 볼륨 노브, 양옆은 둥근 스피커 */
+const CP_R = 0.030;   /* LP 4 모서리 반지름 (몸체·뚜껑·뚜껑 빛 줄 같이) */
+export const CPF = { y: -0.172, z: -0.064, btn: [-0.030, 0.006, 0.042], br: 0.014, kx: 0.095, jack: -0.030, kr: 0.024,   /* 형 2026-12-09 저녁: 이어폰 구멍 뺌, 단추 반지름 6.8→14mm·노브 13.5→24mm로 크게, 옛 값 = render.before-cpbtn-1209.js */ sz: -0.064, sr: 0.030 };   /* 형 2026-12-09: 조작부는 처음처럼 앞면 가운데(뚜껑 닫고도 조작) — 이어폰 구멍 · 단추 셋 · 볼륨 노브, 양옆은 둥근 스피커 */
 const CP_DROP = -0.030;   /* 몸통이 높아 바닥을 3cm 내림 (빈티지처럼) */
 const RX = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };   /* x축 회전: RX(π/2) = 위(+z)를 앞(−y)으로 */
 const xf = (d, M) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { const x = d[i], y = d[i + 1], z = d[i + 2], nx = d[i + 3], ny = d[i + 4], nz = d[i + 5]; o[i] = M[0] * x + M[4] * y + M[8] * z + M[12]; o[i + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; o[i + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; o[i + 3] = M[0] * nx + M[4] * ny + M[8] * nz; o[i + 4] = M[1] * nx + M[5] * ny + M[9] * nz; o[i + 5] = M[2] * nx + M[6] * ny + M[10] * nz; } return o; };   /* 정점 묶음을 그 자리로 옮겨 굳힘 */
@@ -178,7 +179,7 @@ export class Renderer {
     }
     { /* LP 4 작은 상자형 부품 */
       const B = CPB, F = CPF, FY = F.y, front = (d, x, z) => xf(d, G.chain(G.T(x, FY, z), RX(Math.PI / 2)));   /* 위를 향한 부품을 앞면에 세워 붙임 */
-      this.m.cBody = m(G.rbox(B.x0, B.y0, B.x1, B.y1, B.z0, B.z1, 0.016, 0.004, 8));   /* 모서리 둥근 무광 상자 (형 2026-12-09: 모서리는 지금이 딱 좋아 — 유지) */
+      this.m.cBody = m(G.rbox(B.x0, B.y0, B.x1, B.y1, B.z0, B.z1, CP_R, 0.004, 14));   /* 모서리 둥근 무광 상자 (형 2026-12-09 저녁 '더 둥글게': 16mm → 30mm, 옛 값 = render.before-cpround-1209.js) */
       const ft = L([[0, B.z0 + CP_DROP * 0 - 0.005], [0.011, B.z0 - 0.005], [0.012, B.z0 - 0.004], [0.012, B.z0], [0, B.z0]], 24);
       this.m.cFeet = m(G.merge(at(ft, B.x0 + 0.030, B.y0 + 0.030), at(ft, B.x1 - 0.030, B.y0 + 0.030), at(ft, B.x0 + 0.030, B.y1 - 0.030), at(ft, B.x1 - 0.030, B.y1 - 0.030)));   /* 작은 고무 발 */
       this.m.cPlatter = m(L([[0, -0.0215], [0.1525, -0.0215], [0.1530, -0.0205], [0.1530, -0.0058], [0.1515, -0.0044], [0.1490, -0.0040], [0.1490, -0.0025], [0, -0.0025]], 160));   /* 얇은 플래터: 판보다 2mm 큼 */
@@ -187,8 +188,8 @@ export class Renderer {
       this.m.cSpkRing = m(G.merge(...SX.map((x) => front(L([[R - 0.0004, 0], [R + 0.0030, 0], [R + 0.0030, 0.0010], [R + 0.0018, 0.0017], [R - 0.0004, 0.0017], [R - 0.0004, 0.0003]], 72), x, F.sz))));   /* 은색 테두리 */
       this.m.cJack = m(front(L([[0.0021, 0], [0.0042, 0], [0.0042, 0.0008], [0.0021, 0.0008]], 28), F.jack, F.z)); this.m.cJackHole = m(front(L([[0, 0.0002], [0.0021, 0.0002], [0.0021, 0], [0, 0]], 20), F.jack, F.z));   /* 이어폰 구멍 */
       this.m.cBtn = F.btn.map((x) => m(front(L([[F.br, 0], [F.br, 0.0036], [F.br - 0.0008, 0.0044], [0, 0.0044]], 36), x, F.z)));   /* 앞면 은색 버튼 셋 (앞으로 4.4mm, 처음 모양) */
-      this.m.cIco = F.btn.map((x, k) => m(xf(ico(k, 0, 0, 0.00445, 0.95), G.chain(G.T(x, FY, F.z), RX(Math.PI / 2)))));   /* 버튼 얼굴의 ▶ · ❚❚ · ↩ */
-      this.m.cKnob = m(L([[F.kr, 0], [F.kr, 0.0105], [F.kr - 0.0012, 0.0125], [0, 0.0125]], 56)); this.m.cKnobLine = m(G.box(-0.0006, 0.004, 0.01255, 0.0006, F.kr - 0.002, 0.0128));   /* 볼륨 노브 (원점 기준 — 그릴 때 윗면 자리로 옮기고 돌림) */
+      this.m.cIco = F.btn.map((x, k) => m(xf(ico(k, 0, 0, 0.00445, 1.95), G.chain(G.T(x, FY, F.z), RX(Math.PI / 2)))));   /* 버튼 얼굴의 ▶ · ❚❚ · ↩ */
+      this.m.cKnob = m(L([[F.kr, 0], [F.kr, 0.0105], [F.kr - 0.0012, 0.0125], [0, 0.0125]], 56)); this.m.cKnobLine = m(G.box(-0.0012, 0.004, 0.01255, 0.0012, F.kr - 0.003, 0.0129));   /* 표시선 굵게 (불 들어오는 선) */   /* 볼륨 노브 (원점 기준 — 그릴 때 윗면 자리로 옮기고 돌림) */
       this.m.cKnobRing = m(front(L([[F.kr + 0.0010, 0], [F.kr + 0.0028, 0], [F.kr + 0.0028, 0.0006], [F.kr + 0.0010, 0.0006]], 56), F.kx, F.z));   /* 노브 밑 은색 고리 */
       /* 휴대용 단순 톤암 (형 2026-12-09 참고 사진: 낮은 검정 축통 + 은색 일자 관 + 납작한 검정 헤드셸). 바늘 끝 자리·재생 계산은 LP 1 그대로 */
       const AZ = 0.010 - PIVOT_H;   /* 관 높이: 판 위 1cm (팔 좌표 = 세계 높이 - PIVOT_H) */
@@ -225,11 +226,11 @@ export class Renderer {
     };
     const lidBox = (x0, y0, x1, y1, z0, z1, t = 0.003) => m(G.merge(G.box(x0, y0, z1 - t, x1, y1, z1), G.box(x0, y0, z0, x0 + t, y1, z1 - t), G.box(x1 - t, y0, z0, x1, y1, z1 - t), G.box(x0 + t, y0, z0, x1 - t, y0 + t, z1 - t), G.box(x0 + t, y1 - t, z0, x1 - t, y1, z1 - t)));   /* 바닥 없는 아크릴 상자 */
     this.LID = { modern: [-0.188, -0.193, 0.273, 0.193, -0.0398, 0.062], dj: [-0.188, -0.193, 0.308, 0.193, -0.0298, 0.072], vintage: [-0.2167, -0.203, 0.2937, 0.203, -0.0278, 0.062], compact: [CPB.x0, CPB.y0, CPB.x1, CPB.y1, DECK_Z + 0.0005, 0.021] };   /* 형 2026-12-09 '뚜껑 튀어나가지 않게 본체랑 모양 맞추기': 본체와 같은 크기·같은 둥근 모서리, 본체 윗면에 얹힘 */   /* LP 4: 상자 바깥을 감싸 닫힘, 닫아도 판이 돎 */   /* 먼지 덮개 (형 2026-12-06): x0 y0 x1 y1 아래z 위z */
-    this.lidM = { modern: lidBox(...this.LID.modern), dj: lidBox(...this.LID.dj), vintage: lidBox(...this.LID.vintage), compact: m(G.rbox(CPB.x0, CPB.y0, CPB.x1, CPB.y1, DECK_Z + 0.0005, 0.021, 0.016, 0.003, 8)) /* 바닥 없는 둥근 아크릴 뚜껑 */ };
+    this.lidM = { modern: lidBox(...this.LID.modern), dj: lidBox(...this.LID.dj), vintage: lidBox(...this.LID.vintage), compact: m(G.rbox(CPB.x0, CPB.y0, CPB.x1, CPB.y1, DECK_Z + 0.0005, 0.021, CP_R, 0.003, 14)) /* 바닥 없는 둥근 아크릴 뚜껑 */ };
     { /* LP 4 덮개 모서리 빛 (형 2026-12-09 '투명 케이스 모서리 하이라이트'): 윗면 둘레 + 네 귀퉁이 세로줄, 아크릴 모서리가 빛을 받아 밝게 보이는 것 */
-      const L4 = this.LID.compact, rad = 0.016, e = 0.0010, zt = L4[5] - 0.0016, path = [];
+      const L4 = this.LID.compact, rad = CP_R, e = 0.0010, zt = L4[5] - 0.0016, path = [];
       for (const [cx, cy, a0] of [[L4[2] - rad, L4[3] - rad, 0], [L4[0] + rad, L4[3] - rad, 0.5], [L4[0] + rad, L4[1] + rad, 1], [L4[2] - rad, L4[1] + rad, 1.5]])
-        for (let k = 0; k <= 8; k++) { const a = (a0 + 0.5 * k / 8) * Math.PI; path.push([cx + (rad - e) * Math.cos(a), cy + (rad - e) * Math.sin(a), zt]); }
+        for (let k = 0; k <= 14; k++) { const a = (a0 + 0.5 * k / 14) * Math.PI; path.push([cx + (rad - e) * Math.cos(a), cy + (rad - e) * Math.sin(a), zt]); }
       path.push(path[0], path[1]);
       const vert = [[L4[2] - rad, L4[3] - rad, 0.25], [L4[0] + rad, L4[3] - rad, 0.75], [L4[0] + rad, L4[1] + rad, 1.25], [L4[2] - rad, L4[1] + rad, 1.75]].map(([cx, cy, a]) => [G.cyl(0.0007, 0.0007, L4[4] + 0.0008, zt, 8), [cx + (rad - e) * Math.cos(a * Math.PI), cy + (rad - e) * Math.sin(a * Math.PI), 0]]);
       this.lidEdge = m(G.tube(path, 0.0008, 8)); /* 형 2026-12-09: 귀퉁이 세로줄은 안 보이게 — 다시 넣으려면 G.merge(G.tube(...), ...vert) */ }
@@ -550,10 +551,10 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         [m.cBody, I, sk.body, sk.rough || 0.55, 0, 0, off, [sk.coat || 0.08, sk.amb || 0.35]],
         [m.cPlatter, spin, [0.030, 0.030, 0.033], 0.35, 0.2, 0, off], [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
         [m.spindle, I, CHROME, 0.14, 1, 1, off],
-        [m.cSpk, I, sk.body, sk.rough || 0.55, 0, 11, off, [sk.coat || 0.08, sk.amb || 0.35]] /* 몸체 색 그대로, 구멍만 (금속판·은색 테두리 뺌) */, [m.cJack, I, SIL, 0.30, 0.45, 0, off, [0.3, 0.9]], [m.cJackHole, I, [0.005, 0.005, 0.005], 0.9, 0, 0, off],
+        [m.cSpk, I, sk.body, sk.rough || 0.55, 0, 11, off, [sk.coat || 0.08, sk.amb || 0.35]] /* 몸체 색 그대로, 구멍만 (금속판·은색 테두리 뺌) */, /* 이어폰 구멍 숨김 (형 2026-12-09) — 다시 켜려면 [m.cJack, ...], [m.cJackHole, ...] 를 여기 다시 넣기 */
         ...m.cBtn.map((mb, k) => [mb, pr(k), sk.body, sk.rough || 0.55, 0, 0, off, [sk.coat || 0.08, sk.amb || 0.35]]),   /* 형 2026-12-09: 단추도 몸체 색 */
-        [m.cIco[0], pr(0), [0.10, 0.10, 0.10], 0.4, 0, 0, glow(r33 ? 0.7 : 0)], [m.cIco[1], pr(1), [0.10, 0.10, 0.10], 0.4, 0, 0, glow(on ? 0.7 : 0)], [m.cIco[2], pr(2), [0.10, 0.10, 0.10], 0.4, 0, 0, glow(r45 ? 0.7 : 0, [1.0, 0.10, 0.07])],
-        [m.cKnobRing, I, sk.body.map((v) => v * 0.8), sk.rough || 0.55, 0, 0, off, [sk.coat || 0.08, sk.amb || 0.35]], [m.cKnob, KN, sk.body, sk.rough || 0.55, 0, 0, off, [sk.coat || 0.08, sk.amb || 0.35]] /* 노브도 몸체 색 */, [m.cKnobLine, KN, [0.05, 0.05, 0.05], 0.5, 0, 0, off],
+        [m.cIco[0], pr(0), [0.03, 0.03, 0.03], 0.4, 0, 0, glow(r33 ? 1.6 : 0.55, [1, 1, 1])], [m.cIco[1], pr(1), [0.03, 0.03, 0.03], 0.4, 0, 0, glow(on ? 1.6 : 0.55, [1, 1, 1])], [m.cIco[2], pr(2), [0.03, 0.03, 0.03], 0.4, 0, 0, glow(r45 ? 1.6 : 0.55, [1, 1, 1])],   /* 형 '불 들어오는 게 안 보임': 형 '누르기 전에 불이 들어와 있어야': 평소에도 흰 불, 작동 중인 단추는 더 밝게 */
+        [m.cKnobRing, I, sk.body.map((v) => v * 0.8), sk.rough || 0.55, 0, 0, off, [sk.coat || 0.08, sk.amb || 0.35]], [m.cKnob, KN, sk.body, sk.rough || 0.55, 0, 0, off, [sk.coat || 0.08, sk.amb || 0.35]] /* 노브도 몸체 색 */, [m.cKnobLine, KN, [0.05, 0.05, 0.05], 0.5, 0, 0, glow(0.55, [1, 1, 1])] /* 형 '볼륨도': 노브 표시선에 늘 흰 불 */,
         [m.cPivot, I, [0.016, 0.016, 0.018], 0.45, 0.2, 0, off], [m.cPivotCap, I, SIL, 0.22, 1, 1, off], [m.cRest, I, [0.016, 0.016, 0.018], 0.5, 0.1, 0, off], [m.cueLever, cueM, [0.016, 0.016, 0.018], 0.45, 0.1, 0, off],
         [m.cTube, arm, [0.78, 0.79, 0.81], 0.22, 0.55, 0, off, [0.4, 0.9]] /* 밝은 은색: 거울 금속이면 검게 비쳐서 */, [m.cWeight, arm, [0.016, 0.016, 0.018], 0.45, 0.2, 0, off],
         [m.cShell, headS, [0.014, 0.014, 0.015], 0.4, 0.2, 0, off], [m.cCart, headS, [0.02, 0.02, 0.022], 0.45, 0.1, 0, off], [m.cTip, headS, [0.85, 0.58, 0.12], 0.3, 1, 0, off]);   /* LP 4 단순 톤암 */
