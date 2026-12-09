@@ -2216,7 +2216,7 @@ function tick() {
       if (!['lp', 'cd', 'tape'].includes(deck) || !now || !now.ok || !now.line1 || !(now.state === 'playing' || now.state === 'paused')) return;
       const al = 'Analog Play · ' + DN[deck], k = now.line1 + '|' + (now.line2 || '') + '|' + al;
       const ak = k + '|' + skin + '|' + monoK + '|' + (window.__apCv || 0); if (ak !== artKey && Date.now() - artAt > 3000 && Date.now() - (window.__apCvAt || 0) > 1500 && !document.hidden) { artAt = Date.now(); const u = await shot(); if (u) { art = u; artKey = ak; key = ''; } }
-      { const n = NAT(), nk = k + '|' + now.state + '|' + art.length; if (n && nk !== natKey) { natKey = nk; try { n.postMessage({ title: now.line1, artist: now.line2 || '', album: al, playing: now.state === 'playing', art }); } catch (e) {} } }
+      { const n = NAT(), nk = k + '|' + now.state + '|' + art.length; if (n && nk !== natKey) { natKey = nk; try { n.postMessage({ title: now.line1, artist: now.line2 || '', album: al, playing: now.state === 'playing', art, src: AM ? 'am' : DEMO ? 'demo' : 'roon', ctl: String(RL || ''), zone: String(now.selected || now.zone || '') });   /* src·ctl·zone: 앱 잠금화면 카드용 (형 2026-12-09) */ } catch (e) {} } }
       if (!LK) return;
       const m = MS.metadata; if (k === key && m && m.album === al && (!art || (m.artwork && m.artwork.length))) return;   /* Apple Music이 제 것으로 덮으면 다시 씀 */
       MS.metadata = new MediaMetadata({ title: now.line1, artist: now.line2 || '', album: al, artwork: art ? [{ src: art, sizes: '512x512', type: 'image/jpeg' }] : (album && album.cover ? [{ src: album.cover, sizes: '512x512' }] : []) }); key = k; hook();
