@@ -306,8 +306,7 @@ export class TapeRenderer {
     gl.activeTexture(gl.TEXTURE0); /* 그림자 칸(3번)에 덮어쓰면 그 뒤 그리기가 전부 실패 → 재생 중 앞면 깜빡임 (형 2026-11-29) */
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, canvas); } finally { gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); }   /* 형 12/10: 실패해도 뒤집기 설정은 되돌림 */
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
@@ -364,8 +363,10 @@ export class TapeRenderer {
     x.fillText(fit(this.title, '700 62px Pretendard, -apple-system, sans-serif', 1150), 205, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, '500 42px Pretendard, -apple-system, sans-serif', 1150), 205, 284); /* 문 창 안쪽에 들어오게 */
     x.globalAlpha = 0.8; x.lineWidth = 3; x.strokeStyle = W; rr(205, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 230, 673);
     x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('C - 6 0', 1375, 672); x.globalAlpha = 1;
-    this._upload(this.tex.art, c);
+    this._faceUp(c);
   }
+  _faceUp(c) { try { this._upload(this.tex.art, c); } catch (e) { /* 형 12/10 TAPE 1 떨림: 다른 곳 그림(앨범 표지·라벨 사진)이 그림판을 막으면 올리기가 실패 → 그 장면 그리기가 중간에 멈춰 깜빡임. 막는 그림을 빼고 다시 그림 */
+      if (this.img) this.img = null; else if (this.limg) { this.limg = null; this.lstyle = 'cover'; } this.faceKey = ''; try { console.warn('tape face upload failed', e && e.message); if (window.apT) window.apT('tape face taint ' + (e && e.message)); } catch (x) {} } }
   drawFace(q, aL, aR) {
     const P = this.pics; if (!P.ok) { if (!this.faceInit) { this.faceInit = 1; const c = this.fc, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.fillRect(0, 0, c.width, c.height); this._upload(this.tex.art, c); } return; }
     const key = [Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist, !!this.img, this.ttype || 'normal', this.lstyle === 'pic' ? 'pic:' + this.lpk : this.lstyle || 'cover', this.shell || 'black'].join('|');
@@ -427,7 +428,7 @@ export class TapeRenderer {
       x.globalAlpha = 0.6; x.fillStyle = ink; x.textAlign = 'right'; x.font = '600 26px Pretendard, -apple-system, sans-serif'; x.fillText('C - 6 0', TT === 'normal' ? 1432 : bx - 24, by + bh / 2 + 2); /* 종류 단추를 빼서(형 2026-12-07) 보통은 C-60만 */ x.textBaseline = 'alphabetic'; } /* STEREO는 문에 인쇄했으니 라벨엔 C-60만 (형 2026-11-29: 겹침) */ x.globalAlpha = 1; }
     lab(); const gp = x.createLinearGradient(0, 117, 0, 704); gp.addColorStop(0, 'rgba(255,255,255,.12)'); gp.addColorStop(0.5, 'rgba(255,255,255,0)'); gp.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = gp; x.fill('evenodd'); x.lineWidth = 3; x.strokeStyle = 'rgba(255,255,255,.3)'; x.stroke();
     x.beginPath(); x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.lineWidth = 6; x.strokeStyle = 'rgba(0,0,0,.55)'; x.stroke();
-    this._upload(this.tex.art, c);
+    this._faceUp(c);
   }
 
   // 누르기 판정용: 문·창의 네 모서리 (세계 좌표, 지금 열린 각도대로)
