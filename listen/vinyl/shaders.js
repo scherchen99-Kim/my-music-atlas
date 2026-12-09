@@ -35,7 +35,7 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
 float shadow(vec3 P, vec3 N) {
   vec4 q = uLVP * vec4(P + N * 0.0012, 1.0); vec3 s = q.xyz / q.w * 0.5 + 0.5;
   if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
-  float a = 0.0, t = 1.4 / 2048.0;   /* 원래 그림자로 되돌림 (형 2026-11-29: 부드럽게 하니 제품 표면이 뭉개짐) */
+  float a = 0.0, t = 1.4 / 4096.0; /* 그림자 지도 4096 (형 2026-12-09) */   /* 원래 그림자로 되돌림 (형 2026-11-29: 부드럽게 하니 제품 표면이 뭉개짐) */
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += texture(uShadow, vec3(s.xy + vec2(float(i), float(j)) * t, s.z - 0.0009));
   return a / 9.0;
 }

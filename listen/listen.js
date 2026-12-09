@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=27'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm38'; /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF } from './vinyl/render.js?v=dj27sd';
+import { Renderer, DJF } from './vinyl/render.js?v=dj29sd';
 import { setCover, setVintage, setLabelInfo, setSide } from './vinyl/label.js?v=vl18' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an58m';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
@@ -1150,7 +1150,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     const alGk = (x) => { const G = alG && !alG.includes('|') && alG !== '-' ? alG : ''; const h = G ? x.g.find(([g]) => g === G) : x.g[0]; return h ? (G && h[1] ? h[1] : h[0]) : ''; };
     const alGrp = (M, order) => { const B = new Map(); M.forEach((x) => { const k = x.gk || ''; if (!B.has(k)) B.set(k, []); B.get(k).push(x); }); const K = [...B.keys()].sort((a, b) => (!a) - (!b) || (order.indexOf(a) < 0 ? 1e6 : order.indexOf(a)) - (order.indexOf(b) < 0 ? 1e6 : order.indexOf(b)) || B.get(b).length - B.get(a).length || alCo.compare(a, b)); return K.flatMap((k) => [{ hdr: (k || 'No genre') + '  ·  ' + B.get(k).length.toLocaleString('en-US') }, ...B.get(k)]); };
     function rnLoad(q) { rnQ = q; if (rlib === false) return rnLoadOld(q);
-      if (!rlib) { rnAll = null; rnL = null; rnBusy = true; rnErr = ''; rnList(); rlibLoad(() => { if (q !== rnQ || src !== 'roon') return; if (rlib === false) return rnLoadOld(q); if (!rlib) { rnBusy = false; rnErr = rlibErr; rnList(); return; } rnLoad(q); }); return; }
+      if (!rlib) { rnAll = null; rnL = null; rnBusy = true; rnErr = ''; rnList(); rlibLoad(() => { if (src !== 'roon') { rnBusy = false; return; } /* 형 2026-12-09: 불러오는 중 다른 칸에 갔다 오면 'Loading…'에서 영영 멈추던 것 → 다음에 다시 받게 */ if (q !== rnQ) return; if (rlib === false) return rnLoadOld(q); if (!rlib) { rnBusy = false; rnErr = rlibErr; rnList(); return; } rnLoad(q); }); return; }
       const k = q.toLowerCase(); let V = rlib.filter((x) => rlibIn(x, alG) && (!k || (x.title + ' ' + x.artist).toLowerCase().includes(k)));
       if (alS === 'played') { const PL = plGet(); V.sort((a, b) => window.apPlayedRank(a, PL) - window.apPlayedRank(b, PL) || rlibHs(a, b) || alCmp(a, b)); } else V = alS === 'recent' || alS === 'genre' ? V.sort((a, b) => rlibHs(a, b) || alCmp(a, b)) : V.sort(alCmp);
       let M = V.map((x) => ({ title: x.title, artist: x.artist, img: x.img, u: '/rl/library/favorites/play', b: rlibB(x), gk: alGk(x) }));
