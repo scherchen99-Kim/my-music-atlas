@@ -175,4 +175,19 @@ if (Q.get('am') === '1') {
     return real(u, opt);
   };
   document.documentElement.classList.add('am');
+  /* 앨범 하트 (형 2026-12-09 '듣다 보니 좋은데 앨범 즐겨찾기'): 누르면 그 앨범을 Apple Music 보관함에 넣고 즐겨찾기(★)도 붙임. 다시 누르면 즐겨찾기만 뺌(보관함은 Apple이 빼기를 못 하게 해서 그대로).
+     이어 듣기 중엔 지금 나오는 곡의 앨범. 로그인했을 때만 보임. 아이폰=곡 정보 오른쪽 위, 데스크탑=곡 제목 옆. 되돌리려면 이 묶음과 index.html 의 #amfav 줄 지우기 */
+  { const API = 'https://api.music.apple.com';
+    const call = async (path, method, body) => { const m = await loadMK(); const r = await real(API + path, { method: method || 'GET', headers: Object.assign({ Authorization: 'Bearer ' + m.developerToken, 'Music-User-Token': m.musicUserToken || '' }, body ? { 'Content-Type': 'application/json' } : {}), body: body ? JSON.stringify(body) : undefined }); if (r.status === 404) return null; if (!r.ok) throw new Error('am ' + r.status); return r.status === 204 || r.status === 202 ? {} : r.json().catch(() => ({})); };
+    const songAlb = {}; const curAlbum = async () => { if (!cont) return AID; const it = mk && mk.nowPlayingItem; const sid = it && it.id; if (!sid) return ''; if (songAlb[sid] === undefined) { songAlb[sid] = ''; try { const r = await call('/v1/catalog/' + sf() + '/songs/' + encodeURIComponent(sid) + '?include=albums'); const x = ((r || {}).data || [])[0]; songAlb[sid] = ((((x || {}).relationships || {}).albums || {}).data || [])[0] ? x.relationships.albums.data[0].id : ''; } catch (e) { delete songAlb[sid]; } } return songAlb[sid] || ''; };
+    const kind = (id) => (String(id).startsWith('l.') ? 'library-albums' : 'albums');
+    const getFav = async (id) => { const r = await call('/v1/me/ratings/' + kind(id) + '/' + encodeURIComponent(id)); const x = ((r || {}).data || [])[0]; return !!(x && x.attributes && x.attributes.value === 1); };
+    const setFav = async (id, on) => { if (on) { if (kind(id) === 'albums') { const r = await call('/v1/me/library?ids[albums]=' + encodeURIComponent(id), 'POST'); if (r === null) throw new Error('am add 404'); try { localStorage.removeItem('apAmLib'); } catch (e) {} } /* 형 2026-12-09 '안 들어온 듯': 404도 실패로 보고, 저장해 둔 보관함 목록을 지워 다음에 새로 받게 */ await call('/v1/me/ratings/' + kind(id) + '/' + encodeURIComponent(id), 'PUT', { type: 'rating', attributes: { value: 1 } }); } else await call('/v1/me/ratings/' + kind(id) + '/' + encodeURIComponent(id), 'DELETE'); };
+    let cur = '', fav = false, busy = false;
+    const paint = () => document.querySelectorAll('.amfav').forEach((b) => { b.hidden = !(mk && mk.isAuthorized && cur); b.classList.toggle('on', fav); b.setAttribute('aria-pressed', fav ? 'true' : 'false'); });
+    const tick = async () => { if (busy) return; if (!(mk && mk.isAuthorized)) { cur = ''; paint(); return; } let id = ''; try { id = await curAlbum(); } catch (e) {} if (id !== cur) { cur = id; fav = false; paint(); if (id) try { const f = await getFav(id); if (cur === id) { fav = f; paint(); } } catch (e) {} } };
+    const mount = () => { const ppNow = document.querySelector('#pp .t-now'); if (ppNow && !ppNow.querySelector('.amfav')) { const b = mk0(); ppNow.appendChild(b); } const ht = document.getElementById('h-tt'); if (ht && !document.querySelector('#info .amfav')) ht.insertAdjacentElement('afterend', mk0()); };
+    const mk0 = () => { const b = document.createElement('button'); b.type = 'button'; b.className = 'amfav'; b.hidden = true; b.setAttribute('aria-label', 'Favorite album'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>';
+      b.addEventListener('click', async (e) => { e.stopPropagation(); e.preventDefault(); if (busy || !cur) return; const id = cur, to = !fav; busy = true; fav = to; paint(); try { await setFav(id, to); } catch (err) { if (cur === id) fav = !to; paint(); } busy = false; }); return b; };
+    setInterval(() => { mount(); tick(); }, 2000); }
 }
