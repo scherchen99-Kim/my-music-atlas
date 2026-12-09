@@ -2056,16 +2056,6 @@ function tick() {
   tick();
 })();
 window.__listen = { S, VIEWS, renderer, get tape() { return tape; }, get AC() { return AC; }, get noiseG() { return noiseG; }, get now() { return now; }, get rec() { return rec; }, where, playAt };
-/* 형 2026-12-09 임시 기록 (위젯으로 들어오면 각도가 수평이 되는 원인 찾기): 설치한 앱에서만, 다시 보일 때 20초 동안 왼쪽 위에 작은 글씨로 크기·각도 변화를 보여 줌. 원인 찾으면 지움 */
-if (window.__apNative || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apNow)) { const L = [], t0 = performance.now(), box = document.createElement('div'); box.style.cssText = 'position:fixed;left:6px;top:calc(env(safe-area-inset-top) + 70px);z-index:99999;font:10px/1.25 ui-monospace,Menlo,monospace;color:#fff;background:rgba(0,0,0,.72);padding:4px 6px;pointer-events:none;white-space:pre;display:none'; document.body.appendChild(box); let hideT = 0;
-  const r2 = (x) => Math.round(x * 100) / 100, sz = () => innerWidth + 'x' + innerHeight, show = () => { box.textContent = L.join('\n'); box.style.display = ''; clearTimeout(hideT); hideT = setTimeout(() => { box.style.display = 'none'; }, 20000); };
-  window.__camLog = (m) => { const S = window.__listen && window.__listen.S; L.push(((performance.now() - t0) / 1000).toFixed(1) + ' ' + m + (S ? ' el' + r2(S.el) + ' az' + r2(S.az) : '') + ' ' + sz() + (document.hidden ? ' H' : '')); if (L.length > 18) L.shift(); if (!document.hidden) show(); };
-  let n = 0; try { n = +sessionStorage.getItem('apLoads') || 0; sessionStorage.setItem('apLoads', String(n + 1)); } catch (e) {}
-  window.__camLog('load#' + (n + 1));
-  addEventListener('visibilitychange', () => window.__camLog(document.hidden ? 'hide' : 'show'));
-  addEventListener('pageshow', (e) => window.__camLog('pageshow' + (e.persisted ? ' bf' : '')));
-  addEventListener('resize', () => window.__camLog('resize'));
-  let pe = null, pa = null; setInterval(() => { const S = window.__listen && window.__listen.S; if (!S) return; if (pe != null && (Math.abs(S.el - pe) > 0.08 || Math.abs(S.az - pa) > 0.08)) window.__camLog('cam ' + r2(pe) + '/' + r2(pa) + '→'); pe = S.el; pa = S.az; }, 250); }
 
 if (document.hidden && PHONE) { const vis = () => { if (!document.hidden) { removeEventListener('visibilitychange', vis); location.reload(); } }; addEventListener('visibilitychange', vis); } /* 형 2026-12-07 앱: 아이폰이 뒤에서 화면을 새로 불러오면 크기를 잘못 읽어 각도가 틀어짐 → 보이는 순간 한 번 더 불러옴 */
 canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); clearTimeout(window.__glT); window.__glT = setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('apGLr') || 0; } catch (x) {} if (Date.now() - t < 30000) return; try { sessionStorage.setItem('apGLr', String(Date.now())); } catch (x) {} if (document.hidden) { addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); }); return; } location.reload(); }, 2500); }); /* 형 2026-12-07 앱: 뒤에 있을 때 다시 불러오면 화면 크기를 잘못 읽어 옆에서 본 각도로 열림 → 다시 보일 때 불러옴 */ canvas.addEventListener('webglcontextrestored', () => clearTimeout(window.__glT)); /* 아이폰이 3D를 잃고 안 돌려주면 검은 화면으로 남던 것 (형 2026-12-07 공개용, Roon 재생 중 Apple Music 고름) → 2.5초 뒤 한 번 새로 엶. 30초 안엔 다시 안 함 */ canvas.addEventListener('webglcontextrestored', () => location.reload()); /* 아이폰이 메모리 모자라 3D를 잃으면 빈 화면으로 남던 것 → 되살아나면 새로 그림 (코덱스 검사, 2026-12-02) */
