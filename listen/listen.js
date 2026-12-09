@@ -395,7 +395,9 @@ let deck = (() => { const q = Q.get('deck'); if (q === 'cd' || q === 'lp' || q =
 if (MINI || !cd || (deck === 'tape' && !tape) || (deck === 'radio' && !radio) || (deck === 'dab' && !dab) || (deck === 'tv' && !tvR)) deck = 'lp';
 // 턴테이블 모델 (형 2026-11-29): modern = 지금 것, vintage = 빈티지 아이들러(나무 받침대·크림 상판)
 let model = (() => { if (MINI) return 'modern'; try { const v = localStorage.getItem('alListenModel'); return v === 'vintage' || v === 'dj' || v === 'compact' ? v : 'modern'; } catch (e) { return 'modern'; } })();
-function setModel(v) { model = v === 'vintage' || v === 'dj' || v === 'compact' ? v : 'modern'; /* LP 4 = 작은 상자형 (형 2026-12-09) */ /* LP 3 = DJ (형 2026-12-07) */ try { localStorage.setItem('alListenModel', model); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
+function clearOf(m) { return m === 'vintage' ? vwood === 'clear' : m === 'dj' ? djFin === 'clear' : m === 'compact' ? cpFin === 'clear' : skin === 'clear'; }   /* 그 LP 모델이 투명인지 */
+function setModel(v) { let wasClr = false; try { wasClr = clearOf(model); } catch (e) {} model = v === 'vintage' || v === 'dj' || v === 'compact' ? v : 'modern';
+  if (wasClr) try { if (!clearOf(model)) { if (model === 'vintage') { vwood = 'clear'; localStorage.setItem('alListenVWood', 'clear'); } else if (model === 'dj') { djFin = 'clear'; localStorage.setItem('alListenDjFin', 'clear'); } else if (model === 'compact') { cpFin = 'clear'; localStorage.setItem('alListenCpFin', 'clear'); } else { skin = 'clear'; localStorage.setItem('alListenSkin', 'clear'); } } } catch (e) {}   /* 형 12/10: 투명에서 다른 LP로 가면 그 모델도 투명 (원래 색이 나오면 오류처럼 보임) */ /* LP 4 = 작은 상자형 (형 2026-12-09) */ /* LP 3 = DJ (형 2026-12-07) */ try { localStorage.setItem('alListenModel', model); } catch (e) {} if (typeof skinDots === 'function') skinDots(); }
 
 // 고정 보기 (형 2026-11-28: 곡 찾기는 위에서 본 게 정확) — TOP / 오른쪽 45° / 왼쪽 45°
 // k = 거리(작을수록 크게), y = 화면 위로 올림 — 형 2026-11-28 캡처 크기·위치로 고정
