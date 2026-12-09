@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb22';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb26';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl18';
 import {
@@ -501,7 +501,7 @@ export class Renderer {
       for (const [mesh, M, a, mode] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, mode === 11 ? 11 : 0); gl.uniform3fv(u.uEmis, [0.035, 0.070, 0.115].map((v) => v * a / 0.13)); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }   /* 엑스레이: 투명 몸체도 같은 푸른빛 아주 옅게 */
       gl.depthMask(true); gl.disable(gl.BLEND); return; }
     if (GLASSL) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
-      for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+      for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uGlass, mesh === this.m.vPlate ? 2 : 1); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
     gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
     for (const [mesh, M, a, mode] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, [0.62, 0.64, 0.67]); gl.uniform1i(u.uMode, mode); gl.blendColor(0, 0, 0, a); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
@@ -784,7 +784,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       this._clr = { edge: [m.dEdgeD, I], items: [[m.vPlinth, I, 0.13, 0], [m.vPlate, I, 0.10, 0], [m.vArmBoard, I, 0.10, 0], [m.platter, spin, 0.16, 0]] };
     } else if (st.model !== 'compact') this._clr = null;
     if (!(st.model === 'vintage' && st.vwood === 'clear')) this._xrK = 1;
-    if (GLASSL && this._clr && this._xrN != null) for (let k = this._xrN; k < items.length; k++) { const it = items[k]; if (Math.max(it[2][0], it[2][1], it[2][2]) > 0.035) { const wasM = it[4] > 0.5 && it[0] !== m.xPlate && it[0] !== m.pSub;   /* 넓고 평평한 판은 거울이면 하얗게 타서 은색 무광 */ it[2] = it[4] > 0.5 ? [0.95, 0.95, 0.97] : [0.78, 0.79, 0.81]; it[3] = it[4] > 0.5 ? 0.16 : 0.30; it[4] = 1; it[5] = 0; it[6] = st.model === 'vintage' ? [0.20, 0.205, 0.22] : [0.075, 0.077, 0.083]; it[7] = [1.0, 0.8, wasM ? 1 : 0];   /* 원래 쇠였던 건 거울 크롬, 나머지는 은색 무광 · LP 2는 부품이 판 밑에 깊이 있어 판·유리 너머로 묻힘 → 더 밝게 (형 12/9 '지금 고쳐') */ } }   /* 크롬+유리: 속 부품은 전부 거울 쇠 (검은 고무·선은 그대로) */
+    if (GLASSL && this._clr && this._xrN != null) for (let k = this._xrN; k < items.length; k++) { const it = items[k]; if (Math.max(it[2][0], it[2][1], it[2][2]) > 0.035) { const wasM = it[4] > 0.5 && it[0] !== m.xPlate && it[0] !== m.pSub && st.model !== 'vintage';   /* LP 2: 속이 비어 크롬이 비출 게 없어 어두움 → 스스로 빛나는 은색 무광 (형 12/10) */   /* 넓고 평평한 판은 거울이면 하얗게 타서 은색 무광 */ it[2] = it[4] > 0.5 ? [0.95, 0.95, 0.97] : [0.78, 0.79, 0.81]; it[3] = it[4] > 0.5 ? 0.16 : 0.30; it[4] = 1; it[5] = 0; it[6] = st.model === 'vintage' ? [0.20, 0.205, 0.22] : [0.075, 0.077, 0.083];
+        if (st.model === 'vintage') { const VT = new Map([[m.vMotor, 0.26], [m.vMotBand, 0.50], [m.vMotSpring, 1.0], [m.vEddy, 0.95], [m.vMagnet, 0.12], [m.vStep, 1.0], [m.vIdHub, 0.85], [m.vIdArm, 0.55], [m.vBear, 0.45], [m.vRim, 0.70], [m.vLink, 0.80], [m.vTTBrake, 0.40], [m.vArmBase, 0.30], [m.shaftV, 0.9]]), t = VT.get(it[0]);   /* LP 2 부품마다 밝기를 달리해 뭉치지 않게 (형 12/10 '너무 뭉침'): 모터 통은 어둡게, 브레이크 원판·스프링·풀리는 밝게 */
+          if (t != null) { it[2] = [0.95 * t, 0.96 * t, 0.98 * t]; it[6] = [0.26 * t, 0.265 * t, 0.28 * t]; } } it[7] = [1.0, 0.8, wasM ? 1 : 0];   /* 원래 쇠였던 건 거울 크롬, 나머지는 은색 무광 · LP 2는 부품이 판 밑에 깊이 있어 판·유리 너머로 묻힘 → 더 밝게 (형 12/9 '지금 고쳐') */ } }   /* 크롬+유리: 속 부품은 전부 거울 쇠 (검은 고무·선은 그대로) */
     this._xr = XRAY && this._clr && this._xrN != null ? items.splice(XRAY_ALL ? 1 : this._xrN) : null; this._xrN = null;   /* XRAY_ALL: 톤암·스핀들·발까지 기기 전체를 엑스레이로 (바닥만 남김) */   /* 엑스레이: 속 부품은 그림자·불투명 그리기에서 빼고 _clear에서 빛으로 겹쳐 그림 */
     const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]], photo: [[0.02, 0.02, 0.022, 5]], mimi: [[0.02, 0.02, 0.022, 5]] }, vc0 = VC[st.vc] || [[0, 0, 0, 0]], vc2 = st.mono && !st.mono.keepDisc ? [0, 0, 0] : vc0[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     let vc = vc0; if (st.mono && !st.mono.keepDisc) vc = [st.mono.rec];   /* 한 색 모드: 판도 그 색의 한 단계 */
@@ -802,6 +804,8 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.useProgram(this.dep.p); gl.uniformMatrix4fv(this.dep.u.uVP, false, this.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (let i = 1; i < items.length; i++) { gl.uniformMatrix4fv(this.dep.u.uM, false, items[i][1]); gl.bindVertexArray(items[i][0].vao); gl.drawArrays(gl.TRIANGLES, 0, items[i][0].count); }
+    if (this._clr && GLASSL) { for (const [mesh, M, al] of this._clr.items) if (al > 0.14) { gl.uniformMatrix4fv(this.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }   /* 플래터·판만 그림자를 드리움 — 몸체·윗판 유리까지 넣으면 바닥 전체를 덮어서 뺌 (형 12/10 '그림자가 다 덮고 있어') (형 12/9 'LP·플레이트 그림자가 없어 이상') — 투명 기기 그림자는 연하게라 은은히 */
+      if (info && !((st.discUp || 0) > 0.0005)) { gl.uniformMatrix4fv(this.dep.u.uM, false, discM); gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); } }
     if (info && (st.discUp || 0) > 0.0005) { gl.uniformMatrix4fv(this.dep.u.uM, false, discM); gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); } /* 내려오는 판은 판 전체가 그림자를 드리움 (형 2026-12-01: 테두리만 고리 모양 그림자로 떠 보이던 것) — 앉으면 밑이 가려져 필요 없음 */
     gl.disable(gl.POLYGON_OFFSET_FILL);
 
@@ -812,7 +816,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
-      if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? 1 : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
+      if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;
