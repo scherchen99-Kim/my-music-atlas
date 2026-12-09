@@ -17,7 +17,7 @@ let mk = null, mkP = null, devTok = '';
 /* 아이폰 앱 안 (형 2026-12-07): 웹 로그인 창 대신 아이폰에 로그인된 Apple Music 계정으로 '허용'만 → 앱이 사용자 토큰을 넘겨줌 */
 const NAU = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apAuth;
 const natTok = (dev, ask) => new Promise((res) => { const t = setTimeout(() => res(''), ask ? 120000 : 5000); window.__apMUTDone = (tok) => { clearTimeout(t); res(tok || ''); }; try { NAU().postMessage({ dev, ask }); } catch (e) { clearTimeout(t); res(''); } });
-const useTok = (m, t) => { if (!t) return false; try { m.storekit.userToken = t; } catch (e) {} return !!m.isAuthorized; };
+const useTok = (m, t) => { if (!t) return false; try { m.musicUserToken = t; } catch (e) {} /* 형 2026-12-09: MusicKit 3.2646 은 storekit 이 없어 허용 열쇠가 안 꽂히고 로그인 창이 떴음 → musicUserToken 에 직접 */ if (!m.isAuthorized) { try { m.storekit.userToken = t; } catch (e) {} } return !!m.isAuthorized; };
 const loadMK = () => mkP || (mkP = (async () => {
   const tk = await real(TOKEN, { cache: 'no-store' }).then((r) => r.json());
   if (!window.MusicKit) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK; s.async = true; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); });
