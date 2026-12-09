@@ -157,6 +157,19 @@ void main() {
     alb *= mix(0.88, 1.04, smoothstep(0.15, 0.85, ring)) * (0.97 + 0.06 * fine); // 결 대비 줄임 (형 2026-11-29)
     rough = rough + (ring - 0.5) * 0.04;
   }
+  if (uMode == 10) {   /* 스피커 천 (형 2026-12-09 LP 4): 가로·세로 실이 엇갈려 짜인 결, 반사 없음 */
+    vec2 q = (abs(N.y) > abs(N.x) ? vP.xz : vP.yz) * 950.0, f = fract(q) - 0.5, c = floor(q);
+    float over = mod(c.x + c.y, 2.0), th = over > 0.5 ? 1.0 - abs(f.x) * 2.0 : 1.0 - abs(f.y) * 2.0, fade = 1.0 - smoothstep(2e-4, 1.2e-3, px);
+    alb *= mix(1.0, 0.62 + 0.45 * smoothstep(0.0, 0.7, th) + 0.06 * (hash(c) - 0.5), fade); alb *= 0.92 + 0.16 * wnoise(vP.xz * 260.0); /* 멀리서도 보이는 천의 얼룩덜룩한 결 */
+    rough = 0.96; gCoat = 0.0;
+  }
+  if (uMode == 11) {   /* LP 4 스피커 (형 2026-12-09 '우리 라디오처럼'): 몸체에 바로 뚫은 둥근 구멍, 반듯한 줄 3.8mm 간격, 동그라미 안에 온전한 구멍만 */
+    vec2 c = vec2(vP.x < 0.040 ? -0.107 : 0.187, -0.064), lp = vP.xz - c; float sp = 0.0038;   /* 두 스피커 가운데 (render.js CPF·SX와 같은 값) */
+    vec2 g = lp / sp + 0.5, cell = floor(g), f = fract(g) - 0.5;
+    float inC = step(length(cell * sp), 0.0285), r = length(cell * sp) < 0.018 ? 0.33 : 0.24, pw = fwidth(g.x) * 0.9;   /* 가운데는 큰 구멍 · 바깥은 작은 구멍 (라디오와 같음) */
+    float hole = inC * (1.0 - smoothstep(r - pw, r + pw, length(f)));
+    alb = mix(alb, vec3(0.006), hole); rough = mix(rough, 0.95, hole);
+  }
   if (uMode == 9) {   /* 앨범 재킷: 윗면 = 표지 그림 원본 색, 옆면 = 판지 */
     if (vO.z > 0.0028) { alb = pow(texture(uJk, vO.xy / 0.314 + 0.5).rgb, vec3(2.2)) * 0.75; rough = 0.6; } else { alb = vec3(0.30, 0.29, 0.27); rough = 0.8; }
   }
