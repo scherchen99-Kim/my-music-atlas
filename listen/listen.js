@@ -43,7 +43,12 @@ if (MINI) document.documentElement.classList.add('mini');
 // 아이폰 가로(phone=1, 형 2026-11-29): 화면 가득 턴테이블만 — 보기·색·소리 메뉴 없이 아날로그 조작만, 세로로 돌리면 부모 창이 닫음(음악은 계속)
 const PHONE = Q.get('phone') === '1'; if (PHONE) document.documentElement.classList.add('phone');
 const sfx = createSfx({ phone: PHONE, getAC: audio }); window.__sfx = sfx;
-const snd = (k, auto) => sfx.play(k, auto);
+/* 햅틱 (형 2026-12-09 '너가 하자는대로'): 아이폰 앱 안에서만, 사람이 직접 만질 때만(auto 아님) — 효과음 자리마다 손에 오는 진동.
+   세기: 1 아주 약한 틱(노브·다이얼 눈금) · 2 딸깍(단추·레버) · 3 툭(뚜껑·전원·바늘) · 4 철컥(카세트 건반). 효과음 설정과 따로 (소리 꺼도 진동은 남음).
+   없애려면 hap() 안을 비우면 됨 */
+const HAP = { detent: 1, dabtick: 1, tvdial: 1, tv2dial: 1, lpkey: 2, cd1key: 2, cd2key: 2, radkey: 2, dabkey: 2, tvkey: 2, lever: 2, cue: 2, unlatch: 2, lidOpen: 3, lidClose: 3, open: 3, close: 3, seat: 3, eject: 3, onAmp: 3, offAmp: 3, onT2: 3, offT2: 3, onRad: 3, offRad: 3, onDab: 3, offDab: 3, onTv: 3, offTv: 3, onTv2: 3, offTv2: 3, t1key: 4, t2key: 4 };
+const hap = (n) => { try { const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apHaptic; if (h && n) h.postMessage(n); } catch (e) {} };
+const snd = (k, auto) => { if (!auto) hap(HAP[k]); return sfx.play(k, auto); };
 /* 아이폰: 바닥·지평선 없이 기기마다 단색 배경 (형 2026-12-04) — LP 검정 · CD 주황 · TAPE 남색 · RADIO 보라 · TV 진회색 */
 const BGC = { lp: [0.035, 0.035, 0.038], cd: [0.80, 0.36, 0.10], tape: [0.085, 0.15, 0.31], radio: [0.215, 0.125, 0.33], dab: [0.215, 0.125, 0.33], tv: [0.165, 0.165, 0.175] };
 /* COLOR 아래에서 고르면 모든 기기에 그 배경 하나로 (형 2026-12-04), AUTO = 기기마다 다르게 */
@@ -2104,6 +2109,7 @@ document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on',
 addEventListener('pointerdown', () => { if (sndMode === 'vinyl') audio(); }, { capture: true }); // 브라우저는 클릭이 있어야 소리를 낼 수 있음
 function soundTick() { if (MINI || deck !== 'lp') return;
   const [x, y] = stylusXY(S.al), onDisc = Math.hypot(x, y) < R_DISC && Math.hypot(x, y) > R_LABEL, down = onDisc && S.zt < 4e-4;
+  if (down && !wasDown) hap(3);   /* 바늘이 판에 닿는 순간 툭 (햅틱, 앱에서만) */
   if (sndMode === 'vinyl' && AC && !AM) { /* Apple Music 곡엔 LP 잡음·바늘 소리 안 얹음 (형 2026-12-07, 약관 확인 전) */
     if (down && !wasDown) blip('drop'); else if (!down && wasDown) blip('lift');
     const nowMs = Date.now(); if (!down || (S.spd || 0) < 0.8) nextPop = 0; else if (!nextPop) nextPop = nowMs + 3000 + Math.random() * 9000; else if (nowMs > nextPop) { pop(); nextPop = nowMs + 3000 + Math.random() * 14000; }
