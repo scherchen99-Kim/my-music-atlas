@@ -91,6 +91,8 @@ const D = {
   'Standard': ['기본', '標準', '标准', 'Estándar'],
   'Black with brush': ['검정 · 솔', '黒 · ブラシ付き', '黑色 · 带刷', 'Negra con cepillo'],
   'Wood and gold': ['나무와 금색', '木と金', '木与金', 'Madera y oro'],
+  'This photo is too large to save. Please choose a smaller one.': ["사진이 너무 커서 저장할 수 없습니다. 더 작은 사진을 골라 주세요.", "写真が大きすぎて保存できません。小さい写真を選んでください。", "照片太大，无法保存。请选择较小的照片。", "La foto es demasiado grande para guardarla. Elige una más pequeña."],
+  'My photo': ["내 사진", "マイ写真", "我的照片", "Mi foto"],
   'Save angle': ["이 각도 저장", "視点を保存", "保存视角", "Guardar ángulo"],
   'Tap the screen to choose videos': ["화면을 눌러 영상을 고르세요", "画面をタップしてビデオを選んでください", "点按屏幕选择视频", "Toca la pantalla para elegir vídeos"],
   'This video format can’t play here. Try MP4.': ["이 영상 형식은 여기서 재생되지 않습니다. MP4 파일을 사용해 보세요.", "この形式のビデオはここでは再生できません。MP4 をお試しください。", "此视频格式无法在这里播放，请试试 MP4。", "Este formato de vídeo no se puede reproducir aquí. Prueba con MP4."],
