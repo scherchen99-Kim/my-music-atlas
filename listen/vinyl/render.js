@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb5';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb22';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl18';
 import {
@@ -51,6 +51,7 @@ const CP_DROP = -0.030;   /* 몸통이 높아 바닥을 3cm 내림 (빈티지처
 const RX = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };   /* x축 회전: RX(π/2) = 위(+z)를 앞(−y)으로 */
 const xf = (d, M) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { const x = d[i], y = d[i + 1], z = d[i + 2], nx = d[i + 3], ny = d[i + 4], nz = d[i + 5]; o[i] = M[0] * x + M[4] * y + M[8] * z + M[12]; o[i + 1] = M[1] * x + M[5] * y + M[9] * z + M[13]; o[i + 2] = M[2] * x + M[6] * y + M[10] * z + M[14]; o[i + 3] = M[0] * nx + M[4] * ny + M[8] * nz; o[i + 4] = M[1] * nx + M[5] * ny + M[9] * nz; o[i + 5] = M[2] * nx + M[6] * ny + M[10] * nz; } return o; };   /* 정점 묶음을 그 자리로 옮겨 굳힘 */
 const STROBE = [-0.158, -0.160], LAMP = [STROBE[0] + 0.7026 * 0.024, STROBE[1] + 0.7115 * 0.024, -0.013];
+const LOOK = 'glass', XRAY = LOOK === 'xray', GLASSL = LOOK === 'glass', XRAY_ALL = true;   /* 투명 기기 속 모습: 'xray' = 한 색 빛 (형 12/9 '훨 나은 거 같아') · 'glass' = 크롬 속 + 유리 모서리 빛 (형 12/9 '시험 삼아 하나') */   /* 형 2026-12-09 '엑스레이 더 다듬기': 기기 전체를 한 색 엑스레이로. 속만 = XRAY_ALL false */   /* 형 2026-12-09 '엑스레이처럼 단색으로': 투명 기기 속을 한 색 빛으로, 겹친 곳은 더 밝게. 옛 컬러 속 = false */
 const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66], AMBER = [1.0, 0.55, 0.12];
 
 // 핑거 리프트 (형 2026-11-29 그림): 납작한 쇠띠가 셸 옆에서 직각으로 곧게 나가다 끝만 아래로 살짝 휨 — pts = [[y, z], …], 폭 x0..x1, 두께 t
@@ -177,6 +178,120 @@ export class Renderer {
       this.m.djRing = m(G.annulus(0.1666, 0.1682, 2, 192));   /* 판 둘레 파란 불빛 링 (형 사진 2026-12-07) */
       this.m.djLbl = m(G.box(DJLBL[0], DJLBL[1], DECK_Z + 0.00015, DJLBL[2], DJLBL[3], DECK_Z + 0.00016));
     }
+    /* 투명 몸체용 공통 도구 (형 2026-12-09) */
+    const rz = (d, a) => { const o = new Float32Array(d.length), c = Math.cos(a), sn = Math.sin(a); for (let i = 0; i < d.length; i += 6) { o[i] = c * d[i] - sn * d[i + 1]; o[i + 1] = sn * d[i] + c * d[i + 1]; o[i + 2] = d[i + 2]; o[i + 3] = c * d[i + 3] - sn * d[i + 4]; o[i + 4] = sn * d[i + 3] + c * d[i + 4]; o[i + 5] = d[i + 5]; } return o; };
+    const edgeRing = (x0, y0, x1, y1, rad, z, r = 0.0009) => { const path = [], e = Math.min(0.0012, rad * 0.4); for (const [cx, cy, a0] of [[x1 - rad, y1 - rad, 0], [x0 + rad, y1 - rad, 0.5], [x0 + rad, y0 + rad, 1], [x1 - rad, y0 + rad, 1.5]]) for (let k = 0; k <= 14; k++) { const a = (a0 + 0.5 * k / 14) * Math.PI; path.push([cx + (rad - e) * Math.cos(a), cy + (rad - e) * Math.sin(a), z]); } path.push(path[0], path[1]); return G.tube(path, r, 8); };
+    const edgeBox = (x0, y0, x1, y1, z0, z1, rad) => G.merge(edgeRing(x0, y0, x1, y1, rad, z1 - 0.0015), edgeRing(x0, y0, x1, y1, rad, z0 + 0.0015), ...[[x1 - rad, y1 - rad, 0.25], [x0 + rad, y1 - rad, 0.75], [x0 + rad, y0 + rad, 1.25], [x1 - rad, y0 + rad, 1.75]].map(([cx, cy, a]) => [G.cyl(0.0007, 0.0007, z0 + 0.0015, z1 - 0.0015, 8), [cx + (rad - Math.min(0.0012, rad * 0.4)) * Math.cos(a * Math.PI), cy + (rad - Math.min(0.0012, rad * 0.4)) * Math.sin(a * Math.PI), 0]]));
+    /* 회로판 부품 흩어 놓기 (실제 기판처럼 저항·콘덴서·칩이 빽빽): 정해진 씨앗이라 매번 같은 배치. skip(x,y) = 비울 자리 */
+    const parts = (x0, y0, x1, y1, z, n, skip, seed) => { let q = seed; const rnd = () => (q = (q * 16807) % 2147483647) / 2147483647; const res = [], resB = [], cap = [], capO = [], ic = [];
+      for (let i = 0; i < n; i++) { const x = x0 + 0.006 + rnd() * (x1 - x0 - 0.012), y = y0 + 0.006 + rnd() * (y1 - y0 - 0.012); if (skip && skip(x, y)) continue; const k = rnd(), a = rnd() < 0.5 ? 0 : Math.PI / 2;
+        if (k < 0.42) (rnd() < 0.5 ? res : resB).push([rz(G.cylX(0.0010, -0.0032, 0.0032, 10), a), [x, y, z + 0.0011]]);
+        else if (k < 0.66) { const r = 0.0022 + rnd() * 0.0028, h = 0.005 + rnd() * 0.008; cap.push([G.cyl(r, r, z, z + h, 18), [x, y, 0]]); }
+        else if (k < 0.78) capO.push([rz(G.box(-0.0045, -0.0022, z, 0.0045, 0.0022, z + 0.006), a), [x, y, 0]]);
+        else { const w = 0.004 + rnd() * 0.010, h = 0.0035 + rnd() * 0.004; ic.push([rz(G.box(-w, -h, z, w, h, z + 0.0018), a), [x, y, 0]]); } }
+      const mg = (L2) => (L2.length ? G.merge(...L2) : G.box(0, 0, 0, 0, 0, 0)); return { res: mg(res), resB: mg(resB), cap: mg(cap), capO: mg(capO), ic: mg(ic) }; };
+    /* 벨트 고리 + 움직이는 결(12단계): 큰 바퀴 반지름 rs(원점) · 모터 풀리 (mx,my) 반지름 rp · 높이 z */
+    const mkBelt = (rs, mx, my, rp, z) => { const pts = []; for (let k = 0; k < 160; k++) { const a = k / 160 * Math.PI * 2; pts.push([rs * Math.cos(a), rs * Math.sin(a)]); } for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; pts.push([mx + rp * Math.cos(a), my + rp * Math.sin(a)]); }
+      pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
+      for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+      for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+      const hull = lo.slice(0, -1).concat(hi.slice(0, -1)).map(([x, y]) => [x, y, z]), n = hull.length, cum = [0]; for (let k = 1; k <= n; k++) cum.push(cum[k - 1] + Math.hypot(hull[k % n][0] - hull[k - 1][0], hull[k % n][1] - hull[k - 1][1]));
+      const LEN = cum[n], NM = 44, SPC = LEN / NM, ptAt = (sv) => { sv = ((sv % LEN) + LEN) % LEN; let k = 1; while (k < n && cum[k] < sv) k++; const a = hull[k - 1], b = hull[k % n], t = (sv - cum[k - 1]) / Math.max(1e-6, cum[k] - cum[k - 1]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, z]; };
+      return { belt: m(G.tube([...hull, hull[0], hull[1]], 0.0011, 8)), marks: Array.from({ length: 12 }, (_, ph) => m(G.merge(...Array.from({ length: NM }, (_, j) => { const sv = (j + ph / 12) * SPC; return G.tube([ptAt(sv), ptAt(sv + 0.0035)], 0.0014, 6); })))), spc: SPC, rs }; };
+    /* 축 한 줄 (형 2026-12-09 '상단이랑 끊어져 보임'): 축받이 밑에서 판 위 스핀들까지 같은 굵기 쇠 축 하나로 — 투명 플래터를 뚫고 이어짐 (Pro-Ject 단면처럼) */
+    this.m.shaftC = m(G.cyl(0.0036, 0.0036, -0.072, -0.003, 20)); this.m.shaftL = m(G.cyl(0.0036, 0.0036, -0.078, -0.003, 20)); this.m.shaftD = m(G.cyl(0.0036, 0.0036, -0.058, -0.003, 20));
+    this.mkParts = (P) => ({ res: m(P.res), resB: m(P.resB), cap: m(P.cap), capO: m(P.capO), ic: m(P.ic) });
+    { /* 다이렉트 구동 속 (형 2026-12-09 '벨트·다이렉트 나눠서', 자료: Technics SL-1200 — 플래터 밑면에 자석 고리(로터)가 붙어 같이 돌고, 그 안쪽에 고정된 코일 15개(스테이터)가 둘러섬, 벨트·풀리 없음.
+         둘레에 속도 제어 회로판, 구석에 트랜스, 전선 다발). LP 1·LP 3 공통 — 몸체 바닥 −6.2cm, 플래터 밑면 −2.12cm 기준 좌표, LP 1은 그릴 때 1cm 내림 */
+      const ZB = -0.062, ZP = -0.0212;
+      this.m.dRotor = m(G.merge(L([[0.062, ZP], [0.062, ZP - 0.016], [0.056, ZP - 0.016], [0.056, ZP - 0.002], [0.020, ZP - 0.002], [0.020, ZP]], 96)));   /* 로터: 플래터 밑 자석 고리 (같이 돎) */
+      this.m.dMag = m(G.merge(...Array.from({ length: 10 }, (_, k) => rz(G.box(0.0548, -0.0075, ZP - 0.0158, 0.0562, 0.0075, ZP - 0.0025), k / 10 * Math.PI * 2)))); this.m.dMag2 = m(G.merge(...Array.from({ length: 10 }, (_, k) => rz(G.box(0.0548, -0.0075, ZP - 0.0158, 0.0562, 0.0075, ZP - 0.0025), (k + 0.5) / 10 * Math.PI * 2))));   /* 안쪽 자석 극 20개 (번갈아 N·S) */
+      this.m.dCoil = m(G.merge(...Array.from({ length: 15 }, (_, k) => rz(G.merge(G.box(0.026, -0.0055, ZP - 0.0140, 0.051, 0.0055, ZP - 0.0060), G.box(0.051, -0.0075, ZP - 0.0145, 0.0535, 0.0075, ZP - 0.0055)), k / 15 * Math.PI * 2))));   /* 스테이터 코일 15개 (구리) */
+      this.m.dCore = m(G.merge(G.cyl(0.030, 0.030, ZP - 0.0150, ZP - 0.0050, 48), G.cyl(0.054, 0.054, ZP - 0.0185, ZP - 0.0160, 96)));   /* 코일 심 + 받침판 */
+      this.m.dBear = m(G.merge(G.cyl(0.0105, 0.0105, ZB + 0.003, ZP - 0.0185, 32), G.cyl(0.020, 0.020, ZB + 0.003, ZB + 0.006, 32)));   /* 축받이 통 */
+      const BZ = ZB + 0.0045;
+      /* 알루미늄 주물 섀시 (형 사진 Technics 속: 은색 통짜 주물에 모터 우물·보강 갈비뼈·나사 기둥) */
+      const CZ0 = ZB + 0.003, CZ1 = -0.031, WR = 0.074;
+      this.m.dChassis = m(G.merge(G.box(-0.176, -0.181, CZ0, 0.261, 0.181, CZ0 + 0.003),   /* 주물 바닥판 */
+        G.box(-0.176, -0.181, CZ0, -0.170, 0.181, CZ0 + 0.012), G.box(0.255, -0.181, CZ0, 0.261, 0.181, CZ0 + 0.012), G.box(-0.170, -0.181, CZ0, 0.255, -0.175, CZ0 + 0.012), G.box(-0.170, 0.175, CZ0, 0.255, 0.181, CZ0 + 0.012),   /* 둘레 낮은 벽 (높으면 속이 가려짐) */
+        L([[WR, CZ0], [WR + 0.006, CZ0], [WR + 0.006, CZ1], [WR, CZ1]], 96),   /* 모터 우물 벽 */
+        ...[0.35, 1.2, 2.0, 2.75, 3.55, 4.4, 5.2, 5.85].map((a) => { const r1 = a === 0.35 || a === 5.85 ? 0.012 : 0.15;   /* 회로판 쪽 둘은 판 앞에서 멈춤 (형 12/9 '거슬려': 갈비뼈가 회로판을 뚫고 지나감) */ return rz(G.box(WR + 0.004, -0.0022, CZ0, WR + r1, 0.0022, CZ0 + 0.016), a); }).map((d) => { for (let i = 0; i < d.length; i += 6) { d[i] = Math.max(-0.170, Math.min(0.255, d[i])); d[i + 1] = Math.max(-0.175, Math.min(0.175, d[i + 1])); } return d; })));   /* 보강 갈비뼈 여덟 */
+      this.m.dBoss = m(G.merge(...[[-0.160, -0.165], [0.245, -0.165], [-0.160, 0.165], [0.245, 0.165], [0.040, -0.165], [0.040, 0.165], [-0.160, 0.000], [0.245, -0.020]].map(([x, y]) => at(G.merge(G.cyl(0.0065, 0.0065, CZ0, CZ1, 24), G.cyl(0.0040, 0.0040, CZ1, CZ1 + 0.0012, 6)), x, y))));   /* 나사 기둥 + 육각 머리 */
+      this.m.dCup = m(G.merge(L([[0.064, CZ0 + 0.003], [0.066, CZ0 + 0.003], [0.066, ZP - 0.020], [0.064, ZP - 0.020]], 96), G.cyl(0.066, 0.066, CZ0 + 0.003, CZ0 + 0.006, 96)));   /* 모터 쇠 컵 (스테이터 받침) */
+      this.m.dBoard = m(G.merge(G.box(0.088, -0.150, BZ + 0.004, 0.170, 0.035, BZ + 0.0056)));   /* 속도 제어 회로판 (모터 우물 옆) */
+      this.dParts = this.mkParts(parts(0.088, -0.150, 0.170, 0.035, BZ + 0.0056, 55, null, 7));
+      this.m.dHeat = m(G.merge(...Array.from({ length: 7 }, (_, k) => G.box(0.100 + k * 0.0045, 0.005, BZ + 0.0056, 0.1015 + k * 0.0045, 0.030, BZ + 0.024)), G.box(0.099, 0.005, BZ + 0.0056, 0.130, 0.030, BZ + 0.008)));   /* 알루미늄 방열판 (지느러미) */
+      this.m.dBigCap = m(G.merge(at(G.cyl(0.0095, 0.0095, CZ0 + 0.003, CZ0 + 0.030, 32), -0.112, 0.150), at(G.cyl(0.0095, 0.0095, CZ0 + 0.003, CZ0 + 0.030, 32), -0.090, 0.150)));   /* 큰 전원 콘덴서 둘 */
+      this.m.dPot = m(G.merge(G.box(0.090, -0.1725, -0.050, 0.172, -0.1605, -0.0315), G.box(0.122, -0.170, -0.0315, 0.126, -0.163, DECK_Z - 0.0005)));   /* 피치 슬라이드 저항 쇠틀 + 손잡이 다리 */
+      this.m.dSw = m(G.merge(...[-0.117, -0.089, -0.061].map((x) => G.box(x - 0.007, -0.174, -0.044, x + 0.007, -0.160, -0.0315))));   /* 단추 아래 스위치 */
+      this.m.dArmMech = m(G.merge(at(G.cyl(0.026, 0.026, CZ0 + 0.003, -0.031, 48), PIVOT_X, PIVOT_Y), at(G.cyl(0.029, 0.029, -0.044, -0.040, 48), PIVOT_X, PIVOT_Y), at(G.cyl(0.029, 0.029, -0.036, -0.033, 48), PIVOT_X, PIVOT_Y)));   /* 톤암 받침 통 (높이 조절 고리 둘) */
+      this.m.dArmSpring = m((() => { const pts = []; for (let k = 0; k <= 90; k++) { const a = k / 90 * Math.PI * 2 * 7; pts.push([PIVOT_X - 0.034 + k / 90 * 0.030, PIVOT_Y - 0.032 + 0.0035 * Math.cos(a), -0.040 + 0.0035 * Math.sin(a)]); } return G.tube(pts, 0.0006, 6); })());   /* 안티스케이팅 스프링 */
+      this.m.dTrans = m(G.merge(G.box(-0.160, 0.088, CZ0 + 0.003, -0.124, 0.128, CZ0 + 0.029), G.box(-0.164, 0.086, CZ0 + 0.003, -0.120, 0.130, CZ0 + 0.005)));   /* 형 2026-12-09 '유독 밝은 불': 얇은 판 14장 겹친 게 엑스레이에서 28겹으로 쌓여 하얗게 탐 → 통 한 덩어리 */   /* 트랜스 쇠 적층판 (얇은 철판 겹겹) */
+      this.m.dTransC = m(G.merge(G.box(-0.153, 0.080, CZ0 + 0.008, -0.131, 0.136, CZ0 + 0.024), ...[[-0.158, 0.084], [-0.126, 0.084], [-0.158, 0.132], [-0.126, 0.132]].map(([x, y]) => at(G.cyl(0.0018, 0.0018, CZ0 + 0.003, CZ0 + 0.031, 8), x, y))));   /* 감은 구리 코일 + 조임 볼트 */
+      const bund = (pts, cols) => cols.map((_, i) => G.tube(G.bezier(...pts.map((p, j) => [p[0] + (i - cols.length / 2) * 0.0019 * (j > 0 && j < 3 ? 1 : 0.4), p[1], p[2]]), 28), 0.0008, 6));
+      const WZ = ZB + 0.008;
+      const B1 = [[-0.122, 0.110, WZ + 0.010], [-0.080, 0.150, WZ], [0.060, 0.150, WZ], [0.120, 0.030, BZ + 0.008]];   /* 트랜스 → 회로판 (우물 뒤로 돌아서) */
+      const B2 = [[0.150, 0.030, BZ + 0.008], [0.160, 0.050, WZ], [PIVOT_X - 0.030, PIVOT_Y - 0.020, WZ], [PIVOT_X - 0.024, PIVOT_Y - 0.008, -0.045]];   /* 회로판 → 톤암 */
+      const B3 = [[0.092, -0.140, BZ + 0.008], [0.040, -0.160, WZ], [-0.040, -0.160, WZ], [-0.089, -0.160, -0.046]];   /* 회로판 → 앞 단추 */
+      const W = [[0.48, 0.03, 0.02], [0.60, 0.45, 0.04], [0.03, 0.12, 0.45], [0.70, 0.70, 0.68], [0.02, 0.02, 0.02]];
+      this.dWires = W.map((c, i) => [m(G.merge(...[B1, B2, B3].map((B) => bund(B, W)[i]))), c]);   /* 색 전선 다발 셋: 트랜스·톤암·앞 단추 */
+      this.m.dArmBase = m(at(G.cyl(0.013, 0.013, ZB + 0.003, -0.030, 32), PIVOT_X, PIVOT_Y));
+      this.m.dEdgeL = m(edgeBox(-0.185, -0.19, 0.27, 0.19, -0.062, DECK_Z, 0.014));   /* LP 1 상자 모서리 빛 */
+      { /* LP 2 빈티지 = 림(아이들러) 구동 — 가라드 301 설명서(1957, Diagram 5) 기준 (형 2026-12-09 '아는 사람들이 무섭다'):
+           위에서 보면 모터 풀리는 축 바로 왼쪽, 고무 바퀴(intermediate wheel)는 그 뒤쪽(왼쪽 뒤)에서 풀리와 플래터 안쪽 테 사이에 낌.
+           모터 축엔 계단 풀리(아래 33·가운데 45·위 78)와 맴돌이전류 브레이크 알루미늄 원판(앞쪽에 말굽 자석), 모터는 무거운 주물 통을 스프링 6개로 매닮.
+           바퀴는 팔에 달려 당김 스프링으로 붙고, 끄면 물림 해제 스프링으로 물러남. 앞 가운데엔 끌 때 판을 세우는 브레이크 패드.
+           다른 점(남김): 실제는 바퀴·풀리·원판이 윗판 위·플래터 아래 공간에 있는데, 우리 기기는 플래터가 윗판에 붙어 있어 조금 아래로 내려 그림 */
+        const RI = 0.034, RIM = 0.140, D = RIM - RI, CZ = -0.036, ANG = 2.62, PS = 0.0045;   /* 바퀴 반지름, 테 안쪽 반지름, 바퀴 자리 각도(왼쪽 뒤), 33 계단 반지름 */
+        const IX = D * Math.cos(ANG), IY = D * Math.sin(ANG), PX = IX + (RI + PS) * Math.cos(-1.75), PY = IY + (RI + PS) * Math.sin(-1.75);
+        this.vI = { PX, PY, IX, IY, RI, RIM, PS };
+        const hel = (a, b, r, n) => { const pts = [], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.hypot(dx, dy, dz), ux = dx / len, uy = dy / len, uz = dz / len;
+          let px = -uy, py = ux, pz = 0; if (Math.hypot(px, py) < 1e-4) { px = 1; py = 0; } const pl = Math.hypot(px, py, pz); px /= pl; py /= pl; pz /= pl; const qx = uy * pz - uz * py, qy = uz * px - ux * pz, qz = ux * py - uy * px;
+          for (let j = 0; j <= n * 12; j++) { const t = j / (n * 12), w = t * n * Math.PI * 2, c = Math.cos(w) * r, s = Math.sin(w) * r; pts.push([a[0] + dx * t + px * c + qx * s, a[1] + dy * t + py * c + qy * s, a[2] + dz * t + pz * c + qz * s]); } return G.tube(pts, 0.00055, 5); };   /* 코일 스프링 */
+        this.m.vRim = m(L([[RIM, -0.0215], [RIM, CZ - 0.008], [RIM + 0.005, CZ - 0.008], [RIM + 0.005, -0.0215]], 160));   /* 플래터 안쪽 테 (같이 돎) */
+        this.m.vIdler = m(L([[RI, CZ - 0.0035], [RI, CZ + 0.0035], [RI - 0.005, CZ + 0.0035], [RI - 0.005, CZ - 0.0035]], 64));   /* 고무 테 */
+        this.m.vIdHub = m(G.merge(G.cyl(RI - 0.005, RI - 0.005, CZ - 0.0012, CZ + 0.0012, 64), G.cyl(0.006, 0.006, CZ - 0.005, CZ + 0.005, 24), G.box(RI - 0.013, -0.0012, CZ + 0.0013, RI - 0.007, 0.0012, CZ + 0.0021)));   /* 바퀴 원판 + 축통 + 표시 */
+        const AP = [IX + 0.040 * Math.cos(0.25), IY + 0.040 * Math.sin(0.25)];   /* 바퀴 팔 받침점 (오른쪽 뒤) */
+        this.m.vIdArm = m(G.merge(G.tube([[IX, IY, CZ - 0.0065], [AP[0], AP[1], CZ - 0.0065]], 0.0032, 10), at(G.cyl(0.0045, 0.0045, -0.024, CZ - 0.004, 16), AP[0], AP[1]), at(G.cyl(0.0022, 0.0022, CZ - 0.0065, CZ + 0.006, 12), IX, IY),
+          hel([IX + 0.5 * (AP[0] - IX), IY + 0.5 * (AP[1] - IY), CZ - 0.0065], [IX + 0.5 * (AP[0] - IX) - 0.012, IY + 0.5 * (AP[1] - IY) + 0.030, CZ - 0.0065], 0.0018, 9),   /* 당김 스프링 */
+          hel([AP[0] + 0.004, AP[1] + 0.003, CZ - 0.0065], [AP[0] + 0.030, AP[1] + 0.022, CZ - 0.0065], 0.0016, 8)));   /* 물림 해제 스프링 */
+        this.m.vStep = m(G.merge(G.cyl(PS, PS, CZ - 0.0035, CZ + 0.0025, 20), G.cyl(0.0060, 0.0060, CZ + 0.0025, CZ + 0.0085, 20), G.cyl(0.0075, 0.0075, CZ + 0.0085, CZ + 0.0145, 20), G.cyl(0.0022, 0.0022, -0.034, CZ - 0.0035, 10), G.box(0.0045, -0.0008, CZ + 0.0143, 0.0072, 0.0008, CZ + 0.0150)));   /* 계단 풀리 33·45·78 + 모터 축 + 표시 */
+        const EZ = CZ - 0.014;
+        this.m.vEddy = m(G.merge(L([[0.044, EZ - 0.001], [0.044, EZ + 0.001], [0.008, EZ + 0.001], [0.008, EZ - 0.001]], 96), G.cyl(0.008, 0.008, EZ - 0.003, EZ + 0.003, 20), ...[0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2; return at(G.cyl(0.0045, 0.0045, EZ + 0.001, EZ + 0.0016, 16), 0.026 * Math.cos(a), 0.026 * Math.sin(a)); })));   /* 맴돌이전류 브레이크 원판 (구멍 셋 자리 표시) */
+        this.m.vMagnet = m(G.merge(G.box(PX - 0.008, PY - 0.050, EZ + 0.0025, PX + 0.008, PY - 0.032, EZ + 0.0065), G.box(PX - 0.008, PY - 0.050, EZ - 0.0065, PX + 0.008, PY - 0.032, EZ - 0.0025), G.box(PX - 0.008, PY - 0.056, EZ - 0.0065, PX + 0.008, PY - 0.050, EZ + 0.0065)));   /* 말굽 자석 (원판 위아래를 물고, 앞뒤로 밀어 속도 미세 조절) */
+        this.m.vMotor = m(G.merge(at(G.cyl(0.038, 0.038, -0.096, -0.040, 64), PX, PY), at(G.cyl(0.031, 0.031, -0.101, -0.096, 48), PX, PY), at(G.cyl(0.040, 0.040, -0.040, -0.035, 64), PX, PY)));   /* 쉐이디드 폴 유도 모터 주물 통 (윗판 아래 약 8cm) */
+        this.m.vMotBand = m(G.merge(at(G.cyl(0.0385, 0.0385, -0.072, -0.068, 64), PX, PY), at(L([[0.054, -0.0345], [0.054, -0.0325], [0.040, -0.0325], [0.040, -0.0345]], 64), PX, PY)));   /* 띠 + 클램프 판 고리 */
+        this.m.vMotSpring = m(G.merge(...[0, 1, 2, 3, 4, 5].map((k) => { const a = k / 6 * Math.PI * 2 + 0.3, x = PX + 0.050 * Math.cos(a), y = PY + 0.050 * Math.sin(a); return G.merge(hel([x, y, -0.0235], [x, y, -0.0335], 0.0028, 6), G.box(x - 0.003, y - 0.003, -0.0245, x + 0.003, y + 0.003, -0.0230)); })));   /* 매단 스프링 6개 (설명서: six tensioned springs) */
+        this.m.vBear = m(G.merge(G.cyl(0.016, 0.016, -0.090, -0.024, 48), G.cyl(0.026, 0.026, -0.027, -0.023, 64), G.cyl(0.018, 0.018, -0.094, -0.090, 40), G.tube([[0.016, 0, -0.045], [0.030, 0, -0.045]], 0.003, 10), at(G.cyl(0.005, 0.005, -0.049, -0.041, 14), 0.032, 0)));   /* 축받이 통 + 옆 그리스 주입구 */
+        const BP = [0.000, -(RIM - 0.004)];
+        this.m.vTTBrake = m(G.merge(G.box(BP[0] - 0.008, BP[1] - 0.001, CZ - 0.004, BP[0] + 0.008, BP[1] + 0.003, CZ + 0.004), G.tube([[BP[0], BP[1] + 0.004, CZ - 0.002], [BP[0] + 0.004, BP[1] + 0.020, CZ - 0.006], [-0.020, -0.100, CZ - 0.008]], 0.0018, 8)));   /* 판 브레이크 패드 + 지렛대 */
+        this.m.vLink = m(G.merge(G.tube([[-0.150, -0.161, -0.032], [-0.120, -0.130, -0.040], [-0.020, -0.100, CZ - 0.008]], 0.0016, 8), G.tube([[-0.122, -0.161, -0.032], [-0.115, -0.120, EZ], [PX, PY - 0.056, EZ]], 0.0016, 8), G.tube([[-0.094, -0.161, -0.032], [-0.060, -0.080, -0.040], [AP[0], AP[1] - 0.005, CZ - 0.010]], 0.0016, 8)));   /* 앞 단추 → 켜고 끄기·판 브레이크 / 속도 미세(자석) / 속도 범위(바퀴) */
+        this.m.vArmBase = m(at(G.merge(G.cyl(0.022, 0.022, -0.090, -0.028, 48), G.cyl(0.026, 0.026, -0.060, -0.056, 48)), PIVOT_X, PIVOT_Y));   /* 톤암 받침 통 */
+        this.m.vWire = m(G.merge(G.tube(G.bezier([PIVOT_X, PIVOT_Y - 0.010, -0.085], [PIVOT_X, 0.150, -0.100], [0.240, 0.190, -0.100], [0.240, 0.198, -0.070], 24), 0.0011, 6), G.tube(G.bezier([PX + 0.030, PY + 0.010, -0.090], [-0.120, 0.150, -0.105], [-0.090, 0.190, -0.105], [-0.090, 0.198, -0.075], 24), 0.0011, 6)));   /* 톤암 선 · 전원선 */
+        this.m.shaftV = m(G.cyl(0.0036, 0.0036, -0.092, -0.003, 20));
+      }
+      this.m.dEdgeD = m(edgeBox(-0.185, -0.19, 0.270, 0.19, -0.062, DECK_Z, 0.0025));   /* LP 3 */
+      { /* LP 1 = 벨트 구동 (형 2026-12-09 Pro-Ject 단면 사진 '1번이랑 비슷한 구조'): 큰 플래터 밑 안쪽 플래터에 벨트, 왼쪽 뒤 모터가 받침 안에 박혀 있고, 놋쇠 축받이 통이 받침 밑으로 길게 내려옴.
+           섀시·회로판 없음 (받침은 통짜 판) — 전원·속도 작은 기판 하나, 톤암 → 뒤 RCA 선 */
+        const PMX = -0.142, PMY = 0.118, PZ = -0.030;
+        this.pMot = [PMX, PMY];
+        this.m.pSub = m(G.merge(L([[0.050, PZ - 0.0045], [0.050, PZ + 0.0045], [0.046, PZ + 0.0050], [0.046, -0.0225], [0.020, -0.0225], [0.020, PZ - 0.0045]], 96), G.cyl(0.0105, 0.0105, PZ - 0.0045, -0.0215, 32)));   /* 안쪽 플래터 (벨트 홈) — 큰 플래터가 이 위에 얹힘 */
+        this.pBelt = mkBelt(0.0512, PMX, PMY, 0.0068, PZ);
+        this.m.pBear = m(G.merge(G.cyl(0.0135, 0.0135, -0.073, -0.036, 40), G.cyl(0.0225, 0.0225, -0.036, -0.033, 48), G.cyl(0.0145, 0.0145, -0.076, -0.073, 32), G.cyl(0.0040, 0.0040, -0.033, -0.0215, 16)));   /* 놋쇠 축받이 통 (받침 밑으로 1.4cm 나옴 — 바닥엔 안 닿게) + 플랜지 + 쇠 축 */
+        this.m.pBall = m(L(Array.from({ length: 9 }, (_, k) => { const a = -Math.PI / 2 + k / 8 * Math.PI; return [0.0042 * Math.cos(a), -0.0685 + 0.0042 * Math.sin(a)]; }), 20));   /* 축 끝 쇠구슬 (통 안, 투명이라 보임) */
+        this.m.pMotor = m(G.merge(at(G.cyl(0.0240, 0.0240, -0.068, -0.040, 64), PMX, PMY), at(G.cyl(0.0190, 0.0190, -0.073, -0.068, 48), PMX, PMY), at(G.cyl(0.0050, 0.0050, -0.076, -0.073, 16), PMX, PMY)));   /* 모터 쇠통 (지름 4.8cm, 받침 밑으로 내려옴 — Pro-Ject 단면처럼) + 뒤 뚜껑 */
+        this.m.pMotorR = m(G.merge(at(L([[0.0245, -0.041], [0.0300, -0.041], [0.0300, -0.036], [0.0245, -0.036]], 64), PMX, PMY), at(G.cyl(0.0243, 0.0243, -0.056, -0.053, 64), PMX, PMY)));   /* 고무 링 (모터 떨림이 받침으로 안 가게) + 쇠통 띠 */
+        this.m.pPulley = m(G.merge(G.cyl(0.0068, 0.0068, PZ - 0.004, PZ + 0.004, 24), G.cyl(0.0055, 0.0055, PZ + 0.004, PZ + 0.010, 24), G.cyl(0.0088, 0.0088, PZ - 0.0055, PZ - 0.004, 24), G.cyl(0.0016, 0.0016, -0.040, PZ - 0.0055, 12)));   /* 2단 풀리 (33·45) + 축 */
+        this.m.pPulMark = m(G.box(0.0050, -0.0007, PZ + 0.0098, 0.0075, 0.0007, PZ + 0.0104));
+        const PB = [-0.175, -0.172, -0.120, -0.128], PBZ = -0.058;
+        this.m.pBoard = m(G.box(PB[0], PB[1], PBZ, PB[2], PB[3], PBZ + 0.0016));   /* 전원·속도 기판 */
+        this.pParts = this.mkParts(parts(PB[0], PB[1], PB[2], PB[3], PBZ + 0.0016, 18, null, 11));
+        const w2 = (a, b, r = 0.0009) => G.tube(G.bezier(a, [a[0], a[1], -0.058], [b[0], b[1], -0.058], b, 24), r, 6);
+        this.m.pWireR = m(G.merge(w2([-0.150, -0.135, -0.055], [PMX + 0.012, PMY - 0.010, -0.058]), w2([PIVOT_X - 0.008, PIVOT_Y + 0.010, -0.058], [0.205, 0.182, -0.050], 0.0012)));   /* 기판 → 모터, 톤암 → RCA (빨강) */
+        this.m.pWireW = m(G.merge(w2([-0.146, -0.135, -0.055], [PMX + 0.016, PMY - 0.006, -0.058]), w2([PIVOT_X + 0.004, PIVOT_Y + 0.012, -0.058], [0.192, 0.182, -0.050], 0.0012), w2([-0.130, -0.135, -0.055], [-0.090, 0.182, -0.050])));   /* 흰 선: 모터, RCA, 전원 잭 */
+        this.m.pArm = m(G.merge(at(G.cyl(0.024, 0.024, -0.060, -0.031, 48), PIVOT_X, PIVOT_Y), at(G.cyl(0.027, 0.027, -0.034, -0.031, 48), PIVOT_X, PIVOT_Y), ...[0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2; return at(G.cyl(0.0025, 0.0025, -0.062, -0.029, 8), PIVOT_X + 0.021 * Math.cos(a), PIVOT_Y + 0.021 * Math.sin(a)); })));   /* 톤암 받침 통 + 조임 볼트 셋 */
+      }
+    }
     { /* LP 4 작은 상자형 부품 */
       const B = CPB, F = CPF, FY = F.y, front = (d, x, z) => xf(d, G.chain(G.T(x, FY, z), RX(Math.PI / 2)));   /* 위를 향한 부품을 앞면에 세워 붙임 */
       this.m.cBody = m(G.rbox(B.x0, B.y0, B.x1, B.y1, B.z0, B.z1, CP_R, 0.004, 14));   /* 모서리 둥근 무광 상자 (형 2026-12-09 저녁 '더 둥글게': 16mm → 30mm, 옛 값 = render.before-cpround-1209.js) */
@@ -198,6 +313,54 @@ export class Renderer {
       this.m.cTube = m(G.merge([G.cylX(0.0032, -0.022, ARM_LE - 0.030, 24), [0, 0, AZ]]));   /* 곧은 은색 관 */
       this.m.cWeight = m(G.merge([G.cylX(0.0085, -0.036, -0.021, 32), [0, 0, AZ]]));   /* 뒤 작은 추 (축통 뒤로 살짝) */
       this.m.cShell = m(G.merge(G.rbox(-0.032, -0.0075, 0.008, 0.0075, AZ - 0.0015, AZ + 0.0015, 0.003, 0.0005), G.box(0.006, -0.0013, AZ - 0.0005, 0.024, 0.0013, AZ + 0.0005)));   /* 납작한 헤드셸 + 앞으로 뻗은 손잡이 */
+      { /* LP 4 투명 몸체 속 (형 2026-12-09 제미나이 그림 '투명 + 안쪽 기기 원리'): 벨트 구동 턴테이블 실제 구조 — 축받이·밑 플래터(풀리 링)·모터·고무 벨트·회로판·스피커 유닛·전선.
+           몸체가 투명일 때만 그림 (평소엔 안 보이는 속). 크기는 실제 휴대용 기기 비례 */
+        const MX = -0.110, MY = 0.112, ZB = -0.030;   /* 모터 자리(왼쪽 뒤), 벨트 높이 */
+        this.CLR = { MX, MY };
+        /* 흔들림 막는 매단 밑판(서브섀시): 강철판을 코일 스프링 넷이 받치고, 축받이·모터가 이 판에 붙음 (벨트 턴테이블 실제 구조) */
+        const SPZ = -0.0445, SP = [[-0.150, -0.040], [0.052, -0.040], [-0.150, 0.150], [0.052, 0.150]];
+        this.m.xPlate = m(G.merge(G.rbox(-0.160, -0.052, 0.062, 0.160, SPZ - 0.0025, SPZ, 0.010, 0.0008)));   /* 강철 밑판 */
+        this.m.xSpring = m(G.merge(...SP.map(([x, y]) => { const pts = []; for (let k = 0; k <= 120; k++) { const a = k / 120 * Math.PI * 2 * 9; pts.push([x + 0.0058 * Math.cos(a), y + 0.0058 * Math.sin(a), B.z0 + 0.006 + (SPZ - 0.0025 - B.z0 - 0.008) * k / 120]); } return G.tube(pts, 0.0007, 6); })));   /* 코일 스프링 넷 */
+        this.m.xSpBase = m(G.merge(...SP.map(([x, y]) => at(G.merge(G.cyl(0.0085, 0.0085, B.z0, B.z0 + 0.006, 24), G.cyl(0.0042, 0.0042, B.z0 + 0.006, SPZ - 0.003, 12)), x, y))));   /* 스프링 받침 + 가운데 쇠막대 */
+        this.m.xBear = m(G.merge(G.cyl(0.0115, 0.0115, -0.078, SPZ - 0.0025, 40), G.cyl(0.022, 0.022, SPZ, SPZ + 0.003, 48), G.cyl(0.0080, 0.0080, SPZ + 0.003, -0.034, 32), G.cyl(0.0035, 0.0035, -0.034, -0.022, 16), G.cyl(0.0125, 0.0125, -0.082, -0.078, 32)));   /* 놋쇠 축받이: 아래 통(기름) · 판 위 플랜지 · 축 */
+        this.m.xBolt = m(G.merge(...[0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2 + 0.3; return at(G.cyl(0.0022, 0.0022, SPZ + 0.003, SPZ + 0.0048, 6), 0.016 * Math.cos(a), 0.016 * Math.sin(a)); }), ...[0, 1].map((k) => at(G.cyl(0.0022, 0.0022, SPZ, SPZ + 0.0018, 6), MX + (k ? 0.032 : -0.032), MY))));   /* 육각 볼트 */
+        this.m.xSub = m(G.merge(G.cyl(0.046, 0.046, ZB - 0.004, ZB + 0.004, 96), G.cyl(0.012, 0.012, ZB + 0.004, -0.022, 32)));   /* 밑 플래터(벨트가 걸리는 링) — 플래터와 같이 돎 */
+        this.m.xMotor = m(G.merge(at(G.cyl(0.0225, 0.0225, -0.086, SPZ - 0.0025, 64), MX, MY), at(G.cyl(0.0175, 0.0175, -0.092, -0.086, 48), MX, MY), at(G.cyl(0.0045, 0.0045, -0.096, -0.092, 16), MX, MY), at(G.box(-0.037, -0.007, SPZ - 0.0045, 0.037, 0.007, SPZ - 0.0025), MX, MY)));   /* 형 2026-12-09 '모터 더 크게': 지름 3.5→4.5cm */   /* 모터 쇠통 + 뒤 뚜껑 + 고정 귀 (판 아래 매달림) */
+        this.m.xMotorBand = m(G.merge(at(G.cyl(0.0228, 0.0228, -0.072, -0.068, 64), MX, MY), at(G.cyl(0.0228, 0.0228, -0.058, -0.0555, 64), MX, MY)));   /* 쇠통 띠 */
+        this.m.xShaft = m(at(G.cyl(0.0016, 0.0016, SPZ, ZB - 0.0055, 12), MX, MY));   /* 판을 뚫고 올라온 모터 축 */
+        this.m.xPulley = m(G.merge(G.cyl(0.0062, 0.0062, ZB - 0.004, ZB + 0.004, 24), G.cyl(0.0080, 0.0080, ZB - 0.0055, ZB - 0.004, 24), G.cyl(0.0080, 0.0080, ZB + 0.004, ZB + 0.0055, 24), G.cyl(0.0016, 0.0016, ZB - 0.009, ZB - 0.0055, 12)));   /* 모터 축 풀리 (빨리 돎) */
+        { const pts = []; for (let k = 0; k < 160; k++) { const a = k / 160 * Math.PI * 2; pts.push([0.0468 * Math.cos(a), 0.0468 * Math.sin(a)]); }
+          for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; pts.push([MX + 0.0072 * Math.cos(a), MY + 0.0072 * Math.sin(a)]); }
+          pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], hi = [];
+          for (const p of pts) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+          for (let i = pts.length - 1; i >= 0; i--) { const p = pts[i]; while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
+          const hull = lo.slice(0, -1).concat(hi.slice(0, -1)).map(([x, y]) => [x, y, ZB]); hull.push(hull[0], hull[1]);
+          this.m.xBelt = m(G.tube(hull, 0.0011, 8));
+          const cum = [0]; for (let k = 1; k < hull.length - 1; k++) cum.push(cum[k - 1] + Math.hypot(hull[k][0] - hull[k - 1][0], hull[k][1] - hull[k - 1][1])); const LEN = cum[cum.length - 1] + Math.hypot(hull[0][0] - hull[hull.length - 2][0], hull[0][1] - hull[hull.length - 2][1]), NM = 44, SPC = LEN / NM;
+          const ptAt = (s) => { s = ((s % LEN) + LEN) % LEN; let k = 1; while (k < cum.length && cum[k] < s) k++; const a = hull[k - 1], b = hull[k % (hull.length - 1)] || hull[0], t = (s - cum[k - 1]) / Math.max(1e-6, (cum[k] != null ? cum[k] : LEN) - cum[k - 1]); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, ZB]; };
+          this.beltLen = LEN; this.beltSpc = SPC; this.m.xBeltM = Array.from({ length: 12 }, (_, ph) => m(G.merge(...Array.from({ length: NM }, (_, j) => { const s = (j + ph / 12) * SPC, p0 = ptAt(s), p1 = ptAt(s + 0.0035); return G.tube([p0, p1], 0.00140, 6); })))); }   /* 고무 벨트 + 벨트 결(움직임이 보이게, 12단계) */   /* 고무 벨트: 두 바퀴를 감싸는 고리 */
+        const BY0 = B.y0 + 0.014, BY1 = B.y0 + 0.062, BZ = B.z0 + 0.012;
+        this.m.xBoard = m(G.box(-0.062, BY0, BZ, 0.128, BY1, BZ + 0.0016));   /* 회로판 */
+        this.m.xStand = m(G.merge(...[[-0.056, BY0 + 0.005], [0.122, BY0 + 0.005], [-0.056, BY1 - 0.005], [0.122, BY1 - 0.005]].map(([x, y]) => at(G.cyl(0.0025, 0.0025, B.z0, BZ, 12), x, y))));   /* 판 받침 기둥 */
+        this.m.xChip = m(G.merge(G.box(-0.040, BY0 + 0.012, BZ + 0.0016, -0.012, BY0 + 0.034, BZ + 0.0040), G.box(0.004, BY0 + 0.016, BZ + 0.0016, 0.020, BY0 + 0.030, BZ + 0.0032), G.box(0.060, BY0 + 0.010, BZ + 0.0016, 0.104, BY0 + 0.020, BZ + 0.0060)));   /* 칩 · 앰프 칩 · 방열판 */
+        this.m.xCap = m(G.merge(...[[0.036, BY0 + 0.036, 0.0050, 0.016], [0.048, BY0 + 0.036, 0.0050, 0.016], [-0.002, BY0 + 0.040, 0.0035, 0.010], [0.112, BY0 + 0.036, 0.0042, 0.013]].map(([x, y, r, h]) => at(G.cyl(r, r, BZ + 0.0016, BZ + 0.0016 + h, 24), x, y))));   /* 콘덴서 */
+        this.xParts = this.mkParts(parts(-0.062, BY0, 0.128, BY1, BZ + 0.0016, 70, (x, y) => (x > 0.055 && x < 0.108 && y < BY0 + 0.022) || (x > -0.044 && x < -0.008 && y > BY0 + 0.008 && y < BY0 + 0.038), 3));   /* 기판 부품 빽빽하게 */
+        this.m.xDamp = m(G.merge(...[-1, 1].map((k) => at(G.cyl(0.0042, 0.0042, SPZ - 0.0045, SPZ + 0.0015, 16), MX + k * 0.032, MY))));   /* 모터 고무 부싱 (떨림 차단) */
+        this.m.xPulMark = m(G.box(0.0050, -0.0007, ZB + 0.0055, 0.0080, 0.0007, ZB + 0.0062));   /* 풀리 고정 나사 (도는 게 보이게) */
+        this.m.xSw = m(G.merge(...F.btn.map((x) => G.box(x - 0.007, FY + 0.004, F.z - 0.007, x + 0.007, FY + 0.012, F.z + 0.007))));   /* 단추 뒤 스위치 */
+        this.m.xPot = m(front(L([[0.0105, -0.004], [0.0105, -0.016], [0, -0.016]], 32), F.kx, F.z));   /* 볼륨 뒤 가변저항 */
+        const SXc = [(B.x0 + B.x1) / 2 - 0.147, (B.x0 + B.x1) / 2 + 0.147], R = F.sr;
+        this.m.xCone = m(G.merge(...SXc.map((x) => front(L([[R - 0.001, -0.004], [R - 0.001, -0.0055], [0.010, -0.020], [0, -0.021]], 64), x, F.sz))));   /* 스피커 진동판(콘) */
+        this.m.xMag = m(G.merge(...SXc.map((x) => front(L([[0.016, -0.019], [0.016, -0.027], [0.019, -0.027], [0.019, -0.031], [0, -0.031]], 40), x, F.sz))));   /* 스피커 자석 + 뒤 쇠판 */
+        this.m.xBasket = m(G.merge(...SXc.map((x) => front(G.merge(L([[R + 0.0012, -0.0035], [R + 0.0012, -0.0060], [R - 0.0020, -0.0060], [R - 0.0020, -0.0035]], 64), ...[0, 1, 2, 3].map((k) => rz(G.tube([[R - 0.002, 0, -0.0055], [0.0165, 0, -0.019]], 0.0011, 6), k * Math.PI / 2 + Math.PI / 4))), x, F.sz))));   /* 스피커 쇠 바구니: 테 + 살 넷 */
+        const wire = (a, b) => G.tube(G.bezier(a, [a[0], a[1], B.z0 + 0.003], [b[0], b[1], B.z0 + 0.003], b, 28), 0.0007, 6);   /* 바닥을 따라 깔린 전선 */
+        const bd = (x, y) => [x, y, BZ + 0.0025];
+        this.m.xWireR = m(G.merge(wire(bd(-0.050, BY1 - 0.004), [MX + 0.010, MY - 0.012, B.z0 + 0.018], 0.020), wire(bd(0.070, BY1 - 0.004), [PIVOT_X - 0.006, PIVOT_Y, -0.060], 0.018), wire(bd(-0.058, BY0 + 0.006), [SXc[0] + 0.010, FY + 0.032, F.sz], 0.010)));   /* 빨간 전선: 모터·톤암·왼쪽 스피커 */
+        this.m.xWireK = m(G.merge(wire(bd(-0.046, BY1 - 0.004), [MX + 0.014, MY - 0.008, B.z0 + 0.018], 0.024), wire(bd(0.074, BY1 - 0.004), [PIVOT_X + 0.006, PIVOT_Y, -0.060], 0.022), wire(bd(0.124, BY0 + 0.006), [SXc[1] - 0.010, FY + 0.032, F.sz], 0.010)));   /* 검은 전선 */
+        this.m.xArmBase = m(G.merge(at(G.cyl(0.016, 0.016, -0.074, DECK_Z - 0.002, 40), PIVOT_X, PIVOT_Y), at(G.cyl(0.020, 0.020, -0.034, DECK_Z - 0.002, 40), PIVOT_X, PIVOT_Y), at(G.cyl(0.0185, 0.0185, -0.060, -0.056, 40), PIVOT_X, PIVOT_Y)));   /* 톤암 받침 통 + 고정 너트 + 높이 고리 */
+        const ring = (z) => { const path = [], rad = CP_R, e = 0.0012; for (const [cx, cy, a0] of [[B.x1 - rad, B.y1 - rad, 0], [B.x0 + rad, B.y1 - rad, 0.5], [B.x0 + rad, B.y0 + rad, 1], [B.x1 - rad, B.y0 + rad, 1.5]]) for (let k = 0; k <= 14; k++) { const a = (a0 + 0.5 * k / 14) * Math.PI; path.push([cx + (rad - e) * Math.cos(a), cy + (rad - e) * Math.sin(a), z]); } path.push(path[0], path[1]); return G.tube(path, 0.0009, 8); };
+        this.m.xEdge = m(G.merge(ring(B.z1 - 0.0018), ring(B.z0 + 0.0018), ...[[B.x1 - CP_R, B.y1 - CP_R, 0.25], [B.x0 + CP_R, B.y1 - CP_R, 0.75], [B.x0 + CP_R, B.y0 + CP_R, 1.25], [B.x1 - CP_R, B.y0 + CP_R, 1.75]].map(([cx, cy, a]) => at(G.cyl(0.0007, 0.0007, B.z0 + 0.002, B.z1 - 0.002, 8), cx + (CP_R - 0.0012) * Math.cos(a * Math.PI), cy + (CP_R - 0.0012) * Math.sin(a * Math.PI)))));   /* 네 귀퉁이 세로 모서리도 */   /* 아크릴 상자 위·아래 모서리가 빛을 받아 밝음 */
+      }
       this.m.cCart = m(G.box(-0.013, -0.0055, -0.0290, 0.003, 0.0055, AZ - 0.0015));   /* 카트리지 몸체 */
       this.m.cTip = m(G.box(-0.0016, -0.0013, -0.0300, 0.0016, 0.0013, -0.0289));   /* 노란 바늘 (끝 = 0,0,-0.030) */
       { const xr = 0.150, a = ALPHA_REST_M, px = PIVOT_X + xr * Math.cos(a), py = PIVOT_Y + xr * Math.sin(a);
@@ -326,6 +489,24 @@ export class Renderer {
   lidQuad() { const st = this._lidSt; if (!st) return null; const k = st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? st.model : 'modern', L = this.LID[k], M = this.lidMat(st), z = L[5];
     const P = (x, y, zz) => [M[0] * x + M[4] * y + M[8] * zz + M[12], M[1] * x + M[5] * y + M[9] * zz + M[13], M[2] * x + M[6] * y + M[10] * zz + M[14]], b = L[4];
     return [[P(L[0], L[1], z), P(L[2], L[1], z), P(L[2], L[3], z), P(L[0], L[3], z)], [P(L[0], L[1], b), P(L[2], L[1], b), P(L[2], L[1], z), P(L[0], L[1], z)], [P(L[0], L[1], b), P(L[0], L[3], b), P(L[0], L[3], z), P(L[0], L[1], z)], [P(L[2], L[1], b), P(L[2], L[3], b), P(L[2], L[3], z), P(L[2], L[1], z)]]; }   /* 윗면·앞면·옆면 둘 */
+  partItems(P, M, off) { return [[P.res, M, [0.62, 0.50, 0.32], 0.5, 0, 0, off], [P.resB, M, [0.10, 0.30, 0.55], 0.5, 0, 0, off], [P.cap, M, [0.04, 0.07, 0.30], 0.35, 0.2, 0, off, [0.4, 0.4]], [P.capO, M, [0.75, 0.28, 0.05], 0.5, 0, 0, off], [P.ic, M, [0.015, 0.015, 0.016], 0.4, 0.1, 0, off]]; }   /* 저항(베이지·파랑)·전해 콘덴서(남색)·필름 콘덴서(주황)·칩(검정) */
+  _clear(st, common) {   /* LP 4 투명 아크릴 몸체: 속이 비쳐 보이게 맑은 반투명 + 모서리 빛. 그림자 계산엔 안 넣음 (속 부품이 몸체 그림자에 묻히지 않게) */
+    const C = this._clr; if (!C || st.toon === 2) return;
+    const gl = this.gl, u = this.std.u; gl.useProgram(this.std.p); common(u); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35);
+    gl.depthMask(false);
+    if (this._xr) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.065 * (this._xrK || 1)); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform1f(u.uRough, 0.5); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); gl.uniform1i(u.uMode, 0);
+      for (const it of this._xr) { const big = it[3] < 0.3 && it[4] > 0.5; gl.uniformMatrix4fv(u.uM, false, it[1]); gl.uniform3fv(u.uEmis, big ? [0.10, 0.20, 0.32] : [0.07, 0.14, 0.24]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }   /* 엑스레이: 한 색(푸른 흰빛)으로 겹칠수록 밝게, 쇠붙이는 조금 더 진하게 */
+      gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.uniform1f(u.uRough, 0.04); gl.uniform3fv(u.uEmis, [0, 0, 0]); }
+    if (this._xr) { gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); gl.blendColor(0, 0, 0, 0.09); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
+      for (const [mesh, M, a, mode] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, mode === 11 ? 11 : 0); gl.uniform3fv(u.uEmis, [0.035, 0.070, 0.115].map((v) => v * a / 0.13)); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }   /* 엑스레이: 투명 몸체도 같은 푸른빛 아주 옅게 */
+      gl.depthMask(true); gl.disable(gl.BLEND); return; }
+    if (GLASSL) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
+      for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+      gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
+    gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
+    for (const [mesh, M, a, mode] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, [0.62, 0.64, 0.67]); gl.uniform1i(u.uMode, mode); gl.blendColor(0, 0, 0, a); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    if (false) { gl.uniformMatrix4fv(u.uM, false, C.edge[1]); gl.uniform1i(u.uMode, 0); gl.uniform3fv(u.uCol, [0.92, 0.93, 0.95]); gl.uniform3fv(u.uEmis, [0.12, 0.12, 0.13]); gl.blendColor(0, 0, 0, 0.55); gl.bindVertexArray(C.edge[0].vao); gl.drawArrays(gl.TRIANGLES, 0, C.edge[0].count); }   /* 형 2026-12-09 '이음새 없애줘': 몸체 모서리 빛 줄(세로·위아래) 안 그림 — 되살리려면 if (false) 를 지움 */
+    gl.depthMask(true); gl.disable(gl.BLEND); }
   _lid(st, common) {   /* 연기색 아크릴 덮개: 판·암이 비쳐 보이게 반투명, 그림자 계산엔 안 넣음 */
     this._lidSt = st.lid != null && st.lid >= 0 ? st : null; if (!this._lidSt || st.toon === 2) return;
     const gl = this.gl, u = this.std.u; gl.useProgram(this.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, this.lidMat(st)); const cp = st.model === 'compact'; gl.uniform3fv(u.uCol, cp ? [0.30, 0.31, 0.32] : [0.014, 0.014, 0.016]); gl.uniform3fv(u.uEmis, [0, 0, 0]); /* LP 4는 맑은 투명 아크릴 (아리 시안): 색 몸체가 회색으로 죽지 않게 */
@@ -559,12 +740,55 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         [m.cPivot, I, [0.016, 0.016, 0.018], 0.45, 0.2, 0, off], [m.cPivotCap, I, SIL, 0.22, 1, 1, off], [m.cRest, I, [0.016, 0.016, 0.018], 0.5, 0.1, 0, off], /* 큐 레버 숨김 (형 2026-12-09 '아예 빼자') — 다시 켜려면 [m.cueLever, cueM, [0.016, 0.016, 0.018], 0.45, 0.1, 0, off] */
         [m.cTube, arm, [0.78, 0.79, 0.81], 0.22, 0.55, 0, off, [0.4, 0.9]] /* 밝은 은색: 거울 금속이면 검게 비쳐서 */, [m.cWeight, arm, [0.016, 0.016, 0.018], 0.45, 0.2, 0, off],
         [m.cShell, headS, [0.014, 0.014, 0.015], 0.4, 0.2, 0, off], [m.cCart, headS, [0.02, 0.02, 0.022], 0.45, 0.1, 0, off], [m.cTip, headS, [0.85, 0.58, 0.12], 0.3, 1, 0, off]);   /* LP 4 단순 톤암 */
+      this._clr = null;
+      if (sk.clear) { /* 형 2026-12-09: 메인 색(한 색 모드)이 켜져 있어도 투명이 이김 */ /* 투명 (형 2026-12-09): 몸체·플래터·단추·노브는 맑은 아크릴(따로 반투명으로), 속 부품을 그림 */
+        const GLASS = [m.cBody, m.cPlatter, m.mat, m.cSpk, m.cKnob, m.cKnobRing, ...m.cBtn]; for (let k = items.length - 1; k >= 0; k--) if (GLASS.includes(items[k][0])) items.splice(k, 1);
+        const C = this.CLR, pul = G.chain(G.T(C.MX, C.MY, 0), G.Rz(-st.thp * 7.4));   /* 풀리는 밑 플래터 지름비만큼 빨리 */
+        const ALU = [0.62, 0.63, 0.66], DK = [0.018, 0.018, 0.020], CU = [0.72, 0.42, 0.20];
+        this._xrN = items.length;   /* 여기부터 넣는 속 부품 = 엑스레이로 그릴 것 */
+        items.push([m.xBear, I, [0.70, 0.52, 0.22], 0.25, 1, 1, off], [m.shaftC, I, CHROME, 0.14, 1, 1, off], [m.xSub, spin, ALU, 0.22, 1, 1, off], [m.xMotor, I, [0.58, 0.59, 0.61], 0.28, 1, 1, off], [m.xPulley, pul, CHROME, 0.15, 1, 1, off],
+          [m.xBelt, I, [0.012, 0.012, 0.012], 0.55, 0, 0, off], [m.xBoard, I, GLASSL ? [0.016, 0.018, 0.021] : [0.010, 0.060, 0.030], 0.45, 0, 0, off, [0.3, 0.4]], [m.xStand, I, ALU, 0.3, 1, 0, off], [m.xChip, I, DK, 0.4, 0.1, 0, off],
+          [m.xCap, I, [0.02, 0.05, 0.16], 0.35, 0.2, 0, off, [0.4, 0.4]], [m.xDamp, I, [0.012, 0.012, 0.012], 0.8, 0, 0, off], ...this.partItems(this.xParts, I, off),
+          [m.xPlate, I, [0.34, 0.35, 0.37], 0.32, 1, 1, off], [m.xSpring, I, [0.60, 0.61, 0.63], 0.2, 1, 1, off], [m.xSpBase, I, [0.25, 0.26, 0.28], 0.35, 1, 0, off], [m.xBolt, I, [0.55, 0.56, 0.58], 0.25, 1, 1, off],
+          [m.xMotorBand, I, [0.12, 0.12, 0.13], 0.4, 0.6, 0, off], [m.xShaft, I, CHROME, 0.15, 1, 1, off], [m.xPulMark, pul, [0.02, 0.02, 0.02], 0.4, 0.5, 0, off], [m.xBasket, I, [0.30, 0.31, 0.33], 0.3, 1, 0, off],
+          [m.xBeltM[Math.floor((((-st.thp * 0.0468 / this.beltSpc) % 1) + 1) % 1 * 12) % 12], I, [0.030, 0.030, 0.030], 0.5, 0, 0, off], [m.xSw, I, DK, 0.45, 0.1, 0, off], [m.xPot, I, [0.20, 0.21, 0.22], 0.3, 1, 0, off],
+          [m.xCone, I, [0.035, 0.035, 0.037], 0.7, 0, 0, off], [m.xMag, I, [0.40, 0.41, 0.43], 0.25, 1, 1, off], [m.xWireR, I, [0.45, 0.02, 0.02], 0.4, 0, 0, off], [m.xWireK, I, [0.015, 0.015, 0.016], 0.4, 0, 0, off], [m.xArmBase, I, CU.map((v) => v * 0.6), 0.3, 1, 0, off]);
+        this._clr = { edge: [m.xEdge, I], items: [[m.cBody, I, 0.13, 0], [m.cPlatter, spin, 0.16, 0], [m.cSpk, I, 0.22, 11], [m.cKnob, G.chain(G.T(CPF.kx, CPF.y, CPF.z), RX(Math.PI / 2), G.Rz(0.75 * Math.PI - (st.dialV == null ? 0.5 : st.dialV) * 1.5 * Math.PI)), 0.30, 0], [m.cKnobRing, I, 0.30, 0], ...m.cBtn.map((mb, k) => [mb, st.press === k ? G.T(0, 0.0022, 0) : I, 0.30, 0])] }; }
     }
     if (st.model !== 'compact') { const p = st.model === 'vintage' ? 'vr' : 'lr', off2 = [0, 0, 0]; items.push([m[p + 'rca'], I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off2, [0.3, 1.6]], [m[p + 'rcaHole'], I, [0.006, 0.006, 0.006], 0.9, 0, 0, off2], [m[p + 'ringW'], I, [0.80, 0.80, 0.78], 0.5, 0, 0, off2, [0.2, 1.0]], [m[p + 'ringR'], I, [0.60, 0.05, 0.04], 0.5, 0, 0, off2, [0.2, 1.0]],
       [m[p + 'gnd'], I, [0.72, 0.72, 0.74], 0.3, 1, 0, off2], ...(p === 'vr' ? [[m.vrdc, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off2]] /* 전원선(vrdcHole) 안 그림 — 지저분 (형 2026-12-08) */ : [[m[p + 'dc'], I, [0.65, 0.65, 0.67], 0.3, 1, 0, off2], [m[p + 'dcHole'], I, [0.008, 0.008, 0.008], 0.9, 0, 0, off2]]), [m[p + 'sw'], I, [0.03, 0.03, 0.032], 0.5, 0, 0, off2], [m[p + 'screws'], I, [0.55, 0.55, 0.57], 0.35, 1, 0, off2]); this._rearN = 9; } /* 뒷면 (형 2026-12-01) — LP 4는 뒷면 단자 없음 */
+    if ((st.model === 'modern' || st.model === 'dj') && st.skin && st.skin.clear) { /* 투명 LP 1·LP 3 = 다이렉트 구동 속 (형 2026-12-09) */
+      const dj = st.model === 'dj', Dz = dj ? I : G.T(0, 0, MD), GLASS = dj ? [m.djBody, m.djPlate, m.djPlatter, m.djSlope, m.djMat] : [m.body, m.plate, m.aPlatter, m.aMat];
+      for (let k = items.length - 1; k >= 0; k--) if (GLASS.includes(items[k][0])) items.splice(k, 1);
+      const rot = G.chain(Dz, spin), CU = [0.62, 0.30, 0.10], DK = [0.02, 0.02, 0.022];
+      this._xrN = items.length;
+      if (!dj) { const pul = G.chain(Dz, G.T(this.pMot[0], this.pMot[1], 0), G.Rz(-st.thp * 7.5)), B = this.pBelt, ph = Math.floor((((-st.thp * B.rs / B.spc) % 1) + 1) % 1 * 12) % 12;   /* LP 1 벨트 구동 */
+        items.push([m.pSub, rot, [0.60, 0.61, 0.63], 0.22, 1, 1, off], [B.belt, Dz, [0.012, 0.012, 0.012], 0.55, 0, 0, off], [B.marks[ph], Dz, [0.030, 0.030, 0.030], 0.5, 0, 0, off],
+          [m.pBear, Dz, [0.70, 0.52, 0.22], 0.25, 1, 1, off], [m.shaftL, I, CHROME, 0.14, 1, 1, off], [m.pBall, Dz, CHROME, 0.1, 1, 1, off], [m.pMotor, Dz, [0.58, 0.59, 0.61], 0.28, 1, 1, off], [m.pMotorR, Dz, [0.012, 0.012, 0.012], 0.8, 0, 0, off],
+          [m.pPulley, pul, CHROME, 0.15, 1, 1, off], [m.pPulMark, pul, [0.02, 0.02, 0.02], 0.4, 0.5, 0, off], [m.pBoard, Dz, GLASSL ? [0.016, 0.018, 0.021] : [0.02, 0.10, 0.04], 0.45, 0, 0, off, [0.3, 0.4]], ...this.partItems(this.pParts, Dz, off),
+          [m.pWireR, Dz, [0.45, 0.02, 0.02], 0.4, 0, 0, off], [m.pWireW, Dz, [0.70, 0.70, 0.68], 0.4, 0, 0, off], [m.pArm, Dz, [0.30, 0.31, 0.33], 0.3, 1, 1, off]);
+      } else items.push([m.dRotor, rot, [0.06, 0.06, 0.065], 0.35, 0.8, 0, off], [m.dMag, rot, [0.30, 0.04, 0.03], 0.45, 0.2, 0, off], [m.dMag2, rot, [0.04, 0.06, 0.25], 0.45, 0.2, 0, off], [m.dCoil, Dz, CU, 0.35, 1, 0, off, [0.2, 0.5]], [m.dCore, Dz, [0.30, 0.31, 0.33], 0.35, 1, 0, off],
+        [m.dBear, Dz, [0.70, 0.52, 0.22], 0.25, 1, 1, off], [m.shaftD, I, CHROME, 0.14, 1, 1, off], [m.dBoard, Dz, GLASSL ? [0.016, 0.018, 0.021] : [0.36, 0.17, 0.05], 0.5, 0, 0, off, [0.2, 0.4]], ...this.partItems(this.dParts, Dz, off),
+        [m.dChassis, Dz, [0.56, 0.57, 0.59], 0.42, 1, 0, off, [0.1, 0.5]], [m.dBoss, Dz, [0.50, 0.51, 0.53], 0.35, 1, 0, off], [m.dCup, Dz, [0.20, 0.21, 0.23], 0.35, 1, 1, off], [m.dHeat, Dz, [0.62, 0.63, 0.66], 0.3, 1, 1, off],
+        [m.dBigCap, Dz, [0.03, 0.05, 0.20], 0.35, 0.2, 0, off, [0.4, 0.4]], [m.dPot, Dz, [0.45, 0.46, 0.48], 0.3, 1, 0, off], [m.dSw, Dz, [0.02, 0.02, 0.022], 0.45, 0.1, 0, off], [m.dArmMech, Dz, [0.40, 0.41, 0.43], 0.3, 1, 1, off], [m.dArmSpring, Dz, [0.66, 0.67, 0.69], 0.2, 1, 1, off],
+        [m.dTrans, Dz, [0.28, 0.29, 0.31], 0.45, 1, 0, off], [m.dTransC, Dz, [0.62, 0.32, 0.10], 0.35, 1, 0, off], ...this.dWires.map(([mm, c]) => [mm, Dz, c, 0.45, 0, 0, off]));
+      this._clr = { edge: [dj ? m.dEdgeD : m.dEdgeL, Dz], items: [[dj ? m.djBody : m.body, Dz, 0.13, 0], [dj ? m.djPlate : m.plate, Dz, 0.10, 0], [dj ? m.djPlatter : m.aPlatter, spin, 0.16, 0]] };
+    } else if (st.model === 'vintage' && st.vwood === 'clear') { /* 투명 LP 2 = 림(아이들러) 구동 */
+      const GLASS = [m.vPlinth, m.vPlate, m.vArmBoard, m.platter, m.vDots, m.mat]; for (let k = items.length - 1; k >= 0; k--) if (GLASS.includes(items[k][0])) items.splice(k, 1);
+      this._xrK = 1.8;   /* 빈티지는 받침이 깊고 판이 덮어서 속을 더 밝게 */
+      const V = this.vI, idl = G.chain(G.T(V.IX, V.IY, 0), G.Rz(-st.thp * V.RIM / V.RI)), stp = G.chain(G.T(V.PX, V.PY, 0), G.Rz(st.thp * V.RIM / V.PS));   /* 아이들러는 판과 같은 쪽, 풀리는 반대로 빨리 */
+      this._xrN = items.length;
+      items.push([m.vRim, spin, [0.55, 0.56, 0.58], 0.3, 1, 1, off], [m.vIdler, idl, [0.012, 0.012, 0.012], 0.8, 0, 0, off], [m.vIdHub, idl, [0.55, 0.56, 0.58], 0.25, 1, 1, off], [m.vIdArm, I, [0.40, 0.41, 0.43], 0.3, 1, 1, off],
+        [m.vStep, stp, CHROME, 0.15, 1, 1, off], [m.vEddy, stp, [0.62, 0.63, 0.65], 0.2, 1, 1, off], [m.vMagnet, I, [0.30, 0.31, 0.33], 0.3, 1, 1, off], [m.vTTBrake, I, [0.45, 0.46, 0.48], 0.3, 1, 1, off], [m.vMotor, I, [0.45, 0.46, 0.48], 0.3, 1, 1, off], [m.vMotBand, I, [0.30, 0.31, 0.33], 0.3, 1, 0, off], [m.vMotSpring, I, [0.62, 0.63, 0.65], 0.2, 1, 1, off],
+        [m.vBear, I, [0.70, 0.52, 0.22], 0.25, 1, 1, off], [m.shaftV, I, CHROME, 0.14, 1, 1, off], [m.vLink, I, [0.50, 0.51, 0.53], 0.25, 1, 1, off], [m.vArmBase, I, [0.30, 0.31, 0.33], 0.3, 1, 1, off], [m.vWire, I, [0.02, 0.02, 0.02], 0.5, 0, 0, off]);
+      this._clr = { edge: [m.dEdgeD, I], items: [[m.vPlinth, I, 0.13, 0], [m.vPlate, I, 0.10, 0], [m.vArmBoard, I, 0.10, 0], [m.platter, spin, 0.16, 0]] };
+    } else if (st.model !== 'compact') this._clr = null;
+    if (!(st.model === 'vintage' && st.vwood === 'clear')) this._xrK = 1;
+    if (GLASSL && this._clr && this._xrN != null) for (let k = this._xrN; k < items.length; k++) { const it = items[k]; if (Math.max(it[2][0], it[2][1], it[2][2]) > 0.035) { const wasM = it[4] > 0.5 && it[0] !== m.xPlate && it[0] !== m.pSub;   /* 넓고 평평한 판은 거울이면 하얗게 타서 은색 무광 */ it[2] = it[4] > 0.5 ? [0.95, 0.95, 0.97] : [0.78, 0.79, 0.81]; it[3] = it[4] > 0.5 ? 0.16 : 0.30; it[4] = 1; it[5] = 0; it[6] = st.model === 'vintage' ? [0.20, 0.205, 0.22] : [0.075, 0.077, 0.083]; it[7] = [1.0, 0.8, wasM ? 1 : 0];   /* 원래 쇠였던 건 거울 크롬, 나머지는 은색 무광 · LP 2는 부품이 판 밑에 깊이 있어 판·유리 너머로 묻힘 → 더 밝게 (형 12/9 '지금 고쳐') */ } }   /* 크롬+유리: 속 부품은 전부 거울 쇠 (검은 고무·선은 그대로) */
+    this._xr = XRAY && this._clr && this._xrN != null ? items.splice(XRAY_ALL ? 1 : this._xrN) : null; this._xrN = null;   /* XRAY_ALL: 톤암·스핀들·발까지 기기 전체를 엑스레이로 (바닥만 남김) */   /* 엑스레이: 속 부품은 그림자·불투명 그리기에서 빼고 _clear에서 빛으로 겹쳐 그림 */
     const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]], photo: [[0.02, 0.02, 0.022, 5]], mimi: [[0.02, 0.02, 0.022, 5]] }, vc0 = VC[st.vc] || [[0, 0, 0, 0]], vc2 = st.mono && !st.mono.keepDisc ? [0, 0, 0] : vc0[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     let vc = vc0; if (st.mono && !st.mono.keepDisc) vc = [st.mono.rec];   /* 한 색 모드: 판도 그 색의 한 단계 */
-    if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);
+    if (info && !this._clr) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);   /* 투명 판은 검은 옆테 없음 */
     if (st.mono) { const Mo = st.mono, BODY = [m.body, m.vPlinth, m.djBody, m.cBody], PLATE = [m.plate, m.vPlate, m.djPlate], CPB_ON = Mo.keepBody ? [] : [m.cSpk, m.cKnob, m.cKnobRing, ...(m.cBtn || [])];   /* 한 색 모드 (형 2026-12-07): 바닥·본체·플래터·톤암·버튼·볼륨까지 고른 한 색의 명도 단계로 — 원목·다른 색 없음. 원래 밝기 순서는 지킴 */
       for (let k = 0; k < items.length; k++) { const it = items[k]; if (it[5] === 9) continue; /* 바닥 재킷은 앨범 그대로 */ if (Mo.keepBody && (BODY.includes(it[0]) || PLATE.includes(it[0]))) continue; /* SET 뒤 본체 색을 바꾸면 본체는 그 색 */
         if (CPB_ON.includes(it[0])) { items[k] = [it[0], it[1], it[0] === m.cKnobRing ? Mo.body.map((v) => v * 0.8) : Mo.body, it[3], it[4], it[5], it[6], it[7]]; continue; }   /* 형 2026-12-09: LP 4 볼륨·단추·스피커도 한 색 모드에서 몸체 색 */
@@ -588,18 +812,20 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
+      if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? 1 : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;
-    gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood || 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else if (st.model === 'compact') { gl.uniform4f(u.uFoot, (CPB.x0 + CPB.x1) / 2, (CPB.y0 + CPB.y1) / 2, (CPB.x1 - CPB.x0) / 2, (CPB.y1 - CPB.y0) / 2); gl.uniform1f(u.uBot, CPB.z0); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
+    gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood && st.vwood !== 'clear' ? st.vwood : 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else if (st.model === 'compact') { gl.uniform4f(u.uFoot, (CPB.x0 + CPB.x1) / 2, (CPB.y0 + CPB.y1) / 2, (CPB.x1 - CPB.x0) / 2, (CPB.y1 - CPB.y0) / 2); gl.uniform1f(u.uBot, CPB.z0); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
     if (st.jacket && this.jkOn && !(st.bare || window.__shotBare)) { const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD; items.push([this.jacket, G.chain(G.T(st.model === 'vintage' ? -0.43 : -0.40, -0.02, fz + 0.0004), G.Rz(0.34)), [0.3, 0.3, 0.3], 0.55, 0, 9, off]); }   /* 바닥 재킷: 받침 왼쪽 바닥에 살짝 비스듬히 */
     gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0);
     for (const [mesh, M, col, rough, metal, mode, emis, ex] of st.bare || window.__shotBare ? items.slice(1) : items) {      // bare: no table under the deck
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, rough); gl.uniform1f(u.uMetal, metal); gl.uniform1i(u.uMode, mode);
-      gl.uniform1f(u.uCoat, ex ? ex[0] : 0); gl.uniform1f(u.uAmb, ex ? ex[1] : 0);
+      gl.uniform1f(u.uCoat, ex ? ex[0] : 0); gl.uniform1f(u.uAmb, ex ? ex[1] : 0); gl.uniform1f(u.uChrome, ex && ex[2] ? 1 : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
+    gl.uniform1f(u.uChrome, 0);
     if (st.model === 'vintage') { // 상판 인쇄 글자 (해머톤 판 위 검정)
       const tu = this.txt.u; gl.useProgram(this.txt.p); gl.uniform1f(tu.uLine, st.toon === 2 ? 1 : 0); gl.uniformMatrix4fv(tu.uVP, false, cam.vp); gl.uniformMatrix4fv(tu.uM, false, G.ident());
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, VLBL[0], VLBL[1], VLBL[2], VLBL[3]); gl.uniform4f(tu.uInk, 0.02, 0.02, 0.02, 0.82);
@@ -619,7 +845,8 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, vin ? this.tex.vrear : this.tex.lrear); gl.uniform1i(tu.uTex, 0); gl.uniform4f(tu.uRect, R[0], R[1], R[2], R[3]); gl.uniform4f(tu.uInk, dk ? 0.88 : 0.03, dk ? 0.88 : 0.03, dk ? 0.86 : 0.03, dk ? 0.8 : 0.85);
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); const pm = vin ? this.m.vrPrint : this.m.lrPrint; gl.bindVertexArray(pm.vao); gl.drawArrays(gl.TRIANGLES, 0, pm.count); gl.depthMask(true); gl.disable(gl.BLEND); gl.uniform1f(tu.uBack, 0); }
     const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1], 0, null, 0, false, null, /^(lr|vr)/.test(Object.keys(m).find((k) => m[k] === it[0]) || '')]), ...(info ? [[m.disc, discM]] : [])] : null; /* 일러스트 선 그을 부품들 */
-    if (!info) { this._lid(st, common); if (OL) this.outline(OL, cam.vp, st.toon); return; }
+    if (!info) { this._clear(st, common); this._lid(st, common); if (OL) this.outline(OL, cam.vp, st.toon); return; }
+    if (this._xr) this._clear(st, common);   /* 엑스레이: 속 빛을 먼저, 판은 그 위에 (형 2026-12-09 '너무 하얘서 플레이를 못함' — 판·홈이 보여야 바늘을 놓음) */
     u = this.rec.u;
     gl.useProgram(this.rec.p); common(u); gl.uniformMatrix4fv(u.uM, false, discM);
     gl.uniform3fv(u.uWarp, info.warp); gl.uniform4fv(u.uScr, info.scr); gl.uniform1i(u.uNScr, info.nScr);
@@ -629,8 +856,10 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
     });
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tex.pd); gl.uniform1i(u.uPd, 8); gl.activeTexture(gl.TEXTURE0);   /* 내 사진 판: 8번 칸 (3번은 그림자) */
-    gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count);
-    this._lid(st, common);
+    { const clr = !!(this._clr && !st.toon); gl.uniform1f(u.uClear, clr ? 1 : 0); if (clr) { gl.uniform4fv(u.uVc, [0.05, 0.055, 0.065, 1]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (XRAY) gl.depthMask(false); }   /* 투명 기기면 판도 맑은 투명 바이닐 */
+      gl.bindVertexArray(m.disc.vao); if (clr && GLASSL) { gl.uniform1f(u.uClear, 2); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(u.uClear, 3); }   /* 크롬+유리: 판은 곱하기로 한 번, 라벨은 보통으로 한 번 */
+      gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); if (clr) { gl.disable(gl.BLEND); gl.depthMask(true); } }
+    if (!this._xr) this._clear(st, common); this._lid(st, common);
     if (OL) this.outline(OL, cam.vp, st.toon);
   }
 }

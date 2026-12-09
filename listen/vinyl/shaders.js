@@ -32,10 +32,12 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
   c += 4.0 * k * softbox(r, L3, vec3(0.0, 0.0, 1.0), vec2(0.34, 0.10), s) * vec3(0.85, 0.92, 1.0);
   return c;
 }
+uniform float uShSoft; /* 투명 기기: 유리 너머 바닥 그림자를 흐리고 연하게 (형 2026-12-09 '도드라진다, 블러에 약하게') */
 float shadow(vec3 P, vec3 N) {
   vec4 q = uLVP * vec4(P + N * 0.0012, 1.0); vec3 s = q.xyz / q.w * 0.5 + 0.5;
   if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
   float a = 0.0, t = 1.4 / 4096.0; /* 그림자 지도 4096 (형 2026-12-09) */   /* 원래 그림자로 되돌림 (형 2026-11-29: 부드럽게 하니 제품 표면이 뭉개짐) */
+  if (uShSoft > 0.5) { float b = 0.0, w = 5.0 / 4096.0; for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) b += texture(uShadow, vec3(s.xy + vec2(float(i) + 0.5 * float(j & 1), float(j)) * w, s.z - 0.0012)); return mix(1.0, b / 49.0, 0.55); }
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += texture(uShadow, vec3(s.xy + vec2(float(i), float(j)) * t, s.z - 0.0009));
   return a / 9.0;
 }
@@ -108,6 +110,8 @@ float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 *
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
 float wfbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += a * wnoise(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
 uniform sampler2D uJk; /* 바닥에 놓은 앨범 재킷 그림 (형 2026-12-06) */
+uniform float uChrome; /* 크롬 (형 12/9 '쨍한 크롬 반사'): 스튜디오 조명을 계산해서 비춤 — 위 큰 조명·세로 줄 조명·어두운 바닥 */
+uniform float uGlass; /* 유리 (형 2026-12-09 크롬+유리 시안): 정면은 맑고 모서리·휘는 면만 빛남 */
 uniform vec4 uFlat; /* 단색으로 칠하기 (선만 모드 구멍 등) — a > 0 일 때만 */
 void main() {
   if (uFlat.a > 0.0) { o = uFlat; return; }
@@ -180,6 +184,13 @@ void main() {
     alb *= 0.9 + 0.2 * hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px));
   }
   if (uToon > 0.5) { N = normalize(vN); if (!(uMode == 7 && uWoodOn > 0.5) && uMode != 9) alb = uCol; } /* 일러스트: 도장 입자·헤어라인·결·칠 얼룩 없이 원래 색 한 면 (형 2026-12-01) */
+  if (uChrome > 0.5) { vec3 V = normalize(uEye - vP), R = reflect(-V, N); float z = R.z, a = atan(R.y, R.x);
+    float top = smoothstep(0.50, 0.70, z), strip = smoothstep(0.90, 0.985, abs(sin(a * 2.0 + 0.6))) * smoothstep(-0.05, 0.25, z) * (1.0 - top), side = smoothstep(0.93, 0.99, abs(sin(a * 1.0 - 0.4))) * (1.0 - smoothstep(0.1, 0.45, abs(z - 0.1)));
+    float base = mix(0.015, 0.07, smoothstep(-0.8, 0.2, z)) * (1.0 - smoothstep(0.0, 0.2, abs(z - 0.18)) * 0.8);
+    float nv = max(dot(N, V), 0.0); vec3 c = alb * (base + 1.7 * top + 1.3 * strip + 0.9 * side) + alb * 0.04 * nv;
+    c *= mix(0.62, 1.0, shadow(vP, N));   /* 크롬 부품도 그림자를 받음 (형 12/9 '다른 부품은 그림자 없어 어색') */
+    o = vec4(tone(c), 1.0); return; }   /* 거울 쇠: 검정·흰 반사 줄무늬가 또렷하게 */
+  if (uGlass > 0.5) { vec3 V = normalize(uEye - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0); vec3 g = env(reflect(-V, N), 0.02) * (0.10 + 0.9 * fr) + vec3(0.85) * smoothstep(0.75, 1.0, 1.0 - nv); o = vec4(tone(g), clamp(0.035 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
 }`;
 
@@ -203,7 +214,7 @@ void main() {
 export const REC_FS = COMMON + `
 in vec3 vP, vN; in vec2 vQ; out vec4 o;
 uniform mat4 uM; uniform sampler2D uLut, uVis, uLabel; uniform sampler2D uPd; /* 내 사진 판 (형 2026-12-06: 미미 사진) */
-uniform float uRLo, uRHi, uRows, uRevEnd, uW, uDust; uniform vec4 uScr[12]; uniform int uNScr; uniform vec4 uVc; uniform vec3 uVc2; uniform vec4 uMonoA; uniform vec3 uMonoB;   /* 한 색 모드 라벨: 어두운 색(rgb)~밝은 색, a=켬 */   /* 판 색깔 (형 2026-12-06): a 0=검정 1=한 색 2=마블(rgb↔uVc2) */
+uniform float uRLo, uRHi, uRows, uRevEnd, uW, uDust, uClear; uniform vec4 uScr[12]; uniform int uNScr; uniform vec4 uVc; uniform vec3 uVc2; uniform vec4 uMonoA; uniform vec3 uMonoB;   /* 한 색 모드 라벨: 어두운 색(rgb)~밝은 색, a=켬 */   /* 판 색깔 (형 2026-12-06): a 0=검정 1=한 색 2=마블(rgb↔uVc2) */
 float lut(float r) {
   float x = clamp((r - uRLo) / (uRHi - uRLo), 0.0, 1.0) * 2047.0; int i = int(floor(x));
   return mix(texelFetch(uLut, ivec2(i, 0), 0).r, texelFetch(uLut, ivec2(min(i + 1, 2047), 0), 0).r, x - float(i));
@@ -219,6 +230,8 @@ void main() {
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
     if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114)));   /* 한 색 모드: 라벨도 그 색의 명암만 */
+    if (uClear > 1.5 && uClear < 2.5) { o = vec4(1.0); return; }   /* 곱하기 판: 라벨 자리는 그대로 둠 (다음 번에 라벨만 그림) */
+    if (uClear > 0.5 && uClear < 1.5) { float lm = dot(lab, vec3(0.299, 0.587, 0.114)); o = vec4(tone(vec3(0.10, 0.20, 0.32) * (0.35 + 1.1 * lm)), 0.55); return; }   /* 투명(엑스레이) 기기: 라벨 그림도 한 색 푸른빛으로 비침 (형 2026-12-09) */
     gAmb = 0.9; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */
   } else {
     float revs = lut(r);
@@ -275,5 +288,6 @@ void main() {
     if (uToon > 1.5) { float w = px * 1.2; c = vec3(0.03); if (inside > 0.5 && vis < 0.025) c = vec3(0.35); /* 곡 사이 홈만 (처음 들어가는 홈·끝나고 도는 홈은 빼고) */ if (abs(r - 0.0505) < w || abs(r - 0.1492) < w) c = vec3(3.0); if (vQ.x > 0.0 && r < 0.1492 && abs(vQ.y) < fwidth(vQ.y) * 1.1) c = vec3(3.0); /* 라벨 끝 → 바늘 시작점 한 줄: 판이 도는 게 보이게 (형 2026-12-04) */ } /* 선만: 라벨 경계·판 끝(바늘 놓는 끝선)은 흰 원, 곡 사이 빈 홈은 옅은 원 — 어디에 바늘을 놓을지 보이게 (형 2026-12-01) */
   }
   if (uToon > 0.5 && uToon < 1.5) c = toonShade(vP, N, uVc.a > 0.5 ? uVc.rgb : vec3(0.012), 1.0); /* 일러스트: 판은 고른 한 면 (색 판이면 그 색) */
-  o = vec4(tone(c), 1.0);
+  if (uClear > 2.5) discard; if (uClear > 1.5) { o = vec4(clamp(vec3(0.16) + tone(c) * 1.6, 0.0, 1.0), 1.0); return; }   /* 곱하기(멀티플라이) 판: 밑에 비치는 것을 어둡게 누름, 홈 반사는 덜 눌러 결이 보임 (형 12/9) */
+  o = vec4(tone(c), uClear > 0.5 ? 0.62 : 1.0);   /* 투명 기기 (형 2026-12-09 '판도 투명'): 판 몸통만 비침, 종이 라벨은 그대로 */
 }`;

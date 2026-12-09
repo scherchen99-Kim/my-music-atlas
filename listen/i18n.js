@@ -274,7 +274,7 @@ const D = {
   '70s TV': ['70년대 TV', '70年代テレビ', '70年代电视', 'TV de los 70'], 'Retro Modern TV': ['레트로 모던 TV', 'レトロモダンテレビ', '复古现代电视', 'TV retro moderna'],
   'One model': ['모델 하나', '1モデル', '单一型号', 'Un modelo'], 'Model 1': ['모델 1', 'モデル 1', '型号 1', 'Modelo 1'], 'Model 2': ['모델 2', 'モデル 2', '型号 2', 'Modelo 2'],
   'Back to the starting view · drag to rotate freely': ["처음 각도로 · 끌어서 자유롭게 돌리기", "最初の視点に戻る · ドラッグで自由に回転", "回到初始视角 · 拖动自由旋转", "Volver a la vista inicial · arrastra para girar"],
-  'Background': ['배경', '背景', '背景', 'Fondo'], 'Black': ['검정', '黒', '黑色', 'Negro'], 'Navy': ["네이비", "ネイビー", "藏青色", "Azul marino"], 'Blue': ['파랑', '青', '蓝色', 'Azul'],
+  'Background': ['배경', '背景', '背景', 'Fondo'], 'Black': ['검정', '黒', '黑色', 'Negro'], 'Navy': ["네이비", "ネイビー", "藏青色", "Azul marino"], 'Blue': ['파랑', '青', '蓝色', 'Azul'], 'Clear': ['투명', 'クリア', '透明', 'Transparente'],
   'Green': ['초록', '緑', '绿色', 'Verde'], 'Orange': ['주황', 'オレンジ', '橙色', 'Naranja'], 'Purple': ['보라', '紫', '紫色', 'Morado'], 'White': ['흰색', '白', '白色', 'Blanco'],
   'Realistic': ['실사', 'リアル', '写实', 'Realista'], 'Illustration (fill + line)': ['일러스트(색 + 선)', 'イラスト（塗り + 線）', '插画（填色 + 线条）', 'Ilustración (relleno + línea)'], 'Lines only': ['선만', '線のみ', '仅线条', 'Solo líneas'],
   'Walnut': ['월넛', 'ウォルナット', '胡桃木', 'Nogal'], 'Cherry': ['체리', 'チェリー', '樱桃木', 'Cerezo'], 'Bubinga': ['부빙가', 'ブビンガ', '巴花木', 'Bubinga'], 'Cream': ['크림', 'クリーム', '奶油色', 'Crema'], 'Grey': ['회색', 'グレー', '灰色', 'Gris'],
