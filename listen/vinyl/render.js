@@ -563,8 +563,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]], photo: [[0.02, 0.02, 0.022, 5]], mimi: [[0.02, 0.02, 0.022, 5]] }, vc0 = VC[st.vc] || [[0, 0, 0, 0]], vc2 = st.mono && !st.mono.keepDisc ? [0, 0, 0] : vc0[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     let vc = vc0; if (st.mono && !st.mono.keepDisc) vc = [st.mono.rec];   /* 한 색 모드: 판도 그 색의 한 단계 */
     if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);
-    if (st.mono) { const Mo = st.mono, BODY = [m.body, m.vPlinth, m.djBody, m.cBody], PLATE = [m.plate, m.vPlate, m.djPlate];   /* 한 색 모드 (형 2026-12-07): 바닥·본체·플래터·톤암·버튼·볼륨까지 고른 한 색의 명도 단계로 — 원목·다른 색 없음. 원래 밝기 순서는 지킴 */
+    if (st.mono) { const Mo = st.mono, BODY = [m.body, m.vPlinth, m.djBody, m.cBody], PLATE = [m.plate, m.vPlate, m.djPlate], CPB_ON = Mo.keepBody ? [] : [m.cSpk, m.cKnob, m.cKnobRing, ...(m.cBtn || [])];   /* 한 색 모드 (형 2026-12-07): 바닥·본체·플래터·톤암·버튼·볼륨까지 고른 한 색의 명도 단계로 — 원목·다른 색 없음. 원래 밝기 순서는 지킴 */
       for (let k = 0; k < items.length; k++) { const it = items[k]; if (it[5] === 9) continue; /* 바닥 재킷은 앨범 그대로 */ if (Mo.keepBody && (BODY.includes(it[0]) || PLATE.includes(it[0]))) continue; /* SET 뒤 본체 색을 바꾸면 본체는 그 색 */
+        if (CPB_ON.includes(it[0])) { items[k] = [it[0], it[1], it[0] === m.cKnobRing ? Mo.body.map((v) => v * 0.8) : Mo.body, it[3], it[4], it[5], it[6], it[7]]; continue; }   /* 형 2026-12-09: LP 4 볼륨·단추·스피커도 한 색 모드에서 몸체 색 */
         if (it[0] !== m.floor && !BODY.includes(it[0]) && !PLATE.includes(it[0])) continue;   /* 형 2026-12-07 '중요 부분만': 바닥·본체만, 톤암·버튼 등은 원래 색 */
         const c = it[0] === m.floor ? Mo.floor : BODY.includes(it[0]) ? Mo.body : PLATE.includes(it[0]) ? Mo.plate : Mo.map(it[2]);
         const e = it[6] && (it[6][0] + it[6][1] + it[6][2]) > 0 ? Mo.glow(it[6]) : it[6];
