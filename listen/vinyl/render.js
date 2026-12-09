@@ -500,6 +500,7 @@ export class Renderer {
     if (this._xr) { gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); gl.blendColor(0, 0, 0, 0.09); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
       for (const [mesh, M, a, mode] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, mode === 11 ? 11 : 0); gl.uniform3fv(u.uEmis, [0.035, 0.070, 0.115].map((v) => v * a / 0.13)); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }   /* 엑스레이: 투명 몸체도 같은 푸른빛 아주 옅게 */
       gl.depthMask(true); gl.disable(gl.BLEND); return; }
+    if (GLASSL && window.__apSmoke && !st.toon) { const [mb, Mb] = C.items[0]; gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.62); gl.uniform3fv(u.uCol, [0.012, 0.012, 0.014]); gl.uniform1i(u.uMode, 0); gl.uniformMatrix4fv(u.uM, false, Mb); gl.bindVertexArray(mb.vao); gl.drawArrays(gl.TRIANGLES, 0, mb.count); gl.disable(gl.BLEND); }   /* 형 2026-12-10 '투명은 색상·모션 위에서 별로 → 1번 스모크': 모션·색이 켜졌을 때만 몸체를 연기색 아크릴로 — 뒤 무늬가 어렴풋이만 비침, 기본 화면(Off)은 그대로 맑게 */
     if (GLASSL) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
       for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uGlass, mesh === this.m.vPlate ? 2 : 1); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
