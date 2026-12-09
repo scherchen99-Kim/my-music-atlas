@@ -145,7 +145,7 @@ const Q = new URLSearchParams(location.search);
   document.documentElement.classList.add('demo');
   addEventListener('DOMContentLoaded', () => { // 아이폰 사파리: 홈 화면에 추가하면 전체 화면 — 처음 한 번만 한 줄
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent); let seen = false; try { seen = !!localStorage.getItem('alA2HS'); } catch (e) {}
-    if (!ios || navigator.standalone || seen) return;
+    if (!ios || navigator.standalone || seen || (window.__apNative || (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apNow))) return; /* 형 2026-12-09: 설치한 앱 안에선 안 띄움 */
     const d = document.createElement('div'); d.className = 'a2hs'; d.innerHTML = '<span>Share → Add to Home Screen for full screen</span><button aria-label="Close">×</button>'; document.body.appendChild(d);
     d.querySelector('button').addEventListener('click', () => { d.remove(); try { localStorage.setItem('alA2HS', '1'); } catch (e) {} });
   });
