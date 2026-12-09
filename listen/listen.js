@@ -832,6 +832,7 @@ const touches = new Map();
 let pinchK = 1, lastTap = 0, vMoved = false;   /* vMoved: 고정 각도에서 손으로 옮겼으면 기본 자리로 끌어당기지 않음 (형 2026-12-07: TOP이 옆으로 치우치면 크기 그대로 옮기기) */
 const zoomedTouch = (e) => e.pointerType === 'touch' && pinchK < 0.95;
 canvas.addEventListener('pointerdown', (e) => {
+  if (e.isPrimary) camPre = { az: S.az, el: S.el, pan: [...S.pan], t: Date.now() }; /* 형 2026-12-09: 홈으로 나가는 손짓이 화면 돌리기로 읽혀 수평이 되던 것 → 나가기 직전 끌기는 되돌림 */
   try { canvas.setPointerCapture(e.pointerId); } catch (x) {}
   if (e.isPrimary) touches.clear(); /* 새 손짓의 첫 손가락: 지난 손짓에서 떨어진 걸 못 들은 손가락 기록 지움 (형 2026-11-30: 아이폰 FREE에서 확대만 되고 안 돌아감) */
   touches.set(e.pointerId, [e.clientX, e.clientY]);
@@ -880,7 +881,9 @@ canvas.addEventListener('pointermove', (e) => {
     drag.x = e.clientX; drag.y = e.clientY; return; }
   if (drag.type === 'orbit') { camT = null; /* 처음 장면이 끌려가는 손을 덮어쓰지 않게 */ S.az -= (e.clientX - drag.x) * 0.006; S.el = Math.max(0.02, Math.min(1.55, S.el + (e.clientY - drag.y) * 0.006)); drag.x = e.clientX; drag.y = e.clientY; }
 });
+let camPre = null, camRel = 0; addEventListener('visibilitychange', () => { if (!document.hidden || !camPre || !(drag || Date.now() - camRel < 1500) || Date.now() - camPre.t > 3000) return; if (window.__camLog) window.__camLog('undo swipe'); S.az = camPre.az; S.el = camPre.el; S.pan = camPre.pan; camT = null; drag = null; touches.clear(); camPre = null; }); /* 손 뗀 뒤 1.5초 안에(또는 끌던 중에) 앱이 숨겨지면, 3초 안에 시작한 끌기만 되돌림 */
 const release = () => {
+  camRel = Date.now();
   if (!drag) return;
   if (deck === 'radio' && radio && /^(rvol|rbtn|rwheel)$/.test(drag.type)) radioUp();
   if (drag.type === 'ant') antSave();
