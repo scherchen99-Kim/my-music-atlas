@@ -129,7 +129,8 @@ if (Q.get('am') === '1') {
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
   let pending = null, tip = null;
   const showTip = (on) => { if (!on) { if (tip) tip.style.display = 'none'; return; } if (!tip) { tip = document.createElement('div'); tip.textContent = 'Tap once for sound'; tip.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;padding:10px 16px;border-radius:14px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(tip); } tip.style.display = ''; clearTimeout(showTip.t); showTip.t = setTimeout(() => showTip(false), 4000); };
-  const seekF = (f, i) => { if ((f || 0) <= 0.01) return; const go = () => { const d = mk.currentPlaybackDuration || (A && A.tracks[i] && A.tracks[i].secs) || 0; if (d) mk.seekToTime(d * f).catch(() => {}); }; setTimeout(go, 600); };
+  const seekF = (f, i) => { if ((f || 0) <= 0.01) return; const t0 = Date.now(), my = (seekF.n = (seekF.n || 0) + 1); let lastTry = 0;   /* 형 2026-12-10 '1분30초에 바늘 놓았는데 처음부터': 0.6초 한 번만 옮기던 것 — 곡이 실제로 흐를 때까지 기다렸다가 그 자리에 닿을 때까지 다시 옮김 (최대 8초) */
+    const tick = () => { if (my !== seekF.n || !mk || Date.now() - t0 > 8000) return; if (mk.nowPlayingItemIndex !== i) return void setTimeout(tick, 250); const d = mk.currentPlaybackDuration || 0, cur = mk.currentPlaybackTime || 0; if (!d || !mk.isPlaying) return void setTimeout(tick, 250); const t = d * f; if (Math.abs(cur - t) < 2.5) return; if (Date.now() - lastTry > 1200) { lastTry = Date.now(); mk.seekToTime(t).catch(() => {}); } setTimeout(tick, 250); }; setTimeout(tick, 150); };
   const blocked = (i, f) => { pending = { i, f }; showTip(true); };
   const go = (i, f) => { /* 누른 순간 그대로 (await 없이) */ const p = mk.nowPlayingItemIndex === i && mk.nowPlayingItem ? mk.play() : mk.changeToMediaAtIndex(i); Promise.resolve(p).then(() => { pending = null; seekF(f, i); if (want && !mk.isPlaying) return mk.play(); }).catch((e) => { if (TOUCH && want) blocked(i, f); });
     if (!TOUCH) setTimeout(() => { if (want && !pending && mk && !mk.isPlaying && state() === 'stopped') mk.play().catch(() => {}); }, 3000); /* 형 2026-12-09 '애플 재생 안 됨': 곡을 바꿨는데 0:00 '정지'로 서 있으면 한 번 더 재생 */ };
@@ -159,7 +160,7 @@ if (Q.get('am') === '1') {
     if (p === '/rl/now') return J(now());
     if (p === '/rl/tracks' && cont) { const n = now(); return J({ ok: true, album: n.line3, artist: n.line2, tracks: [{ title: n.line1 }] }); }
     if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
-    if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false });
+    if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false }); if (a !== 'play') seekF.n = (seekF.n || 0) + 1;
       if (a === 'pause') { want = false; pending = null; mk.pause(); }
       else if (a === 'play') { want = true; hushRoon(); /* 첫 곡에 바늘을 놓으면 여기로 옴 — Roon도 멈춰야 두 군데서 안 남 (형 2026-12-07) */ if (queued) mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); else return start(0, 0).then(() => J({ ok: true })); }
       else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; hushRoon(); mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); } }
@@ -167,7 +168,7 @@ if (Q.get('am') === '1') {
       else if (a === 'next') mk.skipToNextItem().catch(() => {});
       else if (a === 'previous') mk.skipToPreviousItem().catch(() => {});
       return J({ ok: true }); }
-    if (p === '/rl/seek') { if (mk) { const d = mk.currentPlaybackDuration || 0; mk.seekToTime(d * (b.fraction || 0)).catch(() => {}); } return J({ ok: true }); }
+    if (p === '/rl/seek') { seekF.n = (seekF.n || 0) + 1; /* 앞서 기다리던 자리 옮기기 취소 */ if (mk) { const d = mk.currentPlaybackDuration || 0; mk.seekToTime(d * (b.fraction || 0)).catch(() => {}); } return J({ ok: true }); }
     if (p === '/rl/volume') { { const v = Math.max(0, Math.min(100, Number(b.value) || 0)); if (mk) mk.volume = v / 100; try { localStorage.setItem('apVol', String(Math.round(v))); } catch (e) {} } return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true })).catch(() => J({ ok: false }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 앨범 판의 Roon 칸은 진짜 Roon으로 */
