@@ -1,3 +1,4 @@
+/* 형 2026-12-10 볼륨 기억 */ const apVol0 = () => { try { const v = localStorage.getItem('apVol'); return v != null && +v >= 0 && +v <= 100 ? +v / 100 : 0.6; } catch (e) { return 0.6; } };
 /* Apple Music (형 2026-12-07): MusicKit JS로 감상실에서 Apple Music 앨범을 재생.
    - window.apAM: 앨범 판의 Apple Music 칸이 씀 (로그인 · 검색 · 내 보관함). 언제나 있음, MusicKit은 처음 쓸 때 불러옴
    - ?am=1 이면 감상실이 묻는 주소(/rl/now, /rl/control, /api/play …)에 이 파일이 대신 답함 — demo-shim과 같은 방식
@@ -22,7 +23,7 @@ const loadMK = () => mkP || (mkP = (async () => {
   const tk = await real(TOKEN, { cache: 'no-store' }).then((r) => r.json());
   if (!window.MusicKit) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = SDK; s.async = true; s.onload = ok; s.onerror = () => no(new Error('sdk')); document.head.appendChild(s); });
   if (!window.MusicKit || !window.MusicKit.configure) await new Promise((ok) => document.addEventListener('musickitloaded', ok, { once: true }));
-  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' }, suppressErrorDialog: true /* Apple 기본 오류 창(영어 'The request is not allowed…') 끔 — 소리 막힘은 우리 'Tap once for sound' 안내로 (형 2026-12-08) */ }); devTok = tk.token;
+  mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' }, suppressErrorDialog: true /* Apple 기본 오류 창(영어 'The request is not allowed…') 끔 — 소리 막힘은 우리 'Tap once for sound' 안내로 (형 2026-12-08) */ }); try { const sv = +localStorage.getItem('apVol'); mk.volume = localStorage.getItem('apVol') != null && sv >= 0 && sv <= 100 ? sv / 100 : 0.6; } catch (e) {}   /* 형 2026-12-10 '볼륨 기억, 매번 풀로 떠서 깜짝': 마지막 볼륨으로 시작 (없으면 60) */ devTok = tk.token;
   if (NAU() && !mk.isAuthorized) useTok(mk, await natTok(tk.token, false));   /* 이미 허용했으면 묻지 않고 바로 */
   return mk;
 })().catch((e) => { mkP = null; throw e; }));
@@ -147,10 +148,10 @@ if (Q.get('am') === '1') {
     if (mk.isPlaying || (want && !pending && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; /* 아이폰이 막아 '한 번 누르기'를 기다리는 중엔 재생 아님 (형 2026-12-08) */ if (s === P.paused) return 'paused'; return 'stopped'; };
   const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
     if (cont && it) { const a = it.attributes || {}; return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: a.name || it.title || '', line2: a.artistName || '', line3: a.albumName || '', cover: art(a.artwork, 600), format: 'Apple Music', seek: mk.currentPlaybackTime || 0, length: mk.currentPlaybackDuration || 0,
-      volume: { type: 'number', value: Math.round((mk.volume ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */
+      volume: { type: 'number', value: Math.round((mk.volume ?? apVol0()) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */
     return { ok: true, zone: 'apple', selected: 'apple', state: state(), aidx: mk && mk.nowPlayingItem ? idx() : undefined, composer: (t && t.comp) || '', /* 형 2026-12-10: 작곡가 */ /* 형 2026-12-09 '같은 이름 곡(City of Stars 둘)': 곡 번호를 바로 */ line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
       seek: (mk && mk.currentPlaybackTime) || 0, length: (mk && mk.currentPlaybackDuration) || (t && t.secs) || 0,
-      volume: { type: 'number', value: Math.round(((mk && mk.volume) ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: true, next: true, pause: true, play: true } }; };
+      volume: { type: 'number', value: Math.round(((mk && mk.volume) ?? apVol0()) * 100), min: 0, max: 100, muted: false }, can: { prev: true, next: true, pause: true, play: true } }; };
   window.fetch = (u, opt = {}) => {
     let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}
     let b = {}; try { b = opt.body ? JSON.parse(opt.body) : {}; } catch (e) {}
@@ -167,7 +168,7 @@ if (Q.get('am') === '1') {
       else if (a === 'previous') mk.skipToPreviousItem().catch(() => {});
       return J({ ok: true }); }
     if (p === '/rl/seek') { if (mk) { const d = mk.currentPlaybackDuration || 0; mk.seekToTime(d * (b.fraction || 0)).catch(() => {}); } return J({ ok: true }); }
-    if (p === '/rl/volume') { if (mk) mk.volume = Math.max(0, Math.min(100, Number(b.value) || 0)) / 100; return J({ ok: true }); }
+    if (p === '/rl/volume') { { const v = Math.max(0, Math.min(100, Number(b.value) || 0)); if (mk) mk.volume = v / 100; try { localStorage.setItem('apVol', String(Math.round(v))); } catch (e) {} } return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true })).catch(() => J({ ok: false }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 앨범 판의 Roon 칸은 진짜 Roon으로 */
       const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind(); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }

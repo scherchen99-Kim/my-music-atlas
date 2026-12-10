@@ -791,7 +791,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     this._xr = XRAY && this._clr && this._xrN != null ? items.splice(XRAY_ALL ? 1 : this._xrN) : null; this._xrN = null;   /* XRAY_ALL: 톤암·스핀들·발까지 기기 전체를 엑스레이로 (바닥만 남김) */   /* 엑스레이: 속 부품은 그림자·불투명 그리기에서 빼고 _clear에서 빛으로 겹쳐 그림 */
     const VC = { red: [[0.40, 0.004, 0.006, 1]], blue: [[0.008, 0.04, 0.26, 1]], yellow: [[0.66, 0.36, 0.006, 1]], white: [[0.62, 0.61, 0.58, 1]], marble: [[0.62, 0.61, 0.58, 2], [0.012, 0.012, 0.013]], swirl: [[0.62, 0.12, 0.20, 3]], spiral: [[0.62, 0.61, 0.58, 4], [0.012, 0.012, 0.013]], photo: [[0.02, 0.02, 0.022, 5]], mimi: [[0.02, 0.02, 0.022, 5]] }, vc0 = VC[st.vc] || [[0, 0, 0, 0]], vc2 = st.mono && !st.mono.keepDisc ? [0, 0, 0] : vc0[1] || [0, 0, 0];   /* 판 색깔 (형 2026-12-06) */
     let vc = vc0; if (st.mono && !st.mono.keepDisc) vc = [st.mono.rec];   /* 한 색 모드: 판도 그 색의 한 단계 */
-    if (info && !this._clr) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);   /* 투명 판은 검은 옆테 없음 */
+    if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);   /* 투명 판은 검은 옆테 없음 */
     if (st.mono) { const Mo = st.mono, BODY = [m.body, m.vPlinth, m.djBody, m.cBody], PLATE = [m.plate, m.vPlate, m.djPlate], CPB_ON = Mo.keepBody ? [] : [m.cSpk, m.cKnob, m.cKnobRing, ...(m.cBtn || [])];   /* 한 색 모드 (형 2026-12-07): 바닥·본체·플래터·톤암·버튼·볼륨까지 고른 한 색의 명도 단계로 — 원목·다른 색 없음. 원래 밝기 순서는 지킴 */
       for (let k = 0; k < items.length; k++) { const it = items[k]; if (it[5] === 9) continue; /* 바닥 재킷은 앨범 그대로 */ if (Mo.keepBody && (BODY.includes(it[0]) || PLATE.includes(it[0]))) continue; /* SET 뒤 본체 색을 바꾸면 본체는 그 색 */
         if (CPB_ON.includes(it[0])) { items[k] = [it[0], it[1], it[0] === m.cKnobRing ? Mo.body.map((v) => v * 0.8) : Mo.body, it[3], it[4], it[5], it[6], it[7]]; continue; }   /* 형 2026-12-09: LP 4 볼륨·단추·스피커도 한 색 모드에서 몸체 색 */
@@ -861,7 +861,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
     });
     gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tex.pd); gl.uniform1i(u.uPd, 8); gl.activeTexture(gl.TEXTURE0);   /* 내 사진 판: 8번 칸 (3번은 그림자) */
-    { const clr = !!(this._clr && !st.toon); gl.uniform1f(u.uClear, clr ? 1 : 0); if (clr) { gl.uniform4fv(u.uVc, [0.05, 0.055, 0.065, 1]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (XRAY) gl.depthMask(false); }   /* 투명 기기면 판도 맑은 투명 바이닐 */
+    { const clr = false && !!(this._clr && !st.toon);   /* 형 2026-12-10 'LP판이랑 라벨은 원래 재질 살리자 투명하지 말고': 투명 기기여도 판·라벨은 보통 그대로 (되살리려면 false && 지우기) */ gl.uniform1f(u.uClear, clr ? 1 : 0); if (clr) { gl.uniform4fv(u.uVc, [0.05, 0.055, 0.065, 1]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (XRAY) gl.depthMask(false); }   /* 투명 기기면 판도 맑은 투명 바이닐 */
       gl.bindVertexArray(m.disc.vao); if (clr && GLASSL) { gl.uniform1f(u.uClear, 2); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(u.uClear, 3); }   /* 크롬+유리: 판은 곱하기로 한 번, 라벨은 보통으로 한 번 */
       gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); if (clr) { gl.disable(gl.BLEND); gl.depthMask(true); } }
     if (!this._xr) this._clear(st, common); this._lid(st, common);
