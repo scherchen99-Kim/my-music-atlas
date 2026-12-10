@@ -153,6 +153,7 @@ const D = {
   'Search': ['검색', '検索', '搜索', 'Buscar'],
   'Beyond the familiar — recordings our editor has gathered over many years.': ['널리 알려진 곡 너머, Analog Play 편집자가 오랜 시간 찾아 모은 음반들.', 'よく知られた曲の先へ。編集者が長い時間をかけて集めてきた録音。', '越过耳熟能详的曲目——这是编辑多年来搜集的录音。', 'Más allá de lo conocido: grabaciones que nuestro editor ha reunido durante años.'],
   'Updated every Monday': ['매주 월요일 새로 바뀝니다', '毎週月曜日に更新', '每周一更新', 'Se actualiza cada lunes'],
+  'Popular': ['대중음악', 'ポピュラー', '流行音乐', 'Popular'],
   'This week': ['이번 주', '今週', '本周', 'Esta semana'],
   'Discovery': ['디스커버리', 'ディスカバリー', '发现', 'Descubrir'], 'Shuffle': ['섞기', 'シャッフル', '随机', 'Mezclar'], 'All': ['전체', 'すべて', '全部', 'Todo'],
   'Essentials': ['명반', '名盤', '经典专辑', 'Esenciales'],
