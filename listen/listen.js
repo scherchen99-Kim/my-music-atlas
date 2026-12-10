@@ -1908,7 +1908,7 @@ const LBL_DOTS = ''   /* 형 2026-12-07: 아이폰도 색 줄엔 색만 — 꾸�
 /* 목록이 길면 아래 화살표 (형 2026-12-06): 더 있다는 표시, 누르면 한 화면 내려감, 끝까지 내리면 사라짐 */
 /* 고르기 창: 창 밖을 누르면 닫힘 (형 2026-12-07 아이폰: 판 색 창은 아래 단추로만 닫혔음) — 여는 단추를 누르면 그 단추가 알아서 닫음 */
 function popOff(pop, anchor) { setTimeout(() => { const off = (e) => { if (!pop.isConnected) { removeEventListener('pointerdown', off, true); return; } if (!pop.contains(e.target) && !(anchor && anchor.contains(e.target))) { pop.remove(); removeEventListener('pointerdown', off, true); } }; addEventListener('pointerdown', off, true); }, 0); }
-function lbMore(pop) { requestAnimationFrame(() => { if (pop.scrollHeight <= pop.clientHeight + 4) return; const m = document.createElement('button'); m.type = 'button'; m.className = 'lbmore'; m.setAttribute('aria-label', 'More');
+function lbMore(pop) { const fit = () => { try { const r = pop.getBoundingClientRect(); if (pop.style.bottom && r.top < 8) { pop.style.boxSizing = 'border-box'; pop.style.maxHeight = Math.max(80, r.bottom - 8) + 'px'; } } catch (e) {} }; fit(); /* 형 2026-12-11 '가로형에서 맨 위 음반 선택을 할 수 없어': 위로 여는 창이 화면 위로 잘리면 높이를 화면 안으로 줄이고 안에서 스크롤 */ requestAnimationFrame(() => { fit(); if (pop.scrollHeight <= pop.clientHeight + 4) return; const m = document.createElement('button'); m.type = 'button'; m.className = 'lbmore'; m.setAttribute('aria-label', 'More');
   m.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>'; pop.appendChild(m);
   const upd = () => m.classList.toggle('end', pop.scrollTop + pop.clientHeight >= pop.scrollHeight - 6); pop.addEventListener('scroll', upd, { passive: true }); upd();
   m.addEventListener('click', (e) => { e.stopPropagation(); pop.scrollBy({ top: pop.clientHeight * 0.8, behavior: 'smooth' }); }); }); }
