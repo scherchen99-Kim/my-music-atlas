@@ -641,7 +641,7 @@ const sideKey = () => (sideOn() ? 's' + lpSide : sideList() ? 't' : 'x');
 const tno = (i) => { const k = sideList() ? sideK(album.tracks) : 0; return k ? (i < k ? 'A' + (i + 1) : 'B' + (i - k + 1)) : String(i + 1).padStart(2, '0'); };
 function buildSide() { const T = album ? album.tracks : [], k = sideOn() ? sideK(T) : 0, lo = k && lpSide ? k : 0, hi = k && !lpSide ? k : T.length, b = makeRecord(T.slice(lo, hi)); setSide(k ? (lpSide ? 'B' : 'A') : ''); /* 라벨 글자: 다음 setRecord 때 새로 그림 */ b.off = lo; b.key = sideKey(); return b; }
 function listFill() { const a = album; if (!a) return; const k = sideList() ? sideK(a.tracks) : 0;
-  $('list').innerHTML = a.tracks.map((t, i) => (k && (i === 0 || i === k) ? '<div class="side-h">SIDE ' + (i ? 'B' : 'A') + '</div>' : '') + '<button data-i="' + i + '"><i>' + tno(i) + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
+  hud.lci = null; $('list').innerHTML = a.tracks.map((t, i) => (k && (i === 0 || i === k) ? '<div class="side-h">SIDE ' + (i ? 'B' : 'A') + '</div>' : '') + '<button data-i="' + i + '"><i>' + tno(i) + '</i><span>' + String(t.title).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])) + '</span></button>').join('');
   buildStrip(a); }
 function sideSync() { if (!rec || !album || flip || rec.key === sideKey()) return; rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); }   /* 설정·기기가 바뀌면 판·목록 다시 */
 const TAP_PLAY = false; /* 형 2026-12-09 '판 아무 데나 누르면 바늘이 와서 재생 — 어색': 재생은 바늘을 들어 놓을 때만. 되살리기 = true */
@@ -805,7 +805,7 @@ function hud() {
     $('m-tt').textContent = on ? album.title : 'Nothing playing'; $('m-ar').textContent = on ? (album.artist || '') : 'Load an album with the 3D button in album details'; }
   const w = where();
   const ci = cue && cue.idx != null ? cue.idx : hold && hold.idx >= 0 ? hold.idx : w ? w.idx : -1; // 고른 곡으로 가는 동안엔 그 곡을 밝게
-  document.querySelectorAll('#list button').forEach((b) => b.classList.toggle('cur', +b.dataset.i === ci)); stripCur(ci);
+  document.querySelectorAll('#list button').forEach((b) => b.classList.toggle('cur', +b.dataset.i === ci)); stripCur(ci); if (ci >= 0 && ci !== hud.lci) { const L = $('list'), b = L && L.querySelector('button[data-i="' + ci + '"]'); if (b && L.clientHeight && Date.now() - (L.__us || 0) > 4000) { const t = b.getBoundingClientRect().top - L.getBoundingClientRect().top + L.scrollTop, h = b.offsetHeight; if (t < L.scrollTop + 8 || t + h > L.scrollTop + L.clientHeight - 8) L.scrollTo({ top: Math.max(0, t - L.clientHeight * 0.3), behavior: hud.lci == null ? 'auto' : 'smooth' }); } hud.lci = ci; }   /* 형 2026-12-10 '22번 곡 골랐는데 안 뜸': 지금 곡이 목록 밖이면 목록을 그 곡까지 내림 (형이 방금 목록을 굴렸으면 4초 기다림) */
   $('i-nt').textContent = w ? (album.tracks[w.idx] ? album.tracks[w.idx].title : now.line1) : album && album.tracks && album.tracks[0] ? album.tracks[0].title || '' : (now && now.ok && now.line1 ? now.line1 : ''); /* Roon이 다른 판을 틀고 있으면 그 곡명을 이 판 표지·연주자와 섞지 않음 — 올려 둔 판의 첫 곡 (형 2026-12-06) */
   $('i-st').textContent = w ? (now.state === 'playing' ? 'NOW PLAYING' : now.state === 'paused' ? 'PAUSED' : 'STOPPED') : (now && now.ok && now.line3 ? 'NOW PLAYING · ' + now.line3 : '');
   $('i-bar').style.width = w ? (Math.min(1, w.frac) * 100).toFixed(1) + '%' : '0%';
@@ -921,7 +921,7 @@ function cueTo(r, idx) {
   } catch (err) { apT('cue err ' + (err && err.message)); me.land(); } };
   cue.raf = requestAnimationFrame(step);
 }
-$('list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !rec || flip) return; const bi = +b.dataset.i;
+for (const ev of ['wheel', 'touchmove']) $('list').addEventListener(ev, () => { $('list').__us = Date.now(); }, { passive: true }); $('list').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || !rec || flip) return; const bi = +b.dataset.i;
   if (deck === 'lp' && sideOn() && sideOf(bi) !== lpSide) { document.querySelectorAll('#list button').forEach((x) => x.classList.toggle('cur', x === b)); startFlip(sideOf(bi), bi); return; } /* 다른 면 곡 = 판 뒤집고 그 곡으로 */
   const t = rec.tr[bi - (rec.off || 0)]; if (!t) return;
   document.querySelectorAll('#list button').forEach((x) => x.classList.toggle('cur', x === b));
