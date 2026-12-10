@@ -72,7 +72,7 @@ if (Q.get('am') === '1') {
     const x = ((r.data || {}).data || [])[0]; if (!x) throw new Error('album');
     const T = (((x.relationships || {}).tracks || {}).data || []).filter((t) => t.type !== 'music-videos' && t.type !== 'library-music-videos');
     A = { id: 'am-' + AID, kind: 'apple', title: x.attributes.name || '', artist: x.attributes.artistName || '', cover: art(x.attributes.artwork, 1000), year: String(x.attributes.releaseDate || '').slice(0, 4), format: 'Apple Music',
-      tracks: T.map((t) => ({ title: t.attributes.name || '', secs: Math.round((t.attributes.durationInMillis || 0) / 1000) })) };
+      tracks: T.map((t) => ({ title: t.attributes.name || '', comp: t.attributes.composerName || '', secs: Math.round((t.attributes.durationInMillis || 0) / 1000) })) };
     return A; })();
   let albumP = getA(AID); /* 이어 듣기로 다음 앨범을 틀면 바뀜 (형 2026-12-09) */
   albumP.catch(() => {});
@@ -148,7 +148,7 @@ if (Q.get('am') === '1') {
   const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
     if (cont && it) { const a = it.attributes || {}; return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: a.name || it.title || '', line2: a.artistName || '', line3: a.albumName || '', cover: art(a.artwork, 600), format: 'Apple Music', seek: mk.currentPlaybackTime || 0, length: mk.currentPlaybackDuration || 0,
       volume: { type: 'number', value: Math.round((mk.volume ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */
-    return { ok: true, zone: 'apple', selected: 'apple', state: state(), aidx: mk && mk.nowPlayingItem ? idx() : undefined, /* 형 2026-12-09 '같은 이름 곡(City of Stars 둘)': 곡 번호를 바로 */ line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
+    return { ok: true, zone: 'apple', selected: 'apple', state: state(), aidx: mk && mk.nowPlayingItem ? idx() : undefined, composer: (t && t.comp) || '', /* 형 2026-12-10: 작곡가 */ /* 형 2026-12-09 '같은 이름 곡(City of Stars 둘)': 곡 번호를 바로 */ line1: (t && t.title) || (it && it.title) || '', line2: A ? A.artist : '', line3: A ? A.title : '', format: mk && !mk.isAuthorized ? 'Apple Music · Preview' : 'Apple Music',
       seek: (mk && mk.currentPlaybackTime) || 0, length: (mk && mk.currentPlaybackDuration) || (t && t.secs) || 0,
       volume: { type: 'number', value: Math.round(((mk && mk.volume) ?? 0.6) * 100), min: 0, max: 100, muted: false }, can: { prev: true, next: true, pause: true, play: true } }; };
   window.fetch = (u, opt = {}) => {
