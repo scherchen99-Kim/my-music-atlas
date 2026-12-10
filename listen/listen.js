@@ -1341,6 +1341,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     if (deck === 'tv') { if (a === 'prev') tvTune(tvS.ch - 1); else if (a === 'next') tvTune(tvS.ch + 1); else if (a === 'play') { tvPower(!tvS.on); powerSnd(tvS.on); } else if (tvS.on) { tvPower(false); powerSnd(false); } }
     else if (RAD()) { if (a === 'prev') radioSeek(-1); else if (a === 'next') radioSeek(1); else if (a === 'play') { if (!tuner.on) { const st = tuner.station(); if (!st) tuner.tune(tuner.list[0].f); } powerSnd(tuner.power()); } else if (tuner.on) { tuner.power(false); powerSnd(false); } }
     else cdButton({ prev: 0, play: 1, stop: 2, next: 3 }[a]); });
+  { let optT = 0; pp.addEventListener('pointerdown', () => { clearTimeout(optT); optT = setTimeout(() => { if (tab) { tab = ''; drawOpt(); } }, 3500); }, true); } /* 형 2026-12-10 '고른 뒤 남아 있는 게 보기 싫음': 마지막으로 만지고 3.5초 뒤 선택지 줄 저절로 숨김 (다시 누르면 다음 것은 그대로) */
   /* 재질 = 상자(면 명암), 색 = 같은 상자(면을 그 색으로, 형: 물방울은 안 어울려) — 왼쪽 두 칸과 같은 선 아이콘 (형 2026-12-03: 원형 말고 통일) */
   const lookSvg = (t) => { const f = t === '0' ? ['url(#lkg)', '#a3a3a7', '#58585c'] : t === '1' ? ['none', '#e4e4e6', 'none'] : ['none', 'none', 'none'];
     return '<svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#bdbdc1"/></linearGradient></defs><path fill="' + f[0] + '" d="M12 2.8l8 4.6-8 4.6-8-4.6z"/><path fill="' + f[1] + '" d="M4 7.4v9.2l8 4.6V12z"/><path fill="' + f[2] + '" d="M20 7.4v9.2l-8 4.6V12z"/></svg>'; };
