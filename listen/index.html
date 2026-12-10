@@ -775,6 +775,8 @@ html:not(.phone) .views .skins button[data-tsopen],html:not(.phone) .views .skin
 /* 형 2026-12-10 '왼쪽 아이콘만 색·크기 다름 → 통일': 재킷 바닥 단추도 옆 튜닝 단추와 같은 28px 어두운 동그라미·흰 선 18px, 흐리게 하지 않음 */
 html:not(.phone) #tune .v-jk{width:28px!important;height:28px!important;min-width:28px!important;border-radius:50%!important;background:rgba(20,20,22,.6)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important;opacity:1!important;display:inline-grid!important;place-items:center!important;padding:0!important;border:0!important}
 html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill:none!important;stroke:#fff!important;stroke-width:1.5!important;opacity:1!important}
+
+.info .np .cp{font-size:13px;line-height:1.35;opacity:.7;margin:2px 0 3px}.info .np .cp:empty{display:none} /* 형 2026-12-11: 작곡가 전체 이름 (Wolfgang Amadeus Mozart) */
 </style>
 </head>
 <body>
@@ -784,7 +786,7 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
  <div class="ar" id="h-al"></div>
  <div class="tt" id="h-tt"></div>
  <div class="meta" id="i-meta"></div>
- <div class="np"><div class="lb" id="i-st">NOW PLAYING</div><div class="nt" id="i-nt"></div>
+ <div class="np"><div class="lb" id="i-st">NOW PLAYING</div><div class="cp" id="i-cp"></div><div class="nt" id="i-nt"></div>
   <div class="bar"><i id="i-bar"></i></div><div class="tm" id="h-tm"></div></div>
 </aside>
 <button class="close" id="close" aria-label="Close">×</button><button class="uitog" id="uitog" aria-label="Hide text" title="Hide / show text"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
@@ -797,6 +799,6 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1332"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1333"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
