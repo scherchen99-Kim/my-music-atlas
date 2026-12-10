@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=38'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=69'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=70'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1497,7 +1497,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     let pk = null, pkK = 'pop', pkE = ''; try { const v = JSON.parse(localStorage.getItem('apPk') || '{}'); if (v.k === 'cls' || v.k === 'disc') pkK = v.k; pkE = v.e || ''; } catch (e) {}
     const pkLoad = (cb) => { fetch('picks.json?v=1').then((r) => r.json()).then((d) => { pk = d; }).catch(() => { pk = { pop: [], cls: [] }; }).then(cb); };
     const pkCur = () => { const E = (pk && pk[pkK]) || []; return E.find((x) => x.era === pkE) || E[0]; };
-    const pkHead = () => '<div class="pk-hd"><div class="pk-k">' + [['pop', 'Popular'] /* 형 2026-12-11 이름 */, ['cls', 'Classical'], ['disc', 'Discovery']].map(([k, n]) => '<button type="button" data-pkk="' + k + '"' + (k === pkK ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="pk-e">' + (pkK === 'disc' ? DKG.map((g) => '<button type="button" data-dkg="' + g + '"' + (g === dkG ? ' class="on"' : '') + '>' + g + '</button>').join('') : '') + ((pkK !== 'disc' && pk && pk[pkK]) || []).map((x) => '<button type="button" data-pke="' + x.era + '"' + (x === pkCur() ? ' class="on"' : '') + '>' + x.era + '</button>').join('') + '</div></div>';
+    const pkHead = () => '<div class="pk-hd"><div class="pk-k">' + [['pop', 'Popular'] /* 형 2026-12-11 이름 */, ['cls', 'Classical'], ['disc', 'Classical Discovery'] /* 형 2026-12-11: 장르 오해 없게 */].map(([k, n]) => '<button type="button" data-pkk="' + k + '"' + (k === pkK ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div><div class="pk-e">' + (pkK === 'disc' ? DKG.map((g) => '<button type="button" data-dkg="' + g + '"' + (g === dkG ? ' class="on"' : '') + '>' + g + '</button>').join('') : '') + ((pkK !== 'disc' && pk && pk[pkK]) || []).map((x) => '<button type="button" data-pke="' + x.era + '"' + (x === pkCur() ? ' class="on"' : '') + '>' + x.era + '</button>').join('') + '</div></div>';
     const pkX = (x) => ({ title: x.t, artist: x.a + (x.y ? ' · ' + x.y : ''), img: x.img });
     const pkBody = (H, after) => { if (!pk) { pkLoad(after); return '<p class="al-note">Loading…</p>'; } if (pkK === 'disc') return pkHead() + dkBody(after); const c = pkCur(); return pkHead() + (c ? H(c.al) : ''); };
     const pkTap = (e, redraw) => { const pb = e.target.closest('[data-pkk],[data-pke]'); if (pb) { if (pb.dataset.pkk) { pkK = pb.dataset.pkk; pkE = ''; } else pkE = pb.dataset.pke; try { localStorage.setItem('apPk', JSON.stringify({ k: pkK, e: pkE })); } catch (x) {} redraw(); setTimeout(() => document.querySelectorAll('.pk-e .on').forEach((b) => { const r = b.parentNode; r.scrollLeft = b.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; }), 0); return true; } return false; };   /* 고른 시대 칸이 가운데 보이게 */
