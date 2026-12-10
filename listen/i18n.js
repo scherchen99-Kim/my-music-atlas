@@ -151,6 +151,11 @@ const D = {
   'Title A–Z': ['제목 가나다순', 'タイトル順', '按标题', 'Título A–Z'],
   'Artist A–Z': ['아티스트 가나다순', 'アーティスト順', '按艺术家', 'Artista A–Z'],
   'Search': ['검색', '検索', '搜索', 'Buscar'],
+  'Beyond the familiar — recordings our editor has gathered over many years.': ['널리 알려진 곡 너머, Analog Play 편집자가 오랜 시간 찾아 모은 음반들.', 'よく知られた曲の先へ。編集者が長い時間をかけて集めてきた録音。', '越过耳熟能详的曲目——这是编辑多年来搜集的录音。', 'Más allá de lo conocido: grabaciones que nuestro editor ha reunido durante años.'],
+  'Updated every Monday': ['매주 월요일 새로 바뀝니다', '毎週月曜日に更新', '每周一更新', 'Se actualiza cada lunes'],
+  'This week': ['이번 주', '今週', '本周', 'Esta semana'],
+  'Discovery': ['디스커버리', 'ディスカバリー', '发现', 'Descubrir'], 'Shuffle': ['섞기', 'シャッフル', '随机', 'Mezclar'], 'All': ['전체', 'すべて', '全部', 'Todo'],
+  'Essentials': ['명반', '名盤', '经典专辑', 'Esenciales'],
   /* Apple Music 칸 (형 2026-12-07) */
   'Sign in to play full albums.': ['로그인하면 앨범 전체를 들을 수 있습니다.', 'サインインするとアルバム全体を再生できます。', '登录后可播放完整专辑。', 'Inicia sesión para escuchar álbumes completos.'],
   'Sign in to Apple Music': ['Apple Music 로그인', 'Apple Music にサインイン', '登录 Apple Music', 'Iniciar sesión en Apple Music'],
