@@ -158,7 +158,7 @@ const D = {
   'Popular': ['대중음악', 'ポピュラー', '流行音乐', 'Popular'],
   'This week': ['이번 주', '今週', '本周', 'Esta semana'],
   'Discovery': ['디스커버리', 'ディスカバリー', '发现', 'Descubrir'], 'Shuffle': ['섞기', 'シャッフル', '随机', 'Mezclar'], 'All': ['전체', 'すべて', '全部', 'Todo'],
-  'Essentials': ['명반', '名盤', '经典专辑', 'Esenciales'],
+  'Essentials': ['명반', '名盤', '经典专辑', 'Esenciales'], 'Explore': ['탐험', '探索', '探索', 'Explorar'], /* 형 2026-12-11 */
   /* Apple Music 칸 (형 2026-12-07) */
   'Sign in to play full albums.': ['로그인하면 앨범 전체를 들을 수 있습니다.', 'サインインするとアルバム全体を再生できます。', '登录后可播放完整专辑。', 'Inicia sesión para escuchar álbumes completos.'],
   'Sign in to Apple Music': ['Apple Music 로그인', 'Apple Music にサインイン', '登录 Apple Music', 'Iniciar sesión en Apple Music'],
