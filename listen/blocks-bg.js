@@ -74,9 +74,9 @@ const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a
 const mul = (a, b) => { const o = new Array(16).fill(0); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let k = 0; k < 4; k++) o[j * 4 + i] += a[k * 4 + i] * b[j * 4 + k]; return o; };
 const U = (p, n) => gl.getUniformLocation(p, n);
 
-function render(t, bt, rgb, W, H) { if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const fb = fbs(W, H), MP = monoPal(rgb), BGC = MP.bg, PAL = MP.pal;
+function render(t, bt, rgb, W, H, az, el) { if (az == null) az = 0.785; if (el == null) el = 0.687; if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const fb = fbs(W, H), MP = monoPal(rgb), BGC = MP.bg, PAL = MP.pal;
   gl.bindFramebuffer(gl.FRAMEBUFFER, fb.fs); gl.viewport(0, 0, W, H); gl.clearColor(BGC[0], BGC[1], BGC[2], 0.999);   /* 1이면 listen.js의 바탕 가로채기(clearColor)가 이 판에도 끼어듦 → 0.999 (판이 불투명이라 똑같음) */ gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-  gl.useProgram(pB); const asp = W / H, R = 21, eye = [R * Math.sin(0.785), R * 0.82, R * Math.cos(0.785)];
+  gl.useProgram(pB); const asp = W / H, D = 27, ce = Math.cos(el), eye = [D * ce * Math.sin(az), D * Math.sin(el), D * ce * Math.cos(az)];   /* 형 2026-12-10 '각도만 밑바닥 기울기에 맞게': 기기 첫 화면과 같은 내려다보는 각도·도는 각도 */
   const vp = mul(per(asp < 1 ? 0.9 : 0.55, asp, 1, 90), look(eye, [0, 0, 0]));
   gl.uniformMatrix4fv(U(pB, 'VP'), false, vp); gl.uniform3fv(U(pB, 'eye'), eye); gl.uniform1f(U(pB, 'bt'), bt); gl.uniform1f(U(pB, 'scr'), t * 0.35); gl.uniform1i(U(pB, 'NN'), N); gl.uniform3fv(U(pB, 'pal'), PAL.flat());
   gl.bindVertexArray(vaoB); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, N * N); gl.disable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);

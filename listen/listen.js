@@ -167,12 +167,12 @@ var GRF = null; function grafTex(gl) { if (!GRF) { GRF = { cv: document.createEl
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cv);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, fy); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pm); gl.bindTexture(gl.TEXTURE_2D, pb); gl.activeTexture(pa); return GRF.tex; }
 /* 형 2026-12-10 '이걸로 일단 넣어줘': 유리 블록 (blocks-bg.js) — 따로 그린 판을 그림으로 받아 씀. 재생 중이면 박자대로, 멈추면 느리게 */
-var BLK = null; function blkTex(gl) { if (!BLK) { BLK = { m: null, tex: null, gl: null, last: 0, t0: performance.now(), bt: 0, pw: 0 }; import('./blocks-bg.js?v=2').then((mod) => { BLK.m = mod.makeBlocks(); }).catch(() => {}); }
+var BLK = null; function blkTex(gl) { if (!BLK) { BLK = { m: null, tex: null, gl: null, last: 0, t0: performance.now(), bt: 0, pw: 0 }; import('./blocks-bg.js?v=3').then((mod) => { BLK.m = mod.makeBlocks(); }).catch(() => {}); }
   if (!BLK.m) return null; if (BLK.gl !== gl) { BLK.gl = gl; BLK.tex = null; }
   const now = performance.now(); if (BLK.tex && now - BLK.last < 33) return BLK.tex; const dt = Math.min(0.1, (now - (BLK.last || now)) / 1000); BLK.last = now;
   BLK.pw += ((power ? 1 : 0) - BLK.pw) * Math.min(1, dt * 3); BLK.bt += dt * 112 / 60 * (0.3 + 0.7 * BLK.pw);
   let M = null; try { M = monoBg(); } catch (e) {} const B = M && Math.max(...M) > 0.08 ? M : [0.173, 0.408, 0.902]; MOT_BG.blk = B;   /* 안 고르면 파랑 */
-  const dp = Math.min(devicePixelRatio || 1, 1.5); BLK.m.render((now - BLK.t0) / 1000, BLK.bt, B, Math.round(innerWidth * dp), Math.round(innerHeight * dp));
+  const dp = Math.min(devicePixelRatio || 1, 1.5); let H0 = null; try { H0 = window.__homeOf && window.__homeOf(); } catch (e) {} /* 기기 첫 화면 각도 [x, y, 크기, 내려다봄, 돎] — 돌려도 바닥은 첫 각도 그대로 */ BLK.m.render((now - BLK.t0) / 1000, BLK.bt, B, Math.round(innerWidth * dp), Math.round(innerHeight * dp), H0 ? H0[4] : null, H0 ? H0[3] : null);
   const pa = gl.getParameter(gl.ACTIVE_TEXTURE), fy = gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL), pm = gl.getParameter(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL); gl.activeTexture(gl.TEXTURE6); const pb = gl.getParameter(gl.TEXTURE_BINDING_2D);
   if (!BLK.tex) { BLK.tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, BLK.tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); } else gl.bindTexture(gl.TEXTURE_2D, BLK.tex);
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, BLK.m.cv);
