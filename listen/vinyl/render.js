@@ -273,7 +273,7 @@ export class Renderer {
       this.m.dEdgeD = m(edgeBox(-0.185, -0.19, 0.270, 0.19, -0.062, DECK_Z, 0.0025));   /* LP 3 */
       { /* LP 1 = 벨트 구동 (형 2026-12-09 Pro-Ject 단면 사진 '1번이랑 비슷한 구조'): 큰 플래터 밑 안쪽 플래터에 벨트, 왼쪽 뒤 모터가 받침 안에 박혀 있고, 놋쇠 축받이 통이 받침 밑으로 길게 내려옴.
            섀시·회로판 없음 (받침은 통짜 판) — 전원·속도 작은 기판 하나, 톤암 → 뒤 RCA 선 */
-        const PMX = 0.186, PMY = 0.0, PZ = -0.030;   /* 형 2026-12-10: 왼쪽 뒤(-0.142, 0.118) → '아이폰에선 안 보임' 오른쪽 앞(0.142, -0.118) → '3시 방향에': 판 오른쪽 옆 가운데, 벨트가 가로로 */
+        const PMX = -0.142, PMY = 0.118, PZ = -0.030;   /* 형 2026-12-10 '여기 있으니 너무 이상해, 처음처럼 왼쪽 뒤': 3시 방향 → 왼쪽 뒤로 되돌림 */
         this.pMot = [PMX, PMY];
         this.m.pSub = m(G.merge(L([[0.050, PZ - 0.0045], [0.050, PZ + 0.0045], [0.046, PZ + 0.0050], [0.046, -0.0225], [0.020, -0.0225], [0.020, PZ - 0.0045]], 96), G.cyl(0.0105, 0.0105, PZ - 0.0045, -0.0215, 32)));   /* 안쪽 플래터 (벨트 홈) — 큰 플래터가 이 위에 얹힘 */
         this.pBelt = mkBelt(0.0512, PMX, PMY, 0.0068, PZ);
@@ -283,12 +283,12 @@ export class Renderer {
         this.m.pMotorR = m(G.merge(at(L([[0.0245, -0.041], [0.0300, -0.041], [0.0300, -0.036], [0.0245, -0.036]], 64), PMX, PMY), at(G.cyl(0.0243, 0.0243, -0.056, -0.053, 64), PMX, PMY)));   /* 고무 링 (모터 떨림이 받침으로 안 가게) + 쇠통 띠 */
         this.m.pPulley = m(G.merge(G.cyl(0.0068, 0.0068, PZ - 0.004, PZ + 0.004, 24), G.cyl(0.0055, 0.0055, PZ + 0.004, PZ + 0.010, 24), G.cyl(0.0088, 0.0088, PZ - 0.0055, PZ - 0.004, 24), G.cyl(0.0016, 0.0016, -0.040, PZ - 0.0055, 12)));   /* 2단 풀리 (33·45) + 축 */
         this.m.pPulMark = m(G.box(0.0050, -0.0007, PZ + 0.0098, 0.0075, 0.0007, PZ + 0.0104));
-        const PB = [0.120, -0.172, 0.175, -0.128], PBZ = -0.058;   /* 기판도 모터 가까이 오른쪽 앞으로 (예전 x -0.175~-0.120) — 전선이 판 밑을 가로지르지 않게 */
+        const PB = [-0.175, -0.172, -0.120, -0.128], PBZ = -0.058;
         this.m.pBoard = m(G.box(PB[0], PB[1], PBZ, PB[2], PB[3], PBZ + 0.0016));   /* 전원·속도 기판 */
         this.pParts = this.mkParts(parts(PB[0], PB[1], PB[2], PB[3], PBZ + 0.0016, 18, null, 11));
         const w2 = (a, b, r = 0.0009) => G.tube(G.bezier(a, [a[0], a[1], -0.058], [b[0], b[1], -0.058], b, 24), r, 6);
-        this.m.pWireR = m(G.merge(w2([0.150, -0.135, -0.055], [PMX - 0.006, PMY - 0.016, -0.058]), w2([PIVOT_X - 0.008, PIVOT_Y + 0.010, -0.058], [0.205, 0.182, -0.050], 0.0012)));   /* 기판 → 모터, 톤암 → RCA (빨강) */
-        this.m.pWireW = m(G.merge(w2([0.156, -0.135, -0.055], [PMX + 0.006, PMY - 0.016, -0.058]), w2([PIVOT_X + 0.004, PIVOT_Y + 0.012, -0.058], [0.192, 0.182, -0.050], 0.0012), w2([0.130, -0.135, -0.055], [0.160, 0.182, -0.050])));   /* 흰 선: 모터, RCA, 전원 잭 */
+        this.m.pWireR = m(G.merge(w2([-0.150, -0.135, -0.055], [PMX + 0.012, PMY - 0.010, -0.058]), w2([PIVOT_X - 0.008, PIVOT_Y + 0.010, -0.058], [0.205, 0.182, -0.050], 0.0012)));   /* 기판 → 모터, 톤암 → RCA (빨강) */
+        this.m.pWireW = m(G.merge(w2([-0.146, -0.135, -0.055], [PMX + 0.016, PMY - 0.006, -0.058]), w2([PIVOT_X + 0.004, PIVOT_Y + 0.012, -0.058], [0.192, 0.182, -0.050], 0.0012), w2([-0.130, -0.135, -0.055], [-0.090, 0.182, -0.050])));   /* 흰 선: 모터, RCA, 전원 잭 */
         this.m.pArm = m(G.merge(at(G.cyl(0.024, 0.024, -0.060, -0.031, 48), PIVOT_X, PIVOT_Y), at(G.cyl(0.027, 0.027, -0.034, -0.031, 48), PIVOT_X, PIVOT_Y), ...[0, 1, 2].map((k) => { const a = k / 3 * Math.PI * 2; return at(G.cyl(0.0025, 0.0025, -0.062, -0.029, 8), PIVOT_X + 0.021 * Math.cos(a), PIVOT_Y + 0.021 * Math.sin(a)); })));   /* 톤암 받침 통 + 조임 볼트 셋 */
       }
     }
@@ -500,7 +500,7 @@ export class Renderer {
     if (this._xr) { gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); gl.blendColor(0, 0, 0, 0.09); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE);
       for (const [mesh, M, a, mode] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, mode === 11 ? 11 : 0); gl.uniform3fv(u.uEmis, [0.035, 0.070, 0.115].map((v) => v * a / 0.13)); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }   /* 엑스레이: 투명 몸체도 같은 푸른빛 아주 옅게 */
       gl.depthMask(true); gl.disable(gl.BLEND); return; }
-    if (GLASSL && window.__apSmoke && !st.toon) { const [mb, Mb] = C.items[0]; gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.blendColor(0, 0, 0, 0.62); gl.uniform3fv(u.uCol, [0.012, 0.012, 0.014]); gl.uniform1i(u.uMode, 0); gl.uniformMatrix4fv(u.uM, false, Mb); gl.bindVertexArray(mb.vao); gl.drawArrays(gl.TRIANGLES, 0, mb.count); gl.disable(gl.BLEND); }   /* 형 2026-12-10 '투명은 색상·모션 위에서 별로 → 1번 스모크': 모션·색이 켜졌을 때만 몸체를 연기색 아크릴로 — 뒤 무늬가 어렴풋이만 비침, 기본 화면(Off)은 그대로 맑게 */
+    if (GLASSL && window.__apSmoke && !st.toon) { const [mb, Mb] = C.items[0]; gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); const TC = window.__apSmokeCol, TM = TC ? Math.max(TC[0], TC[1], TC[2], 0.01) : 1; gl.blendColor(0, 0, 0, TC ? 0.5 : 0.62); gl.uniform3fv(u.uCol, TC ? TC.map((v) => v / TM * 0.42) : [0.012, 0.012, 0.014]);   /* 바탕색으로 물든 아크릴: 같은 색의 짙은 톤 (형 2026-12-10 1번) */ gl.uniform1i(u.uMode, 0); gl.uniformMatrix4fv(u.uM, false, Mb); gl.bindVertexArray(mb.vao); gl.drawArrays(gl.TRIANGLES, 0, mb.count); gl.disable(gl.BLEND); }   /* 형 2026-12-10 '투명은 색상·모션 위에서 별로 → 1번 스모크': 모션·색이 켜졌을 때만 몸체를 연기색 아크릴로 — 뒤 무늬가 어렴풋이만 비침, 기본 화면(Off)은 그대로 맑게 */
     if (GLASSL) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
       for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uGlass, mesh === this.m.vPlate ? 2 : 1); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
