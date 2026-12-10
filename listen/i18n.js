@@ -210,6 +210,7 @@ const D = {
   'Not now': ['나중에', '後で', '以后再说', 'Ahora no'],
   /* 아이폰 투토리얼 (2026-12-04) */
   'Tap a dot to see what it does': ["점을 누르면 설명이 나옵니다", "点をタップすると説明が出ます", "点按圆点查看说明", "Toca un punto para ver qué hace"],
+  'Tap an empty spot to close': ['빈 곳을 누르면 닫힙니다', '何もない所をタップで閉じる', '点按空白处关闭', 'Toca un espacio vacío para cerrar'],
   'Tap ? again to close': ["?를 다시 누르면 닫힙니다", "もう一度 ? をタップで閉じる", "再次点按 ? 关闭", "Toca ? otra vez para cerrar"],
   'Now playing': ["지금 재생", "再生中", "正在播放", "Reproduciendo"],
   'Track and time': ['곡 이름과 시간', '曲名と時間', '曲目和时间', 'Pista y tiempo'],
@@ -237,6 +238,8 @@ const D = {
   'Text': ['글자', '文字', '文字', 'Texto'],
   'Show or hide the text on screen': ['화면 글자 보이기 / 숨기기', '画面の文字を表示 / 非表示', '显示或隐藏屏幕文字', 'Mostrar u ocultar el texto'],
   'Camera angle. Drag to rotate, scroll to zoom, right-drag to move.': ["보는 각도. 끌면 회전, 스크롤은 확대, 오른쪽 끌기는 이동", "視点。ドラッグで回転、スクロールでズーム、右ドラッグで移動", "视角。拖动旋转，滚动缩放，右键拖动平移", "Ángulo de cámara. Arrastra para girar, desplaza para ampliar, arrastra con el botón derecho para mover."],
+  'Background motion and color': ['배경 모션·색 바꾸기', '背景のモーションと色', '背景动画和颜色', 'Movimiento y color del fondo'],
+  'Body finish, record, label and parts': ['기기 마감·판·라벨·부품 바꾸기', '本体仕上げ・盤・レーベル・パーツ', '机身饰面、唱片、标签和部件', 'Acabado, disco, etiqueta y piezas'],
   'Change the body color': ['기기 색 바꾸기', '本体の色を変える', '更换机身颜色', 'Cambiar el color'],
   'Extra touches': ['추가 꾸미기', '追加の飾り', '额外装饰', 'Detalles extra'], /* 형 2026-12-06 */
   'Original: music only. Vinyl: adds needle and surface noise.': ["ORIGINAL: 음악만 · VINYL: 바늘·판 잡음을 더함", "ORIGINAL: 音楽のみ · VINYL: 針音とノイズを加える", "ORIGINAL：仅音乐 · VINYL：加入唱针与唱片噪声", "Original: solo música. Vinyl: añade ruido de aguja y superficie."],
@@ -289,6 +292,8 @@ const D = {
   'Music only': ['음악만', '音楽のみ', '仅音乐', 'Solo música'], "Mix in needle and surface noise (through this computer's speakers)": ['바늘·판 잡음 섞기(이 컴퓨터 스피커로)', '針音とレコードノイズを加える（このコンピュータのスピーカーで）', '混入唱针与唱片噪声（通过本机扬声器）', 'Añadir ruido de aguja y superficie (por los altavoces de este ordenador)'],
   /* 아래 칸 이름 (data-lab) */
   'Device': ['기기', '機器', '设备', 'Equipo'], 'View': ['보기', '視点', '视角', 'Vista'], 'Look': ['스타일', 'スタイル', '风格', 'Estilo'], 'Model': ['모델', 'モデル', '型号', 'Modelo'], 'Color': ['색상', 'カラー', '颜色', 'Color'], 'Sound': ['소리', 'サウンド', '声音', 'Sonido'],
+  'SCENE': ['배경', '背景', '背景', 'FONDO'],
+  'Scene': ['배경', '背景', '背景', 'Fondo'],
   'COLOR': ['색상', 'カラー', '颜色', 'COLOR'], 'TUNING': ["튜닝", "チューニング", "调校", "PERSONALIZAR"], 'Record, label and parts': ["판·라벨·부품 바꾸기", "盤・レーベル・パーツ", "更换唱片、标签和部件", "Disco, etiqueta y piezas"], 'Full': ['전체', '全体', '全部', 'Completo'],
   /* 기기별 사용법 */
   "Drop the needle to play · lift to stop · Front buttons from left: track start · pause · stop · Right slider: volume · With VINYL, needle sounds play through this computer's speakers · In FREE, scroll to zoom, right-drag to move":
