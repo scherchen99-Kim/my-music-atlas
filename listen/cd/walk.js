@@ -22,3 +22,47 @@ export function drawWalk(x, S = 1024) {
     x.restore();
   }
 }
+
+/* 피아노 건반 (형 12/12 '피아노 건반도 재미있을거 같고'): 한 옥타브(흰 7 · 검은 5 = 12음)를 판 둘레에 12번. k번째 컷은 k번째 반음이 눌림 → 돌면 반음계가 위로 계속 달려 올라감 */
+export function drawPiano(x, S = 1024) {
+  const C = S / 2, R0 = 198, R1 = 500;
+  x.beginPath(); x.arc(C, C, R1, 0, Math.PI * 2); x.arc(C, C, R0, 0, Math.PI * 2, true); x.fillStyle = '#ecebe8'; x.fill();
+  const WN = 7, KW = 25, KL = 150, BW = 15, BL = 92, rIn = 285;   /* 흰 건반 폭·길이, 검은 건반 폭·길이, 건반 앞(안쪽) 반지름 */
+  const WHITE = [0, 2, 4, 5, 7, 9, 11], BLACK = { 1: 0, 3: 1, 6: 3, 8: 4, 10: 5 };   /* 반음 → 흰 건반 / 검은 건반이 걸치는 흰 건반 번호 */
+  for (let k = 0; k < WALK_N; k++) {
+    const a = k / WALK_N * Math.PI * 2, press = ((-k % 12) + 12) % 12;   /* 판이 시계 방향으로 한 칸씩 건너뛰면 한 자리엔 k-1 번이 옴 → 거꾸로 세어야 위로 올라감 */
+    x.save(); x.translate(C + Math.cos(a) * rIn, C + Math.sin(a) * rIn); x.rotate(a + Math.PI / 2);   /* 아래(+y) = 중심 쪽 = 건반 앞 */
+    const x0 = -WN * KW / 2;
+    x.fillStyle = '#111'; x.fillRect(x0 - 5, -KL - 12, WN * KW + 10, 14);   /* 건반 뒤 검은 띠 */
+    WHITE.forEach((n, i) => { const on = n === press, L = on ? KL - 6 : KL; x.fillStyle = on ? '#cfcac0' : '#fbfaf6'; x.fillRect(x0 + i * KW + 1, -KL, KW - 2, L); x.strokeStyle = '#222'; x.lineWidth = 1.5; x.strokeRect(x0 + i * KW + 1, -KL, KW - 2, L);
+      if (on) { x.fillStyle = '#e0702a'; x.beginPath(); x.arc(x0 + i * KW + KW / 2, -KL - 26, 7, 0, Math.PI * 2); x.fill(); } });   /* 눌린 건반: 살짝 짧고 어둡게 + 위에 주황 점 (해머 펠트) */
+    for (const n in BLACK) { const on = +n === press, cx = x0 + (BLACK[n] + 1) * KW; x.fillStyle = on ? '#555' : '#111'; x.fillRect(cx - BW / 2, -KL, BW, on ? BL - 6 : BL);
+      if (on) { x.fillStyle = '#e0702a'; x.beginPath(); x.arc(cx, -KL - 26, 7, 0, Math.PI * 2); x.fill(); } }
+    x.restore();
+  }
+}
+
+/* 회전목마 (형 12/12): 아리가 그린 말 1마리(마젠타 바탕)를 오려 12번 복제. 기둥은 고정, 말만 기둥을 따라 위아래로 오르내리고 살짝 앞뒤로 기울어짐 */
+export function keyHorse(img) {   /* 마젠타 바탕·아리 기둥(말 밖 부분) 지우기 → 투명 그림 */
+  const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, W, H), p = d.data, mag = (i) => Math.min(p[i], p[i + 2]) - p[i + 1];
+  let px0 = W, px1 = 0;   /* 기둥 세로줄 찾기: 맨 위 줄에서 마젠타가 아닌 칸 */
+  for (let X = 0; X < W; X++) if (mag(X * 4) < 100) { px0 = Math.min(px0, X); px1 = Math.max(px1, X); }
+  for (let Y = 0; Y < H; Y++) { const L = (Y * W + Math.max(0, px0 - 12)) * 4, R = (Y * W + Math.min(W - 1, px1 + 12)) * 4;
+    if (mag(L) > 150 && mag(R) > 150) for (let X = px0 - 4; X <= px1 + 4; X++) p[(Y * W + X) * 4 + 3] = 0; }   /* 양옆이 바탕이면 그 줄의 기둥은 지움 (말을 지나는 부분만 남음) */
+  for (let i = 0; i < p.length; i += 4) { const m = mag(i); if (m > 150) p[i + 3] = 0; else if (m > 50) { const a = 1 - (m - 50) / 100; p[i + 3] = Math.min(p[i + 3], 255 * a); p[i] = p[i + 2] = Math.min(p[i], p[i + 2], p[i + 1] + 40); } }   /* 가장자리 마젠타 번짐 빼기 */
+  x.putImageData(d, 0, 0); c.poleX = (px0 + px1) / 2 / W; return c;
+}
+export function drawHorse(x, S = 1024, spr) {
+  const C = S / 2, R0 = 198, R1 = 500;
+  x.beginPath(); x.arc(C, C, R1, 0, Math.PI * 2); x.arc(C, C, R0, 0, Math.PI * 2, true); x.fillStyle = '#ecebe8'; x.fill();
+  if (!spr) return;
+  const w = 178, h = w * spr.height / spr.width, rMid = 352, amp = 34, PW = 6;   /* 말 폭(px) · 기둥 가운데 반지름 · 오르내림 폭 */
+  for (let k = 0; k < WALK_N; k++) {
+    const a = k / WALK_N * Math.PI * 2, ph = -k / WALK_N * Math.PI * 2, up = Math.sin(ph) * amp, tilt = Math.cos(ph) * 0.07;
+    x.save(); x.translate(C + Math.cos(a) * rMid, C + Math.sin(a) * rMid); x.rotate(a + Math.PI / 2);   /* -y = 바깥(위) */
+    x.fillStyle = '#b8902f'; x.fillRect(-PW / 2, -138, PW, 276); x.fillStyle = '#e8c766'; x.fillRect(-PW / 2 + 1, -138, 2, 276);   /* 금색 기둥 (고정) */
+    x.save(); x.translate(0, -up); x.rotate(tilt); x.drawImage(spr, -spr.poleX * w, -h / 2, w, h); x.restore();
+    x.restore();
+  }
+}

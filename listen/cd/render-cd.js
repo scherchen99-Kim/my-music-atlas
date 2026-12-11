@@ -4,7 +4,7 @@
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk } from './walk.js?v=5';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
+import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=7';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn19';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
@@ -331,7 +331,7 @@ export class CdRenderer {
   setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
   caseItems(st, x, z, ks) { return caseItems(this.base, this.m, st, x, z, ks); }
   caseClear(st, x, z, common, ks) { caseClear(this.gl, this.base, this.m, st, x, z, common, this._slOk ? this.tex.sleeve : null, ks); }
-  get prCode() { return INK_KEYS.includes(this.pr) || (this.pr === 'walk' && !this._pimg) ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
+  get prCode() { return INK_KEYS.includes(this.pr) || (this.pr === 'walk' && !this._pimg) || this.pr === 'piano' || this.pr === 'horse' ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
   _sleeve() {   /* 종이 슬리브 그림 (형 2026-12-07): 표지 평균 색으로 종이, 왼쪽 물결 칸에 작곡가·곡명·연주자, 오른쪽에 표지 */
     const img = this._img; this._slOk = false; if (!img) return;
     const W = 1136, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -363,6 +363,8 @@ export class CdRenderer {
       const img = this._pimg || this._img;
       x.fillStyle = '#d9d9db'; x.fillRect(0, 0, S, S);
       if (img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.max(S / w, S / h); try { x.drawImage(img, S / 2 - w * k / 2, S / 2 - h * k / 2, w * k, h * k); } catch (e) {} }
+    } else if (this.pr === 'horse') { drawHorse(x, S, this._pimg); this._upload(this.tex.art, c, true); return;
+    } else if (this.pr === 'piano') { drawPiano(x, S); this._upload(this.tex.art, c, true); return;
     } else if (this.pr === 'walk' && !this._pimg) { drawWalk(x, S); this._upload(this.tex.art, c, true); return;
     } else if (this.prCode === 4) { const [T, A] = this._ti || ['', '']; drawInk(x, this.pr, T, A, this._tr || []); this._upload(this.tex.art, c, true); return;
     } else {   /* 글자만: 투명 바탕에 검은 잉크 — 위엔 앨범 이름·연주자, 아래엔 ANALOG PLAY */
