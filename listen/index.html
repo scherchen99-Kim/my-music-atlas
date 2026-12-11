@@ -728,7 +728,8 @@ html.phone .views .skins button[data-vcopen]::before{display:none}
 /* 바닥 재킷 타입 (형 2026-12-06): 옆 표지·곡목 빼고, 곡 정보는 아래 버튼 줄 위 — 어두운 바탕 흰 글씨, 차이는 투명도 */
 html.jkfloor #info{display:none!important}
 html.ampon #list{visibility:hidden!important}
-#mood{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none} /* 형 12/12 무드: 앰프 켜면 배경이 꺼짐 (캔버스 아래) */ /* 형 12/12: 진공관 앰프 켜면 오른쪽 곡목 숨김 (앰프와 겹침) */ /* 형 2026-12-10: 바닥 재킷이어도 오른쪽 곡 목록은 그대로 */
+#mood{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none}
+#ampglow{position:fixed;inset:0;pointer-events:none;overflow:hidden;mix-blend-mode:screen} #ampglow i{position:absolute;left:0;top:0;border-radius:50%;background:radial-gradient(circle,rgba(255,140,50,.55) 0,rgba(255,105,30,.26) 22%,rgba(255,80,20,.09) 45%,rgba(255,70,20,0) 70%)} /* 형 12/12 번지는 빛 */ /* 형 12/12 무드: 앰프 켜면 배경이 꺼짐 (캔버스 아래) */ /* 형 12/12: 진공관 앰프 켜면 오른쪽 곡목 숨김 (앰프와 겹침) */ /* 형 2026-12-10: 바닥 재킷이어도 오른쪽 곡 목록은 그대로 */
 .jknp{display:none}
 html.jkfloor .jknp{display:block;position:fixed;left:50%;transform:translateX(-50%);bottom:150px;width:min(760px,80vw);text-align:center;color:#fff;pointer-events:none;z-index:5;text-shadow:0 1px 8px rgba(0,0,0,.5)}
 .jknp .c{font-size:13px;letter-spacing:.14em;text-transform:uppercase;opacity:.6}
@@ -969,6 +970,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1474"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1475"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>

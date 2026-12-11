@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=39'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=24'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp110';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp111';
 import { setCover, setVintage, setLabelInfo, setSide } from './vinyl/label.js?v=vl18' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an61c';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
@@ -1986,6 +1986,13 @@ let ampOn = (() => { try { return localStorage.getItem('alListenAmp') === '1'; }
 let ampD = 0, ampDT = 0;   /* 무드 (형 12/12 '불이 완전 꺼진 느낌에서 불 들어오는'): 앰프 켜면 방 불이 1.2초에 꺼지고, 그다음 관이 3초에 데워짐 — 끄면 관 식고 불 다시 켜짐 */
 function ampMood(on) { const t = performance.now(), dt = ampDT ? Math.min(0.1, (t - ampDT) / 1000) : 0; ampDT = t; ampD = on ? Math.min(1, ampD + dt / 1.2) : (ampG > 0.02 ? ampD : Math.max(0, ampD - dt / 0.9));
   const el = document.getElementById('mood'); if (el) el.style.opacity = (ampD * ampD * (3 - 2 * ampD) * 0.97).toFixed(3); return ampD * ampD * (3 - 2 * ampD) * 0.90; }
+function ampBloom() {   /* 번지는 빛 (형 12/12 'LED 번지는 느낌'): 관 속 뜨거운 자리를 화면에 맞춰 부드러운 주황 빛무리로 */
+  let box = document.getElementById('ampglow'); const S = renderer.ampSpots, g = ampG * ampG * (3 - 2 * ampG);
+  if (!S || g < 0.01 || !ampOn) { if (box) box.style.display = 'none'; return; }
+  if (!box) { box = document.createElement('div'); box.id = 'ampglow'; const c = document.getElementById('c'); c.after(box); }
+  box.style.display = ''; while (box.children.length < S.length) box.appendChild(document.createElement('i'));
+  S.forEach((q, k) => { const el = box.children[k], a = cdToScreen(q.p), b = cdToScreen([q.p[0] + q.r, q.p[1], q.p[2]]); if (!a || !b) { el.style.display = 'none'; return; }
+    const d = Math.max(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 7.5); el.style.display = ''; el.style.width = el.style.height = d.toFixed(1) + 'px'; el.style.transform = 'translate(' + (a[0] - d / 2).toFixed(1) + 'px,' + (a[1] - d / 2).toFixed(1) + 'px)'; el.style.opacity = (g * q.k).toFixed(3); }); }
 function ampSt() { const on = ampOn && deck === 'lp' && !PHONE && toon !== 2; document.documentElement.classList.toggle('ampon', on); ampDark = ampMood(on); if (!on) { ampG = Math.max(0, ampG - (ampT ? Math.min(0.1, (performance.now() - ampT) / 1000) : 0) / 0.8); ampT = ampG > 0 ? performance.now() : 0; return ampG > 0 && deck === 'lp' && !PHONE ? { g: ampG * ampG * (3 - 2 * ampG), vu: [0, 0], vol: 0.5 } : null; } const t = performance.now(), dt = ampT ? Math.min(0.1, (t - ampT) / 1000) : 0; ampT = t; if (ampD > 0.75) ampG = Math.min(1, ampG + dt / 3);
   const lv = vuLv(), toU = (r) => { const db = 20 * Math.log10(Math.max(1e-5, r)) + 22, P = [[-20, 0], [-10, 0.22], [-7, 0.34], [-5, 0.45], [-3, 0.57], [0, 0.72], [1, 0.8], [3, 1]]; if (db <= -20) return 0; for (let i = 1; i < P.length; i++) if (db <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (db - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 1.04; };
   const tg = lv ? [toU(lv[0]), toU(lv[1])] : [0, 0], k = Math.min(1, dt / 0.3); ampVu = ampVu.map((v, i) => v + (tg[i] - v) * k);   /* VU: 테이프 2와 같은 방식 — 스트리밍은 소리를 못 재서 바늘은 쉼 (형 12/07 결정) */
@@ -2539,6 +2546,7 @@ function tick() {
     try { cd.draw({ mono: MONO(), toon, stab: cdStab, jacket: jkFloor(), cdCase, ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: MONOF() ? 'black' : cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: -0.5 * Math.PI - v01 * 5 / 3 * Math.PI /* 0 = 6시 → 100% = 4시 (형 2026-12-01: 평소 10시쯤, 4시 넘으면 불안해서 막음) */, lit: cd1Off ? 0 : 1, power: !cd1Off, distK: (S.distK || 1) * (jkFloor() ? 1.32 : 1) /* 케이스 바닥: 케이스까지 들어오게 뒤로 */ * CDK, /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: (S.shiftY || 0) + (jkFloor() ? 0.05 : 0), pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
     if (frame++ % 15 === 0) hud(); return; }
   try { renderer.draw({ amp: ampSt(), dark: ampDark, toon, cart: lpCart, lpStab, vc: isPh(lpVc) ? 'photo' : lpVc /* 사진 여러 장 — 그리기는 모두 '사진 판' */, jacket: jkFloor(), lid: lidTick(), discUp: Math.max(lpUp(), (window.__fs = flipSt()).up), flip: window.__fs.ang, press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: model === 'dj' ? DJ_SKINS[djFin] : model === 'compact' ? CP_SKINS[cpFin] : SKINS[skin], mono: MONO(), faderY: S.faderY || 0, dialV: dialV(), ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
+  ampBloom();
   if (snapReq) { const f = snapReq; snapReq = null; try { f(canvas); } catch (e) {} }
   if (frame++ % 15 === 0) hud();
 }

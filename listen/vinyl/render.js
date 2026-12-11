@@ -477,7 +477,7 @@ export class Renderer {
         upper.push(mv(L([[0, 0], [r * (t.big ? 0.60 : 0.5), 0], [0, 0.0012]], 32), t.x, t.y, t.z0 + h * (t.big ? 0.74 : 0.80)));   /* 위 운모 빛 */
         for (let k = 0; k < 20; k++) { const a = r * (0.92 + k * 0.09), b = r * (0.92 + (k + 1) * 0.09); rings[k].push(mv(L([[a, 0], [b, 0]], 40), t.x, t.y, (top < 9 ? top : t.z0) + 0.0006)); } }   /* 윗판 번짐: 안에서 밖으로 흐려지는 고리 */
       const mk = (l) => G.mesh(gl, mergeData(l.map((d) => ({ data: d }))));
-      this.ampG.glow = { core: mk(core), haze: mk(haze), upper: mk(upper), rings: rings.map(mk) };
+      this.ampG.glow = { core: mk(core), haze: mk(haze), upper: mk(upper), rings: rings.map(mk) }; this.ampG.tubes = tubes;
     })).catch((e) => { console.warn('amp glb', e); });
     this.cant = m(G.merge(G.tube([[-0.0045, 0, -0.0270], [0, 0, -0.0297]], 0.00035, 8), G.cyl(0.00004, 0.0004, -0.0300, -0.0296, 8)));   /* 빈티지에 카트리지를 끼울 때 바늘대 */
     this.vPlate = m(G.rbox(-0.041, -0.0115, 0.010, 0.0115, -0.0142, -0.0105, 0.0055, 0.0018));   /* 빈티지: 카트리지를 끼우면 한 덩어리 셸 대신 얇은 헤드셸 판 */
@@ -596,8 +596,8 @@ export class Renderer {
       for (const q of GL) { gl.bindVertexArray(q.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, q.mesh.count); }
       if (g > 0.01) { gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); if (u.uDark) gl.uniform1f(u.uDark, 1);   /* 더하기 빛은 조명 반사 없이 불빛만 */
         const W = this.ampG.glow, dm = (me, e) => { gl.uniform3fv(u.uEmis, [e[0] * g, e[1] * g, e[2] * g]); gl.bindVertexArray(me.vao); gl.drawArrays(gl.TRIANGLES, 0, me.count); };
-        for (const q of GL) dm(q.mesh, [0.13, 0.028, 0.003]);   /* 유리 전체 주황 (사진처럼 붉은 주황) */
-        if (W) { dm(W.haze, [0.09, 0.018, 0.0015]); dm(W.core, [0.78, 0.17, 0.012]); dm(W.upper, [0.62, 0.13, 0.009]);
+        for (const q of GL) dm(q.mesh, [0.012, 0.003, 0.0003]);   /* 유리 전체 주황 (사진처럼 붉은 주황) */
+        if (W) { /* 속 기운 뺌 (형 12/12 '유리가 불빛이 들어온 느낌') */ dm(W.core, [0.26, 0.055, 0.004]); dm(W.upper, [0.16, 0.035, 0.003]);
           W.rings.forEach((me, k) => { const f = Math.pow(1 - k / W.rings.length, 2.2) * 0.40; dm(me, [f, f * 0.24, f * 0.03]); }); }
         if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0))); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
@@ -906,10 +906,12 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         const e = it[6] && (it[6][0] + it[6][1] + it[6][2]) > 0 ? Mo.glow(it[6]) : it[6];
         items[k] = [it[0], it[1], c, it[3], it[4], it[5] === 7 ? 0 : it[5], e, it[7]]; } }
 
-    this._ampM = null;
+    this._ampM = null; this.ampSpots = null;
     if (st.amp && this.ampG && !(st.bare || window.__shotBare) && st.toon !== 2) {   /* 300B 싱글 앰프 (GLB) */
       const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD, g = Math.max(0, Math.min(1, st.amp.g || 0)), vol = st.amp.vol == null ? 0.5 : st.amp.vol;
       const A = G.chain(G.T(st.model === 'vintage' ? 0.51 : 0.48, -0.02, fz), G.Rz(-0.20)); this._ampM = A;
+      if (this.ampG.tubes) { const tw = (x, y, z) => [A[0] * x + A[4] * y + A[8] * z + A[12], A[1] * x + A[5] * y + A[9] * z + A[13], A[2] * x + A[6] * y + A[10] * z + A[14]];   /* 번짐 자리 (화면에서 부드럽게 퍼지는 빛): 필라멘트 아래 · 판 가운데 */
+        this.ampSpots = this.ampG.tubes.flatMap((t) => { const h = t.z1 - t.z0; return [{ p: tw(t.x, t.y, t.z0 + h * 0.16), r: t.r, k: t.big ? 1 : 0.8 }, { p: tw(t.x, t.y, t.z0 + h * (t.big ? 0.50 : 0.45)), r: t.r * 1.2, k: t.big ? 0.55 : 0.45 }]; }); }
       const Ry = (a) => { const r = G.ident(), c = Math.cos(a), sn = Math.sin(a); r[0] = c; r[2] = -sn; r[8] = sn; r[10] = c; return r; }, [vx, vz] = this.ampG.vc, VK = G.chain(A, G.T(vx, 0, vz), Ry(-2.4 + vol * 4.8), G.T(-vx, 0, -vz));
       for (const q of this.ampG.groups) { if (q.c === 'glass') continue; const c = q.mat.col, met = q.mat.metal, bright = (c[0] + c[1] + c[2]) / 3;
         if (q.c === 'heat') items.push([q.mesh, A, [0.10, 0.03, 0.01], 0.6, 0, 0, [6.0 * g, 1.9 * g, 0.35 * g]]);
