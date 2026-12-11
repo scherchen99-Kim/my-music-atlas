@@ -154,6 +154,7 @@ const D = {
   'Artist A–Z': ['아티스트 가나다순', 'アーティスト順', '按艺术家', 'Artista A–Z'],
   'Search': ['검색', '検索', '搜索', 'Buscar'],
   'Beyond the familiar — recordings our editor has gathered over many years.': ['널리 알려진 곡 너머, Analog Play 편집자가 오랜 시간 찾아 모은 음반들.', 'よく知られた曲の先へ。編集者が長い時間をかけて集めてきた録音。', '越过耳熟能详的曲目——这是编辑多年来搜集的录音。', 'Más allá de lo conocido: grabaciones que nuestro editor ha reunido durante años.'],
+  'Play this week': ['이번 주 음반 듣기', '今週のアルバムを聴く', '收听本周专辑', 'Escuchar esta semana'],
   'Updated every Monday': ['매주 월요일 새로 바뀝니다', '毎週月曜日に更新', '每周一更新', 'Se actualiza cada lunes'],
   'Classical Discovery': ['클래식 디스커버리', 'クラシック・ディスカバリー', '古典发现', 'Descubrir clásica'],
   'Popular': ['대중음악', 'ポピュラー', '流行音乐', 'Popular'],

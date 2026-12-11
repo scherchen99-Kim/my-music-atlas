@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=51'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=83'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=84'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1629,9 +1629,11 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       dkW = { S, from: st }; return dkW; };
     const dkDate = (d) => { try { return new Intl.DateTimeFormat(dkLang() === 'en' ? 'en-US' : dkLang(), { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(d); } catch (e) { return ''; } };
     const dkBody = (after) => { if (!dk || !dkN[dkLang()]) { dkLoad(after); return '<p class="al-note">Loading…</p>'; } const W = dkWeek(), n = dkN[dkLang()], to = new Date(+W.from + 6 * 864e5);
-      return '<div class="dk-hd"><p class="dk-in">' + 'Beyond the familiar — recordings our editor has gathered over many years.' /* 형 2026-12-11 고른 문구 */ + '</p><p class="dk-wk"><span>' + 'This week' + '</span> · ' + dkDate(W.from) + ' – ' + dkDate(to) + '</p><p class="dk-up">' + 'Updated every Monday' + '</p></div><div class="dk-list">'
+      return '<div class="dk-hd"><p class="dk-in">' + 'Beyond the familiar — recordings our editor has gathered over many years.' /* 형 2026-12-11 고른 문구 */ + '</p><p class="dk-wk"><span>' + 'This week' + '</span> · ' + dkDate(W.from) + ' – ' + dkDate(to) + '</p><p class="dk-up">' + 'Updated every Monday' + '</p><button type="button" class="dk-rd" data-dkrd="1">▶ <span>' + 'Play this week' + '</span></button></div><div class="dk-list">'
         + W.S.map((G) => '<h3 class="al-gr dk-gr">' + G.g + '</h3>' + G.L.map((x) => '<div class="dk-it"><button type="button" class="dk-pl" data-pk="' + x.id + '"><span class="dk-cv">' + (x.img ? '<img alt="" loading="lazy" src="' + esc(x.img) + '">' : '') + '</span><span class="dk-tx"><b>' + esc(x.c) + '</b><em>' + esc(x.w) + '</em><i>' + esc(x.p) + (x.y ? ' · ' + x.y : '') + '</i></span></button>' + (n[x.id] ? '<p class="dk-n" data-dkn>' + esc(n[x.id]) + '</p>' : '') + '</div>').join('')).join('') + '</div>'; };
-    const dkTap = (e, redraw) => { const t = e.target.closest('[data-dkn]'); if (t) { t.classList.toggle('open'); return true; } const g = e.target.closest('[data-dkg]'); if (g) { dkG = g.dataset.dkg; try { localStorage.setItem('apDkG', dkG); } catch (x) {} redraw(); return true; } return false; };
+    const dkTap = (e, redraw) => { const rb = e.target.closest('[data-dkrd]'); if (rb) { let sh = rb; while (sh && !(sh.classList && sh.classList.contains('open'))) sh = sh.parentNode; if (sh) sh.classList.remove('open'); /* 형 12/11: 이번 주 음반을 라디오로 이어 틀기 */
+      const ids = []; dkWeek().S.forEach((G) => G.L.forEach((x) => ids.push(x.id))); if (!radio) { try { sessionStorage.setItem('apDkWeek', JSON.stringify({ ids, at: Date.now() })); } catch (x) {} location.replace('index.html?demo=1&id=demo' + (PHONE ? '&phone=1' : '') + '&deck=radio&t=' + Date.now()); return true; } /* 라디오는 데모 화면에만 있음 → 라디오 화면으로 옮겨 가서 틂 */
+      if (deck !== 'radio' && deck !== 'dab') setDeck('radio'); setTimeout(() => window.__discWeek && window.__discWeek(ids, rb), 400); return true; } const t = e.target.closest('[data-dkn]'); if (t) { t.classList.toggle('open'); return true; } const g = e.target.closest('[data-dkg]'); if (g) { dkG = g.dataset.dkg; try { localStorage.setItem('apDkG', dkG); } catch (x) {} redraw(); return true; } return false; };
     window.addEventListener('aplang', () => { if (src === 'picks' && pkK === 'disc' && al.classList.contains('open')) draw(); });
     const amRows = (H) => { let out = '', g = null; (amL || []).forEach((x, i) => { if (alS === 'genre' && !amQ && (x.g || '') !== g) { g = x.g || ''; out += '<h3 class="al-gr">' + esc(g || 'No genre') + '</h3>'; } out += H(x, i); }); return out; };
     const amNote = () => amSt === 'err' ? amMsg : amSt !== 'ok' && !(amShow && !amQ) ? 'Loading…' : amL && !amL.length ? (amQ ? 'No albums found.' : 'Your library is empty.') : '';
@@ -1781,8 +1783,14 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       if (pi < 0) pi = drdAt(Date.now()).pi; const c = P[pi], n = P[(pi + 1) % P.length]; const mv = tt.indexOf(':') > 0 ? tt.slice(tt.lastIndexOf(':') + 1).trim() : (tt && tt !== c[2] ? tt : ''); /* 형 12/11 '중복': 곡 이름에서 작품명 앞부분 빼고 악장만 */
       return { comp: c[1], work: c[2], perf: c[5] || '', mv, track: tt, img: String(c[3] || '').replace('120x120bb', '600x600bb'), next: n[1] + ' — ' + n[2] }; };
     setInterval(() => { if (drdOn()) try { radioHud(); } catch (e) {} }, 4000);
+    /* 형 12/11 '이번 주 30장 이어 틀기': Discovery 칸 버튼 — 그 주 음반 순서대로 추천 작품만, 다 끝나면 멈춤 */
+    window.__discWeek = (aids, b) => { const W = window.apAM; if (!W) return; if (!W.on) { W.signIn().catch(() => {}); return; } if (b) b.classList.add('on');
+      drdLoad().then(() => { const A = {}; DRD.p.forEach((p) => { A[p[0]] = p; }); const ids = []; aids.forEach((a) => { const p = A[a]; if (p) p[4].forEach((x) => ids.push(x[0])); }); if (!ids.length) throw new Error('none');
+        try { if (tuner && tuner.on) tuner.power(false); } catch (z) {} rdRoonStop(); window.__amSt = { id: 'disc', title: DRD_T, wk: true }; return W.playSongs(ids, 0, tuner ? Math.max(0.05, tuner.vol) : null); })
+        .then(() => { try { radioHud(); } catch (z) {} }).catch(() => { window.__amSt = null; if (b) b.classList.remove('on'); }); };
+    { let w = null; try { w = JSON.parse(sessionStorage.getItem('apDkWeek') || 'null'); sessionStorage.removeItem('apDkWeek'); } catch (x) {} if (w && Date.now() - w.at < 30000 && w.ids) setTimeout(() => window.__discWeek(w.ids, null), 1200); } /* 다른 화면에서 '이번 주 음반 듣기'를 누르고 넘어온 경우 */
     window.__discTap = (b) => { if (drdOn()) window.__rdExtStop(); else rdPlayDisc(b); };
-    window.__discNext = () => { if (drdOn()) drdPlay().catch(() => {}); };   /* 편성 네 개(약 2시간)가 끝나면 그 시각 편성으로 다시 */
+    window.__discNext = () => { if (drdOn() && !window.__amSt.wk) drdPlay().catch(() => {}); };   /* 편성 네 개(약 2시간)가 끝나면 그 시각 편성으로 다시 */
     const rdPlayDisc = (b) => { const W = window.apAM; if (!W) return; if (!W.on) { W.signIn().then(() => rdDraw()).catch(() => {}); return; } b.classList.add('on');
       try { if (tuner && tuner.on) tuner.power(false); } catch (z) {} rdRoonStop(); window.__amSt = { id: 'disc', title: DRD_T }; drdPlay().then(() => { rds.classList.remove('open'); try { radioHud(); } catch (z) {} }).catch(() => { window.__amSt = null; b.classList.remove('on'); rdDraw(); }); };
     const rdPlayAm = (ra) => { const x = rdAm[+ra.dataset.ra], W = window.apAM; if (!x || !W) return; if (!W.on) { W.signIn().then(() => { rdAm = null; rdDraw(); }).catch(() => {}); return; } ra.classList.add('on');
