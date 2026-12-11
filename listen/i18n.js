@@ -179,6 +179,12 @@ const D = {
   'Tap again': ['한 번 더', 'もう一度', '再点一次', 'Otra vez'],
   'Soundtrack': ['OST', 'サウンドトラック', '原声音乐', 'Bandas sonoras'],
   'Pop & Rock': ['팝·록', 'ポップ・ロック', '流行·摇滚', 'Pop y rock'],
+  'R&B & Soul': ['R&B·소울', 'R&B・ソウル', 'R&B·灵魂', 'R&B y soul'],
+  'Hip-Hop': ['힙합', 'ヒップホップ', '嘻哈', 'Hip-hop'],
+  'Electronic': ['일렉트로닉', 'エレクトロニック', '电子', 'Electrónica'],
+  'Latin': ['라틴', 'ラテン', '拉丁', 'Latina'],
+  'Country & Folk': ['컨트리·포크', 'カントリー・フォーク', '乡村·民谣', 'Country y folk'],
+  'World': ['월드', 'ワールド', '世界音乐', 'Música del mundo'],
   'Move to': ['옮길 칸', '移動先', '移到', 'Mover a'],
   'Move to another shelf': ['다른 칸으로 옮기기', '別の棚へ移動', '移到其他层', 'Mover a otro estante'], /* 형 2026-12-11 */
   /* Apple Music 칸 (형 2026-12-07) */

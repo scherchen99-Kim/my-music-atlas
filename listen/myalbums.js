@@ -28,18 +28,26 @@ const load = () => { let raw; try { raw = localStorage.getItem(K) || '[]'; } cat
 const findE = (x) => (x ? load().find((y) => same(y, x)) : null);
 const SRCN = { apple: 'Apple Music', roon: 'Roon', demo: 'Demo' };
 const save = (L) => { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} };
-const FLOORS = ['Classical', 'Jazz', 'Pop & Rock', 'K-Pop', 'R&B & Hip-Hop', 'Soundtrack', 'Other']; /* 형 12/11 '팝이랑 록은 같은 카테고리' */ /* 형 12/11 'OST는 따로' */ /* 형 12/11 'K-pop은 한 장르로 독립' — 앨범 있는 층만 보이니 안 듣는 사람에겐 안 나옴 */ /* 형 12/11 '장르는 6개 정도로' */
+const FLOORS = ['Classical', 'Jazz', 'Pop & Rock', 'K-Pop', 'R&B & Soul', 'Hip-Hop', 'Electronic', 'Latin', 'Country & Folk', 'World', 'Soundtrack', 'Other']; /* 형 12/11 '장르 10개 남짓, 설정에서 보이는 것 고르기' — 끈 장르는 기타 층으로 (앨범은 안 사라짐), 기타는 늘 켜짐 */
+const offF = () => { try { return (localStorage.getItem('apMyFloorsOff') || '').split(',').filter((f) => f && f !== 'Other'); } catch (e) { return []; } };
+const VIS = () => { const o = offF(); return FLOORS.filter((f) => !o.includes(f)); };
 /* 형 12/11 '클래식 3장이 기타로 들어감': Roon처럼 장르가 안 오면 제목·연주자로 클래식 알아봄 */
 const CLS = /symphon|concert|sonat|\bbwv\b|\bop\. ?\d|opus|\bk\. ?\d|\bkv ?\d|\bhob\.|philharm|orchest|quartet|quintet|ensemble|kammer|requiem|cantata|oratori|nocturne|[eé]tude|prelude|fugue|variations|overture|lieder|\b(mahler|bach|beethoven|mozart|chopin|brahms|schubert|schumann|haydn|handel|h[aä]ndel|vivaldi|tchaikovsky|rachmaninoff?|debussy|ravel|bruckner|sibelius|dvo[rř][aá]k|prokofiev|shostakovich|stravinsky|wagner|verdi|puccini|liszt|mendelssohn|elgar|bart[oó]k|scarlatti|telemann|monteverdi|purcell|grieg|faur[eé]|berlioz|jan[aá][cč]ek|messiaen|p[aä]rt|bernstein|karajan|nelsons|rattle|furtw[aä]ngler|gould|argerich|pollini|zimerman|richter|horowitz|rubinstein|kissin|lang lang|seong-jin|cho seong)\b/i;
-const fl = (x) => (x.f === 'Pop' || x.f === 'Rock' ? 'Pop & Rock' : FLOORS.includes(x.f) ? x.f : floorOf(x.g, x.comp, (x.title || '') + ' ' + (x.artist || '')));
+const fl0 = (x) => (x.f === 'Pop' || x.f === 'Rock' ? 'Pop & Rock' : FLOORS.includes(x.f) ? x.f : floorOf(x.g, x.comp, (x.title || '') + ' ' + (x.artist || '')));
+const fl = (x) => { const f = fl0(x); return offF().includes(f) ? 'Other' : f; };
 const OST = /soundtrack|\bo\.?s\.?t\.?\b|original (motion picture|score|series|television|cast|game)|music from (and inspired by )?(the )?(motion picture|film|series|netflix)|\bfilm score/i;
 const floorOf = (g, comp, tx) => { const s = String(g || '').toLowerCase(); if (/soundtrack|film score|original score|stage & screen|show\/musical|\bost\b/.test(s) || (tx && OST.test(tx))) return 'Soundtrack'; /* 영화·드라마 음악은 클래식·팝 판정보다 먼저 */ if (!/classical|opera|baroque|orchestral|chamber|choral|symphon|concerto|klassik|classique|jazz|blues|bebop|swing|bossa|r&b|soul|hip|rap|funk|rock|metal|punk|alternative|indie|grunge|pop|singer|folk|country|disco|dance|electronic|house|techno|reggae|latin|soundtrack/.test(s) && tx && CLS.test(tx)) return 'Classical';
   if (/classical|opera|baroque|orchestral|chamber|choral|symphon|concerto|klassik|classique/.test(s)) return 'Classical';
   if (/jazz|blues|bebop|swing|bossa/.test(s)) return 'Jazz';
-  if (/r&b|soul|hip|rap|funk/.test(s)) return 'R&B & Hip-Hop';
-  if (/rock|metal|punk|alternative|indie|grunge/.test(s)) return 'Pop & Rock';
   if (/k-?pop|korean|kpop/.test(s)) return 'K-Pop';
-  if (/pop|singer|j-pop|folk|country|disco|dance|electronic|house|techno|reggae|latin|soundtrack/.test(s)) return 'Pop & Rock';
+  if (/hip.?hop|rap\b|trap\b/.test(s)) return 'Hip-Hop';
+  if (/r&b|soul|funk|gospel|motown|disco/.test(s)) return 'R&B & Soul';
+  if (/latin|salsa|reggaeton|tango|flamenco|samba|mpb|cumbia|bachata|brazil/.test(s)) return 'Latin';
+  if (/electronic|electronica|dance|house|techno|trance|ambient|edm|dubstep|drum/.test(s)) return 'Electronic';
+  if (/country|folk|americana|bluegrass/.test(s)) return 'Country & Folk';
+  if (/world|international|reggae|afro|african|celtic|j-pop|c-pop|anime|indian|arabic/.test(s)) return 'World';
+  if (/rock|metal|punk|alternative|indie|grunge/.test(s)) return 'Pop & Rock';
+  if (/pop|singer|songwriter/.test(s)) return 'Pop & Rock';
   return s ? 'Other' : comp ? 'Classical' : 'Other'; };
 let sel = '', noteOpen = false, moveOpen = false, delArm = '';
 
@@ -78,7 +86,7 @@ setInterval(mount, 1500); setTimeout(mount, 300);
 /* 선반 */
 const dateOf = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const cardH = (x) => { if (!x) return '<p class="my-hint">Tap a cover to see it here.</p>';
-  const F = fl(x); if (moveOpen) return '<div class="my-tx"><b>' + esc(x.title) + '</b><small>Move to</small><div class="my-mvs">' + FLOORS.map((f) => '<button type="button" class="my-stk' + (f === F ? ' on' : '') + '" data-myact="to" data-f="' + esc(f) + '">' + f + '</button>').join('') + '</div><div class="my-btns"><button type="button" data-myact="cancel">Cancel</button></div></div>';
+  const F = fl(x); if (moveOpen) return '<div class="my-tx"><b>' + esc(x.title) + '</b><small>Move to</small><div class="my-mvs">' + VIS().map((f) => '<button type="button" class="my-stk' + (f === F ? ' on' : '') + '" data-myact="to" data-f="' + esc(f) + '">' + f + '</button>').join('') + '</div><div class="my-btns"><button type="button" data-myact="cancel">Cancel</button></div></div>';
   return '<button type="button" class="my-x" data-myact="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button type="button" class="my-stk my-mv" data-myact="move" aria-label="Move to another shelf">' + F + '</button><div class="my-tx"><b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i><small>' + esc([x.year, [...new Set(srcs(x).map((y) => SRCN[y.s] || ''))].filter(Boolean).join(' · '), dateOf(x.at)].filter(Boolean).join(' · ')) + '</small>'
     + (noteOpen ? '<textarea class="my-note" rows="3" maxlength="600" placeholder="Write a note">' + esc(x.memo) + '</textarea><div class="my-btns"><button type="button" class="p" data-myact="save">Save</button><button type="button" data-myact="cancel">Cancel</button></div>'
       : '<p class="my-memo' + (x.memo ? '' : ' no') + '">' + (x.memo ? esc(x.memo) : 'No note') + '</p><div class="my-btns"><button type="button" class="p" data-myact="play">Play</button><button type="button" data-myact="note">Note</button><button type="button" data-myact="del">Remove</button></div>') + '</div>'; };
@@ -86,7 +94,7 @@ const body = () => { align(false); const L = load(); if (!L.length) return '<p c
   if (!document.querySelector('.open .my-shelf') || !L.some((x) => x.key === sel)) { sel = ''; noteOpen = false; } /* 형 12/11 '처음엔 선택 없이 시작': 창을 새로 열면 아무것도 안 고른 상태 */
   const G = {}; L.forEach((x) => { const f = fl(x); (G[f] = G[f] || []).push(x); });
   const sf = fl(L.find((x) => x.key === sel) || {}); /* 형 12/11 '카드가 아래에 뜨면 안 보임, 그 자리에서': 고른 층 바로 아래에 펼침 */
-  return '<div class="my-shelf">' + FLOORS.filter((f) => G[f]).map((f) => '<div class="my-fl" data-fl="' + esc(f) + '"><div class="my-row">' + G[f].map((x) => '<button type="button" class="my-it' + (x.key === sel ? ' sel' : '') + '" data-my="' + esc(x.key) + '" aria-label="' + esc(x.title) + '"><span class="my-bx"' + (x.img ? ' data-img="' + esc(x.img) + '"' : '') + '><span class="my-sd"></span></span></button>').join('') + '</div><div class="my-board"><span class="my-stk">' + f + '</span></div>' + (sel && f === sf ? '<div class="my-card">' + cardH(L.find((x) => x.key === sel)) + '</div>' : '') + '</div>').join('') + '</div>'; };
+  return '<div class="my-shelf">' + VIS().filter((f) => G[f]).map((f) => '<div class="my-fl" data-fl="' + esc(f) + '"><div class="my-row">' + G[f].map((x) => '<button type="button" class="my-it' + (x.key === sel ? ' sel' : '') + '" data-my="' + esc(x.key) + '" aria-label="' + esc(x.title) + '"><span class="my-bx"' + (x.img ? ' data-img="' + esc(x.img) + '"' : '') + '><span class="my-sd"></span></span></button>').join('') + '</div><div class="my-board"><span class="my-stk">' + f + '</span></div>' + (sel && f === sf ? '<div class="my-card">' + cardH(L.find((x) => x.key === sel)) + '</div>' : '') + '</div>').join('') + '</div>'; };
 /* 형 12/11 '잘려, 같은 칸에서 띄우자': 고른 표지를 그 줄 왼쪽 끝으로 밀고, 카드는 같은 층 표지 오른쪽에 겹쳐 띄움 */
 /* 표지는 화면 가까이 올 때만 불러옴 — 수백 장 표지를 한꺼번에 받으면 아이폰 메모리가 넘쳐 앱이 새로 고쳐질 수 있음 */
 let IO = null; const lazy = () => { if (!IO && 'IntersectionObserver' in window) IO = new IntersectionObserver((E) => E.forEach((e) => { if (!e.isIntersecting) return; const b = e.target, u = b.dataset.img; IO.unobserve(b); if (!u) return; const v = 'url("' + u.replace(/"/g, '%22') + '")'; b.style.backgroundImage = v; const sd = b.querySelector('.my-sd'); if (sd) sd.style.backgroundImage = v; }), { rootMargin: '300px' });
@@ -118,7 +126,7 @@ const tap = (e, redraw, play) => { const it = e.target.closest('.my-it'); const 
    끄는 동안 비어 있는 층도 얇게 보여 줘서 아무 층에나 놓을 수 있음. 놓으면 그 층에 고른 상태로 보임 */
 let pend = null, dg = null, noClick = 0;
 const dgBegin = (it, cx, cy) => { const x = load().find((y) => y.key === it.dataset.my), sh = it.closest('.my-shelf'); if (!x || !sh) return;
-  FLOORS.forEach((f, i) => { if (sh.querySelector('.my-fl[data-fl="' + f + '"]')) return; const d = document.createElement('div'); d.className = 'my-fl my-fl-tmp'; d.dataset.fl = f; d.innerHTML = '<div class="my-row"></div><div class="my-board"><span class="my-stk">' + f + '</span></div>'; const nx = FLOORS.slice(i + 1).map((g) => sh.querySelector('.my-fl[data-fl="' + g + '"]')).find(Boolean); sh.insertBefore(d, nx || null); });
+  const V = VIS(); V.forEach((f, i) => { if (sh.querySelector('.my-fl[data-fl="' + f + '"]')) return; const d = document.createElement('div'); d.className = 'my-fl my-fl-tmp'; d.dataset.fl = f; d.innerHTML = '<div class="my-row"></div><div class="my-board"><span class="my-stk">' + f + '</span></div>'; const nx = V.slice(i + 1).map((g) => sh.querySelector('.my-fl[data-fl="' + g + '"]')).find(Boolean); sh.insertBefore(d, nx || null); });
   const g = document.createElement('div'); g.className = 'my-ghost'; if (x.img) g.style.backgroundImage = 'url("' + x.img.replace(/"/g, '%22') + '")'; document.body.appendChild(g);
   if (sel) unsel(); it.classList.add('lift'); dg = { x, it, g, sh, f: '', bf: '' }; dgMove(cx, cy); };
 const dgMove = (cx, cy) => { if (!dg) return; dg.g.style.left = cx + 'px'; dg.g.style.top = cy + 'px';
@@ -143,6 +151,6 @@ document.addEventListener('mouseup', () => { if (pend && pend.m) pend = null; dg
 document.addEventListener('click', (e) => { if (Date.now() - noClick < 400 && e.target.closest && e.target.closest('.my-shelf')) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.my-it')) e.preventDefault(); });
 
-window.apMy = { body, tap, has, paint };
+window.apMy = { body, tap, has, paint, FLOORS };
 
 
