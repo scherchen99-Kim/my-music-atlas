@@ -10,7 +10,7 @@ import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p25';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k58nc';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs7m';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs7mw5';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw5';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
@@ -2212,7 +2212,8 @@ const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: �
 const cdPrStyle = (k) => { if (isPh(k)) return '--vcb:' + VC_BG[k]; if (k.startsWith('g-')) return '--vcb:url(labels/ap-' + k.slice(2) + '-s.jpg) center/cover'; if (INK_KEYS.includes(k)) return '--vcb:' + inkThumb(k); if (k === 'cover') { const u = ($('i-cv') && $('i-cv').getAttribute('src')) || ''; return '--vcb:' + (u ? 'url(' + encodeURI(decodeURI(u)).replace(/[()'"]/g, escape) + ') center/cover' : '#8a8a8a'); } return '--vcb:' + (CDPR_BG[k] || '#8a8a8a'); };
 let cdPr = (() => { try { const v = localStorage.getItem('alListenCdPr'); return CDPR_LIST.some((r) => r[0] === v) || (isPh(v) && PHU[v]) ? v : 'cover'; } catch (e) { return 'cover'; } })();
 const cdPrImgs = {};   /* 그림 판(미미·옛 레이블)은 한 번 불러 두고 다시 씀 */
-function cdPrApply() { if (!cd) return; const k = cdPr /* 한 색 모드: 표지를 그 색 명암으로 */, G = k.startsWith('g-') && LP_LABELS[k.slice(2)], u = isPh(k) ? PHU[k] : G ? G.src : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
+const WALK = new URLSearchParams(location.search).get('walk') === '1';   /* 시험: 걷는 사람 착시 (형 12/12) — 주소에 &walk=1 일 때만 */
+function cdPrApply() { if (!cd) return; if (WALK) { cd.setPrint('walk'); return; } const k = cdPr /* 한 색 모드: 표지를 그 색 명암으로 */, G = k.startsWith('g-') && LP_LABELS[k.slice(2)], u = isPh(k) ? PHU[k] : G ? G.src : CDPR_IMG[k];   /* 내 사진: LP 사진 판과 같은 사진 */ if (!u) { try { cd.setPrint(k); } catch (e) {} return; }
   if (cdPrImgs[k]) { cd.setPrint(k, cdPrImgs[k]); return; } const im = new Image(); im.onload = () => { let pic = im; if (G && G.c) { const [cx, cy, r] = G.c, c = document.createElement('canvas'); c.width = c.height = 1024; c.getContext('2d').drawImage(im, cx - r, cy - r, r * 2, r * 2, 0, 0, 1024, 1024); pic = c; } /* LP 라벨: 라벨 원만 잘라 CD 판 크기로 */ cdPrImgs[k] = pic; if (cdPr === k) try { cd.setPrint(k, pic); } catch (e) {} }; im.src = u; }
 function setCdPr(v) { cdPr = CDPR_LIST.some((r) => r[0] === v) || (isPh(v) && PHU[v]) ? v : 'cover'; try { localStorage.setItem('alListenCdPr', cdPr); } catch (e) {} cdPrApply(); }
 cdPrApply();
@@ -2524,7 +2525,8 @@ function tick() {
     if (frame++ % 15 === 0) hud(); return; }
   if (deck !== 'lp') { // CD·카세트: 재생 중이면 판이 돌고(천천히 올라오고 천천히 멈춤), 앞 창에 곡 번호·시간
     const pl = !!w && now.state === 'playing'; if (pl) cdStop = false;
-    S.cdSpd = (S.cdSpd || 0) + ((pl ? 1 : 0) - (S.cdSpd || 0)) * Math.min(1, dt * (pl ? 1.4 : 0.6)); S.cdTh = (S.cdTh || 0) + TAU * CD_RPS * S.cdSpd * dt; S.cdSmear = TAU * CD_RPS * S.cdSpd / 13; /* 가우시안이라 폭을 넓혀 장면 사이 끊김 없게 */ /* 번짐 = 일정한 노출(1/20초) — 장면 간격(dt)에 묶으면 짧은 장면마다 글자가 또렷이 튐 (형 2026-11-29) */
+    S.cdSpd = (S.cdSpd || 0) + ((pl ? 1 : 0) - (S.cdSpd || 0)) * Math.min(1, dt * (pl ? 1.4 : 0.6)); S.cdTh = (S.cdTh || 0) + TAU * CD_RPS * S.cdSpd * dt; S.cdSmear = TAU * CD_RPS * S.cdSpd / 13;
+    if (WALK && pl && S.cdSpd > 0.9) { /* 걷는 사람: 시간 말고 화면 한 장마다 정확히 한 칸(30°) — 120Hz 화면은 두 장에 한 칸 = 어느 화면이든 1초 60칸 = 300rpm */ S.wDt = (S.wDt || 0.016) * 0.9 + dt * 0.1; S.wF = (S.wF || 0) + 1; if (!window.__walkPause && (S.wDt > 0.012 || S.wF % 2 === 0)) S.wN = (S.wN || 0) + 1; if (window.__walkN != null) S.wN = window.__walkN; S.cdTh = (S.wN % 12) * TAU / 12 * (window.__walkDir || 1); S.cdSmear = 0; } /* 가우시안이라 폭을 넓혀 장면 사이 끊김 없게 */ /* 번짐 = 일정한 노출(1/20초) — 장면 간격(dt)에 묶으면 짧은 장면마다 글자가 또렷이 튐 (형 2026-11-29) */
     const n = album ? album.tracks.length : 0, msg = cdMsg && Date.now() < cdMsg.until ? cdMsg.t : (!n ? (deck === 'tape' ? 'NO TAPE' : 'NO DISC') : '');
     if (deck === 'cd') { const tot = album ? album.tracks.reduce((a, t) => a + (Number(t.secs || t.d) || 0), 0) : 0; const cdd = msg ? { msg } : w && !cdStop ? { state: pl ? 'play' : 'pause', track: w.idx + 1, time: fmt(w.pos) } : { state: 'stop', track: 0, tracks: n, total: tot ? fmt(tot) : '' }; if (cd3) cd3.setDisplay(cdd, album ? album.title : ''); if (cd2) cd2.setDisplay(cdd, album && album.title); cd.setDisplay(msg ? { msg } : w && !cdStop ? { state: pl ? 'play' : 'pause', track: w.idx + 1, time: fmt(w.pos) } : { state: 'stop', track: 0, tracks: n, total: tot ? fmt(tot) : '' }); } /* 멈춤: 전체 곡 수 · 전체 시간 (형 2026-11-30) */
     const v01 = vol == null ? 0.5 : vol;
