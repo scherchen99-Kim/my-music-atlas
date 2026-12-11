@@ -98,7 +98,8 @@ if (Q.get('am') === '1') {
   /* 앨범이 끝나면 마지막 곡의 '비슷한 곡' 방송(ra.곡번호)으로 이어서 (형 2026-12-08) — 구독자만, 안 되면 예전처럼 멈춤 */
   /* 형 2026-12-09 '비슷한 곡이 아니라 비슷한 앨범으로 — 비슷한 곡이면 이 앨범 곡만 나옴': 앨범이 끝나면 Apple의 '비슷한 앨범' 하나를 처음부터 끝까지.
      최근에 튼 앨범(apContSeen 30개)은 건너뜀. 비슷한 앨범이 없으면 같은 가수의 다른 앨범, 그것도 없으면 멈춤 */
-  const nextAlbum = async (m, sid) => { let seen = []; try { seen = JSON.parse(localStorage.getItem('apContSeen') || '[]'); } catch (e) {}
+  const nextAlbum = async (m, sid) => { { let L = []; try { L = JSON.parse(localStorage.getItem('apDkLoop') || '[]'); } catch (e) {} const i = L.indexOf(String(AID)); if (i >= 0 && L.length > 1) return L[(i + 1) % L.length]; } /* 형 12/11: 디스커버리 음반이면 이번 주 목록 다음 음반 — 비슷한 앨범 안 씀 */
+    let seen = []; try { seen = JSON.parse(localStorage.getItem('apContSeen') || '[]'); } catch (e) {}
     const s1 = await m.api.music('/v1/catalog/' + sf() + '/songs/' + sid, { include: 'albums,artists' }), song = ((s1.data || {}).data || [])[0] || {}, rel = song.relationships || {}, cur = (((rel.albums || {}).data || [])[0] || {}).id || '', art0 = (((rel.artists || {}).data || [])[0] || {}).id || '';
     const skip = new Set([cur, AID].concat(seen)), ok = (x) => x && x.id && !skip.has(x.id) && !(x.attributes && x.attributes.isSingle);
     let pick = null;
