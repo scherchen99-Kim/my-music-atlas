@@ -178,6 +178,7 @@ const D = {
   'Remove': ['빼기', '外す', '移除', 'Quitar'],
   'Tap again': ['한 번 더', 'もう一度', '再点一次', 'Otra vez'],
   'Soundtrack': ['OST', 'サウンドトラック', '原声音乐', 'Bandas sonoras'],
+  'Pop & Rock': ['팝·록', 'ポップ・ロック', '流行·摇滚', 'Pop y rock'],
   'Move to': ['옮길 칸', '移動先', '移到', 'Mover a'],
   'Move to another shelf': ['다른 칸으로 옮기기', '別の棚へ移動', '移到其他层', 'Mover a otro estante'], /* 형 2026-12-11 */
   /* Apple Music 칸 (형 2026-12-07) */
