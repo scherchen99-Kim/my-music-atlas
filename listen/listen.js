@@ -19,8 +19,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=47'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=80'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=50'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=81'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -834,7 +834,7 @@ window.apRoonNow = () => (!DEMO && !AM && now && now.ok && now.state === 'playin
 function autoOut() { const p = window.apRoonNow(); if (!p) return; try { if (localStorage.getItem('apOut') === 'roon' || localStorage.getItem('apOutPin') === p.key) return; localStorage.setItem('apOut', 'roon'); } catch (e) { return; } dispatchEvent(new CustomEvent('apout')); }
 function devNote() { /* '이 기기'를 골라 둔 채 스트리밍·폴더 앨범을 틀면: 실제로 어디서 나오는지 한 줄 (형 2026-12-05) */ let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') return; const k = window.apAlbumKind(); if (k.kind !== 'roon') return; /* 스트리밍만 (형 2026-12-06) */
   let d = $('aptoast'); if (!d) { d = document.createElement('div'); d.id = 'aptoast'; d.className = 'aptoast'; document.body.appendChild(d); }
-  d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under DAC · Roon.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
+  d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under External DAC.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
   d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
 async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return; devNote();
   const zone = (now && (now.selected || now.zone)) || ''; parked = false; power = true;
@@ -860,7 +860,7 @@ function needNote() { const n = $('need'); if (!n) return;
   const M = { off: ['The connector app is not running', "Open 'The Classical Atlas Roon' from Applications. If you don't have it, download and install it.", true],
     roon: ['Allow access in Roon', "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.", false],
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
-    zone: ['Choose where to play', 'Open Settings › Output › DAC · Roon and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
+    zone: ['Choose where to play', 'Open Settings › Output › External DAC and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
@@ -1881,7 +1881,7 @@ const MONO = () => (monoK ? { ...MONOS[monoK], keepBody: monoOv.has(bodyK()), ke
 const MONOF = () => !!monoK && !monoOv.has(bodyK());   /* 본체까지 통일 중 → 기기 마감은 검정 기준 */
 /* 형 2026-12-08: SET 색 목록은 이름 없이 색만 (글자 길이로 줄이 어긋남). 이름은 마우스 올리면 title로 */
 const MONO_BTN = '<button type="button" data-monoopen="1" class="monobtn" title="Set one colour for everything">SET</button>';
-function setMono(k) { monoK = k in MONOS ? k : ''; try { localStorage.setItem('apBgSet', '1'); } catch (e) {} monoOv = new Set(); try { localStorage.removeItem('alListenMonoOv'); } catch (e) {} try { localStorage.setItem('alListenMono', monoK); } catch (e) {} try { cdPrApply(); } catch (e) {} if (typeof skinDots === 'function') skinDots(); else monoCss(); }
+function setMono(k) { monoK = k in MONOS ? k : ''; try { localStorage.setItem('apBgSet', '1'); } catch (e) {} monoOv = new Set(); try { localStorage.removeItem('alListenMonoOv'); } catch (e) {} try { localStorage.setItem('alListenMono', monoK); if (['red', 'orange', 'green', 'blue', 'navy', 'pink'].includes(monoK)) { localStorage.setItem('alBg', monoK); localStorage.removeItem('apMonoPin'); } else if (monoK === 'cycle') { localStorage.removeItem('alBg'); localStorage.removeItem('apMonoPin'); } else localStorage.setItem('apMonoPin', '1'); } catch (e) {} /* 형 12/11 '무지개 골랐는데 다시 들어오면 단색': 감상실에서 고른 색을 첫 화면 색(alBg)에도 맞춤 — 첫 화면에 없는 색(Off·검정)은 apMonoPin으로 첫 화면이 덮지 않게 */ try { cdPrApply(); } catch (e) {} if (typeof skinDots === 'function') skinDots(); else monoCss(); }
 function openMonoPop(anchor) { let pop = document.querySelector('.lbpop[data-k=mono]'); if (pop) { pop.remove(); return; }
   pop = document.createElement('div'); pop.className = 'lbpop'; pop.dataset.k = 'mono';
   const CYB = '<button data-mk="cycle" title="Color flow"' + (monoK === 'cycle' ? ' class="on"' : '') + '><i style="background:conic-gradient(' + CYC.map((k) => MONO_HEX[k]).join(',') + ',' + MONO_HEX[CYC[0]] + ')!important"></i></button>'; /* 색 흐름 단추 */

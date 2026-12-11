@@ -803,7 +803,7 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
 /* 형 2026-12-11 '창은 고정 위치에서 떠야, 오작동': 아이폰 세로 앨범 창 높이 고정 — 불러오는 동안 짧았다가 늘어나며 위치가 바뀌던 것 */ html.phone.pt .al-sh{height:calc(100vh - var(--sat, 0px) - 76px);height:calc(100dvh - var(--sat, 0px) - 76px)}
 </style>
 <style id="my-css">/* 내 앨범 선반 (형 2026-12-11 시안): 표지는 아랫변이 선반에 붙고 윗변만 안쪽으로 낮아짐 + 두께, 검은 선반 + 종이 스티커, 고른 층 아래 카드 */
-.al-src{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.al-src::-webkit-scrollbar{display:none}.al-src button{flex:0 0 auto}
+.al-src{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.al-src::-webkit-scrollbar{display:none}.al-src button{flex:1 0 auto} /* 형 12/11 '칸을 숨기면 남은 칸이 넓게': 남는 폭은 나눠 갖고, 넘치면 그대로 밀어 보기 */
 html.phone .al-src{gap:0}html.phone .al-src button{padding:5px 5px;gap:4px}
 .al-list:has(.my-shelf),.lb-body:has(.my-shelf){display:block!important}.al-list .my-shelf,.lb-body .my-shelf{grid-column:1/-1;width:100%}
 .my-shelf{padding:2px 0 24px}
@@ -944,6 +944,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1383"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1388"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
