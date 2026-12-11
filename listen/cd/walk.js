@@ -100,3 +100,32 @@ export function drawViolin(x, S = 1024, spr) {
     x.drawImage(one, -cx, -foot, w, w); x.restore();
   }
 }
+
+/* 네온 무늬 (형 12/12 제미나이 영상 '이런 느낌으로'): 검정 바탕 네온 고리. 판이 30°씩 건너뛸 때 고리마다 무늬 개수가 달라
+   12배수 고리는 멈춰 보이고, 13·26 고리는 천천히 앞으로, 11·22 고리는 거꾸로 도는 것처럼 보임. 물결은 13결·11결을 겹쳐 서로 반대로 흘러 꿈틀거림 */
+export function drawNeon(x, S = 1024) {
+  const C = S / 2, TAU = Math.PI * 2, CY = '#2ff3e0', PK = '#ff3fb4', YE = '#e8ff3a', VI = '#9b6bff';
+  x.fillStyle = '#050507'; x.fillRect(0, 0, S, S);
+  const glow = (col, b = 10) => { x.shadowColor = col; x.shadowBlur = b; };
+  const pol = (r, a) => [C + Math.cos(a) * r, C + Math.sin(a) * r];
+  x.lineJoin = x.lineCap = 'round';
+  /* 1 가장자리 점 60개 (멈춤) */
+  for (let i = 0; i < 60; i++) { const [px, py] = pol(494, i / 60 * TAU); x.fillStyle = i % 2 ? CY : PK; glow(x.fillStyle, 6); x.beginPath(); x.arc(px, py, 3.2, 0, TAU); x.fill(); }
+  /* 2 삼각형 26개 = 13대칭 (앞으로) */
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, col = i % 2 ? YE : CY, inw = i % 2;   /* 번갈아 바깥·안쪽을 향함 */
+    const r0 = 438, r1 = 478, w = 0.085, p = inw ? [pol(r1, a - w), pol(r1, a + w), pol(r0, a)] : [pol(r0, a - w), pol(r0, a + w), pol(r1, a)];
+    x.strokeStyle = col; glow(col, 12); x.lineWidth = 4; x.beginPath(); x.moveTo(...p[0]); x.lineTo(...p[1]); x.lineTo(...p[2]); x.closePath(); x.stroke(); }
+  /* 3 점 22개 = 11대칭 (거꾸로) */
+  for (let i = 0; i < 22; i++) { const [px, py] = pol(412, i / 22 * TAU); x.fillStyle = i % 2 ? PK : YE; glow(x.fillStyle, 10); x.beginPath(); x.arc(px, py, i % 2 ? 7 : 5, 0, TAU); x.fill(); }
+  /* 4 물결 그물: 13결 3가닥 + 11결 3가닥 → 서로 반대로 흐름 */
+  for (const [m, col] of [[13, CY], [11, VI]]) for (let j = 0; j < 3; j++) { x.strokeStyle = col; glow(col, 8); x.lineWidth = 2.2; x.beginPath();
+    for (let t = 0; t <= 720; t++) { const a = t / 720 * TAU, r = 362 + 26 * Math.sin(m * a + j * TAU / 3); const [px, py] = pol(r, a); t ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke(); }
+  /* 5 지그재그 24 (멈춤) */
+  x.strokeStyle = PK; glow(PK, 10); x.lineWidth = 3; x.beginPath(); for (let i = 0; i <= 48; i++) { const [px, py] = pol(i % 2 ? 300 : 318, i / 48 * TAU); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+  /* 6 별 13꼭지 (앞으로) */
+  x.strokeStyle = YE; glow(YE, 14); x.lineWidth = 4; x.beginPath(); for (let i = 0; i <= 26; i++) { const [px, py] = pol(i % 2 ? 228 : 278, i / 26 * TAU - Math.PI / 2); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.stroke();
+  /* 7 안쪽 점 24 (멈춤) + 가는 원 둘 */
+  for (let i = 0; i < 24; i++) { const [px, py] = pol(212, i / 24 * TAU); x.fillStyle = CY; glow(CY, 6); x.beginPath(); x.arc(px, py, 2.6, 0, TAU); x.fill(); }
+  for (const [r, col] of [[426, VI], [204, PK]]) { x.strokeStyle = col; glow(col, 8); x.lineWidth = 1.6; x.beginPath(); x.arc(C, C, r, 0, TAU); x.stroke(); }
+  x.shadowBlur = 0;
+}
