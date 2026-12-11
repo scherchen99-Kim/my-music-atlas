@@ -64,6 +64,7 @@ export const TAPE_FIN = {                                                       
   cream: { wood: null, col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.035, 0.032, 0.03], back: [0.03, 0.03, 0.03] }, // 전체 크림 (형 2026-11-29): 통·앞판 같은 크림 도장
   walnut: { wood: 'walnut', col: [0.72, 0.66, 0.52], key: [0.030, 0.030, 0.032], knob: [0.13, 0.11, 0.10], cloth: [0.035, 0.032, 0.03], back: [0.03, 0.03, 0.03] }, // 월넛 + 크림
   honey: { sat: 0.75, mul: [1.0, 0.86, 0.78], /* 형 2026-11-29: 너무 노래서 채도만 낮춤 → 참고 사진 같은 담백한 원목색 */ wood: 'honey', col: [0.76, 0.73, 0.63], key: [0.030, 0.030, 0.032], knob: [0.70, 0.68, 0.60], cloth: [0.04, 0.04, 0.038], back: [0.03, 0.03, 0.03] },   // 밝은 나무 + 아이보리
+  clear: { wood: null, col: [0.030, 0.030, 0.032], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.008, 0.008, 0.009], back: [0.02, 0.02, 0.022] }, /* 투명 (형 12/11 'TAPE 1부터'): 통·앞판·뒤판이 투명 아크릴, 속 부품은 LP 투명처럼 크롬·은색 */
   grey: { wood: null, col: [0.030, 0.030, 0.032], key: [0.030, 0.030, 0.032], knob: [0.05, 0.05, 0.055], cloth: [0.008, 0.008, 0.009], back: [0.02, 0.02, 0.022] }, // 검정 한 가지 (형 2026-11-29: 처음 디터 람스 검정 — 테두리 통도 나무 대신 같은 검정 도장)
 };
 // 원목 통: 바깥은 둥근 사각 관, 안쪽은 반듯한 사각 (앞뒤 끝면은 테두리) — 정점마다 법선 포함
@@ -171,6 +172,7 @@ function frontQuad(x0, z0, x1, z1, y) {                                         
 }
 const flat = (z, ...pts) => new Float32Array(pts.flatMap(([x, y]) => [x, y, z, 0, 0, 1]));
 
+const MX = 0.020, MZ = 0.004, FWX = 0.112, FWZ = 0.000;   /* TAPE 1 투명 속: 모터 · 플라이휠 자리 */
 export class TapeRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
@@ -251,6 +253,56 @@ export class TapeRenderer {
       keyN: T.BTN_X.map((x) => m(key(x))),
       iconN: T.BTN_X.map((x, i) => m(icon[i](x))),
     };
+    { /* 형 12/11 'TAPE 1 투명': 투명 통일 때만 그리는 속 부품 — 실제 라디오 카세트 구조대로: 왼쪽 막힌 스피커 칸(풀레인지 유닛), 오른쪽 문 뒤 카세트 기계(철판·릴 받침·플라이휠·모터·고무 벨트), 바닥 기판, 뒤 단자 기판, 위 AM 페라이트 안테나, 앞 볼륨 밀대 저항 */
+      const ax = (d, x, y, z) => toBack(d, x, y, z);   /* 축 = +y (앞 → 뒤) */
+      const ring = (r0, r1, h) => L([[r0, 0], [r1, 0], [r1, h], [r0, h], [r0, 0]], 48), disc = (r, h, n = 48) => L([[0, 0], [r, 0], [r, h], [0, h]], n);
+      const toX = (d, x, y, z) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i + 2] + x; o[i + 1] = d[i + 1] + y; o[i + 2] = -d[i] + z; o[i + 3] = d[i + 5]; o[i + 4] = d[i + 4]; o[i + 5] = -d[i + 3]; } return o; };   /* 축 = +x */
+      const pipe = (P, r, seg = 8, closed = false) => { const v = [], n = P.length, R = [];   /* 선·벨트: 꺾이는 데서도 안 찌그러지게 이웃 방향으로 고리 */
+        for (let i = 0; i < n; i++) { const a = P[closed ? (i - 1 + n) % n : Math.max(0, i - 1)], b = P[closed ? (i + 1) % n : Math.min(n - 1, i + 1)], t = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], tl = Math.hypot(...t) || 1; t[0] /= tl; t[1] /= tl; t[2] /= tl;
+          const ref = Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], u0 = [ref[1] * t[2] - ref[2] * t[1], ref[2] * t[0] - ref[0] * t[2], ref[0] * t[1] - ref[1] * t[0]], ul = Math.hypot(...u0) || 1, uu = u0.map((q) => q / ul), w = [t[1] * uu[2] - t[2] * uu[1], t[2] * uu[0] - t[0] * uu[2], t[0] * uu[1] - t[1] * uu[0]];
+          R.push(Array.from({ length: seg + 1 }, (_, j) => { const an = j / seg * 2 * Math.PI, c = Math.cos(an), s = Math.sin(an), d = [uu[0] * c + w[0] * s, uu[1] * c + w[1] * s, uu[2] * c + w[2] * s]; return [P[i][0] + d[0] * r, P[i][1] + d[1] * r, P[i][2] + d[2] * r, ...d]; })); }
+        const K = closed ? n : n - 1; for (let i = 0; i < K; i++) { const A = R[i], B = R[(i + 1) % n]; for (let j = 0; j < seg; j++) for (const q of [A[j], B[j], B[j + 1], A[j], B[j + 1], A[j + 1]]) v.push(...q); } return new Float32Array(v); };
+      const IY0 = FY + PT + 0.0005, IY1 = T.Y1 - T.INSET - PT - 0.0005, IZ0i = T.BOTTOM + T.WALL + 0.0005, IZ1i = T.TOP - T.WALL - 0.0005;
+      /* 스피커 (왼쪽 타공 뒤): 철판 테·고무 테두리·종이 콘·먼지 덮개·다리 넷·자석 */
+      const SX = (T.GRILLE[0] + T.GRILLE[2]) / 2, SZ = (T.GRILLE[1] + T.GRILLE[3]) / 2, SY = IY0 + 0.0030;
+      const surround = L(Array.from({ length: 13 }, (_, i) => { const a = Math.PI * i / 12; return [0.0505 - 0.0045 * Math.cos(a), 0.0012 - 0.0035 * Math.sin(a)]; }), 64);
+      const arms = G.merge(...[0.25, 0.75, 1.25, 1.75].map((k) => { const a = k * Math.PI, c = Math.cos(a), s = Math.sin(a); return pipe([[SX + 0.055 * c, SY + 0.004, SZ + 0.055 * s], [SX + 0.040 * c, SY + 0.016, SZ + 0.040 * s], [SX + 0.024 * c, SY + 0.031, SZ + 0.024 * s]], 0.0016, 6); }));
+      const wire = (P) => pipe(P, 0.0007, 6);
+      const hub = (r, h, nSp) => G.merge(disc(r * 0.35, h), ring(r * 0.82, r, h), ...Array.from({ length: nSp }, (_, k) => { const a = k / nSp * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); return pipe([[r * 0.30 * c, r * 0.30 * s, h / 2], [r * 0.86 * c, r * 0.86 * s, h / 2]], h * 0.32, 6); }));   /* 바퀴: 가운데 통 + 테 + 살 (돌아가는 게 보이게) */
+      const PZ = IZ0i + 0.0030, PZ1 = PZ + 0.0016;   /* 바닥 기판 높이 */
+      const BY = -0.0430;   /* 벨트가 도는 면 */
+      const belt = (() => { const S = []; for (const [cx, cz, r] of [[MX, MZ, 0.0041], [FWX, FWZ, 0.0213]]) for (let i = 0; i < 72; i++) { const a = i / 72 * 2 * Math.PI; S.push([cx + r * Math.cos(a), cz + r * Math.sin(a)]); }
+        S.sort((p, q) => p[0] - q[0] || p[1] - q[1]); const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+        for (const p of S) { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+        for (const p of [...S].reverse()) { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+        return pipe([...lo.slice(0, -1), ...up.slice(0, -1)].map(([x, z]) => [x, BY, z]), 0.0007, 6, true); })();   /* 두 바퀴를 감싸는 고무 벨트 */
+      const capY = [[0.020, 0.030, 0.0050, 0.016], [0.034, 0.030, 0.0050, 0.016], [0.060, 0.045, 0.0040, 0.011], [0.135, 0.040, 0.0060, 0.018], [0.140, 0.020, 0.0040, 0.010], [0.010, 0.004, 0.0035, 0.009]];
+      const JX = [0.14, 0.27, 0.36, 0.43, 0.51].map((uu) => IX1 - uu * (IX1 - IX0)), JZ = -0.031;
+      Object.assign(this.m, {
+        iPart: m(G.box(-0.0105, IY0, IZ0i, -0.0090, IY1, IZ1i)),   /* 스피커 칸 막는 칸막이 (투명) */
+        iSpkFrame: m(G.merge(ax(ring(0.0500, 0.0560, 0.0030), SX, SY, SZ), arms, ax(disc(0.0245, 0.0030), SX, SY + 0.0300, SZ), ax(disc(0.0240, 0.0030), SX, SY + 0.0430, SZ))),   /* 철판 테·다리·자석 앞뒤 판 */
+        iSpkMag: m(ax(ring(0.0060, 0.0285, 0.0100), SX, SY + 0.0330, SZ)),   /* 페라이트 자석 */
+        iSpkEdge: m(ax(surround, SX, SY, SZ)),   /* 고무 테두리 */
+        iSpkCone: m(G.merge(ax(L([[0.0150, 0.0240], [0.0470, 0.0020], [0.0464, 0.0026], [0.0144, 0.0244], [0.0150, 0.0240]], 64), SX, SY, SZ), ax(L([[0, 0.0190], [0.0080, 0.0200], [0.0130, 0.0225], [0.0150, 0.0240]], 48), SX, SY, SZ))),   /* 종이 콘 + 먼지 덮개 */
+        iSpkW: m(G.merge(wire([[SX + 0.027, SY + 0.036, SZ - 0.010], [SX + 0.045, SY + 0.050, SZ - 0.030], [-0.0098, 0.010, -0.030], [0.004, 0.016, PZ1 + 0.010], [0.006, 0.016, PZ1]]), wire([[SX + 0.027, SY + 0.036, SZ - 0.014], [SX + 0.044, SY + 0.052, SZ - 0.034], [-0.0098, 0.013, -0.033], [0.008, 0.019, PZ1 + 0.010], [0.010, 0.019, PZ1]]))),   /* 스피커 선 */
+        iPlate: m(G.merge(G.box(-0.0030, -0.0485, -0.0140, 0.1480, -0.0470, 0.1000), ...T.REEL.map(([x, z]) => ax(disc(0.0012, 0.0040, 16), x, -0.0500, z)), ax(disc(0.0010, 0.0100, 16), FWX, -0.0500, FWZ))),   /* 기계 철판 + 릴 축 둘 + 캡스턴 축 */
+        iReel: m(ax(hub(0.0085, 0.0020, 3), 0, -0.0468, 0)),   /* 릴 받침 (뒤에서 도는 톱니) — 자리는 그릴 때 옮김 */
+        iFly: m(ax(G.merge(hub(0.0210, 0.0060, 4), ring(0.0180, 0.0213, 0.0060)), 0, -0.0460, 0)),   /* 플라이휠 */
+        iMotor: m(G.merge(ax(L([[0, 0], [0.0115, 0], [0.0120, 0.0010], [0.0120, 0.0230], [0.0110, 0.0240], [0, 0.0240]], 48), MX, -0.0405, MZ), ax(disc(0.0008, 0.0060, 12), MX, -0.0460, MZ))),   /* 모터 통 + 축 */
+        iPulley: m(G.merge(ax(L([[0, 0], [0.0040, 0], [0.0034, 0.0015], [0.0040, 0.0030], [0, 0.0030]], 24), 0, BY - 0.0015, 0), G.box(-0.0004, BY - 0.0016, 0.0028, 0.0004, BY + 0.0016, 0.0042))),   /* 도는 게 보이게 작은 돌기 */   /* 모터 도르래 */
+        iBelt: m(belt),
+        iPcb: m(G.merge(G.box(-0.0060, -0.0450, PZ, 0.1520, 0.0560, PZ1), ...[[-0.002, -0.041], [0.148, -0.041], [-0.002, 0.052], [0.148, 0.052]].map(([x, y]) => G.cyl(0.0018, 0.0018, IZ0i, PZ, 12)).map((d, i) => { const [x, y] = [[-0.002, -0.041], [0.148, -0.041], [-0.002, 0.052], [0.148, 0.052]][i]; const o = new Float32Array(d); for (let k = 0; k < o.length; k += 6) { o[k] += x; o[k + 1] += y; } return o; }))),   /* 바닥 기판 + 기둥 넷 */
+        iCaps: m(G.merge(...capY.map(([x, y, r, h]) => { const d = G.merge(G.cyl(r, r, PZ1, PZ1 + h, 32), G.cyl(r * 0.85, r * 0.85, PZ1 + h, PZ1 + h + 0.0004, 32)); const o = new Float32Array(d); for (let k = 0; k < o.length; k += 6) { o[k] += x; o[k + 1] += y; } return o; }))),   /* 전해 콘덴서 */
+        iSink: m(G.merge(G.box(0.080, 0.0200, PZ1, 0.110, 0.0225, PZ1 + 0.022), ...[0, 1, 2, 3, 4, 5].map((k) => G.box(0.0805 + k * 0.0057, 0.0225, PZ1 + 0.002, 0.0815 + k * 0.0057, 0.0300, PZ1 + 0.022)))),   /* 앰프 방열판 */
+        iChips: m(G.merge(G.box(0.088, 0.0172, PZ1 + 0.003, 0.102, 0.0200, PZ1 + 0.013), G.box(0.030, -0.025, PZ1, 0.045, -0.015, PZ1 + 0.0030), G.box(0.055, 0.000, PZ1, 0.066, 0.008, PZ1 + 0.0025))),   /* 검은 칩 (앰프·라디오) */
+        iCans: m(G.merge(G.box(0.100, -0.030, PZ1, 0.135, -0.008, PZ1 + 0.010), ...[0.050, 0.062, 0.074].map((x) => G.box(x, -0.0235, PZ1, x + 0.007, -0.0165, PZ1 + 0.008)), G.box(0.017, -0.0615, -0.0425, 0.148, -0.0545, -0.0315))),   /* FM 튜너 통·중간주파 코일 통 셋 · 볼륨 밀대 저항 */
+        iJack: m(G.merge(G.box(-0.0060, 0.0500, -0.0520, 0.1340, 0.0516, -0.0080), ...JX.map((x) => G.box(x - 0.0045, 0.0516, JZ - 0.0045, x + 0.0045, IY1, JZ + 0.0045)))),   /* 뒤 단자 기판 + 단자 몸통 */
+        iAnt: m(G.merge(toX(G.cyl(0.0045, 0.0045, 0, 0.115, 24), 0.005, 0.050, 0.090), toX(G.cyl(0.0058, 0.0058, 0, 0.030, 24), 0.045, 0.050, 0.090), G.box(0.012, 0.046, 0.0835, 0.016, 0.054, IZ1i), G.box(0.104, 0.046, 0.0835, 0.108, 0.054, IZ1i))),   /* AM 페라이트 막대 + 코일 + 걸쇠 둘 */
+        iKeys: m(G.merge(G.box(-0.0040, -0.0500, 0.0960, 0.1400, -0.0300, 0.1040), ...T.BTN_X.map((x) => G.box(x - 0.0035, -0.0440, 0.1040, x + 0.0035, -0.0360, IZ1i)))),   /* 윗면 버튼 스위치 뭉치 + 누름대 넷 */
+        iWires: m(G.merge(wire([[MX + 0.004, -0.0165, MZ - 0.006], [MX + 0.010, -0.005, -0.020], [0.030, 0.000, PZ1 + 0.010], [0.032, 0.002, PZ1]]), wire([[MX - 0.004, -0.0165, MZ - 0.006], [MX + 0.004, -0.004, -0.024], [0.026, 0.002, PZ1 + 0.010], [0.027, 0.004, PZ1]]),
+          wire([[0.060, 0.050, 0.0845], [0.062, 0.048, 0.040], [0.064, 0.046, PZ1]]), wire([[0.066, 0.050, 0.0845], [0.068, 0.047, 0.040], [0.070, 0.044, PZ1]]), wire([[0.130, -0.0545, -0.037], [0.132, -0.040, PZ1 + 0.008], [0.134, -0.036, PZ1]]))),   /* 모터·안테나·볼륨 선 */
+      });
+    }
     this.tex = { back: gl.createTexture(), art: gl.createTexture(), scale: gl.createTexture(), lblVol: gl.createTexture(), lblPlay: gl.createTexture(), lblTop: gl.createTexture(), lblDoor: gl.createTexture() };
     { // 뒤판 인쇄 (형 2026-11-29: 참고 사진처럼 그럴싸한 가짜) — 뒤에서 볼 때 기준 (왼쪽 u=0)
       const IXa = T.X0 + T.WALL, IXb = T.X1 - T.WALL, IZa = T.BOTTOM + T.WALL, IZb = T.TOP - T.WALL, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZb - IZa) * PPM);
@@ -464,6 +516,13 @@ export class TapeRenderer {
       [m.led, I, [0.05, 0.015, 0.012], 0.3, 0, 0, st.playing ? [2.2, 0.25, 0.15] : off],
       ...m.keyN.flatMap((mk, k) => [[mk, P(k), F.key, 0.75, 0, 0, off, [0, 0.2]], [m.iconN[k], P(k), [0.42, 0.42, 0.42], 0.7, 0, 0, off]]),
     ];
+    const CLR = st.finish === 'clear' /* SET 통일 중이면 listen.js가 이미 'grey'로 넘김 */, GLS = CLR ? [[m.sleeve, I], [m.slab, I], [m.door, D], [m.backP, I], [m.bBay, I], [m.bPortRim, I], [m.cavity, I], [m.iPart, I]] : null;   /* 투명: 이 판들은 유리로 따로 (그림자·불투명 그리기에서 뺌) */
+    if (CLR) { const out = new Set(GLS.map((g) => g[0])); for (let k = items.length - 1; k >= 0; k--) { const it = items[k]; if (it === 'sleeve' || (typeof it !== 'string' && out.has(it[0]))) items.splice(k, 1); }
+      const now = performance.now(); if (st.playing) this._fwA = ((this._fwA || 0) + Math.min(0.1, (now - (this._fwT || now)) / 1000) * 2 * Math.PI * 1.6) % (2 * Math.PI); this._fwT = now;   /* 플라이휠: 재생 중 1초에 1.6바퀴 */
+      const Ry = (a) => { const r = G.ident(), c = Math.cos(a), sn = Math.sin(a); r[0] = c; r[2] = -sn; r[8] = sn; r[10] = c; return r; }, at2 = (x, z, a) => G.chain(G.T(x, 0, z), Ry(a));
+      const E = [0.075, 0.077, 0.083], CH = (mesh, M = I) => [mesh, M, [0.95, 0.95, 0.97], 0.16, 1, 0, E, [1.0, 0.8, 1]], SV = (mesh, M = I) => [mesh, M, [0.78, 0.79, 0.81], 0.30, 1, 0, E, [1.0, 0.8, 0]], DK = (mesh, M = I) => [mesh, M, [0.018, 0.018, 0.020], 0.6, 0, 0, off];   /* LP 투명과 같은 재질: 쇠 = 거울 크롬, 나머지 = 은색 무광, 고무·선·칩 = 검정 */
+      items.push(SV(m.iSpkFrame), SV(m.iSpkMag), DK(m.iSpkEdge), SV(m.iSpkCone), DK(m.iSpkW), CH(m.iPlate), CH(m.iReel, at2(T.REEL[0][0], T.REEL[0][1], -(st.spinL || 0))), CH(m.iReel, at2(T.REEL[1][0], T.REEL[1][1], -(st.spinR || 0))),
+        CH(m.iFly, at2(FWX, FWZ, -(this._fwA || 0))), CH(m.iMotor), CH(m.iPulley, at2(MX, MZ, -(this._fwA || 0) * 5.2)), DK(m.iBelt), SV(m.iPcb), CH(m.iCaps), SV(m.iSink), DK(m.iChips), SV(m.iCans), SV(m.iJack), SV(m.iAnt), SV(m.iKeys), DK(m.iWires)); }
     // 1. shadow map
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -479,7 +538,7 @@ export class TapeRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     let u = base.std.u;
-    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
+    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uChrome, 0); if (u.uShSoft) gl.uniform1f(u.uShSoft, CLR ? 1 : 0);   /* LP 투명에서 남은 값 지움 */
     if (st.mono) monoItems(items, st.mono, m.floor, [m.slab, m.door, m.backP], []);   /* 한 색 모드 (형 2026-12-07) */
     for (const it of items) {
       if (it === 'sleeve') { // 원목 통: 나무 사진을 통 둘레를 따라 감음
@@ -505,13 +564,19 @@ export class TapeRenderer {
       const [mesh, M, col, ro, me, mode, emis, e2] = it;
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
-      gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0);
+      gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
+    gl.uniform1f(u.uChrome, 0);
+    if (GLS && st.toon !== 2) { /* 투명 아크릴 통·앞판·뒤판·칸막이: LP 투명과 같은 유리 (정면은 맑고 모서리만 빛남), 깊이는 안 씀 */
+      gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.uniform1i(u.uMode, 0); gl.uniform3fv(u.uCol, [0, 0, 0]);
+      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
+      for (const [mesh, M] of GLS) { gl.uniformMatrix4fv(u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+      gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); }
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u); gl.uniformMatrix4fv(u.uM, false, I);
     gl.uniform3fv(u.uBody, F.col); gl.uniform3fv(u.uCloth, F.cloth); gl.uniform1i(u.uKind, 2); gl.uniform4f(u.uRect, T.GRILLE[0], T.GRILLE[1], T.GRILLE[2], T.GRILLE[3]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(m.grille.vao); gl.drawArrays(gl.TRIANGLES, 0, m.grille.count);
+    if (!CLR) { gl.bindVertexArray(m.grille.vao); gl.drawArrays(gl.TRIANGLES, 0, m.grille.count); }   /* 투명: 타공 대신 스피커가 그대로 보임 */
     { const dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex.scale); gl.uniform1i(u.uTex, 0); gl.uniform1i(u.uKind, 6);
       gl.uniform3f(u.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(u.uGlow, dark ? 0.8 : 0.88); gl.uniform4f(u.uRect, T.SLD[0], T.SCALE[0], T.SLD[1], T.SCALE[1]);
       gl.bindVertexArray(m.scale.vao); gl.drawArrays(gl.TRIANGLES, 0, m.scale.count);
@@ -530,6 +595,7 @@ export class TapeRenderer {
     gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
     gl.bindVertexArray(m.winGlass.vao); gl.drawArrays(gl.TRIANGLES, 6, m.winGlass.count - 6); /* 앞면(첫 6점)은 빼고 깎은 네 테두리만: 가장자리에서만 아크릴이 보이게 */
     gl.depthMask(true); gl.disable(gl.BLEND);
+    if (OL && CLR) OL.push([m.sleeve, I]);   /* 투명: 바깥 통 선은 남김 */
     if (OL) base.outline(OL, cam.vp, st.toon);
   }
 }
