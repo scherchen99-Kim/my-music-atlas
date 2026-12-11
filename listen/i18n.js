@@ -59,6 +59,7 @@ const D = {
   'Blue and gold': ['파랑과 금색', '青と金', '蓝与金', 'Azul y oro'],
   'Red': ['빨강', '赤', '红', 'Rojo'],
   'Album jacket on the floor': ['재킷을 바닥에', 'ジャケットを床に', '封套放在地上', 'Funda en el suelo'],
+  'Tube amp': ['진공관 앰프', '真空管アンプ', '真空管功放', 'Amplificador de válvulas'],
   'Record colour': ["판 색상", "レコードの色", "唱片颜色", "Color del disco"],
   'Yellow': ['노랑', '黄', '黄色', 'Amarillo'], 'Off': ["끔", "オフ", "关", "Desactivado"], 'Set one colour for everything': ['한 색으로 통일', '一色にそろえる', '统一为一种颜色', 'Un solo color para todo'],
   'More': ['더 보기', 'もっと見る', '更多', 'Más'],
