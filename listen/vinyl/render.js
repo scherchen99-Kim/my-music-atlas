@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb26';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb27';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl18';
 import {
@@ -465,6 +465,19 @@ export class Renderer {
       const groups = new Map(); for (const p of parts) { const k = cat(p) + '|' + p.mat.name; if (!groups.has(k)) groups.set(k, { c: cat(p), mat: p.mat, list: [] }); groups.get(k).list.push(p); }
       const vb = [9, -9, 9, -9]; for (const p of parts) if (cat(p) === 'vol') for (let i = 0; i < p.data.length; i += 6) { vb[0] = Math.min(vb[0], p.data[i]); vb[1] = Math.max(vb[1], p.data[i]); vb[2] = Math.min(vb[2], p.data[i + 2]); vb[3] = Math.max(vb[3], p.data[i + 2]); }
       this.ampG = { groups: [...groups.values()].map((g) => ({ c: g.c, mat: g.mat, mesh: G.mesh(gl, mergeData(g.list)) })), vc: [(vb[0] + vb[1]) / 2, (vb[2] + vb[3]) / 2] };
+      /* 불빛 (형 12/12 사진: 관 속이 주황으로 꽉 차고 윗판에 번짐) — 관마다 아래 불덩이 · 속 기운 · 위 운모 빛 · 윗판 번짐 고리 */
+      const tubes = parts.filter((p) => /^Glass_(300B|pre)/.test(p.name)).map((p) => { const b = [9, -9, 9, -9, 9, -9]; for (let i = 0; i < p.data.length; i += 6) { b[0] = Math.min(b[0], p.data[i]); b[1] = Math.max(b[1], p.data[i]); b[2] = Math.min(b[2], p.data[i + 1]); b[3] = Math.max(b[3], p.data[i + 1]); b[4] = Math.min(b[4], p.data[i + 2]); b[5] = Math.max(b[5], p.data[i + 2]); }
+        return { x: (b[0] + b[1]) / 2, y: (b[2] + b[3]) / 2, r: (b[1] - b[0]) / 2, z0: b[4], z1: b[5], big: /300B/.test(p.name) }; });
+      const top = Math.min(...parts.filter((p) => /^Base_/.test(p.name)).map((p) => { let z = 9; for (let i = 2; i < p.data.length; i += 6) z = Math.min(z, p.data[i]); return z; }).concat([9]));
+      const mv = (d, x, y, z) => { const o = new Float32Array(d); for (let i = 0; i < o.length; i += 6) { o[i] += x; o[i + 1] += y; o[i + 2] += z; } return o; }, L = G.lathe;
+      const core = [], haze = [], upper = [], rings = Array.from({ length: 20 }, () => []);
+      for (const t of tubes) { const h = t.z1 - t.z0, r = t.r;
+        core.push(mv(L([[0, 0], [r * 0.62, 0], [r * 0.70, h * 0.10], [r * 0.55, h * 0.22], [0, h * 0.26]], 32), t.x, t.y, t.z0 + h * 0.02));   /* 아래 불덩이 */
+        haze.push(mv(L([[0, 0], [r * 0.86, 0], [r * 0.90, h * 0.45], [r * 0.80, h * 0.80], [0, h * 0.86]], 32), t.x, t.y, t.z0 + h * 0.03));   /* 속 기운 */
+        upper.push(mv(L([[0, 0], [r * (t.big ? 0.60 : 0.5), 0], [0, 0.0012]], 32), t.x, t.y, t.z0 + h * (t.big ? 0.74 : 0.80)));   /* 위 운모 빛 */
+        for (let k = 0; k < 20; k++) { const a = r * (0.92 + k * 0.09), b = r * (0.92 + (k + 1) * 0.09); rings[k].push(mv(L([[a, 0], [b, 0]], 40), t.x, t.y, (top < 9 ? top : t.z0) + 0.0006)); } }   /* 윗판 번짐: 안에서 밖으로 흐려지는 고리 */
+      const mk = (l) => G.mesh(gl, mergeData(l.map((d) => ({ data: d }))));
+      this.ampG.glow = { core: mk(core), haze: mk(haze), upper: mk(upper), rings: rings.map(mk) };
     })).catch((e) => { console.warn('amp glb', e); });
     this.cant = m(G.merge(G.tube([[-0.0045, 0, -0.0270], [0, 0, -0.0297]], 0.00035, 8), G.cyl(0.00004, 0.0004, -0.0300, -0.0296, 8)));   /* 빈티지에 카트리지를 끼울 때 바늘대 */
     this.vPlate = m(G.rbox(-0.041, -0.0115, 0.010, 0.0115, -0.0142, -0.0105, 0.0055, 0.0018));   /* 빈티지: 카트리지를 끼우면 한 덩어리 셸 대신 얇은 헤드셸 판 */
@@ -577,11 +590,16 @@ export class Renderer {
     gl.depthMask(true); gl.disable(gl.BLEND); }
   _ampGlass(st, common) {   /* 진공관 유리 + 미터 유리: 정면은 맑고 둘레만 빛남 (LP 투명과 같은 유리), 관 아래쪽은 히터 빛으로 주황이 살짝 번짐 */
     const A = this._ampM; if (!A || st.toon === 2) return; const gl = this.gl, u = this.std.u, P = this.amp, g = Math.max(0, Math.min(1, (st.amp && st.amp.g) || 0));
-    if (this.ampG) { const GL = this.ampG.groups.filter((q) => q.c === 'glass');   /* GLB 유리: 주황 기운(더하기) 뒤 맑은 유리 */
+    if (this.ampG) { const GL = this.ampG.groups.filter((q) => q.c === 'glass');   /* GLB 유리: 맑은 유리 먼저, 그 위에 불빛(더하기) — 유리가 주황을 덮어 탁해지지 않게 */
       gl.useProgram(this.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, A); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.depthMask(false); gl.enable(gl.BLEND);
-      if (g > 0.01) { gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); gl.uniform3fv(u.uEmis, [0.045 * g, 0.016 * g, 0.004 * g]); for (const q of GL) { gl.bindVertexArray(q.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, q.mesh.count); } }
       gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
       for (const q of GL) { gl.bindVertexArray(q.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, q.mesh.count); }
+      if (g > 0.01) { gl.blendFunc(gl.ONE, gl.ONE); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); if (u.uDark) gl.uniform1f(u.uDark, 1);   /* 더하기 빛은 조명 반사 없이 불빛만 */
+        const W = this.ampG.glow, dm = (me, e) => { gl.uniform3fv(u.uEmis, [e[0] * g, e[1] * g, e[2] * g]); gl.bindVertexArray(me.vao); gl.drawArrays(gl.TRIANGLES, 0, me.count); };
+        for (const q of GL) dm(q.mesh, [0.13, 0.028, 0.003]);   /* 유리 전체 주황 (사진처럼 붉은 주황) */
+        if (W) { dm(W.haze, [0.09, 0.018, 0.0015]); dm(W.core, [0.78, 0.17, 0.012]); dm(W.upper, [0.62, 0.13, 0.009]);
+          W.rings.forEach((me, k) => { const f = Math.pow(1 - k / W.rings.length, 2.2) * 0.40; dm(me, [f, f * 0.24, f * 0.03]); }); }
+        if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0))); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
     gl.useProgram(this.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, A); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.uniform1i(u.uMode, 0); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, [0, 0, 0]);
     gl.depthMask(false); gl.enable(gl.BLEND);
@@ -894,7 +912,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       const A = G.chain(G.T(st.model === 'vintage' ? 0.51 : 0.48, -0.02, fz), G.Rz(-0.20)); this._ampM = A;
       const Ry = (a) => { const r = G.ident(), c = Math.cos(a), sn = Math.sin(a); r[0] = c; r[2] = -sn; r[8] = sn; r[10] = c; return r; }, [vx, vz] = this.ampG.vc, VK = G.chain(A, G.T(vx, 0, vz), Ry(-2.4 + vol * 4.8), G.T(-vx, 0, -vz));
       for (const q of this.ampG.groups) { if (q.c === 'glass') continue; const c = q.mat.col, met = q.mat.metal, bright = (c[0] + c[1] + c[2]) / 3;
-        if (q.c === 'heat') items.push([q.mesh, A, [0.10, 0.03, 0.01], 0.6, 0, 0, [3.4 * g, 0.95 * g, 0.16 * g]]);
+        if (q.c === 'heat') items.push([q.mesh, A, [0.10, 0.03, 0.01], 0.6, 0, 0, [6.0 * g, 1.9 * g, 0.35 * g]]);
         else if (/aluminum|anodized/i.test(q.mat.name)) items.push([q.mesh, q.c === 'vol' ? VK : A, [0.028, 0.028, 0.030], 0.62, 0, 0, [0.006, 0.006, 0.0065], [0.15, 0.45]]);   /* 형 12/12 '앞판 블랙, 금속 검정도 무광 — 진공관 불빛만 눈에 띄게': 앞판·손잡이·몸통 모두 무광 검정 */
         else items.push([q.mesh, q.c === 'vol' ? VK : A, [c[0], c[1], c[2]], Math.max(0.12, q.mat.rough), met > 0.5 ? 1 : 0, 0, met > 0.5 && bright > 0.3 ? [0.06, 0.06, 0.065] : [0.01, 0.01, 0.011], met > 0.5 && bright > 0.3 ? [1.0, 0.8, 1] : [0.6, 0.5]]); } }
     else if (st.amp && !this.ampG && this.amp && !(st.bare || window.__shotBare) && st.toon !== 2) {   /* 진공관 앰프: 받침 오른쪽 바닥, 살짝 가운데를 봄 */
@@ -926,6 +944,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
+      if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0)));   /* 무드: 방 불 끄기 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
