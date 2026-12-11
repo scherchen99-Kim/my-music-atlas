@@ -1184,13 +1184,13 @@ setInterval(() => { if (tuneTo == null || !tuner) return; const d = tuneTo - tun
 let radioSaved = null;
 /* 오른쪽 목록·왼쪽 정보 = 지금 맨 앞 칸 (Apple Music / Roon / 우리 FM) (형 2026-12-08) */
 function rlistFill() { const rl = $('rlist'); if (!rl || !RAD()) return; const h = window.__rdScrH ? window.__rdScrH('list') : null, k = !h ? 'fm' : h.indexOf('data-ra') > 0 ? 'apple' : 'roon';
-  if (rl.dataset.k !== k || k !== 'fm') { rl.dataset.k = k; rl.innerHTML = h || STATIONS.map((s, i) => '<button data-r="' + i + '"><i>' + s.f.toFixed(1) + '</i><span>' + s.name + ' · ' + s.city + '<small></small></span></button>').join(''); rl.classList.toggle('rl-src', k !== 'fm'); }
+  if (rl.dataset.k !== k || k !== 'fm') { rl.dataset.k = k; rl.innerHTML = h || '<button data-rdisc="1"><i>AP</i><span>Analog Play Discovery · Apple Music<small></small></span></button>' + STATIONS.map((s, i) => '<button data-r="' + i + '"><i>' + s.f.toFixed(1) + '</i><span>' + s.name + ' · ' + s.city + '<small></small></span></button>').join(''); rl.classList.toggle('rl-src', k !== 'fm'); }
   $('h-al').textContent = k === 'apple' ? 'APPLE MUSIC RADIO' : k === 'roon' ? 'ROON RADIO' : 'FM RADIO'; $('i-meta').innerHTML = k === 'fm' ? STATIONS.length + ' stations · FM 87.5–108 MHz<br>Live web streams from each broadcaster' : rl.children.length + ' stations · Live radio'; radioHud(); }
 window.__rlistFill = rlistFill;
 function radioInfo(on) { // 라디오로 바꾸면 왼쪽 정보·오른쪽 목록을 방송으로, 돌아오면 음반으로
   if (on) { radioSaved = { al: $('h-al').textContent, tt: $('h-tt').textContent, meta: $('i-meta').innerHTML };
     let rl = $('rlist'); if (!rl) { rl = document.createElement('div'); rl.id = 'rlist'; rl.className = 'list'; $('list').after(rl); rl.style.top = $('list').style.top; rl.style.bottom = $('list').style.bottom;
-      rl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.ra != null || b.dataset.rk != null) { window.__rdScrClick && window.__rdScrClick(b); return; } const s = STATIONS[+b.dataset.r]; tuneTo = null; if (tuner.on && tuner.station() === s) { if (tuner.hold) tuner.pause(false); else tuner.power(false); radioHud(); return; } /* 멈춘 방송을 다시 누르면 이어서 */ tuner.tune(s.f); if (!tuner.on) tuner.power(true); radioHud(); }); } /* 방송국 누르면 바로 그 방송, 나오는 방송 다시 누르면 끄기 (형 2026-11-30) */
+      rl.addEventListener('click', (ev) => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.ra != null || b.dataset.rk != null) { window.__rdScrClick && window.__rdScrClick(b); return; } if (b.dataset.rdisc) { window.__discTap && window.__discTap(b); return; } /* 형 12/11 '우리꺼는 어디에?': 오른쪽 목록 맨 위에도 */ const s = STATIONS[+b.dataset.r]; tuneTo = null; if (tuner.on && tuner.station() === s) { if (tuner.hold) tuner.pause(false); else tuner.power(false); radioHud(); return; } /* 멈춘 방송을 다시 누르면 이어서 */ tuner.tune(s.f); if (!tuner.on) tuner.power(true); radioHud(); }); } /* 방송국 누르면 바로 그 방송, 나오는 방송 다시 누르면 끄기 (형 2026-11-30) */
     rl.dataset.k = ''; try { window.__srcAuto && window.__srcAuto(); } catch (e) {} rlistFill(); }
   else if (radioSaved) { $('h-al').textContent = radioSaved.al; $('h-tt').textContent = radioSaved.tt; $('i-meta').innerHTML = radioSaved.meta; }
 }
@@ -1778,6 +1778,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       if (it) { const id = String((it.playParams && (it.playParams.catalogId || it.playParams.id)) || it.id || ''); if (!DRD.ix) { DRD.ix = {}; P.forEach((p, i) => p[4].forEach((x) => { DRD.ix[x[0]] = i; })); } if (DRD.ix[id] != null) pi = DRD.ix[id]; tt = it.title || ''; }
       if (pi < 0) pi = drdAt(Date.now()).pi; const c = P[pi], n = P[(pi + 1) % P.length]; return { comp: c[1], work: c[2], track: tt, img: String(c[3] || '').replace('120x120bb', '600x600bb'), next: n[1] + ' — ' + n[2] }; };
     setInterval(() => { if (drdOn()) try { radioHud(); } catch (e) {} }, 4000);
+    window.__discTap = (b) => { if (drdOn()) window.__rdExtStop(); else rdPlayDisc(b); };
     window.__discNext = () => { if (drdOn()) drdPlay().catch(() => {}); };   /* 편성 네 개(약 2시간)가 끝나면 그 시각 편성으로 다시 */
     const rdPlayDisc = (b) => { const W = window.apAM; if (!W) return; if (!W.on) { W.signIn().then(() => rdDraw()).catch(() => {}); return; } b.classList.add('on');
       try { if (tuner && tuner.on) tuner.power(false); } catch (z) {} rdRoonStop(); window.__amSt = { id: 'disc', title: DRD_T }; drdPlay().then(() => { rds.classList.remove('open'); try { radioHud(); } catch (z) {} }).catch(() => { window.__amSt = null; b.classList.remove('on'); rdDraw(); }); };
