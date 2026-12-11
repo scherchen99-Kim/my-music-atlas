@@ -939,6 +939,8 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 .my-shelf.my-cdv .my-it.sel .my-bx{animation:myCdSpin 5s linear infinite}
 .my-shelf.my-cdv .my-it.sel .my-lb b{text-decoration:underline;text-underline-offset:3px}
 @keyframes myCdSpin{to{rotate:360deg}}
+.my-shelf.my-cdv .my-bx{rotate:var(--roll,0deg);transition:rotate .7s cubic-bezier(.2,.7,.2,1)}
+.my-shelf.my-cdv .my-row.rolling .my-bx{transition:none}
 .my-shelf.my-cdv .my-it.gap{margin-left:60px}
 @media (prefers-reduced-motion:reduce){.my-shelf.my-cdv .my-it.sel .my-bx{animation:none}}
 </style>
@@ -963,6 +965,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1395"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1396"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>

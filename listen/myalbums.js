@@ -155,3 +155,10 @@ document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.targ
 window.apMy = { body, tap, has, paint, FLOORS };
 
 
+
+/* 형 12/11 '저번엔 굴러왔잖아 — 재미 포인트' (Classical Atlas CD 보기처럼): CD 보기에서 줄을 옆으로 밀면 민 거리만큼 판이 구르고, 멈추면 가까운 바로 선 자리로 마저 굴러 섬 */
+(() => { const D = 108 + 14; let tm = null;
+  document.addEventListener('scroll', (e) => { const row = e.target; if (!row || !row.classList || !row.classList.contains('my-row') || !row.closest('.my-cdv')) return;
+    const deg = -row.scrollLeft / (Math.PI * D) * 360; row.classList.add('rolling'); row.style.setProperty('--roll', deg.toFixed(1) + 'deg');
+    clearTimeout(row._rt); row._rt = setTimeout(() => { row.classList.remove('rolling'); row.style.setProperty('--roll', (Math.round(deg / 360) * 360) + 'deg'); }, 140); }, { capture: true, passive: true });
+})();
