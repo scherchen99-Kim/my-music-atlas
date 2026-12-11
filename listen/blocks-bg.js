@@ -14,16 +14,17 @@ float eo(float x){x=clamp(x,0.,1.);return 1.-pow(1.-x,3.);}`;
 const VS = `#version 300 es
 precision highp float;precision highp int;
 layout(location=0) in vec3 P;layout(location=1) in vec3 Nn;
-uniform mat4 VP;uniform float bt,scr;uniform vec3 pal[5];uniform int NN;
+uniform mat4 VP;uniform float bt,scr;uniform vec3 pal[5];uniform int NN;uniform vec3 eye;
 out vec3 vN;out vec3 vC;out float vY;out vec3 vW;out vec3 vL;out float vT;
 ${HASH}
 float lift(int i,int j){float b=floor(bt),f=bt-b,h=0.;
- for(int k=0;k<2;k++){int bb=int(b)-k;float ff=f+float(k);if(h3(i,j,bb)<0.07){h=max(h,eo(ff/0.2)*(1.-eo((ff-0.9)/0.7)));}}
+ for(int k=0;k<2;k++){int bb=int(b)-k;float ff=f+float(k);if(h3(i,j,bb)<0.11){h=max(h,eo(ff/0.2)*(1.-eo((ff-0.9)/0.7)));}}
  float w8=bt/8.;int wb=int(floor(w8));float wf=(w8-float(wb))*8.;
  if(((i+j+wb)&1)==0&&h3(i,j,wb+50)<0.55){float r=length(vec2(float(i)-float(int(scr))-float(NN)*.5,float(j)-float(NN)*.5))*0.22,x=wf-r;if(x>0.&&x<1.6)h=max(h,sin(x/1.6*3.14159)*0.7);}
  return h;}
 void main(){int li=gl_InstanceID%NN,lj=gl_InstanceID/NN;int i=li+int(floor(scr)),j=lj;
- float h=lift(i,j)*0.32;
+ vec2 bx=vec2(float(li)-fract(scr)-float(NN)*.5,float(lj)-float(NN)*.5);float fr=clamp(dot(normalize(eye.xz),bx)/(float(NN)*.35),0.,1.);   /* 형 12/11 '움직임 더, 특히 앞쪽(기기 아래)': 보는 쪽에 가까운 칸일수록 더 높이 솟음 */
+ float h=lift(i,j)*(0.4+0.55*fr);
  vec3 p=P;float top=0.16+h;p.y=p.y*top;                                       /* 판 두께 0.28 + 솟는 높이 */
  p.xz*=0.94;                                                                   /* 칸 사이 틈 */
  vec3 w=p+vec3(float(li)-fract(scr)-float(NN)*.5,0.,float(lj)-float(NN)*.5);
@@ -49,7 +50,10 @@ precision highp float;in vec2 v;uniform sampler2D T;uniform vec2 dir;out vec4 o;
 void main(){vec4 s=vec4(0.);float w[5]=float[](0.227,0.194,0.121,0.054,0.016);s+=texture(T,v)*w[0];for(int k=1;k<5;k++){s+=texture(T,v+dir*float(k))*w[k];s+=texture(T,v-dir*float(k))*w[k];}o=s;}`;
 const COMP = `#version 300 es
 precision highp float;in vec2 v;uniform sampler2D S,B;out vec4 o;
-void main(){float m=smoothstep(0.30,0.05,abs(v.y-0.48)-0.08);o=vec4(mix(texture(B,v).rgb,texture(S,v).rgb,m),1.);}`;
+/* 형 12/11 '블러가 너무 급격': 선명→흐림을 두 장 섞기 대신, 거리만큼 반경이 커지는 흐림 → 멀리선 아래 흐린 판으로 이어짐 */
+void main(){float d=abs(v.y-0.48),k=pow(clamp(d/0.52,0.,1.),1.3);vec2 px=1./vec2(textureSize(S,0));float r=k*11.;vec3 c=texture(S,v).rgb*0.2;float ws=0.2;
+for(int i=0;i<12;i++){float a=float(i)*0.5236+0.26,rr=r*(i%2==0?1.:0.55);c+=texture(S,v+vec2(cos(a),sin(a))*rr*px).rgb*0.0667;ws+=0.0667;}c/=ws;
+o=vec4(mix(c,texture(B,v).rgb,smoothstep(0.6,1.,k)*0.85),1.);}`;
 const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
 const prog = (a, b) => { const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, a)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, b)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p)); return p; };
 const pB = prog(VS, FS), pBl = prog(QV, BLUR), pC = prog(QV, COMP);

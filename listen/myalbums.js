@@ -79,7 +79,7 @@ const mkHeart = () => { const b = document.createElement('button'); b.type = 'bu
       delArm = ''; remove(old.key); paint(); toast('Removed from My Albums'); if (x.s === 'apple' && window.apAmFav && window.apAmFav.ok()) window.apAmFav.set(false).catch(() => {}); return; }
     add(x); paint(); toast('Saved to My Albums'); if (x.s === 'apple' && window.apAmFav && window.apAmFav.ok()) window.apAmFav.set(true).catch(() => {}); });
   return b; };
-const paint = () => { const x = cur(), on = !!findE(x); document.querySelectorAll('.myfav').forEach((b) => { b.hidden = !x; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'In My Albums' : 'Add to My Albums'); }); };
+const paint = () => { const x = cur(), on = !!findE(x); const bc = document.documentElement.classList.contains('deck-radio') || document.documentElement.classList.contains('deck-tv'); /* 형 12/11 '라디오에서 하트는 기능이?': 방송은 앨범이 아니라 숨김 */ document.querySelectorAll('.myfav').forEach((b) => { b.hidden = !x || bc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'In My Albums' : 'Add to My Albums'); }); };
 const mount = () => { const ppNow = document.querySelector('#pp .t-now'); if (ppNow && !ppNow.querySelector('.myfav')) ppNow.appendChild(mkHeart()); const ht = $('h-tt'); if (ht && !document.querySelector('#info .myfav')) ht.insertAdjacentElement('afterend', mkHeart()); paint(); };
 setInterval(mount, 1500); setTimeout(mount, 300);
 
@@ -161,4 +161,19 @@ window.apMy = { body, tap, has, paint, FLOORS };
   document.addEventListener('scroll', (e) => { const row = e.target; if (!row || !row.classList || !row.classList.contains('my-row') || !row.closest('.my-cdv')) return;
     const deg = -row.scrollLeft / (Math.PI * D) * 360; row.classList.add('rolling'); row.style.setProperty('--roll', deg.toFixed(1) + 'deg');
     clearTimeout(row._rt); row._rt = setTimeout(() => { row.classList.remove('rolling'); row.style.setProperty('--roll', (Math.round(deg / 360) * 360) + 'deg'); }, 140); }, { capture: true, passive: true });
+})();
+
+/* 형 12/11 '수백 장일 때 어디쯤인지 모름 → 볼륨바처럼 이동 수단': 층마다 선반 아래 얇은 막대. 밝은 칸 = 지금 보이는 자리, 누르거나 끌면 그 자리로 감 */
+(() => { const put = (fl) => { const row = fl.querySelector('.my-row'), bd = fl.querySelector('.my-board'); if (!row || !bd) return; let sc = fl.querySelector('.my-scr');
+    if (!sc) { sc = document.createElement('div'); sc.className = 'my-scr'; sc.innerHTML = '<i></i>'; bd.insertAdjacentElement('afterend', sc); }
+    const W = row.scrollWidth, V = row.clientWidth, over = W > V + 4; sc.hidden = !over; if (!over) return;
+    const f = V / W, p = row.scrollLeft / (W - V), th = sc.firstChild; th.style.width = Math.max(8, f * 100) + '%'; th.style.left = (p * (100 - Math.max(8, f * 100))) + '%'; };
+  const all = () => document.querySelectorAll('.my-fl').forEach(put);
+  document.addEventListener('scroll', (e) => { const r = e.target; if (r && r.classList && r.classList.contains('my-row')) { const fl = r.closest('.my-fl'); if (fl) put(fl); } }, true);
+  setInterval(all, 800);
+  let dr = null; const go = (e) => { const { sc, row } = dr, b = sc.getBoundingClientRect(), V = row.clientWidth, W = row.scrollWidth, f = V / W;
+    const p = Math.max(0, Math.min(1, ((e.clientX - b.left) / b.width - f / 2) / (1 - f))); row.scrollLeft = p * (W - V); };
+  document.addEventListener('pointerdown', (e) => { const sc = e.target.closest && e.target.closest('.my-scr'); if (!sc) return; const row = sc.closest('.my-fl').querySelector('.my-row'); dr = { sc, row }; e.preventDefault(); e.stopPropagation(); try { sc.setPointerCapture(e.pointerId); } catch (x) {} sc.classList.add('on'); go(e); }, true);
+  document.addEventListener('pointermove', (e) => { if (dr) { e.preventDefault(); go(e); } }, true);
+  const up = () => { if (dr) { dr.sc.classList.remove('on'); dr = null; } }; document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
 })();

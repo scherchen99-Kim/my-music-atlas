@@ -20,7 +20,7 @@ const SAFARI = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userA
 
 export class Tuner {
   constructor() {
-    this.f = 93.9; this.on = false; this.vol = 0.6; this.cur = -1; this.ready = false; this.sig = 0;
+    this.f = 87.5; this.on = false; this.vol = 0.5; /* 형 12/11: 처음엔 바늘 맨 앞·볼륨 중간 */ this.cur = -1; this.ready = false; this.sig = 0;
     this.list = STATIONS.filter((s) => !s.hls || canHls());                     // HLS를 못 트는 브라우저(파이어폭스)에선 그 방송 자리는 잡음만
   }
   // 소리 장치는 사용자가 누른 순간에 만듦 (브라우저 규칙)

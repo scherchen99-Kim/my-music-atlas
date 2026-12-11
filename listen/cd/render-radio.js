@@ -6,7 +6,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn19';
-import { STATIONS, BAND } from '../radio/tuner.js?v=wh4';
+import { STATIONS, BAND } from '../radio/tuner.js?v=wh5';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const RADIO = {
@@ -20,7 +20,7 @@ export const RADIO = {
   ANT: [0.165, 0.082], ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 카세트에서 옮겨 온 안테나 (형 2026-11-30): 뒤판 오른쪽 위에 박혀 뒤로 눕혀 왼쪽 위로
   // 형 2026-11-30: 노브 없앰 — 왼쪽 가로 볼륨 밀대(카세트처럼), 오른쪽 큰 ◀◀ ▶▶ 채널 버튼, 가운데 표시등
   SLD: [-0.181, -0.085], CAP_W: 0.016, CAP_H: 0.020, CAP_D: 0.008, SLOT_H: 0.0036,
-  BTN: [[0.137, 0.157], [0.161, 0.181]], /* 형 2026-11-30: 2cm로 더 작게 */
+  BTN: [[0.137, 0.157], [0.161, 0.181], [0.103, 0.123]], /* 형 12/11: 세 번째 = 전원, ◀ 왼쪽에 1.4cm 띄워 구분 */ /* 형 2026-11-30: 2cm로 더 작게 */
   KEY_Z: [-0.048, -0.033], BTN_D: 0.006,
   WR: 0.070, WH: 0.016, WP: 0.010, WSX: 0.0371, WSZ: 0.0089, /* 형 2026-11-30: 더 크게 — 보이는 폭 7.2cm·높이 1.6cm, 1cm 튀어나옴 (바퀴 뒤끝은 뒤판 안쪽) */   // 가운데 튜닝 휠 (형 2026-11-30 그림): 세로 축 바퀴, 앞판 가로 홈으로 앞부분 6mm만 나옴 · 반지름·높이·튀어나온 길이·홈 반폭·홈 반높이 KEY_Z: [-0.0505, -0.0305], BTN_D: 0.006,
   LBL_VOL: [-0.181, -0.0278, -0.120, -0.0222], LBL_TUNE: [0.110, -0.0278, 0.181, -0.0222], LBL_WH: [-0.030, -0.0278, 0.030, -0.0222],
@@ -183,7 +183,7 @@ export class RadioRenderer {
         return { bGrom: m(toBack(L([[0.0030, 0.0045], [0.0052, 0.0045], [0.0068, 0.0015], [0.0068, 0], [0.0030, 0]], 32), X, BY, Z)), bCord: m(G.tube(p, 0.0026, 14)) }; })(),
     };
     void knurl;
-    this.tex = { hl: gl.createTexture(), lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
+    this.tex = { hl: gl.createTexture(), lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), ico2: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
     { // 눈금판 인쇄: 위 = 주파수 눈금·숫자, 아래 = 방송 이름 (옛 라디오의 도시 이름처럼). 글자는 종이 위 검정 (글자 원칙)
       const D = R.DIAL, PPM = 9000, W = Math.round((D[2] - D[0]) * PPM), H = Math.round((D[3] - D[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
       const X = (f) => (fx(f) - D[0]) * PPM, mm = PPM / 1000; x.fillStyle = '#000'; x.strokeStyle = '#000';
@@ -206,7 +206,7 @@ export class RadioRenderer {
       mk('lblVol', R.LBL_VOL, 'VOLUME', 'left'); mk('lblTune', R.LBL_TUNE, 'STATION', 'right'); { const r = R.LBL_WH, W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.font = '500 ' + Math.round(cap * PPM * 1.38) + 'px Futura, "Futura PT", Pretendard, sans-serif'; try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText('TUNING', W / 2, H / 2); this._lblWh = c; }
       R.BTN.forEach(([a, b], i) => { const W = Math.round((b - a) * 20000), H = Math.round((R.KEY_Z[1] - R.KEY_Z[0]) * 20000), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.fillStyle = '#fff';
         const s = H * 0.17, cx = W / 2, cy = H / 2, tri = (ox, d) => { x.beginPath(); x.moveTo(cx + ox + d * s, cy); x.lineTo(cx + ox - d * s, cy - s); x.lineTo(cx + ox - d * s, cy + s); x.closePath(); x.fill(); };
-        const d = i ? 1 : -1; tri(0, d); /* 형 2026-11-30: 화살표 하나씩만 */ this['_ico' + i] = c; }); // ◀◀ · ▶▶
+        if (i === 2) { const r = H * 0.2; x.strokeStyle = '#fff'; x.lineWidth = Math.max(2, H * 0.06); x.lineCap = 'round'; x.beginPath(); x.arc(cx, cy + r * 0.12, r, -Math.PI / 2 + 0.75, -Math.PI / 2 - 0.75 + Math.PI * 2); x.stroke(); x.beginPath(); x.moveTo(cx, cy - r * 1.15); x.lineTo(cx, cy + r * 0.05); x.stroke(); this['_ico' + i] = c; return; } /* ⏻ */ const d = i ? 1 : -1; tri(0, d); /* 형 2026-11-30: 화살표 하나씩만 */ this['_ico' + i] = c; }); // ◀◀ · ▶▶
     }
     { // 뒤판 인쇄 (그럴싸한 가짜, 상표 없음)
       const IXa = IX0, IXb = IX1, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZ1 - IZ0) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), U = (u) => u * W, Z = (z) => (IZ1 - z) * PPM, mm = PPM / 1000;
@@ -249,7 +249,7 @@ export class RadioRenderer {
   // st: { finish, f (MHz), vol 0..1, on, sig 0..1, camera fields }
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), R = RADIO, FY = this.FY;
-    if (this._plateCanvas) { this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.ico0, this._ico0); this._upload(this.tex.lblWh, this._lblWh); this._upload(this.tex.ico1, this._ico1); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
+    if (this._plateCanvas) { this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.ico0, this._ico0); this._upload(this.tex.lblWh, this._lblWh); this._upload(this.tex.ico1, this._ico1); this._upload(this.tex.ico2, this._ico2); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.020], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
@@ -263,7 +263,7 @@ export class RadioRenderer {
       [m.wells, I, [0.012, 0.011, 0.010], 0.85, 0, 0, off],
       [m.needle, G.T(fx(f), 0, 0), [0.55, 0.04, 0.02], 0.4, 0, 0, on ? [0.9 * glow, 0.06 * glow, 0.02 * glow] : off],
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, capM, F.key, 0.6, 0, 0, off, [0, 0.35]],
-      [m.btn[0], pressM(0), F.key, 0.6, 0, 0, off, [0, 0.3]], [m.btn[1], pressM(1), F.key, 0.6, 0, 0, off, [0, 0.3]],
+      [m.btn[0], pressM(0), F.key, 0.6, 0, 0, off, [0, 0.3]], [m.btn[1], pressM(1), F.key, 0.6, 0, 0, off, [0, 0.3]], [m.btn[2], pressM(2), F.key, 0.6, 0, 0, off, [0, 0.3]],
       [m.wheel, G.chain(G.T(0, FY + R.WR - R.WP, R.KZ - R.WH / 2), G.Rz(-(f - BAND[0]) * Math.PI / 6)), F.key, 0.45, 0, 0, off, [0.2, 0.35]], /* 1MHz = 30° 굴러감 */ /* 표시등은 휠 자리 때문에 뺌 (형 2026-11-30) */
       [m.antBase, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET, R.ANT[1]), Rx(-Math.PI / 2)), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]], [m.antRing, G.chain(G.T(R.ANT[0], R.Y1 - R.INSET, R.ANT[1]), Rx(-Math.PI / 2)), [0.015, 0.015, 0.016], 0.85, 0, 0, off],
       [m.antKnuckle, G.chain(this.antM(st.ant || this.antDef()), G.T(0, 0, -0.0041)), /* 구슬 관절이 막대와 같이 돎 */ [0.92, 0.92, 0.94], 0.30, 1, 0, off],

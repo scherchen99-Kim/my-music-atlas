@@ -57,6 +57,9 @@ window.apAM = {
   /* Apple Music 라디오 (형 2026-12-08 '애플도 라디오 있네'): 실시간 방송국(Apple Music 1·Hits·Country…) — 구독자만 */
   stations: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/stations', await LQ(m, { 'filter[featured]': 'apple-music-live-radio' })); return (((r.data || {}).data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', sub: (a.editorialNotes && (a.editorialNotes.short || a.editorialNotes.tagline)) || '', img: a.artwork && a.artwork.url ? a.artwork.url.replace('{w}', 200).replace('{h}', 200).replace('{c}', 'bb').replace('{f}', 'jpg') : '' }; }); },
   playStation: async (id, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = id; try { await m.setQueue({ station: id }); await m.play(); } catch (e) { if (stOn === id) stOn = ''; throw e; } return m; },   /* stOn 먼저: 트는 동안 화면이 '안 나옴'으로 보지 않게 */
+  /* 형 12/11 'AP Radio = 우리 Discovery 채널만': 편성표 곡들을 구독자 Apple Music으로 — 시계 기준 자리(t초)부터, 다 끝나면 window.__discNext()로 다음 편성 */
+  playSongs: async (ids, t, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = 'disc'; try { await m.setQueue({ songs: ids, startWith: 0 }); await m.play(); if (t > 1) { try { await m.seekToTime(t); } catch (e) {} } } catch (e) { if (stOn === 'disc') stOn = ''; throw e; }
+    if (!m.__discEnd) { m.__discEnd = true; m.addEventListener('playbackStateDidChange', () => { const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}; if (stOn === 'disc' && [P.ended, P.completed].includes(m.playbackState) && window.__discNext) window.__discNext(); }); } return m; },
   stopStation: () => { if (!stOn) return; stOn = ''; try { mk && mk.stop(); } catch (e) {} },   /* 우리가 튼 방송일 때만 */
   get stationOn() { return stOn; },
   stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} },   /* 영상일 때만 — 음악은 건드리지 않음 */
