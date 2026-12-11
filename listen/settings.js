@@ -71,7 +71,7 @@ if (Q.get('mini') !== '1') {
     how: '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.4 2.3c-.6.3-1 .8-1 1.5v.6M12 16.8h.01"/>' };
   const PAGES = { src: () => library(), out: () => output(), snd: () => sound(), alb: () => albView(), lang: () => general(), my: () => reset() };
   const pgName = (k) => (k === 'alb' ? ALB() : k === 'snd' ? ({ ko: '재생', ja: '再生', zh: '播放', es: 'Reproducción' })[apLang()] || 'Playback' : t()[k]); /* 소리 칸 = 효과음·이어 듣기·LP 곡 목록 → '재생' */
-  const menu = () => { const L = t(), ln = (LANGS.find(([k]) => k === apLang()) || [])[1] || '', sv = window.apHome ? '' : rcBusy ? '' : rc && rc.on ? L.con : L.ncon;
+  const menu = () => { const L = t(), ln = (LANGS.find(([k]) => k === apLang()) || [])[1] || '', sv = [amOn() ? 'Apple Music' : '', !window.apHome && rc && rc.on ? 'Roon' : ''].filter(Boolean).join(' · ') || (rcBusy ? '' : L.ncon); /* 연결된 소스 이름 */
     return '<div class="st-mn">' + [['src', sv], ['out', route() === 'roon' ? L.rOut : L.rDev], ['snd', ''], ['alb', ''], ['lang', ln], ['my', ''], ['how', '']].map(([k, v]) => '<button type="button" class="st-mi" ' + (k === 'how' ? 'data-act="how"' : 'data-pg="' + k + '"' + (k === pg ? ' aria-expanded="true"' : '')) + '><svg viewBox="0 0 24 24" aria-hidden="true">' + ICO[k] + '</svg><span>' + pgName(k) + '</span>' + (v ? '<i>' + esc(v) + '</i>' : '') + '<svg class="st-cv" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>' + (k === pg && PAGES[k] ? '<div class="st-ac">' + PAGES[k]() + '</div>' : '')).join('') + '</div>'; }; /* 형 12/11 '누르면 아래에 펼쳐지고 닫기, 새 창 금지': 한 번에 하나만 펼침 */
 
   const aftOn = () => localStorage.getItem('apAfter') !== 'stop'; /* 앨범 끝나면 이어 듣기 — 기본 켜짐 (형 2026-12-08) */
@@ -107,14 +107,19 @@ if (Q.get('mini') !== '1') {
       + zOpts(rc.zones, cur) + '</select>')) + N(!ok ? L.ponPick : window.apHome ? L.zoneNh : /^(Mac|PC|Computer) · /.test(cur) ? L.ponL : L.ponN + ' ' + L.ponD)   /* 데모는 이 컴퓨터 출력으로만 DAC에 감 (형 2026-12-06) */); };
 
   /* 음악 소스 (형 2026-12-05: 외부 사용자 기준 — Roon 라이브러리 · 내 컴퓨터 폴더 둘 다 Analog Play Connect로) */
+  /* 형 12/11 '음악 소스에 왜 애플뮤직은 없지': Apple Music 로그인 상태·로그인/로그아웃을 음악 소스 맨 위에 (로그아웃은 두 번 누르기) */
+  const AMW = () => ({ ko: ['로그인됨', '로그인 안 됨', '로그인', '로그아웃'], ja: ['サインイン済み', '未サインイン', 'サインイン', 'サインアウト'], zh: ['已登录', '未登录', '登录', '退出登录'], es: ['Sesión iniciada', 'Sin sesión', 'Iniciar sesión', 'Cerrar sesión'] })[apLang()] || ['Signed in', 'Not signed in', 'Sign in', 'Sign out'];
+  let amOutP = false, amBusy = false;
+  const amOn = () => !!(window.apAM && window.apAM.on);
+  const amG = () => { const W = AMW(), on = amOn(); return G(R('Apple Music', '<span class="st-r"><i>' + (on ? W[0] : W[1]) + '</i><button class="st-b" data-act="am"' + (amBusy ? ' disabled' : '') + '>' + (on ? (amOutP ? t().rstQ : W[3]) : W[2]) + '</button></span>')); };
   const library = () => { const L = t(), x = window.apHome ? 'Album Library' : 'Analog Play';
-    if (!window.apHome && !rc) { if (rcBusy) return SEC(L.src, G(P(L.look)));
+    if (!window.apHome && !rc) { if (rcBusy) return SEC(L.src, amG() + G(P(L.look)));
       const dl = !MOB;
-      return SEC(L.src, G(R('Analog Play Connect', '<span class="st-r"><i>' + L.ncon + '</i><button class="st-b" data-act="rc">' + L.again + '</button></span>') + P(L.cIntro)
+      return SEC(L.src, amG() + G(R('Analog Play Connect', '<span class="st-r"><i>' + L.ncon + '</i><button class="st-b" data-act="rc">' + L.again + '</button></span>') + P(L.cIntro)
         + STEP(MOB ? L.c1m : L.c1) + (dl ? '<div class="st-dl"><a class="st-b" href="' + DL + 'Mac-AppleSilicon.dmg">' + L.macA + '</a><a class="st-b" href="' + DL + 'Windows.exe">' + L.win + '</a></div>' : '')
         + STEP(L.c2.replace('{x}', x)) + STEP(L.c3)) + (dl ? N(L.req) + N(L.blk) : '')); } /* 조건 (형 2026-12-05: 인텔 맥 뺌) */
     const sc = (st && st.scan) || {}, fs = (st && st.folders) || [], ron = window.apHome ? !!(st && st.roon && st.roon.state === 'paired') : !!(rc && rc.on);
-    return SEC(L.src, G(R(L.rlib, '<i>' + (ron ? L.con : L.ncon) + '</i>')
+    return SEC(L.src, amG() + G(R(L.rlib, '<i>' + (ron ? L.con : L.ncon) + '</i>')
       + (!(window.apHome || localStorage.getItem('apLocalTab') === '1') ? '' : R(L.mfc, '<span class="st-r"><i>' + (!st ? '' : fs.length ? fs.length + (fs.length > 1 ? L.fN : L.f1) : L.none) + '</i><button class="st-b" data-act="fold">' + (fOpen ? L.done : fs.length ? L.manage : L.add) + '</button></span>')) /* 형 2026-12-06: 내 컴퓨터 폴더 칸 숨김 (코드는 남김, 다시 켜기: localStorage apLocalTab='1') */
       + (fOpen ? '<div class="st-fl">' + fs.map((f) => '<div class="st-f"><span>' + esc(f.path) + '</span>' + (rmP === f.path ? '<button class="st-b" data-rm="' + esc(f.path) + '">' + L.remove + '</button>' : '<button data-rm="' + esc(f.path) + '" aria-label="' + L.remove + '" title="' + L.rmTip + '">×</button>') + '</div>').join('')
         + '<form class="st-add"><input name="p" placeholder="' + L.path + '" autocomplete="off" spellcheck="false"><button class="st-b">' + L.add + '</button></form></div>' : '')
@@ -142,7 +147,7 @@ if (Q.get('mini') !== '1') {
 
   const load = () => (AB() ? fetch(AB() + '/api/state', { cache: 'no-store' }) : Promise.reject()).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { st = d; err = ''; }).catch(() => { err = 'off'; })
     .then(() => { const sf = document.activeElement; if (!(sf && sf.tagName === 'SELECT' && pn.contains(sf))) draw(); /* 목록을 펼쳐 둔 동안엔 새로 그리지 않음 — 6초마다 다시 그려서 2~3초 만에 닫히던 것 (형 2026-12-07) */ clearTimeout(timer); if (pn.classList.contains('open') && !err) timer = setTimeout(load, st && ((st.scan && st.scan.running) || (st.roon && st.roon.building)) ? 1500 : 6000); });
-  const open = () => { pg = ''; pn.classList.add('open'); html.classList.add('st-open'); msg = ''; rmP = ''; fOpen = false; rstP = false; myAdd = false; myDelP = -1; draw(); load(); rcFind(); };
+  const open = () => { pg = ''; amOutP = false; if (window.apAM && window.apAM.load) window.apAM.load().then(() => { if (pn.classList.contains('open')) draw(); }).catch(() => {}); pn.classList.add('open'); html.classList.add('st-open'); msg = ''; rmP = ''; fOpen = false; rstP = false; myAdd = false; myDelP = -1; draw(); load(); rcFind(); };
   addEventListener('apout', () => { if (pn.classList.contains('open')) rcFind(); }); /* 열려 있는 동안 Roon이 재생을 시작하면 바로 DAC · Roon으로 */
   const close = () => { pn.classList.remove('open'); html.classList.remove('st-open'); clearTimeout(timer); };
   const act = (p) => p.then(() => { msg = ''; }).catch((e) => { msg = e.message; }).then(load);
@@ -165,6 +170,8 @@ if (Q.get('mini') !== '1') {
     const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
     if (a.dataset.act === 'myadd') { myAdd = true; draw(); const f = pn.querySelector('.st-my input'); if (f) f.focus(); return; }
     if (a.dataset.act === 'rst') { if (rstP) doReset(); else { rstP = true; draw(); } return; }
+    if (a.dataset.act === 'am') { if (!window.apAM) return; if (amOn()) { if (!amOutP) { amOutP = true; draw(); return; } amOutP = false; amBusy = true; draw(); window.apAM.signOut().catch(() => {}).then(() => { amBusy = false; draw(); dispatchEvent(new CustomEvent('apsrc')); }); return; }
+      amBusy = true; draw(); window.apAM.signIn().catch(() => {}).then(() => { amBusy = false; draw(); dispatchEvent(new CustomEvent('apsrc')); }); return; } /* 누른 순간 바로 Apple 로그인 창 */
     if (a.dataset.act === 'how') { close(); setTimeout(() => { const q = document.getElementById('hpbtn'); if (q) q.click(); }, 260); return; }   /* 사용법 = 예전 ? 단추와 같은 설명 화면 */
     if (a.dataset.act === 'rc') { rcFind(true); return; }
     if (a.dataset.act === 'fold') { fOpen = !fOpen; rmP = ''; draw(); return; }
