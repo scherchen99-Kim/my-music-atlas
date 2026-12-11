@@ -3,12 +3,10 @@
 export const STATIONS = [
   { f: 88.7, name: 'BR-Klassik', city: 'München', genre: 'Classical', url: 'https://dispatcher.rndfnk.com/br/brklassik/live/mp3/high' },
   { f: 90.3, name: 'Radio Swiss Jazz', city: 'Basel', genre: 'Jazz', url: 'https://stream.srg-ssr.ch/srgssr/rsj/aac/192', icy: 0, meta: 'https://livestreaming-node-1.srg-ssr.ch/srgssr/rsj/aac/192' },
-  { f: 91.9, name: 'Radio Classique', city: 'Paris', genre: 'Classical', url: 'https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3', icy: 16000 },
+  { f: 93.1, name: 'KBS Classic FM', city: 'Seoul', genre: 'Classical', url: '', hls: true, kbs: '24' }, /* 형 12/11: 주소가 이틀마다 바뀜 → 틀 때 KBS에서 받아 옴 */
   { f: 93.9, name: 'CBS Music FM', city: 'Seoul', genre: 'Music', url: 'https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8', hls: true },
-  { f: 94.5, name: 'YTN Radio', city: 'Seoul', genre: 'News', url: 'https://radiolive.ytn.co.kr/radio/_definst_/20211118_fmlive/playlist.m3u8', hls: true },
   { f: 96.4, name: 'Classic FM Calm', city: 'London', genre: 'Classical', url: 'https://media-ice.musicradio.com/ClassicFMCalmMP3', icy: 0 },
-  { f: 98.1, name: 'CBS Standard FM', city: 'Seoul', genre: 'Talk', url: 'https://m-aac.cbs.co.kr/mweb_cbs981/_definst_/cbs981.stream/playlist.m3u8', hls: true },
-  { f: 99.1, name: 'Gugak FM', city: 'Seoul', genre: 'Gugak', url: 'https://mgugaklive.nowcdn.co.kr/gugakradio/gugakradio.stream/playlist.m3u8', hls: true }, /* OBS는 웹에서 안 열려 바꿈 (2026-11-30) */
+  { f: 98.7, name: 'Radio Classique', city: 'Paris', genre: 'Classical', url: 'https://radioclassique.ice.infomaniak.ch/radioclassique-high.mp3', icy: 16000 },
   { f: 101.6, name: 'Radio Swiss Classic', city: 'Zürich', genre: 'Classical', url: 'https://stream.srg-ssr.ch/srgssr/rsc_de/aac/192', icy: 0, meta: 'https://livestreaming-node-2.srg-ssr.ch/srgssr/rsc_de/aac/192' },
   { f: 103.3, name: 'Jazz Radio', city: 'Lyon', genre: 'Jazz', url: 'https://jazzradio.ice.infomaniak.ch/jazzradio-high.aac', icy: 16000 },
   { f: 105.1, name: 'KEXP', city: 'Seattle', genre: 'Indie', url: 'https://kexp.streamguys1.com/kexp160.aac', kexp: true },
@@ -57,6 +55,7 @@ export class Tuner {
     if (want !== this.cur || force) {                                          // 다른 방송 자리로 오면 그 방송을 받기 시작
       if (want !== this.cur) { this.cur = want; this.ready = false; this.failed = -2; }
       const s = want >= 0 ? this.list[want] : null, hlsSafari = s && s.hls && SAFARI;
+      if (s && s.kbs && this.on && !this.hold && (!s.url || Date.now() - (s.at || 0) > 6 * 3600e3)) { if (!s.busy) { s.busy = true; fetch('https://cfpwwwapi.kbs.co.kr/api/v1/landing/live/channel_code/' + s.kbs).then((r) => r.json()).then((j) => { const u = j && j.channel_item && j.channel_item[0] && j.channel_item[0].service_url; if (u) { s.url = u; s.at = Date.now(); } }).catch(() => {}).finally(() => { s.busy = false; if (this.list[this.cur] === s) this._apply(true); }); } return; }
       if (s && this.on && !this.hold) { const url = s.url; if (this.au.dataset.u !== url) { this.au.dataset.u = url; this.au.crossOrigin = hlsSafari ? null : 'anonymous'; this.au.src = url; } const p = this.au.play(); if (p && p.catch) p.catch(() => {}); }
       else { this.au.pause(); if (!this.on) { this.au.removeAttribute('src'); this.au.dataset.u = ''; this.au.load(); this.ready = false; } }
     }

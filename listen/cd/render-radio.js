@@ -6,7 +6,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn19';
-import { STATIONS, BAND } from '../radio/tuner.js?v=wh5';
+import { STATIONS, BAND } from '../radio/tuner.js?v=wh7';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const RADIO = {
@@ -194,7 +194,7 @@ export class RadioRenderer {
       x.font = F(600, 5.2); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 10.6 * mm);
       x.font = F(700, 4.2); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 10.6 * mm); x.textAlign = 'right'; x.font = F(600, 3.2); x.fillText('MHz', W - 1.6 * mm, top + 10.6 * mm);
       x.font = F(600, 3.7); x.textAlign = 'center'; this._names = [];
-      STATIONS.forEach((s, i) => { const y = i % 2 ? 28.2 * mm : 22.0 * mm; x.fillRect(X(s.f) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase() }; });
+      const rEnd = [-1e9, -1e9]; /* 형 12/11: 방송국이 바뀌어도 이름이 겹치지 않게 — 번갈아 두되 앞 이름과 닿으면 다른 줄 */ STATIONS.forEach((s, i) => { const hw = x.measureText(s.name.toUpperCase()).width / 2 + 1.2 * mm; let r = i % 2; if (X(s.f) - hw < rEnd[r] && X(s.f) - hw >= rEnd[1 - r]) r = 1 - r; rEnd[r] = X(s.f) + hw; const y = r ? 28.2 * mm : 22.0 * mm; x.fillRect(X(s.f) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase() }; });
       this._plateW = W; this._plateH = H; this._plateF = F(600, 3.7); this._mm = mm;
       this._plateCanvas = c;
     }

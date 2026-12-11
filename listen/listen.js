@@ -12,8 +12,8 @@ import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k58nc';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
 import { CdRenderer, CD } from './cd/render-cd.js?v=cs7m';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw2';
-import { Tuner, STATIONS } from './radio/tuner.js?v=wh5';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw5';
+import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d76m';
 import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
@@ -1207,10 +1207,10 @@ function radioHud() { if (!tuner) return; const s = tuner.station(), f = tuner.f
   const rk = ($('rlist') && $('rlist').dataset.k) || 'fm'; $('h-tt').textContent = !tuner.on && window.__amSt ? window.__amSt.title : !tuner.on && window.__rdRoon ? window.__rdRoon : !tuner.on && rk !== 'fm' ? (rk === 'apple' ? 'Apple Music' : 'Roon') /* 꺼져 있고 화면이 Apple·Roon 목록이면 눈금 자리 방송 이름 대신 (형 2026-12-08) */ : s ? s.name : 'FM ' + f; /* Apple Music·Roon 방송 중이면 그 이름 */
   if (RAD()) $('h-al').textContent = tuner.on ? 'FM RADIO' : window.__amSt ? (window.__amSt.id === 'disc' ? 'AP RADIO' : 'APPLE MUSIC RADIO') : window.__rdRoon ? 'ROON RADIO' : rk === 'apple' ? 'APPLE MUSIC RADIO' : rk === 'roon' ? 'ROON RADIO' : 'FM RADIO'; /* 형 12/11 '우리 것 트는데 아래에 APPLE MUSIC RADIO': 목록 칸 말고 지금 나오는 것 기준 */
   const dI = !tuner.on && window.__amSt && window.__amSt.id === 'disc' && window.__discInfo ? window.__discInfo() : null; /* 형 12/11: AP Radio면 곡목 */
-  if (dI) { $('h-tt').textContent = dI.track || dI.work; if (RAD()) $('h-al').textContent = dI.comp + ' · ' + dI.work; } /* 형 12/11 '플레이하면 화면에 음반 정보·앨범까지': 곡명 크게, 작곡가·작품 작게, 표지는 pp-cv */
-  if (dI) { const e = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); $('i-meta').innerHTML = e(dI.comp) + '<br>' + e(dI.work) + '<br><span style="opacity:.6">Next · ' + e(dI.next) + '</span>'; }
+  if (dI) { $('h-tt').textContent = dI.comp; if (RAD()) $('h-al').textContent = 'AP RADIO · ' + dI.work; } /* 형 12/11 배치: 위 AP RADIO, 제목 작곡가, 아래 작품·악장·연주자·다음 */ /* 형 12/11 '플레이하면 화면에 음반 정보·앨범까지': 곡명 크게, 작곡가·작품 작게, 표지는 pp-cv */
+  if (dI) { const e = (t) => String(t).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]); $('i-meta').innerHTML = [dI.mv, dI.perf].filter(Boolean).map(e).join('<br>') + '<br><span style="opacity:.6">Next · ' + e(dI.next) + '</span>'; }
   $('i-st').textContent = dI ? 'AP Radio · Apple Music' : !tuner.on && window.__amSt ? 'Apple Music · Live radio' : !tuner.on && window.__rdRoon ? 'Roon · Live radio' : tuner.on ? (tuner.hold ? '■ Paused · FM ' : 'ON AIR · FM ') + f + ' MHz' : 'RADIO OFF';
-  $('i-nt').textContent = dI ? (dI.track || dI.work) : !tuner.on && window.__amSt ? 'Apple Music' : !tuner.on && window.__rdRoon ? 'Plays on your Roon zone.' : !tuner.on ? (deck === 'dab' ? 'Press ⏻ or pick a station' : 'Slide VOLUME or pick a station') : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · Connecting' : '')) : 'Static · searching'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
+  $('i-nt').textContent = dI ? (dI.mv || dI.work) : !tuner.on && window.__amSt ? 'Apple Music' : !tuner.on && window.__rdRoon ? 'Plays on your Roon zone.' : !tuner.on ? (deck === 'dab' ? 'Press ⏻ or pick a station' : 'Slide VOLUME or pick a station') : s ? (tuner.title && tuner.sig >= 0.5 ? '\u266A ' + tuner.title : s.city + ' · ' + s.genre + (tuner.sig < 0.5 ? ' · Connecting' : '')) : 'Static · searching'; /* 곡 정보가 있으면 그것 (형 2026-11-30) */
   $('i-bar').style.width = (tuner.on ? Math.round(tuner.sig * 100) : 0) + '%';
   $('h-tm').innerHTML = '<span></span><span></span>'; /* 볼륨은 기기 버튼으로 (형 2026-11-30) */ /* 아이폰 + 국내 방송(HLS): 웹에서 볼륨을 못 바꿈 — 문제 순간 한 줄 */
   stripCur(s ? STATIONS.indexOf(s) : -1);
@@ -1767,7 +1767,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
       else rdPost('/control', { action: b.dataset.rc, zone: z }).then(() => { if (rdN) rdN.state = b.dataset.rc === 'play' ? 'playing' : 'paused'; }).catch(() => {}).finally(done); };
     const rdDraw = () => { rds.innerHTML = '<div class="al-sh"><div class="al-grab"></div><div class="al-bar"><div class="al-src">' + [['apple', 'Apple Music'], ['roon', 'Roon'], ['radio', 'Radio']].filter(([k]) => k !== 'roon' || RDROON()).map(([k, n]) => '<button data-rsrc="' + k + '"' + (k === rdSrc ? ' class="on"' : '') + '>' + (k === 'roon' ? SRCI.roon + '<span class="rd-rw"></span>' : k === 'apple' ? SRCI.apple + '<span class="rd-rw"></span>' : '<svg class="si" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 8.6 15.4 12 10 15.4Z" style="fill:currentColor;stroke:none"/></svg><span>AP Radio</span>') /* 우리 방송 = AP Radio + Analog Play 로고 모양 (형 2026-12-08) */ + '</button>').join('') + '</div></div><div class="al-list">' + rdBody() + '</div></div>'; try { window.__i18n && window.__i18n.apply(rds); } catch (e) {} };
     /* 형 12/11 'AP Radio에 우리 Discovery 채널만': Discovery 662장 편성표(disc-radio.json) — 시계 기준이라 누가 언제 켜든 같은 시각엔 같은 곡. 소리는 각자 Apple Music(구독자) */
-    let DRD = null, drdP = null; const drdLoad = () => DRD ? Promise.resolve(DRD) : (drdP || (drdP = fetch('./disc-radio.json?v=3').then((r) => r.json()).then((j) => { let c = 0; j.p.forEach((p) => { p.s = c; p.d = p[4].reduce((a, x) => a + x[1], 0); c += p.d; }); j.tot = c; DRD = j; return j; }).catch((e) => { drdP = null; throw e; })));
+    let DRD = null, drdP = null; const drdLoad = () => DRD ? Promise.resolve(DRD) : (drdP || (drdP = fetch('./disc-radio.json?v=4').then((r) => r.json()).then((j) => { let c = 0; j.p.forEach((p) => { p.s = c; p.d = p[4].reduce((a, x) => a + x[1], 0); c += p.d; }); j.tot = c; DRD = j; return j; }).catch((e) => { drdP = null; throw e; })));
     const drdAt = (ms) => { const P = DRD.p, pos = (((ms / 1000 - DRD.epoch) % DRD.tot) + DRD.tot) % DRD.tot; let lo = 0, hi = P.length - 1; while (lo < hi) { const md = (lo + hi + 1) >> 1; if (P[md].s <= pos) lo = md; else hi = md - 1; } let off = pos - P[lo].s, ti = 0; while (ti < P[lo][4].length - 1 && off >= P[lo][4][ti][1]) { off -= P[lo][4][ti][1]; ti++; } return { pi: lo, ti, off }; };
     const DRD_T = 'Analog Play Discovery', drdOn = () => !!(window.__amSt && window.__amSt.id === 'disc');
     const drdRow = () => { if (!DRD) { drdLoad().then(() => { if (rds.classList.contains('open') && rdSrc !== 'apple' && rdSrc !== 'roon') rdDraw(); }).catch(() => {}); } const a = DRD ? drdAt(Date.now()) : null, P = DRD && DRD.p, cur = a && P[a.pi], nx = a && P[(a.pi + 1) % P.length];
@@ -1776,7 +1776,8 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* 형 12/11 'AP Radio 곡목이 안 나와': 지금 나오는 곡(Apple Music이 실제로 트는 곡)으로 작곡가·작품·악장, 그리고 다음 편성 */
     window.__discInfo = () => { if (!DRD || !drdOn()) return null; let it = null; try { it = window.MusicKit.getInstance().nowPlayingItem; } catch (e) {} const P = DRD.p; let pi = -1, tt = '';
       if (it) { const id = String((it.playParams && (it.playParams.catalogId || it.playParams.id)) || it.id || ''); if (!DRD.ix) { DRD.ix = {}; P.forEach((p, i) => p[4].forEach((x) => { DRD.ix[x[0]] = i; })); } if (DRD.ix[id] != null) pi = DRD.ix[id]; tt = it.title || ''; }
-      if (pi < 0) pi = drdAt(Date.now()).pi; const c = P[pi], n = P[(pi + 1) % P.length]; return { comp: c[1], work: c[2], track: tt, img: String(c[3] || '').replace('120x120bb', '600x600bb'), next: n[1] + ' — ' + n[2] }; };
+      if (pi < 0) pi = drdAt(Date.now()).pi; const c = P[pi], n = P[(pi + 1) % P.length]; const mv = tt.indexOf(':') > 0 ? tt.slice(tt.lastIndexOf(':') + 1).trim() : (tt && tt !== c[2] ? tt : ''); /* 형 12/11 '중복': 곡 이름에서 작품명 앞부분 빼고 악장만 */
+      return { comp: c[1], work: c[2], perf: c[5] || '', mv, track: tt, img: String(c[3] || '').replace('120x120bb', '600x600bb'), next: n[1] + ' — ' + n[2] }; };
     setInterval(() => { if (drdOn()) try { radioHud(); } catch (e) {} }, 4000);
     window.__discTap = (b) => { if (drdOn()) window.__rdExtStop(); else rdPlayDisc(b); };
     window.__discNext = () => { if (drdOn()) drdPlay().catch(() => {}); };   /* 편성 네 개(약 2시간)가 끝나면 그 시각 편성으로 다시 */
