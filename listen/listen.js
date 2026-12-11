@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=39'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=24'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp111';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp120';
 import { setCover, setVintage, setLabelInfo, setSide } from './vinyl/label.js?v=vl18' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an61c';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs5m';
@@ -1992,7 +1992,17 @@ function ampBloom() {   /* 번지는 빛 (형 12/12 'LED 번지는 느낌'): 관
   if (!box) { box = document.createElement('div'); box.id = 'ampglow'; const c = document.getElementById('c'); c.after(box); }
   box.style.display = ''; while (box.children.length < S.length) box.appendChild(document.createElement('i'));
   S.forEach((q, k) => { const el = box.children[k], a = cdToScreen(q.p), b = cdToScreen([q.p[0] + q.r, q.p[1], q.p[2]]); if (!a || !b) { el.style.display = 'none'; return; }
-    const d = Math.max(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 7.5); el.style.display = ''; el.style.width = el.style.height = d.toFixed(1) + 'px'; el.style.transform = 'translate(' + (a[0] - d / 2).toFixed(1) + 'px,' + (a[1] - d / 2).toFixed(1) + 'px)'; el.style.opacity = (g * q.k).toFixed(3); }); }
+    const sv = ampSeen(q.p, q.r); el._v = el._v == null ? sv : el._v + (sv - el._v) * 0.3;   /* 형 12/12 '빛이 통과해': 덮개(트랜스) 뒤로 가려진 만큼 빛무리도 가림 */
+    const d = Math.max(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 7.5); el.style.display = ''; el.style.width = el.style.height = d.toFixed(1) + 'px'; el.style.transform = 'translate(' + (a[0] - d / 2).toFixed(1) + 'px,' + (a[1] - d / 2).toFixed(1) + 'px)'; el.style.opacity = (g * q.k * el._v).toFixed(3); }); }
+const AMP_BOX = [[-0.117, 0.019, 0.067, 0.117, 0.171, 0.181], [-0.130, -0.180, 0.0, 0.130, 0.180, 0.066]];   /* 앰프 안 가리개: 트랜스 덮개 · 몸통 (앰프 자리 기준) */
+function ampSeen(P, r) {   /* 눈 → 빛 자리 사이를 덮개가 막는 비율 (빛 자리 둘레 9점) */
+  const A = renderer._ampM, E = renderer.cam && renderer.cam.eye; if (!A || !E) return 1;
+  const loc = (q) => { const d = [q[0] - A[12], q[1] - A[13], q[2] - A[14]]; return [A[0] * d[0] + A[1] * d[1] + A[2] * d[2], A[4] * d[0] + A[5] * d[1] + A[6] * d[2], A[8] * d[0] + A[9] * d[1] + A[10] * d[2]]; };
+  const e = loc(E), c = loc(P); let n = 0, k = 0;
+  for (const ox of [-1.6, 0, 1.6]) for (const oz of [-1.6, 0, 1.6]) { const p = [c[0] + ox * r, c[1], c[2] + oz * r], dv = [p[0] - e[0], p[1] - e[1], p[2] - e[2]]; let hit = false;
+    for (const B of AMP_BOX) { let t0 = 0, t1 = 0.995; for (let i = 0; i < 3 && t0 <= t1; i++) { if (Math.abs(dv[i]) < 1e-9) { if (e[i] < B[i] || e[i] > B[i + 3]) t0 = 2; continue; } let ta = (B[i] - e[i]) / dv[i], tb = (B[i + 3] - e[i]) / dv[i]; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); } if (t0 <= t1) { hit = true; break; } }
+    n++; if (!hit) k++; }
+  return k / n; }
 function ampSt() { const on = ampOn && deck === 'lp' && !PHONE && toon !== 2; document.documentElement.classList.toggle('ampon', on); ampDark = ampMood(on); if (!on) { ampG = Math.max(0, ampG - (ampT ? Math.min(0.1, (performance.now() - ampT) / 1000) : 0) / 0.8); ampT = ampG > 0 ? performance.now() : 0; return ampG > 0 && deck === 'lp' && !PHONE ? { g: ampG * ampG * (3 - 2 * ampG), vu: [0, 0], vol: 0.5 } : null; } const t = performance.now(), dt = ampT ? Math.min(0.1, (t - ampT) / 1000) : 0; ampT = t; if (ampD > 0.75) ampG = Math.min(1, ampG + dt / 3);
   const lv = vuLv(), toU = (r) => { const db = 20 * Math.log10(Math.max(1e-5, r)) + 22, P = [[-20, 0], [-10, 0.22], [-7, 0.34], [-5, 0.45], [-3, 0.57], [0, 0.72], [1, 0.8], [3, 1]]; if (db <= -20) return 0; for (let i = 1; i < P.length; i++) if (db <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (db - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 1.04; };
   const tg = lv ? [toU(lv[0]), toU(lv[1])] : [0, 0], k = Math.min(1, dt / 0.3); ampVu = ampVu.map((v, i) => v + (tg[i] - v) * k);   /* VU: 테이프 2와 같은 방식 — 스트리밍은 소리를 못 재서 바늘은 쉼 (형 12/07 결정) */

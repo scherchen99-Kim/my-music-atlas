@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb27';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb31';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl18';
 import {
@@ -458,10 +458,11 @@ export class Renderer {
       this.amp.front = front; this.amp.FY = FY; this.amp.MET = MET; this.amp.MZ = MZ; this.amp.MH = MH;
     }
     this.ampG = null;   /* 300B 싱글 앰프 (형 12/12: 아리 몸통 + Blender로 300B 새로 깎음, amp/amp300b.glb) — 읽히면 위의 코드 그림 대신 이걸 씀 */
-    import('./glb.js?v=1').then(({ loadGLB, mergeData }) => loadGLB(new URL('../amp/amp300b.glb?v=1', import.meta.url).href).then((parts) => {
+    import('./glb.js?v=1').then(({ loadGLB, mergeData }) => loadGLB(new URL('../amp/amp300b.glb?v=1', import.meta.url).href).then((parts) => { parts = parts.slice();
       const gl = this.gl, cat = (p) => (/glass/i.test(p.mat.name) || /^(Glass_|Stem_)/.test(p.name) ? 'glass' : /heater/i.test(p.mat.name) || /^(Heater|Filament|Power_LED)/.test(p.name) ? 'heat' : /^Volume_knob/.test(p.name) ? 'vol' : 'op');
       let zmin = 1; for (const p of parts) for (let i = 2; i < p.data.length; i += 6) zmin = Math.min(zmin, p.data[i]);
       for (const p of parts) for (let i = 2; i < p.data.length; i += 6) p.data[i] -= zmin;   /* 발 밑 = 바닥 */
+      parts = parts.filter((p) => !/^Rear_terminal/.test(p.name));   /* 흰 마개 단자 → 아래에서 +/- 스피커 단자로 새로 만듦 (형 12/12) */
       const groups = new Map(); for (const p of parts) { const k = cat(p) + '|' + p.mat.name; if (!groups.has(k)) groups.set(k, { c: cat(p), mat: p.mat, list: [] }); groups.get(k).list.push(p); }
       const vb = [9, -9, 9, -9]; for (const p of parts) if (cat(p) === 'vol') for (let i = 0; i < p.data.length; i += 6) { vb[0] = Math.min(vb[0], p.data[i]); vb[1] = Math.max(vb[1], p.data[i]); vb[2] = Math.min(vb[2], p.data[i + 2]); vb[3] = Math.max(vb[3], p.data[i + 2]); }
       this.ampG = { groups: [...groups.values()].map((g) => ({ c: g.c, mat: g.mat, mesh: G.mesh(gl, mergeData(g.list)) })), vc: [(vb[0] + vb[1]) / 2, (vb[2] + vb[3]) / 2] };
@@ -478,6 +479,17 @@ export class Renderer {
         for (let k = 0; k < 20; k++) { const a = r * (0.92 + k * 0.09), b = r * (0.92 + (k + 1) * 0.09); rings[k].push(mv(L([[a, 0], [b, 0]], 40), t.x, t.y, (top < 9 ? top : t.z0) + 0.0006)); } }   /* 윗판 번짐: 안에서 밖으로 흐려지는 고리 */
       const mk = (l) => G.mesh(gl, mergeData(l.map((d) => ({ data: d }))));
       this.ampG.glow = { core: mk(core), haze: mk(haze), upper: mk(upper), rings: rings.map(mk) }; this.ampG.tubes = tubes;
+      /* 뒤판 (형 12/12 '흰 마개 말고 +- 스피커 단자, 전원 코드도'): 단자 = 빨강(+)/검정(-) 절연 고리 + 금도금 나사 기둥·손잡이, 가운데 전원 소켓 + 플러그 + 바닥으로 늘어진 코드 */
+      const toY = (d, x, y0, z) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i] + x; o[i + 1] = d[i + 2] + y0; o[i + 2] = -d[i + 1] + z; o[i + 3] = d[i + 3]; o[i + 4] = d[i + 5]; o[i + 5] = -d[i + 4]; } return o; };   /* z축 원통을 뒤(+y)로 눕힘 */
+      const RY = 0.180, TZ = 0.040, red = [], blk = [], gold = [], hole = [];
+      for (const [x, plus] of [[-0.090, 1], [-0.065, 0], [0.065, 0], [0.090, 1]]) {
+        (plus ? red : blk).push(toY(G.cyl(0.0068, 0.0068, 0, 0.0045, 6), x, RY, TZ), toY(G.cyl(0.0056, 0.0056, 0.0045, 0.0062, 24), x, RY, TZ));   /* 육각 절연 받침 + 고리 */
+        gold.push(toY(G.cyl(0.0026, 0.0026, 0.0062, 0.0092, 16), x, RY, TZ), toY(G.cyl(0.0058, 0.0058, 0.0092, 0.0118, 24), x, RY, TZ), toY(G.cyl(0.0052, 0.0047, 0.0118, 0.0186, 24), x, RY, TZ));   /* 나사 기둥 · 손잡이 (금도금) */
+        hole.push(toY(G.cyl(0.0016, 0.0016, 0.0186, 0.0188, 12), x, RY, TZ)); }   /* 끝 구멍 (바나나 플러그) */
+      const inlet = G.box(-0.014, RY, 0.024, 0.014, RY + 0.004, 0.046), plug = G.rbox(-0.0115, RY + 0.004, 0.0115, RY + 0.022, 0.0265, 0.0435, 0.003, 0.001, 4);
+      const cz = 0.0036, cp = [...G.bezier([0, RY + 0.022, 0.035], [0, RY + 0.060, 0.035], [0.006, RY + 0.070, cz], [0.040, RY + 0.075, cz], 24), ...G.bezier([0.040, RY + 0.075, cz], [0.16, RY + 0.08, cz], [0.30, RY + 0.03, cz], [0.90, RY + 0.06, cz], 24).slice(1)];   /* 뒤로 내려와 오른쪽 화면 밖으로 (뒤로 길게 빼면 원근 때문에 하늘로 솟아 보임) */
+      const cord = G.merge(G.tube(cp, 0.0034, 14), toY(G.cyl(0.0052, 0.0040, 0, 0.012, 16), 0, RY + 0.022, 0.035));   /* 코드 + 플러그 꼬리 */
+      this.ampG.rear = { red: mk(red), blk: mk(blk), gold: mk(gold), hole: mk(hole), inlet: G.mesh(gl, inlet), plug: G.mesh(gl, plug), cord: G.mesh(gl, cord) };
     })).catch((e) => { console.warn('amp glb', e); });
     this.cant = m(G.merge(G.tube([[-0.0045, 0, -0.0270], [0, 0, -0.0297]], 0.00035, 8), G.cyl(0.00004, 0.0004, -0.0300, -0.0296, 8)));   /* 빈티지에 카트리지를 끼울 때 바늘대 */
     this.vPlate = m(G.rbox(-0.041, -0.0115, 0.010, 0.0115, -0.0142, -0.0105, 0.0055, 0.0018));   /* 빈티지: 카트리지를 끼우면 한 덩어리 셸 대신 얇은 헤드셸 판 */
@@ -906,7 +918,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         const e = it[6] && (it[6][0] + it[6][1] + it[6][2]) > 0 ? Mo.glow(it[6]) : it[6];
         items[k] = [it[0], it[1], c, it[3], it[4], it[5] === 7 ? 0 : it[5], e, it[7]]; } }
 
-    this._ampM = null; this.ampSpots = null;
+    this._ampM = null; this.ampSpots = null; this._ampL = null;
     if (st.amp && this.ampG && !(st.bare || window.__shotBare) && st.toon !== 2) {   /* 300B 싱글 앰프 (GLB) */
       const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD, g = Math.max(0, Math.min(1, st.amp.g || 0)), vol = st.amp.vol == null ? 0.5 : st.amp.vol;
       const A = G.chain(G.T(st.model === 'vintage' ? 0.51 : 0.48, -0.02, fz), G.Rz(-0.20)); this._ampM = A;
@@ -915,8 +927,11 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       const Ry = (a) => { const r = G.ident(), c = Math.cos(a), sn = Math.sin(a); r[0] = c; r[2] = -sn; r[8] = sn; r[10] = c; return r; }, [vx, vz] = this.ampG.vc, VK = G.chain(A, G.T(vx, 0, vz), Ry(-2.4 + vol * 4.8), G.T(-vx, 0, -vz));
       for (const q of this.ampG.groups) { if (q.c === 'glass') continue; const c = q.mat.col, met = q.mat.metal, bright = (c[0] + c[1] + c[2]) / 3;
         if (q.c === 'heat') items.push([q.mesh, A, [0.10, 0.03, 0.01], 0.6, 0, 0, [6.0 * g, 1.9 * g, 0.35 * g]]);
-        else if (/aluminum|anodized/i.test(q.mat.name)) items.push([q.mesh, q.c === 'vol' ? VK : A, [0.028, 0.028, 0.030], 0.62, 0, 0, [0.006, 0.006, 0.0065], [0.15, 0.45]]);   /* 형 12/12 '앞판 블랙, 금속 검정도 무광 — 진공관 불빛만 눈에 띄게': 앞판·손잡이·몸통 모두 무광 검정 */
-        else items.push([q.mesh, q.c === 'vol' ? VK : A, [c[0], c[1], c[2]], Math.max(0.12, q.mat.rough), met > 0.5 ? 1 : 0, 0, met > 0.5 && bright > 0.3 ? [0.06, 0.06, 0.065] : [0.01, 0.01, 0.011], met > 0.5 && bright > 0.3 ? [1.0, 0.8, 1] : [0.6, 0.5]]); } }
+        else if (/aluminum|anodized/i.test(q.mat.name)) items.push([q.mesh, q.c === 'vol' ? VK : A, BLACK, 0.62, 0, 0, [0, 0, 0], null]);   /* 형 12/12 'LP 기기 검은색과 같은 마감' */   /* 형 12/12 '앞판 블랙, 금속 검정도 무광 — 진공관 불빛만 눈에 띄게': 앞판·손잡이·몸통 모두 무광 검정 */
+        else items.push([q.mesh, q.c === 'vol' ? VK : A, [c[0], c[1], c[2]], Math.max(0.12, q.mat.rough), met > 0.5 ? 1 : 0, 0, met > 0.5 && bright > 0.3 ? [0.06, 0.06, 0.065] : [0.01, 0.01, 0.011], met > 0.5 && bright > 0.3 ? [1.0, 0.8, 1] : [0.6, 0.5]]); }
+      const R = this.ampG.rear; if (R) items.push([R.red, A, [0.30, 0.012, 0.010], 0.35, 0, 0, [0, 0, 0], null], [R.blk, A, [0.014, 0.014, 0.015], 0.35, 0, 0, [0, 0, 0], null], [R.gold, A, [0.83, 0.64, 0.33], 0.28, 1, 0, [0, 0, 0], null], [R.hole, A, [0.004, 0.004, 0.004], 0.9, 0, 0, [0, 0, 0], null], [R.inlet, A, [0.008, 0.008, 0.009], 0.7, 0, 0, [0, 0, 0], null], [R.plug, A, [0.012, 0.012, 0.013], 0.5, 0, 0, [0, 0, 0], null], [R.cord, A, [0.011, 0.011, 0.012], 0.48, 0, 0, [0, 0, 0], null]);
+      if (this.ampG.tubes) { const T2 = this.ampG.tubes.filter((t) => t.big), cx = T2.reduce((a, t) => a + t.x, 0) / T2.length, cy = T2.reduce((a, t) => a + t.y, 0) / T2.length, cz = T2.reduce((a, t) => a + t.z0 + (t.z1 - t.z0) * 0.25, 0) / T2.length;   /* 관 불빛이 주변(LP 기기·판·앰프 윗판)에 비침 */
+        this._ampL = [A[0] * cx + A[4] * cy + A[8] * cz + A[12], A[1] * cx + A[5] * cy + A[9] * cz + A[13], A[2] * cx + A[6] * cy + A[10] * cz + A[14], g]; } }
     else if (st.amp && !this.ampG && this.amp && !(st.bare || window.__shotBare) && st.toon !== 2) {   /* 진공관 앰프: 받침 오른쪽 바닥, 살짝 가운데를 봄 */
       const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD, P = this.amp, g = Math.max(0, Math.min(1, st.amp.g || 0)), off0 = [0, 0, 0];
       const A = G.chain(G.T(st.model === 'vintage' ? 0.48 : 0.45, -0.04, fz), G.Rz(-0.24), (() => { const k = G.ident(); k[0] = k[5] = k[10] = 0.82; return k; })()); this._ampM = A;
@@ -947,6 +962,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0)));   /* 무드: 방 불 끄기 */
+      if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
