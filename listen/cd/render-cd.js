@@ -331,7 +331,7 @@ export class CdRenderer {
   setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
   caseItems(st, x, z, ks) { return caseItems(this.base, this.m, st, x, z, ks); }
   caseClear(st, x, z, common, ks) { caseClear(this.gl, this.base, this.m, st, x, z, common, this._slOk ? this.tex.sleeve : null, ks); }
-  get prCode() { return INK_KEYS.includes(this.pr) || this.pr === 'walk' ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
+  get prCode() { return INK_KEYS.includes(this.pr) || (this.pr === 'walk' && !this._pimg) ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
   _sleeve() {   /* 종이 슬리브 그림 (형 2026-12-07): 표지 평균 색으로 종이, 왼쪽 물결 칸에 작곡가·곡명·연주자, 오른쪽에 표지 */
     const img = this._img; this._slOk = false; if (!img) return;
     const W = 1136, H = 1000, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -363,7 +363,7 @@ export class CdRenderer {
       const img = this._pimg || this._img;
       x.fillStyle = '#d9d9db'; x.fillRect(0, 0, S, S);
       if (img) { const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, k = Math.max(S / w, S / h); try { x.drawImage(img, S / 2 - w * k / 2, S / 2 - h * k / 2, w * k, h * k); } catch (e) {} }
-    } else if (this.pr === 'walk') { drawWalk(x, S); this._upload(this.tex.art, c, true); return;
+    } else if (this.pr === 'walk' && !this._pimg) { drawWalk(x, S); this._upload(this.tex.art, c, true); return;
     } else if (this.prCode === 4) { const [T, A] = this._ti || ['', '']; drawInk(x, this.pr, T, A, this._tr || []); this._upload(this.tex.art, c, true); return;
     } else {   /* 글자만: 투명 바탕에 검은 잉크 — 위엔 앨범 이름·연주자, 아래엔 ANALOG PLAY */
       const [T, A] = this._ti || ['', ''], F = '"Helvetica Neue", Arial, sans-serif';
