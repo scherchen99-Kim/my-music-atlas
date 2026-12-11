@@ -509,6 +509,10 @@ html.monolight #jknp,html.monolight #jknp *,html.monolight #uitog,html.monolight
 html.monolight .homebtn{filter:invert(1)} /* 흰 로고 → 검정 */
 /* SET 중에도 판 색·디스크 인쇄·껍데기 색 바꿀 수 있음 (형 2026-12-07) */ /* 한 색 모드: 판 색은 메인 색을 따름 (형 2026-12-07) — 다시 켜려면 이 줄 지우기 */
 .st-seg{display:flex;border:1px solid rgba(255,255,255,.25)}
+.st-chk{display:grid;grid-template-columns:auto auto;justify-items:start;gap:8px 16px}
+.st-ck{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#fff;cursor:pointer;white-space:nowrap}
+.st-ck input{margin:0;width:16px;height:16px;accent-color:#fff;cursor:pointer}
+.st-ck input:not(:checked)+span{opacity:.5}
 .st-seg button{border:0;background:none;color:rgba(255,255,255,.7);font:inherit;font-size:12px;padding:7px 11px;cursor:pointer}
 .st-seg button+button{border-left:1px solid rgba(255,255,255,.25)}
 .st-seg button.on{background:#fff;color:#000}
@@ -787,6 +791,7 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
 </style>
 <style id="my-css">/* 내 앨범 선반 (형 2026-12-11 시안): 표지는 아랫변이 선반에 붙고 윗변만 안쪽으로 낮아짐 + 두께, 검은 선반 + 종이 스티커, 고른 층 아래 카드 */
 .al-src{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.al-src::-webkit-scrollbar{display:none}.al-src button{flex:0 0 auto}
+html.phone .al-src{gap:0}html.phone .al-src button{padding:5px 5px;gap:4px}
 .al-list:has(.my-shelf),.lb-body:has(.my-shelf){display:block!important}.al-list .my-shelf,.lb-body .my-shelf{grid-column:1/-1;width:100%}
 .my-shelf{padding:2px 0 24px}
 .my-fl{margin-top:6px;position:relative}
@@ -849,6 +854,6 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1367"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1370"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
