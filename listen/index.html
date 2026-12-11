@@ -785,6 +785,49 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
 
 /* 형 2026-12-11 '창은 고정 위치에서 떠야, 오작동': 아이폰 세로 앨범 창 높이 고정 — 불러오는 동안 짧았다가 늘어나며 위치가 바뀌던 것 */ html.phone.pt .al-sh{height:calc(100vh - var(--sat, 0px) - 76px);height:calc(100dvh - var(--sat, 0px) - 76px)}
 </style>
+<style id="my-css">/* 내 앨범 선반 (형 2026-12-11 시안): 표지는 아랫변이 선반에 붙고 윗변만 안쪽으로 낮아짐 + 두께, 검은 선반 + 종이 스티커, 고른 층 아래 카드 */
+.al-src{overflow-x:auto;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}.al-src::-webkit-scrollbar{display:none}.al-src button{flex:0 0 auto}
+.al-list:has(.my-shelf),.lb-body:has(.my-shelf){display:block!important}.al-list .my-shelf,.lb-body .my-shelf{grid-column:1/-1;width:100%}
+.my-shelf{padding:2px 0 24px}
+.my-fl{margin-top:6px;position:relative}
+.my-row{display:flex;align-items:flex-end;height:132px;overflow-x:auto;scrollbar-width:none;padding:0 70px 0 12px;position:relative}
+.my-row::-webkit-scrollbar{display:none}
+.my-it{all:unset;flex:none;width:34px;height:118px;position:relative;cursor:pointer;transition:width .35s cubic-bezier(.2,.7,.2,1);-webkit-tap-highlight-color:transparent}
+.my-bx{position:absolute;left:0;bottom:0;width:118px;height:118px;transform-origin:left bottom;transform:perspective(700px) rotateY(56deg);transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.7,.2,1);background:#333 center/cover;box-shadow:-6px 4px 10px rgba(0,0,0,.55)}
+.my-bx::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.08),transparent 30%,rgba(0,0,0,.25))}
+.my-sd{position:absolute;left:0;top:0;width:6px;height:100%;transform-origin:left center;transform:rotateY(90deg);background:#222 left center/auto 100%;filter:brightness(.5)}
+.my-it.sel{width:132px}
+.my-it.sel .my-bx{transform:perspective(700px) translateZ(30px) rotateY(0deg);box-shadow:0 10px 22px rgba(0,0,0,.6);outline:2px solid #fff;outline-offset:-1px}
+.my-board{position:relative;height:18px;margin:0 4px;border-radius:2px;background:linear-gradient(#2a2a2c,#121213 60%,#060607);box-shadow:0 10px 16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.22)}
+.my-stk{position:absolute;left:10px;top:50%;transform:translateY(-50%) rotate(-1.5deg);background:#f3ecd9;color:#111;font-size:11px;font-weight:600;line-height:1;padding:4px 8px 3px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45);letter-spacing:.02em}
+.my-card{position:relative;display:flex;margin:12px 4px 4px;padding:9px 12px 10px;border-radius:6px;background:#1d1d21;border:1px solid rgba(255,255,255,.14);box-shadow:0 8px 20px rgba(0,0,0,.45)}
+.my-cv{flex:none;width:84px;height:84px;background:#333 center/cover;box-shadow:0 6px 14px rgba(0,0,0,.5)}
+.my-tx{min-width:0;flex:1;display:flex;flex-direction:column}
+.my-tx b{font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-tx i{font-style:normal;font-size:13px;opacity:.7;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.my-tx small{font-size:12px;opacity:.5;margin-top:2px}
+.my-memo{margin:5px 0 0;font-size:13px;line-height:1.45;white-space:pre-wrap;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.my-memo.no{opacity:.4;font-size:13px}
+.my-note{margin-top:8px;width:100%;box-sizing:border-box;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);border-radius:4px;color:#fff;font:inherit;font-size:16px;line-height:1.5;padding:6px 8px;resize:vertical}
+.my-btns{display:flex;gap:6px;margin-top:auto;padding-top:6px}
+.my-btns button{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;height:24px;padding:2px 12px 0;line-height:1;font-size:13px;border:1px solid rgba(255,255,255,.3);border-radius:4px;color:#fff}
+.my-btns button.p{background:#fff;color:#111;border-color:#fff}
+.my-hint,.my-empty{opacity:.6}
+.my-card .my-tx{padding-right:4px}.my-card .my-tx>b{padding-right:100px}
+.my-stk.my-mv,.my-mvs .my-stk{all:unset;cursor:pointer;background:#f3ecd9;color:#111;font-size:11px;font-weight:600;line-height:1;padding:4px 8px 3px;border-radius:2px;box-shadow:0 1px 2px rgba(0,0,0,.45);letter-spacing:.02em;-webkit-tap-highlight-color:transparent}
+.my-stk.my-mv{position:absolute;top:9px;right:44px;transform:rotate(-1.5deg)}
+.my-x{all:unset;cursor:pointer;position:absolute;top:4px;right:6px;width:28px;height:28px;display:grid;place-items:center;opacity:.7;-webkit-tap-highlight-color:transparent}.my-x svg{width:16px;height:16px;stroke:#fff;stroke-width:2;fill:none}
+.my-stk.my-mv::after{content:" \2195";opacity:.5}
+.my-mvs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.my-it{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.my-it.lift{width:0!important;opacity:0}.my-it{transition:width .35s cubic-bezier(.2,.7,.2,1),margin .2s ease}.my-it.gap{margin-left:44px}.my-it.land .my-bx{animation:myland .5s ease}@keyframes myland{0%{transform:perspective(700px) rotateY(56deg) translateY(-18px)}60%{transform:perspective(700px) rotateY(56deg) translateY(3px)}100%{transform:perspective(700px) rotateY(56deg)}}
+.my-ghost{position:fixed;z-index:9999;width:84px;height:84px;background:#333 center/cover;pointer-events:none;box-shadow:0 14px 30px rgba(0,0,0,.65);transform:translate(-50%,-70%) rotate(-4deg)}
+.my-fl-tmp .my-row{height:36px}
+.my-fl.drop .my-board{box-shadow:0 0 0 2px #fff,0 10px 16px rgba(0,0,0,.6)}
+.my-mvs .my-stk{opacity:.55}.my-mvs .my-stk.on{opacity:1;outline:1.5px solid #fff;outline-offset:1px}
+.lb-body .my-row{height:150px}.lb-body .my-it{width:40px;height:136px}.lb-body .my-bx{width:136px;height:136px}.lb-body .my-it.sel{width:150px}.lb-body .my-card{max-width:560px}
+@media(prefers-reduced-motion:reduce){.my-bx,.my-it{transition:none}}
+</style>
 </head>
 <body>
 <canvas id="c"></canvas><div id="vig"></div>
@@ -806,6 +849,6 @@ html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1352"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1365"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>

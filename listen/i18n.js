@@ -158,7 +158,27 @@ const D = {
   'Popular': ['대중음악', 'ポピュラー', '流行音乐', 'Popular'],
   'This week': ['이번 주', '今週', '本周', 'Esta semana'],
   'Discovery': ['디스커버리', 'ディスカバリー', '发现', 'Descubrir'], 'Shuffle': ['섞기', 'シャッフル', '随机', 'Mezclar'], 'All': ['전체', 'すべて', '全部', 'Todo'],
-  'Essentials': ['명반', '名盤', '经典专辑', 'Esenciales'], 'Explore': ['탐험', '探索', '探索', 'Explorar'], /* 형 2026-12-11 */
+  'Essentials': ['명반', '名盤', '经典专辑', 'Esenciales'], 'Explore': ['탐험', '探索', '探索', 'Explorar'], /* 내 앨범 (형 2026-12-11) */
+  'My Albums': ['내 앨범', 'マイアルバム', '我的专辑', 'Mis álbumes'],
+  'Add to My Albums': ['내 앨범에 담기', 'マイアルバムに追加', '加入我的专辑', 'Añadir a Mis álbumes'],
+  'In My Albums': ['내 앨범에 있음', 'マイアルバムにあります', '已在我的专辑', 'En Mis álbumes'],
+  'Saved to My Albums': ['내 앨범에 담았어요', 'マイアルバムに保存しました', '已存入我的专辑', 'Guardado en Mis álbumes'],
+  'Removed from My Albums': ['내 앨범에서 뺐어요', 'マイアルバムから外しました', '已从我的专辑移除', 'Quitado de Mis álbumes'],
+  'This album has a note. Tap again to remove it.': ['메모가 있는 앨범이에요. 한 번 더 누르면 뺍니다.', 'メモがあるアルバムです。もう一度タップすると外します。', '这张专辑有笔记。再点一次即移除。', 'Este álbum tiene una nota. Toca otra vez para quitarlo.'],
+  'Tap ♡ while listening to keep an album here.': ['듣는 중에 ♡를 누르면 여기에 담겨요.', '再生中に ♡ をタップするとここに保存されます。', '聆听时点 ♡ 即可存到这里。', 'Toca ♡ mientras escuchas para guardar un álbum aquí.'],
+  'Tap a cover to see it here.': ['표지를 누르면 여기에 보여요.', 'ジャケットをタップするとここに表示されます。', '点封面即可在此查看。', 'Toca una portada para verla aquí.'],
+  'Pop': ['팝', 'ポップ', '流行', 'Pop'],
+  'Rock': ['록', 'ロック', '摇滚', 'Rock'],
+  'R&B & Hip-Hop': ['R&B·힙합', 'R&B・ヒップホップ', 'R&B·嘻哈', 'R&B y hip-hop'],
+  'Other': ['기타', 'その他', '其他', 'Otros'],
+  'No note': ['메모 없음', 'メモなし', '没有笔记', 'Sin nota'],
+  'Write a note': ['메모를 쓰세요', 'メモを書く', '写笔记', 'Escribe una nota'],
+  'Note': ['메모', 'メモ', '笔记', 'Nota'],
+  'Save': ['저장', '保存', '保存', 'Guardar'],
+  'Remove': ['빼기', '外す', '移除', 'Quitar'],
+  'Tap again': ['한 번 더', 'もう一度', '再点一次', 'Otra vez'],
+  'Move to': ['옮길 칸', '移動先', '移到', 'Mover a'],
+  'Move to another shelf': ['다른 칸으로 옮기기', '別の棚へ移動', '移到其他层', 'Mover a otro estante'], /* 형 2026-12-11 */
   /* Apple Music 칸 (형 2026-12-07) */
   'Sign in to play full albums.': ['로그인하면 앨범 전체를 들을 수 있습니다.', 'サインインするとアルバム全体を再生できます。', '登录后可播放完整专辑。', 'Inicia sesión para escuchar álbumes completos.'],
   'Sign in to Apple Music': ['Apple Music 로그인', 'Apple Music にサインイン', '登录 Apple Music', 'Iniciar sesión en Apple Music'],
