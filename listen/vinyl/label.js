@@ -66,7 +66,7 @@ export function drawLabel() {
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);
   if (vint && vint.img) {   /* 그림 속 라벨 원(cx, cy, r)을 라벨 자리 전체에 맞춤 */
     const [cx, cy, r] = vint.c; x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip();
-    x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); vintText(x, vint.k); x.restore(); sideMark(x); return c;
+    x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); vintText(x, vint.k); x.restore(); if (!String(vint.k).startsWith('zoe-')) sideMark(x); /* 착시 라벨엔 A·B 표시 없음 (형 12/12 '여기선 빼자') */ return c;
   }
   if (cover) {
     const w = cover.naturalWidth || cover.width, h = cover.naturalHeight || cover.height, k = Math.max(S / w, S / h);
