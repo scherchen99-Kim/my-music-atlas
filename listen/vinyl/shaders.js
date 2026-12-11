@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -57,10 +57,21 @@ vec3 toonShade(vec3 P, vec3 N, vec3 alb, float ao) {   // 일러스트: 반사·
   vec3 c = alb * b * 1.25 + alb * 0.12;
   return c; /* 가장자리 어둡게 하던 가짜 선은 뺌 — 진짜 선(outline)이 따로 그려짐 (형 2026-12-01: 누름쇠 아래 점점이) */
 }
+float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자를 지나면 1 */
+  vec3 dd = d + vec3(1e-6) * sign(d + vec3(1e-9)), t0 = (b0 - o) / dd, t1 = (b1 - o) / dd, tn = min(t0, t1), tf = max(t0, t1);
+  float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z); return (a < b && b > 1e-3 && a < 0.999) ? 1.0 : 0.0;
+}
 vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 진공관 불빛이 주변에 비침 (형 12/12 'LP 기기랑 판에도 은은하게'): 따뜻한 점 조명, 무드에 안 어두워짐 */
   if (uAmpL.w <= 0.0) return vec3(0.0);
   vec3 lp = uAmpL.xyz - P; float d2 = dot(lp, lp);
-  return brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30))   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */ * vec3(1.0, 0.32, 0.06) * uAmpL.w / (1.0 + d2 / 0.008);
+  /* 그림자 (형 12/12 '위에서 강한 빛이면 그림자가 더 있어야'): 관 두 개 × 위아래 4점에서 앰프 몸통·트랜스 덮개·LP 기기에 가리는지 → 부드러운 그림자 */
+  vec3 o = P + N * 0.0006; float vis = 0.0;
+  for (int i = 0; i < 4; i++) { vec3 L = uAmpL.xyz + vec3(i < 2 ? -0.061 : 0.061, 0.0, (i == 0 || i == 2) ? -0.02 : 0.02), d = L - o;
+    float h = max(ampBox(o, d, uAmpO + vec3(-0.130, -0.182, 0.0), uAmpO + vec3(0.130, 0.180, 0.0665)), ampBox(o, d, uAmpO + vec3(-0.117, 0.019, 0.0665), uAmpO + vec3(0.117, 0.171, 0.181)));
+    h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); vis += 1.0 - h; }
+  vis *= 0.25; if (vis <= 0.0) return vec3(0.0);
+  return vis * 
+  brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30))   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */ * vec3(1.0, 0.32, 0.06) * uAmpL.w / (1.0 + d2 / 0.008);
 }
 vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   if (uToon > 0.5) return toonShade(P, N, alb * mix(1.0, 0.07, metal), ao); /* 금속(크롬 암·추)은 일러스트에선 반사가 없어 흰색처럼 튐 → 한 톤 낮춘 회색 (형 2026-12-01) */
