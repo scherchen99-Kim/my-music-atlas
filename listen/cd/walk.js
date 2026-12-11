@@ -66,3 +66,37 @@ export function drawHorse(x, S = 1024, spr) {
     x.restore();
   }
 }
+
+/* 바이올린 연주자 (형 12/12 '진행해'): 아리 몸(오른팔·활 없음, 마젠타 바탕) + 오른팔·활은 코드로 → 12컷이 정확히 같은 몸, 활만 고르게 왕복 */
+export function keyMagenta(img) {
+  const W = img.naturalWidth, H = img.naturalHeight, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const d = x.getImageData(0, 0, W, H), p = d.data;
+  for (let i = 0; i < p.length; i += 4) { const m = Math.min(p[i], p[i + 2]) - p[i + 1]; if (m > 150) p[i + 3] = 0; else if (m > 50) { p[i + 3] = Math.min(p[i + 3], 255 * (1 - (m - 50) / 100)); p[i] = p[i + 2] = Math.min(p[i], p[i + 2], p[i + 1] + 40); } }
+  x.putImageData(d, 0, 0); return c;
+}
+export function violinist(x, spr, s) {   /* 그림 좌표 = 아리 그림 1254px 기준. s = 활 접점이 활 손잡이에서 떨어진 거리(px) */
+  x.save(); x.drawImage(spr, 0, 0, 1254, 1254);
+  const P = [702, 232], d = [-0.84, 0.54], L = 495, H = [P[0] + d[0] * s, P[1] + d[1] * s], T = [H[0] - d[0] * L, H[1] - d[1] * L];   /* 줄 위 접점 · 활 방향(손 쪽) · 활 길이 */
+  x.lineCap = 'round'; x.strokeStyle = '#3a2416'; x.lineWidth = 6; x.beginPath(); x.moveTo(H[0], H[1]); x.lineTo(T[0], T[1]); x.stroke();   /* 활대 */
+  x.strokeStyle = '#efe6d2'; x.lineWidth = 3; x.beginPath(); x.moveTo(H[0] + 5, H[1] + 7); x.lineTo(T[0] + 2, T[1] + 3); x.stroke();   /* 활털 */
+  const S = [468, 292], a1 = 205, a2 = 200, dx = H[0] - S[0], dy = H[1] - S[1], D = Math.min(a1 + a2 - 1, Math.hypot(dx, dy));   /* 어깨 · 위팔 · 아래팔 길이 */
+  const base = Math.atan2(dy, dx), off = Math.acos((a1 * a1 + D * D - a2 * a2) / (2 * a1 * D)), E1 = [S[0] + Math.cos(base + off) * a1, S[1] + Math.sin(base + off) * a1], E2 = [S[0] + Math.cos(base - off) * a1, S[1] + Math.sin(base - off) * a1], E = E1[1] > E2[1] ? E1 : E2;   /* 팔꿈치: 늘 아래로 굽힘 */
+  const arm = (w, col) => { x.strokeStyle = col; x.lineJoin = 'round'; x.lineWidth = w; x.beginPath(); x.moveTo(S[0], S[1] - 4); x.lineTo(E[0], E[1]); x.stroke(); x.lineWidth = w * 0.82; x.beginPath(); x.moveTo(E[0], E[1]); x.lineTo(H[0], H[1]); x.stroke(); };
+  arm(60, '#0d0c0a'); arm(52, '#2a2620'); x.save(); x.translate(-5, -5); arm(14, 'rgba(255,255,255,0.10)'); x.restore();   /* 연미복 소매: 테두리 · 천 · 위쪽 은은한 빛 */
+  const cu = [H[0] + (E[0] - H[0]) * 0.16, H[1] + (E[1] - H[1]) * 0.16]; x.strokeStyle = '#f3ecdc'; x.lineWidth = 34; x.beginPath(); x.moveTo(cu[0], cu[1]); x.lineTo(H[0] + (E[0] - H[0]) * 0.07, H[1] + (E[1] - H[1]) * 0.07); x.stroke();   /* 흰 소맷부리 */
+  x.fillStyle = '#e9c7a3'; x.beginPath(); x.arc(H[0], H[1], 21, 0, Math.PI * 2); x.fill(); x.strokeStyle = '#6b4a33'; x.lineWidth = 2; x.stroke();   /* 손 */
+  x.restore();
+}
+export function drawViolin(x, S = 1024, spr) {
+  const C = S / 2, R0 = 198, R1 = 500;
+  x.beginPath(); x.arc(C, C, R1, 0, Math.PI * 2); x.arc(C, C, R0, 0, Math.PI * 2, true); x.fillStyle = '#e4e3df'; x.fill();
+  if (!spr) return;
+  const sc = 292 / 1150, w = 1254 * sc, foot = 1215 * sc, cx = 640 * sc;   /* 키 1150px → 판 위 292px · 발끝 · 몸 가운데 (아리 그림 좌표) */
+  const one = document.createElement('canvas'); one.width = one.height = 1254; const o = one.getContext('2d');
+  for (let k = 0; k < WALK_N; k++) {
+    const a = k / WALK_N * Math.PI * 2, ph = -k / WALK_N * Math.PI * 2, st = 245 + 180 * Math.cos(ph);   /* 활: 12컷에 한 번 고르게 왕복 */
+    o.clearRect(0, 0, 1254, 1254); violinist(o, spr, st);
+    x.save(); x.translate(C + Math.cos(a) * (R0 + 6), C + Math.sin(a) * (R0 + 6)); x.rotate(a + Math.PI / 2);   /* 발은 안쪽, 머리는 바깥 */
+    x.drawImage(one, -cx, -foot, w, w); x.restore();
+  }
+}
