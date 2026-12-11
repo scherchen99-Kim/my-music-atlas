@@ -938,7 +938,7 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 .my-shelf.my-cdv .my-lb i{font-style:normal;font-size:12px;opacity:.6;line-height:1.35}
 .my-shelf.my-cdv .my-it.sel .my-bx{animation:myCdSpin 5s linear infinite}
 .my-shelf.my-cdv .my-it.sel .my-lb b{text-decoration:underline;text-underline-offset:3px}
-@keyframes myCdSpin{to{rotate:360deg}}
+@keyframes myCdSpin{from{rotate:0deg}to{rotate:360deg}} /* 형 12/11 '멈추는가 싶더니 빠르게 빙빙': 시작점이 굴린 각도(-720도 등)라 한 번에 여러 바퀴 돌던 것 — 0도부터 한 바퀴로 고정 */
 .my-shelf.my-cdv .my-bx{rotate:var(--roll,0deg);transition:rotate .7s cubic-bezier(.2,.7,.2,1)}
 .my-shelf.my-cdv .my-row.rolling .my-bx{transition:none}
 .my-shelf.my-cdv .my-it.gap{margin-left:60px}
@@ -965,6 +965,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=t1397"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=t1398"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
