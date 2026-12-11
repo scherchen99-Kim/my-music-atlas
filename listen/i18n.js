@@ -54,6 +54,8 @@ const D = {
   'Disco shooting star': ['디스코 별똥별', 'ディスコ 流れ星', '迪斯科流星', 'Disco estrella fugaz'],
   'Disco heart': ['디스코 하트', 'ディスコ ハート', '迪斯科爱心', 'Disco corazón'],
   'Electronic dancers': ["일렉트로닉 댄서", "エレクトロニック ダンサー", "电子舞者", "Electrónica con bailarines"],
+  'Violinists': ['바이올리니스트', 'バイオリニスト', '小提琴手', 'Violinistas'],
+  'Neon rings': ['네온 고리', 'ネオンリング', '霓虹圆环', 'Anillos de neón'],
   'Electronic white': ['일렉트로닉 화이트', 'エレクトロニック ホワイト', '电子白标', 'Electrónica blanca'],
   'Black and silver': ['검정과 은색', '黒と銀', '黑与银', 'Negro y plata'],
   'Blue and gold': ['파랑과 금색', '青と金', '蓝与金', 'Azul y oro'],
