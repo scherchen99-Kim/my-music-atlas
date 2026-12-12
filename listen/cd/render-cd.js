@@ -415,7 +415,7 @@ export class CdRenderer {
 
   // st: { skin, spin (radians), knob (radians), lit (0..1 display brightness), az, el, ... same camera fields as the turntable }
   draw(st) {
-    const CX = [-0.325, -0.125];   /* 무드: 케이스는 스탠드 앞쪽 */
+    const CX = [-0.275, -0.130];   /* 무드: 케이스는 스탠드 앞쪽 */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), [dx, dy] = CD.D;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -455,7 +455,7 @@ export class CdRenderer {
       [m.rScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.rVents, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], /* 뒷면 단자·나사·통풍 (형 2026-12-01) */
     ];
     items.push(...caseItems(base, m, st, st.amp ? CX : -0.35, CD.FLOOR));
-    base.roomFor(items, st, { key: 'cd1', fz: CD.FLOOR, box: [CD.X0, CD.Y0, CD.BOTTOM, CD.X1, CD.Y1, CD.TOP], by: CD.Y1, out: [[-0.074, -0.034], [-0.096, -0.034]], pw: [0.138, -0.034] });   /* 무드 방 (형 12/12 'CD까지는 같이 써먹어도') */
+    base.roomFor(items, st, { key: 'cd1', fz: CD.FLOOR, box: [CD.X0, CD.Y0, CD.BOTTOM, CD.X1, CD.Y1, CD.TOP], by: CD.Y1, out: [[-0.074, -0.034], [-0.096, -0.034]], pw: [0.138, -0.034], sl: 0.225 /* 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */ });   /* 무드 방 (형 12/12 'CD까지는 같이 써먹어도') */
     // 1. shadow map from the key light (the disc and the glass too)
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, base.shadowSize || 2048, base.shadowSize || 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);

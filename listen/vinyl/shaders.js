@@ -143,8 +143,10 @@ float wfbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += 
 uniform sampler2D uJk; /* 바닥에 놓은 앨범 재킷 그림 (형 2026-12-06) */
 uniform float uChrome; /* 크롬 (형 12/9 '쨍한 크롬 반사'): 스튜디오 조명을 계산해서 비춤 — 위 큰 조명·세로 줄 조명·어두운 바닥 */
 uniform float uGlass; /* 유리 (형 2026-12-09 크롬+유리 시안): 정면은 맑고 모서리·휘는 면만 빛남 */
+uniform vec2 uClip; /* 유리 반사 그릴 때만: 이 높이 아래는 안 그림 (켜짐, z) */
 uniform vec4 uFlat; /* 단색으로 칠하기 (선만 모드 구멍 등) — a > 0 일 때만 */
 void main() {
+  if (uClip.x > 0.5 && vP.z < uClip.y) discard;
   if (uFlat.a > 0.0) { o = uFlat; return; }
   if (uMode == 15) { vec3 e = transpose(mat3(uM)) * vN / dot(uM[0].xyz, uM[0].xyz); float f = 1.0 - e.x * e.x; f = max(f, 0.0); o = vec4(vec3(e.y * uEmis.x * f * f + (hash(gl_FragCoord.xy) - 0.5) / 255.0), 1.0); return; }   /* 형 12/12 선 그림자: 법선 자리에 (가로 위치 -1~1, 진하기)를 담아 가장자리가 저절로 흐려짐. tone()을 거치지 않아 적은 값 = 화면에 보이는 진하기 */
   vec3 N = normalize(vN), alb = uCol; float rough = uRough, metal = uMetal, ao = 1.0; gCoat = uCoat; gAmb = uAmb;
@@ -179,7 +181,7 @@ void main() {
     alb *= 0.86 + 0.20 * n0 + 0.06 * n1;
     rough = 0.70 + 0.12 * n1; gCoat = 0.0;
   }
-  if (uMode == 11) {   /* 형 12/12 '받침은 오크 나무 질감': 무드 방 원목 (스탠드 오크·스피커 체리) — 결은 위아래(z) 또는 받침은 가로(x), 물결치는 결 + 잔 무늬 */
+  if (uMode == 16) {   /* (11번은 LP 4 스피커 구멍과 겹쳐 받침에 검은 줄이 찍혔음) 형 12/12 '받침은 오크 나무 질감': 무드 방 원목 (스탠드 오크·스피커 체리) — 결은 위아래(z) 또는 받침은 가로(x), 물결치는 결 + 잔 무늬 */
     vec3 q = vP * 70.0; float up = step(0.5, abs(N.z));
     float w = sin(q.y * 0.6 + q.z * 0.35) * 1.6 + sin(q.y * 1.7 + q.x * 0.4) * 0.5;
     float t = up > 0.5 ? q.y * 2.2 + w + sin(q.x * 0.5) * 1.2 : (abs(N.x) > abs(N.y) ? q.y : q.x) * 2.2 + w + sin(q.z * 0.25) * 0.8;

@@ -188,11 +188,14 @@ export class Tape2Renderer {
     x.fillStyle = 'rgba(255,255,255,.45)'; x.font = '600 24px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.fillText('STEREO  ·  C-60', tx, H - 64);
     const sq = document.createElement('canvas'); sq.width = sq.height = 1024; sq.getContext('2d').drawImage(c, 0, 0, 1024, 1024);   /* 셰이더는 윗면 전체에 그림을 펴므로 정사각으로 올려도 비율은 상자 모양대로 */
     this.cd1._upload(this.tex.jcard, sq); this._jcOk = true; return true; }
-  _caseP(st) { return G.chain(G.T(-0.303, -0.045, TAPE2.FLOOR + 0.0002), G.Rz(0.30), (() => { const q = G.ident(); q[0] = q[5] = q[10] = 1.1; return q; })()); }   /* 실제 크기에서 10% 크게 (형 2026-12-07) */
+  _caseP(st) { return G.chain(G.T(st.caseAt ? st.caseAt[0] : -0.303, st.caseAt ? st.caseAt[1] : -0.045, TAPE2.FLOOR + 0.0002), G.Rz(0.30), (() => { const q = G.ident(); q[0] = q[5] = q[10] = 1.1; return q; })()); }   /* 실제 크기에서 10% 크게 (형 2026-12-07) */
   _caseItems(st, off) { const base = this.base; if (!st.jacket || !base.jkOn) return []; const P = this._caseP(st), tc = this.tc, sh = TAPE_SHELL[this.t1.shell || 'black'];
     const cc = sh && sh[0] === 'clear' ? [0.30, 0.31, 0.33] /* 투명 껍데기 = 옅은 회색빛 */ : sh ? sh[0].match(/\w\w/g).map((v) => Math.pow(parseInt(v, 16) / 255, 2.2) * 0.8) : [0.03, 0.03, 0.032];   /* 안의 카세트 = 데크에 든 카세트와 같은 껍데기 색 */
     return [[tc.shade, P, [0.010, 0.010, 0.011], 0.6, 0, 0, off], [tc.flap, P, [0.05, 0.05, 0.05], 0.7, 0, 0, off], [tc.cas, P, cc, 0.45, 0, 0, off, [0.3, 0.5]], [tc.spine, P, (this._jcard() && this._jcBg) || [0.03, 0.03, 0.03], 0.7, 0, 0, off], [tc.win, P, [0.006, 0.006, 0.007], 0.3, 0, 0, off],
       [tc.edge, P, [0.20, 0.205, 0.22], 0.18, 0, 0, off, [1.0, 0.6]], [tc.hinge, P, [0.20, 0.21, 0.23], 0.2, 0, 0, off, [1.0, 0.6]], 'jcard']; }
+  _drawJcard(st, u) { const base = this.base, gl = this.gl, ok = this._jcard(); /* 속지 앞면: 뚜껑 바로 아래 */ gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, ok ? this.tex.jcard : base.tex.jk); gl.uniform1i(u.uJk, 7);
+        gl.uniformMatrix4fv(u.uM, false, G.chain(this._caseP(st), G.T(0.0015, 0.0010, 0.0150), (() => { const q = G.ident(); q[0] = 0.1030 / 0.314; q[5] = 0.0660 / 0.314; q[10] = 0.25; return q; })())); gl.uniform3fv(u.uCol, [0.5, 0.5, 0.5]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.6); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 9); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
+        gl.bindVertexArray(base.jacket.vao); gl.drawArrays(gl.TRIANGLES, 0, base.jacket.count); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.activeTexture(gl.TEXTURE3); }   /* TAPE 1 무드도 같이 씀 (형 12/12) */
   _caseClear(st, common) { const base = this.base, gl = this.gl; if (!st.jacket || !base.jkOn || st.toon) return; const P = this._caseP(st), u = base.std.u; gl.useProgram(base.std.p); common(u);
     gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); gl.depthMask(false);   /* 반사 세기: 뚜껑은 약하게(표지가 바래지 않게), 모서리는 또렷하게 */
     for (const [mesh, col, ro, k] of [[this.tc.shell, [0.004, 0.004, 0.005], 0.03, 0.16], [this.tc.rim, [0.030, 0.031, 0.034], 0.05, 1.0]]) { gl.blendColor(k, k, k, 1);
@@ -237,7 +240,7 @@ export class Tape2Renderer {
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */
       ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
-    base.roomFor(items, st, { key: 'tape2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, out: [[-0.002, 0.008], [-0.002, -0.016]], noAmp: true });   /* 무드 방: 앰프 없이 스탠드·스피커만 (형 12/12) */
+    base.roomFor(items, st, { key: 'tape2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, out: [[-0.002, 0.008], [-0.002, -0.016]], noAmp: true, sl: 0.225 });   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
@@ -257,9 +260,7 @@ export class Tape2Renderer {
         const pu = t1.prog.u; gl.useProgram(t1.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, t1.tex.art); gl.uniform1i(pu.uKind, 1); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepFace ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]); 
         gl.uniform4f(pu.uRect, TAPE.CAS[0], TAPE.CAS[1], TAPE.CAS[2], TAPE.CAS[3]); gl.uniform1f(pu.uGlow, TAPE.WIN[3]); gl.bindVertexArray(m.casFace.vao); gl.drawArrays(gl.TRIANGLES, 0, m.casFace.count);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); stdOn(); continue; }
-      if (it === 'jcard') { const ok = this._jcard(); /* 속지 앞면: 뚜껑 바로 아래 */ gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, ok ? this.tex.jcard : base.tex.jk); gl.uniform1i(u.uJk, 7);
-        gl.uniformMatrix4fv(u.uM, false, G.chain(this._caseP(st), G.T(0.0015, 0.0010, 0.0150), (() => { const q = G.ident(); q[0] = 0.1030 / 0.314; q[5] = 0.0660 / 0.314; q[10] = 0.25; return q; })())); gl.uniform3fv(u.uCol, [0.5, 0.5, 0.5]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.6); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 9); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
-        gl.bindVertexArray(base.jacket.vao); gl.drawArrays(gl.TRIANGLES, 0, base.jacket.count); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.activeTexture(gl.TEXTURE3); continue; }
+      if (it === 'jcard') { this._drawJcard(st, u); continue; }
       const [mesh, M, col, ro, me, mode, emis, e2] = it;
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
