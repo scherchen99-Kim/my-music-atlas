@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { bindPost } from '../vinyl/post.js?v=2';
-import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an52m';
+import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an57m';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,

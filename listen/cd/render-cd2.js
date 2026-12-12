@@ -61,14 +61,13 @@ export class Cd2Renderer {
         return { wood: m(zx(prism(plan, T.BOTTOM, T.TOP + 0.003))),   // 은색 앞판: 위에서 보면 바깥 모서리만 둥글고 덮개 쪽은 직각 (형 2026-12-01 그림)
           front: m(G.merge(prism(full, y0 - 0.001, m0 - GAP), prism(full, m1 + GAP, T.Y1), prism(left, m0 - GAP, m1 + GAP), prism(right, m0 - GAP, m1 + GAP))),   // 덮개 (뚜껑 자리만 뚫림)
           plate: m(G.box(0, 0, 0, 0.0001, 0.0001, 0.0001)) }; })(),
-      ...(() => { // 뒷면 = 인티앰프 (형 2026-12-01 요즘식 참고 사진): 양옆 세운 손잡이 · 날개 레버 스피커 단자(+위 −아래, 테두리) · 입력 BAL(XLR)·PHONO(+GND)·LINE·AUX · 디지털 출력 · 12V 트리거 · 전원. 뒤에서 볼 때 왼쪽 = +x
+      ...(() => { // 뒷면 = 인티앰프 (형 2026-12-01 요즘식 참고 사진): 양옆 세운 손잡이 · 입력 BAL(XLR)·PHONO(+GND)·LINE·AUX · 디지털 출력 · 12V 트리거 · 전원. 뒤에서 볼 때 왼쪽 = +x
         const BY = T.Y1, ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 32), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 28), B = (d, x, z) => toBack(d, x, BY, z), bx = (x0, z0, x1, z1, h) => G.box(x0, BY, z0, x1, BY + h, z1);
         const rotZ = (d, a) => { const c = Math.cos(a), sn = Math.sin(a), o = new Float32Array(d); for (let i = 0; i < d.length; i += 6) { o[i] = c * d[i] - sn * d[i + 1]; o[i + 1] = sn * d[i] + c * d[i + 1]; o[i + 3] = c * d[i + 3] - sn * d[i + 4]; o[i + 4] = sn * d[i + 3] + c * d[i + 4]; } return o; };
         const rca = (x, z) => B(L([[0.0036, 0.006], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 32), x, z);
-        const IN = [[0.099, 'PHONO'], [0.081, 'LINE'], [0.063, 'AUX']], OUT = [[0.011, 'PRE OUT']] /* 형 12/12 '입력단은 많고 출력단은 하나 혹은 둘': 나가는 단자는 따로 뗀 OUTPUT 칸에 한 쌍 */, RC = [...IN, ...OUT], ZL = 0.012, ZR = -0.014, XB = 0.041, COAX = -0.015, SX = 0.146, ZP = 0.012, ZM = -0.014; /* 정렬 (형 2026-12-01): 모든 칸 같은 두 줄 (위 0.012 · 아래 -0.014), 칸 이름 0.034 · 열 이름 0.0255 · 밑글 -0.031 */
+        const IN = [[0.148, 'PHONO'], [0.130, 'LINE'], [0.112, 'AUX']], OUT = [[0.060, 'PRE OUT']] /* 형 12/12 '입력단은 많고 출력단은 하나 혹은 둘': 나가는 단자는 따로 뗀 OUTPUT 칸에 한 쌍 */, RC = [...IN, ...OUT], ZL = 0.012, ZR = -0.014, XB = 0.090, COAX = 0.034;   /* 형 12/12 '스피커 단자는 빼고(앰프가 따로 있음) 전원은 오른쪽, 나머지는 왼쪽으로' */ /* 정렬 (형 2026-12-01): 모든 칸 같은 두 줄 (위 0.012 · 아래 -0.014), 칸 이름 0.034 · 열 이름 0.0255 · 밑글 -0.031 */
         const rcas = [...RC.flatMap(([x]) => [[x, ZL], [x, ZR]]), [COAX, ZL]];   // 입력 세 쌍 + 디지털 동축
-        const wing = G.merge(L([[0, 0.004], [0.0085, 0.004], [0.0085, 0], [0, 0]], 32), L([[0, 0.004], [0.0060, 0.004], [0.0060, 0.0125], [0.0052, 0.0135], [0, 0.0135]], 32), rotZ(G.rbox(-0.0019, -0.0115, 0.0019, 0.0115, 0.0045, 0.0170, 0.0018, 0.0004), 0.6));   // 날개 레버 단자: 받침 + 몸통 + 비스듬한 손잡이 날개
-        const AC = -0.074, SW = -0.102, CZ = -0.001, TRG = [-0.015, -0.034], TZ = -0.014;
+        const AC = -0.123, SW = -0.151, CZ = -0.001, TRG = [0.034, 0.015], TZ = -0.014;
         const handle = (x) => { // 형 2026-12-01 참고 사진: 둥근 막대 하나를 크게 구부린 단순한 손잡이 (받침 없이 뒤판에 바로)
           const r = 0.0042, D = 0.026, R = 0.011, z0 = -0.046, z1 = 0.084, P = [], seg = (a, b, n) => { for (let i = 0; i < n; i++) P.push([a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n]); }, arc2 = (cx, cz, a0, a1, n) => { for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * i / n; P.push([cx + R * Math.cos(a), cz + R * Math.sin(a)]); } };
           seg([-0.001, z0], [D - R, z0], 4); arc2(D - R, z0 + R, -Math.PI / 2, 0, 12); seg([D, z0 + R], [D, z1 - R], 8); arc2(D - R, z1 - R, 0, Math.PI / 2, 12); seg([D - R, z1], [-0.001, z1], 4); P.push([-0.001, z1]);
@@ -79,15 +78,14 @@ export class Cd2Renderer {
           return [new Float32Array(v)]; };   /* 와셔 뺌: 막대가 뒤판에 바로 박힌 한몸 (형 2026-12-01) */
         return {
           bHandle: m(G.merge(...handle(0.181), ...handle(-0.181))),   /* 안쪽으로 (형 2026-12-01) */                                                                    // 세운 손잡이 (받침 둘 + 둥근 막대)
-          bPost: [m(B(wing, SX, ZP)), m(B(wing, SX, ZM)), m(B(wing, -SX, ZM)), m(B(wing, -SX, ZP))],                                   // + 빨강 / − 검정 (순서: L+, L−, R−, R+)
           bRca: m(G.merge(...rcas.map(([x, z]) => rca(x, z)))), bRcaHole: m(G.merge(...rcas.map(([x, z]) => B(disc(0.0016, 0.0091), x, z)))),
           bIns: [m(G.merge(...RC.map(([x]) => B(ring(0.0018, 0.0036, 0.00895), x, ZR)))), m(G.merge(...RC.map(([x]) => B(ring(0.0018, 0.0036, 0.00895), x, ZL)))), m(B(ring(0.0018, 0.0036, 0.00895), COAX, ZL))],   // 흰 L · 빨강 R · 주황 동축
           bXlr: m(G.merge(...[ZL, ZR].flatMap((z) => [B(ring(0.0074, 0.0095, 0.0022), XB, z), bx(XB - 0.002, z + 0.0095, XB + 0.002, z + 0.0112, 0.0016)]))),   // XLR 쇠 테 + 걸쇠
           bXlrIn: m(G.merge(...[ZL, ZR].map((z) => B(disc(0.0074, 0.0010), XB, z)))),
           bXlrPin: m(G.merge(...[ZL, ZR].flatMap((z) => [[0.0034, 0.0018], [-0.0034, 0.0018], [0, -0.0036]].map(([dx, dz]) => B(disc(0.0012, 0.0013), XB + dx, z + dz))))),
           bTrg: m(G.merge(...TRG.map((x) => B(ring(0.0016, 0.0036, 0.0024), x, TZ)))), bTrgHole: m(G.merge(...TRG.map((x) => B(disc(0.0016, 0.0005), x, TZ)))),   // 12V 트리거 (3.5mm)
-          bGnd: m(B(L([[0, 0.008], [0.0028, 0.008], [0.0028, 0.0065], [0.0020, 0.0065], [0.0020, 0.003], [0.0042, 0.003], [0.0042, 0], [0, 0]], 24), 0.110, -0.031)),
-          bOpt: m(bx(-0.039, ZL - 0.0045, -0.029, ZL + 0.0045, 0.004)), bOptHole: m(bx(-0.0365, ZL - 0.002, -0.0315, ZL + 0.002, 0.0042)),
+          bGnd: m(B(L([[0, 0.008], [0.0028, 0.008], [0.0028, 0.0065], [0.0020, 0.0065], [0.0020, 0.003], [0.0042, 0.003], [0.0042, 0], [0, 0]], 24), 0.159, -0.031)),
+          bOpt: m(bx(0.010, ZL - 0.0045, 0.020, ZL + 0.0045, 0.004)), bOptHole: m(bx(0.0125, ZL - 0.002, 0.0175, ZL + 0.002, 0.0042)),
           bIec: m(G.merge(bx(AC - 0.014, CZ + 0.008, AC + 0.014, CZ + 0.0115, 0.003), bx(AC - 0.014, CZ - 0.0115, AC + 0.014, CZ - 0.008, 0.003), bx(AC - 0.014, CZ - 0.008, AC - 0.011, CZ + 0.008, 0.003), bx(AC + 0.011, CZ - 0.008, AC + 0.014, CZ + 0.008, 0.003))),
           bIecIn: m(bx(AC - 0.011, CZ - 0.008, AC + 0.011, CZ + 0.008, 0.0006)),
           bIecPins: m(G.merge(G.box(AC - 0.0062, BY + 0.0006, CZ - 0.0006, AC - 0.0050, BY + 0.0026, CZ + 0.0034), G.box(AC + 0.0050, BY + 0.0006, CZ - 0.0006, AC + 0.0062, BY + 0.0026, CZ + 0.0034), G.box(AC - 0.0006, BY + 0.0006, CZ - 0.0058, AC + 0.0006, BY + 0.0026, CZ - 0.0022))),
@@ -136,14 +134,13 @@ export class Cd2Renderer {
       const P = (wx, wz) => [(x0 - wx) * PPM, (z1 - wz) * PPM], t = (s2, wx, wz, mm = 2.0, w = 600) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; const [px, py] = P(wx, wz); x.fillText(s2, px, py); };
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '5px'; } catch (e) {}
       const fr = (xa, za, xb, zb) => { const [p0, q0] = P(xa, zb), [p1, q1] = P(xb, za); x.save(); x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = Math.max(2, 0.00035 * PPM); x.beginPath(); x.roundRect(p0, q0, p1 - p0, q1 - q0, 0.004 * PPM); x.stroke(); x.restore(); };   // 묶음 테두리: 높이 맞추고 모서리 살짝 둥글게 (형 2026-12-01)
-      fr(0.167, -0.040, 0.125, 0.040); fr(0.118, -0.040, 0.027, 0.040); fr(0.020, -0.040, 0.002, 0.040); fr(-0.005, -0.040, -0.044, 0.040); fr(-0.051, -0.040, -0.118, 0.040); fr(-0.125, -0.040, -0.167, 0.040);
+      fr(0.167, -0.040, 0.076, 0.040); fr(0.069, -0.040, 0.051, 0.040); fr(0.044, -0.040, 0.005, 0.040); fr(-0.100, -0.040, -0.167, 0.040);
       const H = 0.034, C = 0.0255, N = -0.031;   // 칸 이름 · 열 이름 · 밑글 높이 (모든 칸 같게)
       const HS = 2.5, CS = 2.1, NS = 1.8;   /* 형 12/12 '인쇄 글 잘 안 보이는데': 칸 이름 · 열 이름 · 밑글 크기 키움 */
-      t('SPEAKERS  L', 0.146, H, HS); t('INPUT', 0.0725, H, HS); t('OUTPUT', 0.011, H, HS); t('DIGITAL', -0.0245, H, HS); t('POWER', -0.0845, H, HS); t('SPEAKERS  R', -0.146, H, HS);
-      t('+', 0.1305, 0.012, 2.8); t('−', 0.1305, -0.014, 2.8); t('+', -0.1305, 0.012, 2.8); t('−', -0.1305, -0.014, 2.8); t('4–8 Ω', 0.146, N, NS); t('4–8 Ω', -0.146, N, NS);
-      t('PHONO', 0.099, C, CS); t('LINE', 0.081, C, CS); t('AUX', 0.063, C, CS); t('BAL', 0.041, C, CS); t('PRE OUT', 0.011, C, CS); t('R', 0.1125, 0.012, 2.3); t('L', 0.1125, -0.014, 2.3);   /* 위 R 빨강 · 아래 L 흰 (형 12/12) */ t('GND', 0.1005, N, NS);
-      t('COAX', -0.015, C, CS); t('OPT', -0.034, C, CS); t('TRIG IN', -0.0145, N, NS); t('TRIG OUT', -0.0345, N, NS);
-      t('AC IN', -0.074, C, CS); t('I / O', -0.102, C, CS); t('AC 220V ~ 60Hz  150W', -0.0845, N, NS);
+      t('INPUT', 0.1215, H, HS); t('OUTPUT', 0.060, H, HS); t('DIGITAL', 0.0245, H, HS); t('POWER', -0.1335, H, HS);
+      t('PHONO', 0.1480, C, CS); t('LINE', 0.1300, C, CS); t('AUX', 0.1120, C, CS); t('BAL', 0.0900, C, CS); t('PRE OUT', 0.0600, C, CS); t('R', 0.1615, 0.012, 2.3); t('L', 0.1615, -0.014, 2.3);   /* 위 R 빨강 · 아래 L 흰 (형 12/12) */ t('GND', 0.1495, N, NS);
+      t('COAX', 0.0340, C, CS); t('OPT', 0.0150, C, CS); t('TRIG IN', 0.0345, N, NS); t('TRIG OUT', 0.0145, N, NS);
+      t('AC IN', -0.1230, C, CS); t('I / O', -0.1510, C, CS); t('AC 220V ~ 60Hz  150W', -0.1335, N, NS);
       t('CAUTION — RISK OF ELECTRIC SHOCK — DO NOT OPEN', 0, -0.0465, NS); t('DESIGNED IN SEOUL', 0, -0.053, NS);
       { // 그림 모드용 통풍구 테두리: 가는 선 하나로 (형 2026-12-01: 모형 테두리 선은 두껍고 울퉁불퉁)
         const vc = document.createElement('canvas'); vc.width = c.width; vc.height = c.height; const y = vc.getContext('2d'); y.strokeStyle = '#fff'; y.lineWidth = Math.max(1.5, 0.00016 * PPM);
@@ -214,7 +211,7 @@ export class Cd2Renderer {
       /* 검은 네모 테두리는 뺌 (형 2026-12-01) */ [m.pwrBtn, G.chain(G.T(T.PWR[0], FY - 0.0005, T.PWR[1]), FACE, G.T(0, 0, st.press === 4 ? -0.002 : 0)), KN, F2.kr, F2.km, 1, off, [0.4, 1.5]],
       [m.pwrLed, I, [0.02, 0.04, 0.08], 0.4, 0, 0, st.power === false ? [0.6, 0.08, 0.02] : [1.8, 0.66, 0.1]],   /* 은은하게 (형 2026-12-01) */   /* 켜짐 주황 (형 2026-12-01: 미터와 같은 주황 불빛) · 꺼짐(대기) 빨강 */
       ...T.BTN.map((b, i) => [m.btn, P(i), KN, F2.kr, F2.km * 0.7, 0, off, [0.4, 1.5]]),
-      ...m.bPost.map((mp, i) => [mp, I, i === 1 || i === 2 ? [0.02, 0.02, 0.022] : [0.55, 0.03, 0.025], 0.3, 0, 0, off, [0.3, 1.0]]), [m.bHandle, I, [0.025, 0.025, 0.027], 0.4, 0.3, 0, off, [0.3, 1.2]],
+      [m.bHandle, I, [0.025, 0.025, 0.027], 0.4, 0.3, 0, off, [0.3, 1.2]],
       [m.bXlr, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bXlrIn, I, [0.02, 0.02, 0.022], 0.6, 0, 0, off], [m.bXlrPin, I, [0.003, 0.003, 0.003], 0.9, 0, 0, off], [m.bTrg, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bTrgHole, I, [0.004, 0.004, 0.004], 0.9, 0, 0, off],
       [m.bRca, I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off, [0.3, 1.6]], [m.bRcaHole, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], [m.bIns[0], I, [0.80, 0.80, 0.78], 0.5, 0, 0, off, [0.2, 1.0]], [m.bIns[1], I, [0.60, 0.05, 0.04], 0.5, 0, 0, off, [0.2, 1.0]], [m.bIns[2], I, [0.75, 0.32, 0.06], 0.5, 0, 0, off, [0.2, 1.0]],
       [m.bGnd, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bOpt, I, [0.02, 0.02, 0.022], 0.6, 0, 0, off], [m.bOptHole, I, [0.004, 0.004, 0.004], 0.9, 0, 0, off],
@@ -228,7 +225,7 @@ export class Cd2Renderer {
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     items.push(...cd.caseItems(st, st.amp ? [-0.318, -0.095] : -0.33, CD2.FLOOR, cd.CD.R * CD2.DISC_S / 0.060));
-    base.roomFor(items, st, { key: 'cd2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1, out: [[0.011, -0.014], [0.011, 0.012]], pw: [-0.074, -0.001], sl: 0.260 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12) */   /* CD 2 판은 실제 12cm → 케이스도 실제 크기 (형 2026-12-07) */   /* CD 케이스 바닥 (형 2026-12-06) */
+    base.roomFor(items, st, { key: 'cd2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1, out: [[0.060, -0.014], [0.060, 0.012]], pw: [-0.123, -0.001], sl: 0.260 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12) */   /* CD 2 판은 실제 12cm → 케이스도 실제 크기 (형 2026-12-07) */   /* CD 케이스 바닥 (형 2026-12-06) */
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], [m.lid, lidM]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
