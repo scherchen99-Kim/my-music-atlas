@@ -218,6 +218,7 @@ void main() {
     float h = (1.0 - smoothstep(0.35 - e.x, 0.35 + e.x, f.x)) * (1.0 - smoothstep(0.23 - e.y, 0.23 + e.y, f.y)); h = mix(h, 0.32, smoothstep(0.35, 0.8, max(w.x, w.y)));
     float x = abs(vO.x) - 0.061, s = 0.0; for (int k = 0; k < 4; k++) { float c = (float(k) - 1.5) * 0.0062 + sign(x) * 0.0004, d = (x - c) / 0.0011; s += exp(-d * d); }
     alb *= 1.0 - 0.94 * h; metal *= 1.0 - h; gE = h * (0.10 + 0.90 * min(s, 1.0)); gAmpK = 0.45; }
+  float ink = 1.0; if (uMode == 31) { ink = texture(uJk, vT).a * uCoat; gCoat = 0.0; if (ink < 0.004) discard; }   /* 관 글자 인쇄: uCoat = 잉크 진하기 */
   if (uMode == 28) gAmpK = 0.10;
   if (uMode == 29) gAmpK = 0.35;   /* 관 속 쇠붙이 */
   if (uMode == 24) {   /* 우윳빛 유리·네온 관: 마주 보는 가운데가 밝고 가장자리로 갈수록 은은히 어두워짐 */
@@ -322,6 +323,7 @@ void main() {
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) * und + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
   if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.26, c);   /* 낮게 볼수록 더 비침 */
     o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z * (1.0 - 0.75 * min(gPool, 1.0)), vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
+  if (uMode == 31) o.a = ink;
   if (uMode == 28) o.a = clamp(length(vN), 0.0, 1.0);   /* 관 속 은막·검은 막: 법선 길이 = 진하기 */
   if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= mix(cordFade(), 1.0, gPool);   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
 }`;
