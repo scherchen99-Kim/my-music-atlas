@@ -61,6 +61,7 @@ float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자�
   vec3 dd = d + vec3(1e-6) * sign(d + vec3(1e-9)), t0 = (b0 - o) / dd, t1 = (b1 - o) / dd, tn = min(t0, t1), tf = max(t0, t1);
   float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z); return (a < b && b > 1e-3 && a < 0.999) ? 1.0 : 0.0;
 }
+float rectD(vec2 p, vec2 b0, vec2 b1) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }   /* 바닥 점에서 기기 바닥 사각형까지 거리 */
 vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 진공관 불빛이 주변에 비침 (형 12/12 'LP 기기랑 판에도 은은하게'): 따뜻한 점 조명, 무드에 안 어두워짐 */
   if (uAmpL.w <= 0.0) return vec3(0.0);
   vec3 lp = uAmpL.xyz - P; float d2 = dot(lp, lp);
@@ -80,7 +81,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   vec3 lp = uLampL.xyz - P; float d2 = dot(lp, lp); vec3 o = P + N * 0.0006; float vis = 0.0;
   for (int i = 0; i < 4; i++) { vec3 L = uLampL.xyz + vec3(i < 2 ? -0.05 : 0.05, (i == 0 || i == 2) ? -0.05 : 0.05, 0.0); vis += 1.0 - max(ampBox(o, L - o, uDeckB0, uDeckB1), ampBox(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자 */
   vis *= 0.25; if (vis <= 0.0) return vec3(0.0);
-  return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05)), max(rough, 0.30)) * vec3(1.0, 0.42, 0.10) * uLampL.w / (1.0 + d2 / 0.02);
+  return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05)), max(rough, 0.30)) * vec3(1.0, 0.42, 0.10) * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
 }
 vec3 ledLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* LP 노브 렌즈 주황 불빛 → 윗판·바닥 (형 12/12) */
   if (uLedL.w <= 0.0) return vec3(0.0); vec3 lp = uLedL.xyz - P; float d2 = dot(lp, lp);
@@ -233,6 +234,8 @@ void main() {
     vec2 q = abs(vP.xy - uFoot.xy) - uFoot.zw;
     ao *= mix(0.15, 1.0, smoothstep(-0.01, 0.07, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
     alb *= 0.9 + 0.2 * hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px));
+    if (uDark > 0.01) { float cd = min(min(rectD(vP.xy, uDeckB0.xy, uDeckB1.xy), rectD(vP.xy, uAmpO.xy + vec2(-0.130, -0.182), uAmpO.xy + vec2(0.130, 0.180))), min(rectD(vP.xy, uSpk0.xy, uSpk1.xy), rectD(vP.xy, uSpkR0.xy, uSpkR1.xy)));
+      alb *= mix(1.0, mix(0.30, 1.0, smoothstep(0.0, 0.11, cd)), clamp(uDark * 1.1, 0.0, 1.0)); }   /* 형 12/12 '기기에 가까울수록 더 어둡게': 무드에서 기기·스피커 둘레 바닥은 빛이 덜 닿음 */
   }
   if (uToon > 0.5) { N = normalize(vN); if (!(uMode == 7 && uWoodOn > 0.5) && uMode != 9) alb = uCol; } /* 일러스트: 도장 입자·헤어라인·결·칠 얼룩 없이 원래 색 한 면 (형 2026-12-01) */
   if (uChrome > 0.5) { vec3 V = normalize(uEye - vP), R = reflect(-V, N); float z = R.z, a = atan(R.y, R.x);
@@ -342,6 +345,6 @@ void main() {
   }
   if (uToon > 0.5 && uToon < 1.5) c = toonShade(vP, N, uVc.a > 0.5 ? uVc.rgb : vec3(0.012), 1.0); /* 일러스트: 판은 고른 한 면 (색 판이면 그 색) */
   if (uClear > 2.5) discard; if (uClear > 1.5) { o = vec4(clamp(vec3(uShSoft > 1.5 ? 0.62 : 0.16) + tone(c) * 1.6, 0.0, 1.0), 1.0); return; }   /* LP 2는 판을 덜 눌러 밑 기계가 비침 */   /* 곱하기(멀티플라이) 판: 밑에 비치는 것을 어둡게 누름, 홈 반사는 덜 눌러 결이 보임 (형 12/9) */
-  c = c * (1.0 - uDark) + ampLight(vP, N, normalize(uEye - vP), vec3(0.04), vec3(0.008), 0.28) + lampLight(vP, N, normalize(uEye - vP), vec3(0.05), vec3(0.030), 0.24);   /* 형 12/12 '조명 불빛이 LP 판 위에 은은하게' */   /* 판: 무드에 어두워지고 관 불빛이 홈 위에 은은히 */
+  c = c * (1.0 - uDark) + ampLight(vP, N, normalize(uEye - vP), vec3(0.04), vec3(0.008), 0.28) + lampLight(vP, N, normalize(uEye - vP), vec3(0.012), vec3(0.13), 0.55)   /* 형 12/12 '진공관 쪽처럼 조명 가까운 쪽이 더 밝게': 앞에 맺히던 반짝임은 줄이고 거리 밝기 위주 */;   /* 형 12/12 '조명 불빛이 LP 판 위에 은은하게' */   /* 판: 무드에 어두워지고 관 불빛이 홈 위에 은은히 */
   o = vec4(tone(c), uClear > 0.5 ? 0.62 : 1.0);   /* 투명 기기 (형 2026-12-09 '판도 투명'): 판 몸통만 비침, 종이 라벨은 그대로 */
 }`;

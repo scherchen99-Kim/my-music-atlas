@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb45';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb48';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl21';
 import {
@@ -684,7 +684,7 @@ export class Renderer {
         for (const q of GL) if (q.mat.name !== 'Glass pre') dm(q.mesh, [0.0015, 0.0004, 0.00005])   /* 형 12/12 Blender 300B: 유리는 맑게 — 주황은 판 창·운모 띠에서만 */;   /* 초단관 유리는 맑게 (형 12/12 머리 크롬이 놋쇠처럼 보임) */   /* 유리 전체 주황 (사진처럼 붉은 주황) */
         if (W) { /* 속 기운 뺌 (형 12/12 '유리가 불빛이 들어온 느낌') */ dm(W.core, [0.10, 0.022, 0.002]); dm(W.upper, [0.035, 0.008, 0.0008]);
           W.rings.forEach((me, k) => { const f = Math.pow(1 - k / W.rings.length, 2.2) * 0.40; dm(me, [f, f * 0.24, f * 0.03]); }); }
-        { const Lp = this._lampP; if (Lp && Lp[3] > 0.01) { if (!this._lampPool) this._lampPool = Array.from({ length: 64 }, (_, k) => G.mesh(gl, G.lathe([[0.07 + k * 0.006, 0], [0.07 + (k + 1) * 0.006, 0]], 64)));   /* 형 12/12 탁상 조명: 바닥에 퍼지는 따뜻한 빛 웅덩이 */
+        { const Lp = this._lampP; if (false && Lp && Lp[3] > 0.01) { /* 형 12/12 '왼쪽 스피커 밑에 그림자': 그림자 없는 더하기 빛 웅덩이는 끔 — 바닥 빛은 셰이더 조명(스피커·LP 그림자 계산)으로만. 되살리려면 false && 를 지움 */ if (!this._lampPool) this._lampPool = Array.from({ length: 64 }, (_, k) => G.mesh(gl, G.lathe([[0.07 + k * 0.006, 0], [0.07 + (k + 1) * 0.006, 0]], 64)));   /* 형 12/12 탁상 조명: 바닥에 퍼지는 따뜻한 빛 웅덩이 */
             gl.uniformMatrix4fv(u.uM, false, G.T(Lp[0], Lp[1], Lp[2] + 0.0008)); const on = Lp[3] / Math.max(0.01, g); this._lampPool.forEach((me, k) => { const f = Math.pow(1 - k / 64, 2.0) * 0.06 * on; dm(me, [f, f * 0.42, f * 0.07]); }); gl.uniformMatrix4fv(u.uM, false, A); } }
         if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0))); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
@@ -1114,7 +1114,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (u.uAmpO && this._ampO) { gl.uniform3fv(u.uAmpO, this._ampO); gl.uniform3f(u.uDeckB0, this._deckB[0], this._deckB[1], this._deckB[2]); gl.uniform3f(u.uDeckB1, this._deckB[3], this._deckB[4], this._deckB[5]); }
       if (u.uLedL) { const L = this._ledL; gl.uniform4f(u.uLedL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * 0.0004 : 0); }
       if (u.uSpk0) { const S = this._spkL || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpk0, S[0], S[1], S[2]); gl.uniform3f(u.uSpk1, S[3], S[4], S[5]); } if (u.uSpkR0) { const S = (this._occ && this._occ[1]) || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpkR0, S[0], S[1], S[2]); gl.uniform3f(u.uSpkR1, S[3], S[4], S[5]); }   /* 형 12/12 '스피커 앞 바닥에 뒤 진공관 불빛': 오른쪽 스피커도 관 불빛을 가림 */
-      if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 : 0, Lp && st.amp ? Lp[3] * 1.6 : 0); }   /* 탁상 조명 → 주변 (형 12/12) */
+      if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 : 0, Lp && st.amp ? Lp[3] * 4.0 : 0); }   /* 탁상 조명 → 주변 (형 12/12) */
       if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
