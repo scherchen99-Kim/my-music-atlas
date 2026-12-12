@@ -127,7 +127,7 @@ void mainK() {
       vec3 T = normalize(mat3(uM) * vec3(-vO.y, vO.x, 0.0) + 1e-5);
       float sh = gShMin + (1.0 - gShMin) * shadow(vP, N), a1 = dot(T, normalize(L1 + V)), a3 = dot(T, normalize(L3 + V));
       vec3 an = alb * (KEYC * sh * pow(max(1.0 - a1 * a1, 0.0), 40.0) * max(dot(N, L1), 0.0) + RIMC * pow(max(1.0 - a3 * a3, 0.0), 40.0) * max(dot(N, L3), 0.0)) * 1.6;
-      gAmb = 0.9; c = shade(vP, N, alb * (1.0 + b * 0.10), 0.5, 0.4, 1.0) + an;
+      gAmb = 0.9; c = shade(vP, N, alb * (1.0 + b * 0.10), 0.5, 0.4, 1.0) + an * (1.0 - uDark);
     } else {
       float b = hash(vec2(floor(atan(vO.y, vO.x) * 900.0), 7.0)) - 0.5;
       gAmb = 0.9; c = shade(vP, N, alb * (1.0 + b * 0.06), 0.38, 0.55, 1.0);
@@ -201,7 +201,7 @@ export class TapeRenderer {
       slab: m(G.merge(G.box(IX0, FY, IZ0, DX0, FY + PT, IZ1), G.box(DX1, FY, IZ0, IX1, FY + PT, IZ1), G.box(DX0, FY, IZ0, DX1, FY + PT, DZ0), G.box(DX0, FY, DZ1, DX1, FY + PT, IZ1))), // 앞판: 문 자리만 뚫린 한 장
       backP: m(G.box(IX0, T.Y1 - T.INSET - PT, IZ0, IX1, T.Y1 - T.INSET, IZ1)),     // 뒤판 (안쪽에 끼움)
       ...(() => { // 뒤판 꾸밈 (형 2026-11-29: FREE로 돌려 보면 뒤가 맨판 — 실제 라디오 뒷면처럼) — 뒤에서 볼 때 왼쪽 = +x
-        const BY = T.Y1 - T.INSET, ux = (u) => IX1 - u * (IX1 - IX0), JZ = -0.031;
+        const BY = T.Y1 - T.INSET, ux = (u) => IX1 - u * (IX1 - IX0), JZ = -0.031; this._rca = [[ux(0.36), JZ], [ux(0.43), JZ]];   /* 무드 방: 스피커 선 꽂는 자리 (L, R) */
         const ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 40), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 32);
         const screw = (u, z) => toBack(L([[0, 0.0011], [0.0022, 0.0010], [0.0033, 0.0005], [0.0035, 0], [0, 0]], 24), ux(u), BY, z);
         const S = [[0.035, 0.098], [0.5, 0.098], [0.965, 0.098], [0.035, -0.052], [0.5, -0.052], [0.965, -0.052]];
@@ -557,6 +557,7 @@ export class TapeRenderer {
         SV(m.iPcb), CH(m.iCaps), SV(m.iSink), DK(m.iChips), SV(m.iCans), SV(m.iJack), SV(m.iAnt), SV(m.iKeys), DK(m.iWires));
       if (tapeIn) items.push(TP(m.cPack, G.chain(Cm, G.T(RL[0], 0, RL[1]), S3(cl, 1, cl))), TP(m.cPack, G.chain(Cm, G.T(RR[0], 0, RR[1]), S3(cr, 1, cr))), WP(m.cHub, G.chain(Cm, G.T(RL[0], 0, RL[1]), Ry(aL))), WP(m.cHub, G.chain(Cm, G.T(RR[0], 0, RR[1]), Ry(aR))), WP(m.cRoll, Cm),
         TP(m.cTape, sp([RL[0] - cl * 0.6, RL[1] - cl * 0.8], [GRL[0] - GR * 0.7, GRL[1] - GR * 0.7])), TP(m.cTape, sp([GRL[0], TZ], [GRR[0], TZ])), TP(m.cTape, sp([GRR[0] + GR * 0.7, GRR[1] - GR * 0.7], [RR[0] + cr * 0.6, RR[1] - cr * 0.8]))); }   /* 투명 카세트 속: 감긴 테이프 둘 · 허브 · 롤러 · 풀려 지나가는 테이프 */
+    base.roomFor(items, st, { key: 'tape1', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - T.INSET, out: this._rca, noAmp: true });   /* 무드 방: 앰프 없이 스탠드·스피커만 (형 12/12) */
     // 1. shadow map
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
@@ -570,9 +571,9 @@ export class TapeRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ base.moodU(u, st); };
     let u = base.std.u;
-    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uChrome, 0); if (u.uShSoft) gl.uniform1f(u.uShSoft, CLR ? 1 : 0);   /* LP 투명에서 남은 값 지움 */
+    gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uChrome, 0); if (u.uShSoft) gl.uniform1f(u.uShSoft, CLR ? 1 : 0);   /* LP 투명에서 남은 값 지움 */ base.roomTex(u, st);
     if (st.mono) monoItems(items, st.mono, m.floor, [m.slab, m.door, m.backP], []);   /* 한 색 모드 (형 2026-12-07) */
     for (const it of items) {
       if (it === 'sleeve') { // 원목 통: 나무 사진을 통 둘레를 따라 감음
@@ -601,7 +602,7 @@ export class TapeRenderer {
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
-    gl.uniform1f(u.uChrome, 0);
+    gl.uniform1f(u.uChrome, 0); base._ampGlass(st, common); gl.useProgram(base.std.p); common(u);
     if (GLS && st.toon !== 2) { /* 투명 아크릴 통·앞판·뒤판·칸막이: LP 투명과 같은 유리 (정면은 맑고 모서리만 빛남), 깊이는 안 씀 */
       gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.uniform1i(u.uMode, 0); gl.uniform3fv(u.uCol, [0, 0, 0]);
       gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);

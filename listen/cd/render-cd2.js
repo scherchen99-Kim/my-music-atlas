@@ -226,19 +226,20 @@ export class Cd2Renderer {
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    items.push(...cd.caseItems(st, -0.33, CD2.FLOOR, cd.CD.R * CD2.DISC_S / 0.060));   /* CD 2 판은 실제 12cm → 케이스도 실제 크기 (형 2026-12-07) */   /* CD 케이스 바닥 (형 2026-12-06) */
+    items.push(...cd.caseItems(st, st.amp ? [-0.335, -0.080] : -0.33, CD2.FLOOR, cd.CD.R * CD2.DISC_S / 0.060));
+    base.roomFor(items, st, { key: 'cd2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1, out: [[0.043, 0.012], [0.043, -0.014]], pw: [-0.074, -0.001] });   /* 무드 방 (형 12/12) */   /* CD 2 판은 실제 12cm → 케이스도 실제 크기 (형 2026-12-07) */   /* CD 케이스 바닥 (형 2026-12-06) */
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor), [cd.m.disc, spin], [m.lid, lidM]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1);
-    { const wt = F.wood && base.woodTex ? base.woodTex(F.wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, ...(F.mul || [1, 1, 1]), F.sat ?? 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); }
+    { const wt = F.wood && base.woodTex ? base.woodTex(F.wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, ...(F.mul || [1, 1, 1]), F.sat ?? 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); base.roomTex(u, st); }
     if (st.mono) monoItems(items, st.mono, m.floor, [m.wood], []);   /* 한 색 모드 (형 2026-12-07) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
-      gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
     gl.uniform1f(u.uWoodOn, 0);
     // 판 그림 · 표시창 · 앞판 인쇄 (CD 1 셰이더)
@@ -272,7 +273,8 @@ export class Cd2Renderer {
     // 미터 유리: 색 없이 반사만 더함 (뒤 미터가 그대로 비침)
     if (toon === 0) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.bindVertexArray(m.vuGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.vuGlass.count); gl.depthMask(true); gl.disable(gl.BLEND); }
-    cd.caseClear(st, -0.33, CD2.FLOOR, common, cd.CD.R * CD2.DISC_S / 0.060);   /* 투명 케이스 (형 2026-12-07) */
+    gl.useProgram(base.std.p); gl.uniform1f(base.std.u.uChrome, 0); base._ampGlass(st, common);
+    cd.caseClear(st, st.amp ? [-0.335, -0.080] : -0.33, CD2.FLOOR, common, cd.CD.R * CD2.DISC_S / 0.060);   /* 투명 케이스 (형 2026-12-07) */
     // 3. 뚜껑: 짙은 연기색 아크릴 (반투명 — 안의 판이 비침)
     u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, lidM); gl.uniform3fv(u.uCol, [0.015, 0.015, 0.017]); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uRough, 0.06); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.3);
     gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, toon === 2 ? 1 : 0.72); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.bindVertexArray(m.lid.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lid.count); gl.disable(gl.BLEND);

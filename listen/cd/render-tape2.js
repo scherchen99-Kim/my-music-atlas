@@ -237,6 +237,7 @@ export class Tape2Renderer {
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */
       ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
+    base.roomFor(items, st, { key: 'tape2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, out: [[-0.002, 0.008], [-0.002, -0.016]], noAmp: true });   /* 무드 방: 앰프 없이 스탠드·스피커만 (형 12/12) */
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
@@ -245,10 +246,10 @@ export class Tape2Renderer {
     // 2. 본 그림
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
     let u = base.std.u; const stdOn = () => { gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1);
       const wt = wood && base.woodTex ? base.woodTex(wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, ...(wood === 'honey' ? [1.0, 0.86, 0.78] : [1, 1, 1]), wood === 'honey' ? 0.75 : 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); };
-    stdOn();
+    stdOn(); base.roomTex(u, st); gl.activeTexture(gl.TEXTURE3);
     if (st.mono) monoItems(items, st.mono, m.floor, [m.wood], [m.panel]);   /* 한 색 모드 (형 2026-12-07) */
     for (const it of items) {
       if (it === 'face') { // 카세트 앞면 그림 (TAPE 1 그림을 같이 씀)
@@ -278,6 +279,7 @@ export class Tape2Renderer {
     gl.uniformMatrix4fv(pu.uM, false, D); gl.bindTexture(gl.TEXTURE_2D, this.tex.keyPrint); gl.uniform4f(pu.uRect, T.BAY[0] + 0.0015, T.BAY[1] + 0.003, T.BAY[2] - 0.0015, T.BAY[1] + 0.0175); gl.bindVertexArray(m.keyPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.keyPrint.count); gl.uniformMatrix4fv(pu.uM, false, I);
     gl.uniform1i(pu.uKind, 5); gl.bindTexture(gl.TEXTURE_2D, this.tex.rear); gl.uniform4f(pu.uRect, T.X0 + T.WOOD, T.BOTTOM + 0.004, T.X1 - T.WOOD, T.TOP - T.WOOD); gl.uniform4f(pu.uInk, 0.82, 0.82, 0.82, 0.8); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
     gl.depthMask(true); gl.disable(gl.BLEND);
+    base._ampGlass(st, common);   /* 선 그림자 */
     this._caseClear(st, common);   /* 카세트 케이스 투명 플라스틱 (형 2026-12-07) */
     // 미터 유리: 반사만 더함
     if (toon !== 2) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
