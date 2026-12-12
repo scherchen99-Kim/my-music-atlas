@@ -30,6 +30,11 @@ const T = {
 /* 처음엔 브라우저 언어를 따라감, 없으면 영어 */
 export const apLang = () => { const v = localStorage.getItem('apLang'); if (T[v]) return v; const b = (navigator.language || 'en').slice(0, 2); return T[b] ? b : 'en'; };
 window.__apLang = apLang;
+/* 데스크탑 앨범 창: 한 줄에 몇 장 (형 12/13 '데스크탑에선 한 줄에 몇 장 보여 줄지 고르기, 6장에서 12장'). 안 고르면 자동(창 너비 따라) — 격자·표지 보기에만, 목록 보기·휴대폰은 그대로 */
+const colN = () => { try { const n = +localStorage.getItem('apLbCols'); return n >= 6 && n <= 12 ? Math.round(n) : 0; } catch (e) { return 0; } };
+const colSet = () => { const n = colN(); html.classList.toggle('lbcols', !!n); html.style.setProperty('--lbc', n || ''); }; colSet();
+/* 표지 그림 크기: 한 장이 크게 보이면 큰 그림을 받음 (흐려짐 방지) */
+window.__lbArt = () => { const n = colN(); return n && !html.classList.contains('phone') && innerWidth / n * Math.min(2, devicePixelRatio || 1) > 360 ? 640 : 320; };
 
 if (Q.get('mini') !== '1') {
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -59,7 +64,9 @@ if (Q.get('mini') !== '1') {
   const ALB = () => ({ ko: '앨범 창', ja: 'アルバム画面', zh: '专辑窗口', es: 'Ventana de álbumes' })[apLang()] || 'Album window';
   const general = () => SEC(t().lang, G(R(t().lang, '<select class="st-sel" aria-label="Language">' + LANGS.map(([k, n]) => '<option value="' + k + '"' + (k === apLang() ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>')));
   const MYV = () => ({ ko: ['내 앨범 보기', '장식장', 'CD'], ja: ['マイアルバムの表示', '棚', 'CD'], zh: ['我的专辑显示', '展示架', 'CD'], es: ['Vista de Mis álbumes', 'Estante', 'CD'] })[apLang()] || ['My Albums view', 'Shelf', 'CD'];
-  const albView = () => SEC(ALB(), G(R(MYV()[0], '<div class="st-seg">' + [['', MYV()[1]], ['cd', MYV()[2]]].map(([k, x]) => '<button data-myv="' + k + '"' + (k === (localStorage.getItem('apMyView') || '') ? ' class="on"' : '') + '>' + x + '</button>').join('') + '</div>')) + G(R(t().albs, '<div class="st-chk">' + SRCK().map(([k, n]) => '<label class="st-ck"><input type="checkbox" data-srcv="' + k + '"' + (srcOff().includes(k) ? '' : ' checked') + '><span>' + n + '</span></label>').join('') + '</div>') /* 형 2026-12-11 '소비자가 원하는 것만 보이게': 앨범 창 위 칸 다섯 개를 체크로 보이기/숨기기, 순서는 앨범 창과 같게 */) + N(t().albsN) + G(R(MYL(), '<div class="st-chk">' + MYF.map(([k, n]) => '<label class="st-ck"><input type="checkbox" data-myfl="' + k + '"' + (k === 'Other' ? ' checked disabled' : myOff().includes(k) ? '' : ' checked') + '><span>' + (n[apLang()] || k) + '</span></label>').join('') + '</div>')) + N(({ ko: '끈 장르의 앨범은 기타 칸에 모입니다.', ja: 'オフにしたジャンルのアルバムは「その他」に入ります。', zh: '关闭的类别中的专辑会放到“其他”。', es: 'Los álbumes de géneros ocultos van a Otros.' })[apLang()] || 'Albums in hidden genres go to Other.')); /* 형 12/11 '기능별로 알기 쉽게 분류': 일반에서 앨범 창 칸·장르를 따로 뗌 */
+  const COLT = () => ({ ko: ['한 줄에 보이는 앨범', '자동'], ja: ['1列のアルバム数', '自動'], zh: ['每行专辑数', '自动'], es: ['Álbumes por fila', 'Automático'] })[apLang()] || ['Albums per row', 'Auto'];
+  const colRow = () => (MOB || html.classList.contains('phone') ? '' : R(COLT()[0], '<select class="st-sel st-cols" aria-label="' + COLT()[0] + '">' + [0, 6, 7, 8, 9, 10, 11, 12].map((n) => '<option value="' + (n || '') + '"' + (n === colN() ? ' selected' : '') + '>' + (n || COLT()[1]) + '</option>').join('') + '</select>'));
+  const albView = () => SEC(ALB(), G(colRow() + R(MYV()[0], '<div class="st-seg">' + [['', MYV()[1]], ['cd', MYV()[2]]].map(([k, x]) => '<button data-myv="' + k + '"' + (k === (localStorage.getItem('apMyView') || '') ? ' class="on"' : '') + '>' + x + '</button>').join('') + '</div>')) + G(R(t().albs, '<div class="st-chk">' + SRCK().map(([k, n]) => '<label class="st-ck"><input type="checkbox" data-srcv="' + k + '"' + (srcOff().includes(k) ? '' : ' checked') + '><span>' + n + '</span></label>').join('') + '</div>') /* 형 2026-12-11 '소비자가 원하는 것만 보이게': 앨범 창 위 칸 다섯 개를 체크로 보이기/숨기기, 순서는 앨범 창과 같게 */) + N(t().albsN) + G(R(MYL(), '<div class="st-chk">' + MYF.map(([k, n]) => '<label class="st-ck"><input type="checkbox" data-myfl="' + k + '"' + (k === 'Other' ? ' checked disabled' : myOff().includes(k) ? '' : ' checked') + '><span>' + (n[apLang()] || k) + '</span></label>').join('') + '</div>')) + N(({ ko: '끈 장르의 앨범은 기타 칸에 모입니다.', ja: 'オフにしたジャンルのアルバムは「その他」に入ります。', zh: '关闭的类别中的专辑会放到“其他”。', es: 'Los álbumes de géneros ocultos van a Otros.' })[apLang()] || 'Albums in hidden genres go to Other.')); /* 형 12/11 '기능별로 알기 쉽게 분류': 일반에서 앨범 창 칸·장르를 따로 뗌 */
   /* 형 12/11 '다른 음악 앱처럼 기능별로' (Apple Music·Qobuz 설정 캡처): 첫 화면은 메뉴 목록, 누르면 그 화면으로 들어가고 ‹ 로 돌아옴 */
   let pg = '', pgY = '';
   const ICO = { /* 형 12/11 '아이콘 통일·의미 분명·단순': 같은 24 판, 같은 굵기 선, 둥근 끝 */
@@ -144,7 +151,7 @@ if (Q.get('mini') !== '1') {
   /* 처음 설정으로 (형 2026-12-10 '설정에 최초 설정 초기화'): 화면 모양·소리 설정만 지움 — 연결(Roon·출력)·언어·들은 기록은 그대로. 팝업 대신 두 번 누르기 */
   /* 형 2026-12-10 '설정은 두 가지: 우리가 정한 기본 / 본인이 정한 세트': 내 설정 = 지금 모양·소리 설정을 한 벌 저장(apMySet) → 불러오면 그대로 */
   let rstP = false, myAdd = false, myDelP = -1;
-  const LOOK = (k) => /^alListen|^alBg$|^alToonBg$/.test(k) || ['apMotion', 'apMyBg', 'apBgSet', 'apLbView', 'apAlView', 'apAlSort', 'apLineBtn', 'apLidBtn', 'apSides', 'apAfter', 'apSfx', 'atlasDeckMode', 'apHomeCat'].includes(k);
+  const LOOK = (k) => /^alListen|^alBg$|^alToonBg$/.test(k) || ['apMotion', 'apMyBg', 'apBgSet', 'apLbView', 'apLbCols', 'apAlView', 'apAlSort', 'apLineBtn', 'apLidBtn', 'apSides', 'apAfter', 'apSfx', 'atlasDeckMode', 'apHomeCat'].includes(k);
   /* 형 2026-12-10 '저장됨? 불러오기? 헷갈림': 이름 붙여 여러 벌(apMySets = [{n, o}]) — 지금 상태 저장(이름 적기) / 저장한 것마다 불러오기·지우기(두 번) */
   const mySets = () => { try { const a = JSON.parse(localStorage.getItem('apMySets') || '[]'); return Array.isArray(a) ? a.filter((x) => x && x.n && x.o) : []; } catch (e) { return []; } };
   const myPut = (a) => { try { localStorage.setItem('apMySets', JSON.stringify(a)); } catch (e) {} };
@@ -169,7 +176,7 @@ if (Q.get('mini') !== '1') {
 
   btn.addEventListener('click', () => (pn.classList.contains('open') ? close() : open()));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && pn.classList.contains('open')) close(); });
-  pn.addEventListener('change', (e) => { if (e.target.classList.contains('st-zone')) return setZone(e.target.value); if (!e.target.classList.contains('st-sel')) return; localStorage.setItem('apLang', e.target.value); html.lang = e.target.value; label(); draw(); dispatchEvent(new CustomEvent('aplang', { detail: e.target.value })); });
+  pn.addEventListener('change', (e) => { if (e.target.classList.contains('st-zone')) return setZone(e.target.value); if (e.target.classList.contains('st-cols')) { if (e.target.value) localStorage.setItem('apLbCols', e.target.value); else localStorage.removeItem('apLbCols'); colSet(); dispatchEvent(new CustomEvent('apcols')); return; } if (!e.target.classList.contains('st-sel')) return; localStorage.setItem('apLang', e.target.value); html.lang = e.target.value; label(); draw(); dispatchEvent(new CustomEvent('aplang', { detail: e.target.value })); });
   pn.addEventListener('click', (e) => {
     if (e.target.closest('.st-x')) return close();
     const zb = e.target.closest('[data-zone]'); if (zb) { if (!zb.classList.contains('on')) setZone(zb.dataset.zone); return; }

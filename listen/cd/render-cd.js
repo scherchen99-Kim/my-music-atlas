@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=fba1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=fba4';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -119,7 +119,7 @@ void mainK() {
       } else {
       gCoat = 0.45; gAmb = 0.35;
       o = vec4(lab * mix(0.45, 1.0, shadow(vP, N)), 1.0);
-      if (uDark > 0.001) { gCoat = 0.0; gAmb = 0.9; o.rgb = mix(o.rgb, tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), clamp(uDark / 0.9, 0.0, 1.0)); }   /* 무드: LP 라벨처럼 스탠드·진공관 빛을 받음 (형 12/12) */
+      if (uDark > 0.001) { gCoat = 0.0; gAmb = 0.9; gPic = 1.0; o.rgb = mix(o.rgb, tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), clamp(uDark / 0.9, 0.0, 1.0)); }   /* 무드: LP 라벨처럼 스탠드·진공관 빛을 받음 (형 12/12) */
       return; /* 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게 (형 2026-11-29) */
     }
     }

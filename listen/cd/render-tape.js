@@ -6,7 +6,7 @@
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=fba1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=fba4';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
@@ -147,7 +147,7 @@ void mainK() {
     vec4 e = texture(uTex, uv); if (e.a < 0.5) discard;
     if (uToon > 1.5) { o = vec4(e.rgb, 1.0); return; } /* 선만: 선 그림으로 따로 그린 앞면 그대로 (형 2026-12-01: 앨범 빼고 글자 정보만) */
     if (uMonoA.a > 0.5) e.rgb = mix(uMonoA.rgb, uMonoB, dot(e.rgb, vec3(0.299, 0.587, 0.114)));
-    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
+    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; gPic = 1.0; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
   }
   o = vec4(tone(c), 1.0);
 }

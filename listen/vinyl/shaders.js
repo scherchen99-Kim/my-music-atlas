@@ -16,6 +16,7 @@ uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; unifo
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
+float gPic = 0.0;   /* 1 = 인쇄된 그림(재킷·라벨·그림 판): 아래 '검정 마감도 최소 이만큼은 빛을 받음'을 빼서 어두운 부분 명암을 원본대로 (형 12/13 '얼굴이 시커멓게 떡지는데') */
 float gCoat = 0.0, gAmb = 0.0, gFlat = 0.0, gShMin = 0.0; /* 바닥 그림자 최소 밝기 (형 2026-11-29) */   // gFlat: 칠한 윗판은 스포트 얼룩 없이 깨끗한 그라데이션   // Album Library: 칠한 몸체용 클리어코트·주변광 (형 2026-11-28)
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
@@ -83,6 +84,7 @@ float roomSh(sampler2D T, mat4 V, vec4 K, vec3 P, vec3 N) {
 float contactSh(vec3 P, vec3 N) { float f = smoothstep(0.86, 0.985, N.z); return uLsK.w <= 0.0 || f <= 0.0 ? 1.0 : mix(1.0, roomSh(uLsT, uLsV, uLsK, P, N), uLsG * f);   /* 평평한 윗면만: 모서리 깎인 면에 끊긴 검은 줄이 생겼음 */ }   /* 암·카트리지·누름쇠 바로 밑: 둘레에서 오는 빛이 가려진 그늘 — 가까울수록 또렷하고 진함 */
 vec3 gSN = vec3(0.0);   /* 홈·결을 넣기 전의 진짜 면 방향 */
 float gRoomK = 1.0;   /* 밤에 남는 방 빛을 받는 정도 (칠한 스피커 윗면이 회색으로 뜨지 않게) */
+float gLmpK = 1.0;   /* 스탠드 빛을 받는 정도 */
 float gAmpK = 1.0;   /* 관 속 부품이 제 불빛을 받는 정도 (은막·그물판은 덜) */
 vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 진공관 불빛이 주변에 비침 (형 12/12 'LP 기기랑 판에도 은은하게'): 따뜻한 점 조명, 무드에 안 어두워짐 */
   if (uAmpL.w <= 0.0) return vec3(0.0);
@@ -94,7 +96,7 @@ vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
       h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); h = max(h, max(ampBox(o, d, uSpk0, uSpk1), ampBox(o, d, uSpkR0, uSpkR1))); vis += 0.5 - 0.5 * h; }
     if (vis <= 0.0) continue;
     if (P.z > uAmpO.z + 0.074) vis *= mix(0.30, 1.0, smoothstep(0.022, 0.040, length(lp.xy)));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
-    sum += vis * min(0.0016 / (d2 + 0.0006), 0.50) * (1.0 + 1.3 * smoothstep(0.012, 0.060, d2)) * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30)); }   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */
+    sum += vis * min(0.0016 / (d2 + 0.0006), 0.50) * (1.0 + 1.3 * smoothstep(0.012, 0.060, d2)) * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06 * (1.0 - gPic))), max(rough, 0.30)); }   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */
   return sum * vec3(1.0, 0.32, 0.06) * uAmpL.w * gAmpK;
 }
 float gPool = 0.0;
@@ -106,7 +108,7 @@ vec3 lampCone(vec3 P, vec3 N, vec3 diff) {
 float k = r * 0.300 / (0.300 - z), v = 1.35 * exp(-k * k / 0.0085) * (1.0 - smoothstep(0.13, 0.22, k));   /* 형 12/12 '그라데이션처럼 자연스럽게, 재킷에 뭐 묻은 거로 보여': 원 경계 없이 받침에서 멀어질수록 서서히 사라짐 */
   if (z < 0.0165) { float b = 0.065 * (0.300 - z) / 0.282, bw = 0.048 * (0.018 - z) / 0.282 + 0.0050; v *= smoothstep(b - bw, b + bw, r); } else if (z < 0.03) v *= 0.5 * mix(0.45, 1.0, smoothstep(0.010, 0.040, r));   /* 받침 윗면 가운데: 소켓이 가림 */
   vec3 L = vec3(-q, 0.300 - z); float d2 = dot(L, L), e = max(dot(N, L * inversesqrt(d2)), 0.0) * 0.0900 / d2 * v; gPool = v;
-  vec3 a = max(diff, vec3(0.05)); a *= 0.4 / (0.4 + max(a.r, max(a.g, a.b)));   /* 흰 재킷이 하얗게 날아가지 않게 */
+  vec3 a = max(diff, vec3(0.05 * (1.0 - gPic))); a *= 0.4 / (0.4 + max(a.r, max(a.g, a.b)));   /* 흰 재킷이 하얗게 날아가지 않게 */
   return a * e * uLampH * vec3(1.0, 0.92, 0.80) * uLampL.w * 0.5;
 }
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 탁상 조명 (형 12/12 '스피커·LP·바닥·재킷 조명 계산'): 갓 속 주황 점 조명, LP 기기에 가리면 그림자 */
@@ -117,11 +119,11 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   if (uLampB.y > 0.0 && P.z < uLampF.x + 0.004) sp *= mix(1.0, smoothstep(uLampB.x, uLampB.y, length(P.xy - uLampL.xy)), uLampB.z);   /* 받침 그늘 */
   for (int i = 0; i < 4; i++) { vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (float(i) / 1.5 - 1.0) : LC) + vec3(i < 2 ? -0.05 : 0.05, (i == 0 || i == 2) ? -0.05 : 0.05, 0.0); vis += 1.0 - max(ampBox(o, L - o, uDeckB0, uDeckB1), ampBox(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자 */
   vis *= 0.25 * sp; if (vis <= 0.0) return vec3(0.0);
-  return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(mix(0.008, 0.05, smoothstep(0.0048, 0.0075, max(diff.r, max(diff.g, diff.b)))))) /* 아주 검은 스탠드 몸통은 불빛 아래서도 검게 (형 12/12 'LP 기기 검은색에 가깝게') */, max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
+  return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3((1.0 - gPic) * mix(0.008, 0.05, smoothstep(0.0048, 0.0075, max(diff.r, max(diff.g, diff.b)))))) /* 아주 검은 스탠드 몸통은 불빛 아래서도 검게 (형 12/12 'LP 기기 검은색에 가깝게') */, max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
 }
 vec3 ledLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* LP 노브 렌즈 주황 불빛 → 윗판·바닥 (형 12/12) */
   if (uLedL.w <= 0.0) return vec3(0.0); vec3 lp = uLedL.xyz - P; float d2 = dot(lp, lp);
-  return brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05)), max(rough, 0.35)) * vec3(1.0, 0.28, 0.05) * uLedL.w / (d2 + 0.0003);
+  return brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05 * (1.0 - gPic))), max(rough, 0.35)) * vec3(1.0, 0.28, 0.05) * uLedL.w / (d2 + 0.0003);
 }
 vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   if (uToon > 0.5) return toonShade(P, N, alb * mix(1.0, 0.07, metal), ao); /* 금속(크롬 암·추)은 일러스트에선 반사가 없어 흰색처럼 튐 → 한 톤 낮춘 회색 (형 2026-12-01) */
@@ -151,7 +153,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
-  return (res * (1.0 - uDark) * gRoomK + ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) + lampCone(P, N, diff)) * contactSh(P, dot(gSN, gSN) > 0.5 ? gSN : N) + ledLight(P, N, V, F0, diff, rough);
+  return (res * (1.0 - uDark) * gRoomK + ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) * gLmpK + lampCone(P, N, diff)) * contactSh(P, dot(gSN, gSN) > 0.5 ? gSN : N) + ledLight(P, N, V, F0, diff, rough);
 }
 vec3 tone(vec3 x) {
   x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -239,6 +241,7 @@ void main() {
   float ink = 1.0; if (uMode == 31) { ink = texture(uJk, vT).a * uCoat; gCoat = 0.0; if (ink < 0.004) discard; }   /* 관 글자 인쇄: uCoat = 잉크 진하기 */
   if (uMode == 32) gRoomK = mix(1.0, 0.30, uDark);   /* 칠한 스피커 통 */
   if (uMode == 28) gAmpK = 0.10;
+  if (uMode == 33) { gAmpK = uCoat; gLmpK = uAmb; gCoat = 0.0; gAmb = 0.0; }   /* 앰프 몸통: 관 바로 옆이라 검정이 갈색으로 뜨던 것 — 제 불빛을 받는 정도를 uCoat로 (형 12/13 'LP와 같이 블랙으로') */
   if (uMode == 29) gAmpK = 0.35;   /* 관 속 쇠붙이 */
   if (uMode == 24) {   /* 우윳빛 유리·네온 관: 마주 보는 가운데가 밝고 가장자리로 갈수록 은은히 어두워짐 */
     float f = abs(dot(normalize(vN), normalize(uEye - vP))); gE = mix(0.42, 1.12, pow(f, 0.75));
@@ -316,7 +319,7 @@ void main() {
     alb = mix(alb, vec3(0.006), hole); rough = mix(rough, 0.95, hole);
   }
   if (uMode == 9) {   /* 앨범 재킷: 윗면 = 표지 그림 원본 색, 옆면 = 판지 */
-    if (vO.z > 0.0028) { alb = pow(texture(uJk, vO.xy / 0.314 + 0.5).rgb, vec3(2.2)) * 0.75; rough = 0.6; } else { alb = vec3(0.30, 0.29, 0.27); rough = 0.8; }
+    if (vO.z > 0.0028) { gPic = 1.0; alb = pow(texture(uJk, vO.xy / 0.314 + 0.5).rgb, vec3(2.2)) * 0.75; rough = 0.6; } else { alb = vec3(0.30, 0.29, 0.27); rough = 0.8; }
   }
   if (uMode == 5 && uReflP.z > 0.0) gSpec = 0.0;
   if (uMode == 5) gShMin = 0.5;  /* 바닥 그림자만 연하게 (흐리게 번지지 않고 경계는 그대로) */
@@ -385,7 +388,7 @@ void main() {
     if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114)));   /* 한 색 모드: 라벨도 그 색의 명암만 */
     if (uClear > 1.5 && uClear < 2.5) { o = vec4(1.0); return; }   /* 곱하기 판: 라벨 자리는 그대로 둠 (다음 번에 라벨만 그림) */
     if (uClear > 0.5 && uClear < 1.5) { float lm = dot(lab, vec3(0.299, 0.587, 0.114)); o = vec4(tone(vec3(0.10, 0.20, 0.32) * (0.35 + 1.1 * lm)), 0.55); return; }   /* 투명(엑스레이) 기기: 라벨 그림도 한 색 푸른빛으로 비침 (형 2026-12-09) */
-    gAmb = 0.9; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */
+    gAmb = 0.9; gPic = 1.0; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */
   } else {
     float revs = lut(r);
     float pitch = 2e-4 / max(1e-5, abs(lut(r - 1e-4) - lut(r + 1e-4)));   // metres between neighbouring grooves
@@ -442,7 +445,7 @@ void main() {
   }
   if (uToon > 0.5 && uToon < 1.5) c = toonShade(vP, N, uVc.a > 0.5 ? va : vec3(0.012), 1.0); /* 일러스트: 판은 홈 반짝임 없이 고른 면. 그림·무늬 판은 그 그림 그대로 (형 12/12 '이미지 추가한 건 안 먹네') */
   if (uClear > 2.5) discard; if (uClear > 1.5) { o = vec4(clamp(vec3(uShSoft > 1.5 ? 0.62 : 0.16) + tone(c) * 1.6, 0.0, 1.0), 1.0); return; }   /* LP 2는 판을 덜 눌러 밑 기계가 비침 */   /* 곱하기(멀티플라이) 판: 밑에 비치는 것을 어둡게 누름, 홈 반사는 덜 눌러 결이 보임 (형 12/9) */
-  bool pic = uVc.a > 0.5;   /* 형 12/12 '무드 때에는 조명 때문에 그림이 묻힘': 색·그림 판은 조명이 회색 막으로 덮지 않고 그 그림 색을 비춤 (라벨과 같은 방식) */
+  bool pic = uVc.a > 0.5; if (pic) gPic = 1.0;   /* 형 12/12 '무드 때에는 조명 때문에 그림이 묻힘': 색·그림 판은 조명이 회색 막으로 덮지 않고 그 그림 색을 비춤 (라벨과 같은 방식) */
   c = c * (1.0 - uDark) + ampLight(vP, N, normalize(uEye - vP), vec3(0.04), pic ? va : vec3(0.008), 0.28) + lampLight(vP, N, normalize(uEye - vP), vec3(0.012), pic ? va : vec3(0.13), 0.55)   /* 형 12/12 '진공관 쪽처럼 조명 가까운 쪽이 더 밝게': 앞에 맺히던 반짝임은 줄이고 거리 밝기 위주 */;   /* 형 12/12 '조명 불빛이 LP 판 위에 은은하게' */   /* 판: 무드에 어두워지고 관 불빛이 홈 위에 은은히 */
   c *= contactSh(vP, N);
   if (pic && uDark > 0.001 && uToon < 0.5) {   /* 형 12/12 '흰색 판인데 갈색, 라벨과 다르네': 무드에서 그림 판도 라벨(종이)과 똑같이 빛을 받음. 홈은 결만 살짝 눌러 보이게 */
