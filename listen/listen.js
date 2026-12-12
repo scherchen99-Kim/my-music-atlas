@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=40'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=24'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp254';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp258';
 import { setCover, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an71';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
@@ -1241,6 +1241,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (touches.size === 1 && (deck === 'radio' || deck === 'dab') && tuner) ctlUndo = { t: Date.now(), on: tuner.on, vol: tuner.vol, f: tuner.f, hold: tuner.hold };
   if (touches.size === 2 && ctlUndo && Date.now() - ctlUndo.t < 600) { const u = ctlUndo; ctlUndo = null; tuneTo = null; if (tuner.on !== u.on) tuner.power(u.on); tuner.setVol(u.vol); if (Math.abs(tuner.f - u.f) > 0.001) tuner.tune(u.f); if (tuner.pause && tuner.hold !== u.hold) tuner.pause(u.hold); radioHud(); } /* 두 손가락 확대인데 첫 손가락이 다이얼·볼륨·버튼에 먼저 닿아 라디오가 제멋대로 움직이던 것 → 첫 손가락 조작 되돌림 (형 2026-12-02) */
   if (touches.size === 2 && (!view || e.pointerType === 'touch')) { const [a, b] = [...touches.values()]; drag = { type: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: view ? pinchK : freeK, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; return; }
+  if (e.button === 0 && !e.shiftKey && lampGrab(e)) { canvas.style.cursor = 'grabbing'; return; }
   if (deck !== 'lp') { if (!cdDown(e)) drag = { type: (!view && (e.button === 2 || e.shiftKey)) || zoomedTouch(e) ? 'pan' : 'orbit', x: e.clientX, y: e.clientY }; else if (drag && drag.type === 'cdtap') drag.zt = zoomedTouch(e); if (!drag || drag.type !== 'cdtap') canvas.style.cursor = 'grabbing'; return; }
   if (onStart(e.clientX, e.clientY)) { drag = null; lpPress = { i: 1, until: Date.now() + 180 }; snd('lpkey'); toggleMotor(); return; }
   if (onCue(e.clientX, e.clientY)) { drag = null; lpPress = { i: 0, until: Date.now() + 180 }; snd('cue'); cueButton(); return; }
@@ -1255,6 +1256,7 @@ canvas.addEventListener('pointerdown', (e) => {
 });
 canvas.addEventListener('pointermove', (e) => {
   if (touches.has(e.pointerId)) touches.set(e.pointerId, [e.clientX, e.clientY]);
+  if (drag && drag.type === 'lamp') { lampMove(e); return; } if (!drag && e.pointerType !== 'touch' && lampHit(e.clientX, e.clientY)) { canvas.style.cursor = 'move'; return; }
   if (!drag && deck !== 'lp') { canvas.style.cursor = cdHover(e.clientX, e.clientY); return; }
   if (drag && drag.type === 'ant') { antMove(e); return; }
   if (drag && (drag.type === 'tch' || drag.type === 'tvol')) { tvMove(e); return; } if (drag && drag.type === 'tbtn') return;
@@ -1289,7 +1291,7 @@ const release = () => {
   camRel = Date.now();
   if (!drag) return;
   if (deck === 'radio' && radio && /^(rvol|rbtn|rwheel)$/.test(drag.type)) radioUp();
-  if (drag.type === 'ant') antSave();
+  if (drag.type === 'ant') antSave(); if (drag.type === 'lamp' && lampA) { try { localStorage.setItem('apLampA', JSON.stringify(lampA.map((v) => +v.toFixed(3)))); } catch (er) {} }
   if (drag.type === 'tch' && !drag.moved) { tvDialSnd(); tvTune(tvS.ch + 1); } /* 채널 다이얼을 누르기만 하면 다음 채널 */
   if (drag.type === 'cdtap') { if (drag.act) drag.act(); else if (album && album.tracks.length) cdPlayPause(); }
   else if (drag.type === 'arm' && !drag.pend) { const [x, y] = stylusXY(S.al); playAt(Math.hypot(x, y)); }
@@ -2043,6 +2045,15 @@ function openLampPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if
   pop.addEventListener('click', (e) => { const lt = e.target.closest('[data-lt]'); if (lt) { e.stopPropagation(); lampT = lt.dataset.lt; lampOn = true; try { localStorage.setItem('apLampT', lampT); localStorage.setItem('apLamp', '1'); } catch (er) {} pop.querySelectorAll('[data-lt]').forEach((x) => x.classList.toggle('on', x === lt)); return; }
     const b = e.target.closest('[data-lc]'); if (!b) return; e.stopPropagation(); lampC = b.dataset.lc; if (lampC === 'smart') smartT0 = performance.now() - SMART_S * 400; lampOn = true; try { localStorage.setItem('apLampC', lampC); localStorage.setItem('apLamp', '1'); } catch (er) {} pop.querySelectorAll('[data-lc]').forEach((x) => x.classList.toggle('on', x === b)); }); }   /* 골라도 안 닫힘: 방 분위기를 보며 이것저것 — 바깥을 누르면 닫힘 */
 function lampK() { lampV += ((lampOn ? 1 : 0) - lampV) * 0.18; if (ampOn) lampG = Math.max(lampG, ampG * ampG * (3 - 2 * ampG)); else if (ampG <= 0) lampG = 0; return lampV * lampG * lampBK(); }   /* 형 12/12 '켜지는 것만 연동': 관이 데워지는 속도로 같이 켜짐. 끄는 건 따로 — 스탠드 단추는 스탠드만 끄고 진공관·음악은 그대로 */
+/* 책상 스탠드 각도 (형 12/12 '자유롭게 각도조절 가능한가? → 응, 만들어'): 갓을 좌우로 끌면 돌고, 위아래로 끌면 숙이거나 들림. 빛도 같이 감 */
+let lampA = (() => { try { const a = JSON.parse(localStorage.getItem('apLampA')); return Array.isArray(a) && a.length === 2 && a.every(Number.isFinite) ? a : null; } catch (e) { return null; } })();
+function lampHit(x, y) { const H = renderer.lampHead; if (!H || !ampOn || !moodDeck() || !jkFloor()) return null; const at = (t) => H.o.map((v, i) => v + H.ax[i] * H.len * t);
+  for (let k = 0; k <= 8; k++) { const t = k / 8, p = at(t), a = cdToScreen(p); if (!a) continue; const rr = t < 0.25 ? H.r0 : H.r0 + (H.r1 - H.r0) * Math.sqrt((t - 0.25) / 0.75), b = cdToScreen([p[0], p[1], p[2] + rr]), c = cdToScreen([p[0] + rr, p[1], p[2]]), d = cdToScreen([p[0], p[1] + rr, p[2]]); if (!b || !c || !d) continue;
+    const R = Math.max(...[b, c, d].map((q) => Math.hypot(q[0] - a[0], q[1] - a[1]))); if (Math.hypot(x - a[0], y - a[1]) < R) return { ppm: R / rr }; }
+  return null; }
+function lampGrab(e) { const q = lampHit(e.clientX, e.clientY); if (!q) return false; const L = renderer.lampHead.L, [w, t] = lampA || L.a0, dw = Math.sin(S.az - w);   /* 화면 오른쪽으로 끌 때 갓 끝이 오른쪽으로 가는 방향 */
+  drag = { type: 'lamp', x: e.clientX, y: e.clientY, w, t, k: 1 / Math.max(120, q.ppm * 0.13), sg: dw >= 0 ? 1 : -1 }; return true; }
+function lampMove(e) { const H = renderer.lampHead; if (!H) return; const L = H.L, cl = (v, r) => Math.max(r[0], Math.min(r[1], v)); drag.w = cl(drag.w + (e.clientX - drag.x) * drag.k * drag.sg, L.turn); drag.t = cl(drag.t - (e.clientY - drag.y) * drag.k, L.tilt); drag.x = e.clientX; drag.y = e.clientY; lampA = [drag.w, drag.t]; }
 canvas.addEventListener('pointerdown', (e) => { window.__lampD = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => { const d = window.__lampD, B = renderer.lampBtn; if (!d || !B || !ampOn || !moodDeck() || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return;
   const a = cdToScreen(B), b = cdToScreen([B[0] + (B[3] || 0.012), B[1], B[2]]); if (!a || !b) return; const rr = Math.max(14, Math.hypot(b[0] - a[0], b[1] - a[1]) * (B[3] > 0.02 ? 1.8 : 1.6));
@@ -2055,7 +2066,7 @@ function moodOff() {   /* 형 12/12 'CD랑 테이프는 난리났네': 무드는
   ampG = ampT = ampD = ampDT = ampDark = lampG = 0; document.documentElement.classList.remove('ampon'); if (renderer.moodOff) renderer.moodOff();
   const m = document.getElementById('mood'), g = document.getElementById('ampglow'); if (m) m.style.opacity = '0'; if (g) g.style.display = 'none'; }
 const moodDeck = () => deck === 'lp' || deck === 'cd' || (deck === 'tape' && tapeModel !== 3);   /* 무드 방이 있는 기기 — TAPE 3(숨김)만 빠짐 */
-const moodSt = () => { const amp = ampSt(), k = deck === 'tape' || (deck === 'cd' && cdModel === 3) ? 0.86 : 1; return { amp, dark: ampDark * k, lamp: lampK() / k, lampC: lampCol(), lampT }; };   /* TAPE는 진공관 불빛이 없어 앞면이 너무 어두움 → 방을 조금 덜 끔, 스탠드 밝기는 그대로 */
+const moodSt = () => { const amp = ampSt(), k = deck === 'tape' || (deck === 'cd' && cdModel === 3) ? 0.86 : 1; return { amp, dark: ampDark * k, lamp: lampK() / k, lampC: lampCol(), lampT, lampA }; };   /* TAPE는 진공관 불빛이 없어 앞면이 너무 어두움 → 방을 조금 덜 끔, 스탠드 밝기는 그대로 */
 const roomK = (k) => jkFloor() && moodDeck() ? 1.22 : k;   /* 무드에선 모든 기기를 LP와 같은 거리에서 봄 → 앰프·스피커·스탠드 크기가 기기를 바꿔도 같음 (형 12/12 '스케일도 맞춰야') */
 function ampBloom() {   /* 번지는 빛 (형 12/12 'LED 번지는 느낌'): 관 속 뜨거운 자리를 화면에 맞춰 부드러운 주황 빛무리로 */
   let box = document.getElementById('ampglow'); const S = renderer.ampSpots, g = ampG * ampG * (3 - 2 * ampG);
@@ -2064,7 +2075,7 @@ function ampBloom() {   /* 번지는 빛 (형 12/12 'LED 번지는 느낌'): 관
   box.style.display = ''; while (box.children.length < S.length) box.appendChild(document.createElement('i'));
   S.forEach((q, k) => { const el = box.children[k], a = cdToScreen(q.p), b = cdToScreen([q.p[0] + q.r, q.p[1], q.p[2]]); if (!a || !b) { el.style.display = 'none'; return; }
     const sv = ampSeen(q.p, q.r); el._v = el._v == null ? sv : el._v + (sv - el._v) * 0.3;   /* 형 12/12 '빛이 통과해': 덮개(트랜스) 뒤로 가려진 만큼 빛무리도 가림 */
-    const d = Math.max(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 7.5); el.style.display = ''; el.style.width = el.style.height = d.toFixed(1) + 'px'; el.style.transform = 'translate(' + (a[0] - d / 2).toFixed(1) + 'px,' + (a[1] - d / 2).toFixed(1) + 'px)'; el.style.opacity = (g * q.k * el._v * el._v).toFixed(3); }); }
+    const d = Math.max(8, Math.hypot(b[0] - a[0], b[1] - a[1]) * 7.5); el.style.display = ''; el.style.width = el.style.height = d.toFixed(1) + 'px'; el.style.transform = 'translate(' + (a[0] - d / 2).toFixed(1) + 'px,' + (a[1] - d / 2).toFixed(1) + 'px)'; el.style.opacity = (g * q.k * el._v * el._v * (() => { const ox = Math.max(0, -a[0], a[0] - innerWidth), oy = Math.max(0, -a[1], a[1] - innerHeight), t = Math.max(0, 1 - Math.hypot(ox, oy) / Math.min(d * 0.35, innerHeight * 0.35)); return t * t * (3 - 2 * t); })() /* 관이 화면 밖으로 나가면 빛무리도 사라짐 (가까이 확대하면 화면 전체가 갈색으로 뿌옇던 것) */).toFixed(3); }); }
 const AMP_BOX = [[-0.117, 0.019, 0.067, 0.117, 0.171, 0.181], [-0.130, -0.180, 0.0, 0.130, 0.180, 0.066]];   /* 앰프 안 가리개: 트랜스 덮개 · 몸통 (앰프 자리 기준) */
 function ampSeen(P, r) {   /* 눈 → 빛 자리 사이를 덮개가 막는 비율 (빛 자리 둘레 9점) */
   const A = renderer._ampM, E = renderer.cam && renderer.cam.eye; if (!A || !E) return 1;
@@ -2647,7 +2658,7 @@ function tick() {
     if (pl && cd1Off && !CD2ON()) cd1Off = false;   /* 목록에서 틀면 전원 켜짐 */
     try { cd.draw({ ...moodSt(), mono: MONO(), toon, stab: cdStab, jacket: jkFloor(), cdCase, ...cdDrop(), sled: cq, press: cdPress && Date.now() < cdPress.until ? cdPress.i : -1, finish: MONOF() ? 'black' : cdFinish, skin: SKINS[skin], spin: S.cdTh, smear: S.cdSmear || 0, knob: -0.5 * Math.PI - v01 * 5 / 3 * Math.PI /* 0 = 6시 → 100% = 4시 (형 2026-12-01: 평소 10시쯤, 4시 넘으면 불안해서 막음) */, lit: cd1Off ? 0 : 1, power: !cd1Off, distK: (S.distK || 1) * roomK((jkFloor() ? 1.32 : 1) /* 케이스 바닥: 케이스까지 들어오게 뒤로 */ * CDK), /* CD 크기를 LP에 맞춤 (형 2026-11-29) */ shiftY: (S.shiftY || 0) + (jkFloor() ? 0.05 : 0), pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
     if (moodDeck()) ampBloom(); if (frame++ % 15 === 0) hud(); return; }
-  try { renderer.draw({ amp: ampSt(), dark: ampDark * (model === 'compact' ? 0.86 : 1), lamp: lampK() / (model === 'compact' ? 0.86 : 1), lampC: lampCol(), lampT, toon, cart: lpCart, lpStab, vc: isPh(lpVc) ? 'photo' : lpVc /* 사진 여러 장 — 그리기는 모두 '사진 판' */, jacket: jkFloor(), lid: lidTick(), discUp: Math.max(lpUp(), (window.__fs = flipSt()).up), flip: window.__fs.ang, press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: model === 'dj' ? DJ_SKINS[djFin] : model === 'compact' ? CP_SKINS[cpFin] : SKINS[skin], mono: MONO(), faderY: S.faderY || 0, dialV: dialV(), ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
+  try { renderer.draw({ amp: ampSt(), dark: ampDark * (model === 'compact' ? 0.86 : 1), lamp: lampK() / (model === 'compact' ? 0.86 : 1), lampC: lampCol(), lampT, lampA, toon, cart: lpCart, lpStab, vc: isPh(lpVc) ? 'photo' : lpVc /* 사진 여러 장 — 그리기는 모두 '사진 판' */, jacket: jkFloor(), lid: lidTick(), discUp: Math.max(lpUp(), (window.__fs = flipSt()).up), flip: window.__fs.ang, press: lpPress && Date.now() < lpPress.until ? lpPress.i : -1, model, vwood, vplate, skin: model === 'dj' ? DJ_SKINS[djFin] : model === 'compact' ? CP_SKINS[cpFin] : SKINS[skin], mono: MONO(), faderY: S.faderY || 0, dialV: dialV(), ledPitch: (where() && now.state === 'playing') ? 1 : 0.15, led33: needleOn(), led45: Date.now() < stopUntil || (parked && stopUntil > 0 && Math.abs(S.al - restA()) > 0.003), distK: (S.distK || 1) * (jkFloor() ? 1.22 : 1) /* 바닥 재킷: 재킷까지 들어오게 뒤로 */ * (model === 'vintage' ? 1.08 : !MINI && innerWidth < innerHeight && innerWidth <= 760 ? 1.16 /* 세로 LP1: 볼륨까지 들어오게 조금 뒤로 (형 2026-12-05) */ : 1), shiftY: (S.shiftY || 0) + (model === 'vintage' ? 0.03 : 0) + (jkFloor() ? 0.06 : 0) /* 아래 곡 정보 자리 비움 */, pan: S.pan, thp: S.thp, al: S.al, zt: S.zt, zoom: S.zoom, az: S.az, el: S.el, motor: power, rpm: 33.3333, shift: (L - Rr) / W + (model === 'modern' && !MINI && innerWidth < innerHeight && innerWidth <= 760 ? -0.28 : 0) /* 세로 LP1: 기기를 왼쪽으로 옮겨 볼륨까지 다 보이게 (형 2026-12-05) */, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
   ampBloom();
   if (snapReq) { const f = snapReq; snapReq = null; try { f(canvas); } catch (e) {} }
   if (frame++ % 15 === 0) hud();
