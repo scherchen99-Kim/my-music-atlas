@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn19';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=fb59';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -415,7 +415,7 @@ export class CdRenderer {
 
   // st: { skin, spin (radians), knob (radians), lit (0..1 display brightness), az, el, ... same camera fields as the turntable }
   draw(st) {
-    const CX = [-0.275, -0.130];   /* 무드: 케이스는 스탠드 앞쪽 */
+    const CX = [-0.302, -0.130];   /* 무드: 케이스는 스탠드 앞쪽 */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), [dx, dy] = CD.D;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -455,12 +455,12 @@ export class CdRenderer {
       [m.rScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.rVents, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], /* 뒷면 단자·나사·통풍 (형 2026-12-01) */
     ];
     items.push(...caseItems(base, m, st, st.amp ? CX : -0.35, CD.FLOOR));
-    base.roomFor(items, st, { key: 'cd1', fz: CD.FLOOR, box: [CD.X0, CD.Y0, CD.BOTTOM, CD.X1, CD.Y1, CD.TOP], by: CD.Y1, out: [[-0.074, -0.034], [-0.096, -0.034]], pw: [0.138, -0.034], sl: 0.225 /* 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */ });   /* 무드 방 (형 12/12 'CD까지는 같이 써먹어도') */
+    base.roomFor(items, st, { key: 'cd1', fz: CD.FLOOR, box: [CD.X0, CD.Y0, CD.BOTTOM, CD.X1, CD.Y1, CD.TOP], by: CD.Y1, out: [[-0.074, -0.034], [-0.096, -0.034]], pw: [0.138, -0.034], sl: 0.270 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12 'CD까지는 같이 써먹어도') */
     // 1. shadow map from the key light (the disc and the glass too)
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, base.shadowSize || 2048, base.shadowSize || 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor), [m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     const REAR = new Set([m.rBay, m.rShell, m.rXlrIn, m.rPins, m.rRca, m.rRcaHole, m.rRingW, m.rRingR, m.rRingO, m.rOpt, m.rOptHole, m.rIec, m.rIecIn, m.rIecPins, m.rSw, m.rRock, m.rRock2, m.rScrews, m.rVents]); /* 뒷면 작은 부품: 가는 선 */
     const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).map((it) => it[0] === m.puck ? [it[0], it[1], 0, null, 0, false, [0.0049, 0.0167, 0.0210]] : REAR.has(it[0]) ? [it[0], it[1], 0, null, 0, false, null, true] : (it[0] === m.body || it[0] === m.plateEdge || it[0] === m.glassLine) ? [it[0], it[1], 0, null, 0, false, null, false, true] : [it[0], it[1]]), [m.disc, spin, 1], [m.plate, I]] /* 누름쇠: 아래 턱·위 턱·윗모서리 세 줄만 · 유리 윗판도 넣어 그 아래 선이 비치지 않게 (형 2026-12-01) */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     gl.disable(gl.POLYGON_OFFSET_FILL);

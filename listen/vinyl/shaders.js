@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -81,7 +81,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   vec3 lp = uLampL.xyz - P; float d2 = dot(lp, lp); vec3 o = P + N * 0.0006; float vis = 0.0;
   for (int i = 0; i < 4; i++) { vec3 L = uLampL.xyz + vec3(i < 2 ? -0.05 : 0.05, (i == 0 || i == 2) ? -0.05 : 0.05, 0.0); vis += 1.0 - max(ampBox(o, L - o, uDeckB0, uDeckB1), ampBox(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자 */
   vis *= 0.25; if (vis <= 0.0) return vec3(0.0);
-  return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05)), max(rough, 0.30)) * vec3(1.0, 0.42, 0.10) * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
+  return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05)), max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
 }
 vec3 ledLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* LP 노브 렌즈 주황 불빛 → 윗판·바닥 (형 12/12) */
   if (uLedL.w <= 0.0) return vec3(0.0); vec3 lp = uLedL.xyz - P; float d2 = dot(lp, lp);
