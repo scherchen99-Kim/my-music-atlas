@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb32';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb33';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl21';
 import {
@@ -477,9 +477,9 @@ export class Renderer {
         const add = []; for (const sd of ['L', 'R']) { const g = parts.find((q) => q.name === 'Glass_pre_' + sd), bs = parts.find((q) => q.name === 'Base_pre_' + sd); if (!g || !bs || !mGlass) continue;
           const G0 = bb(g), B0 = bb(bs), x = (G0[0] + G0[1]) / 2, y = (G0[2] + G0[3]) / 2, r = Math.min(G0[1] - G0[0], G0[3] - G0[2]) / 2 * 0.86, zb = B0[4], z0 = zb + 0.0055, H = r * 4.4, Hs = z0 + H - r * 0.55, top = z0 + H;
           const sh = []; for (let k = 0; k <= 10; k++) { const t = k / 10 * Math.PI / 2 * 0.92; sh.push([r * Math.cos(t), Hs + r * 0.55 * Math.sin(t)]); }
-          const prof = [[0, 0], [r * 0.80, 0], [r * 0.95, r * 0.05], [r, r * 0.18], ...sh.map(([a, z]) => [a, z - z0]), [r * 0.13, top - z0 + 0.0004], [r * 0.09, top - z0 + 0.0035], [r * 0.05, top - z0 + 0.0062], [0, top - z0 + 0.0068]];
+          const prof = [[0, 0], [r * 0.80, 0], [r * 0.95, r * 0.05], [r, r * 0.18], ...sh.map(([a, z]) => [a, z - z0]), [r * 0.17, top - z0 + 0.0003], [r * 0.115, top - z0 + 0.0018], [r * 0.095, top - z0 + 0.0042], [r * 0.090, top - z0 + 0.0064], [r * 0.065, top - z0 + 0.0079], [0, top - z0 + 0.0084]];
           add.push({ name: 'Glass_pre_' + sd, mat: { ...mGlass, name: 'Glass pre' }, data: mv(G.lathe(prof, 40), x, y, z0) });
-          if (mGet) add.push({ name: 'Getter_pre_' + sd, mat: { ...mGet, name: 'Getter chrome', col: [0.66, 0.68, 0.73], metal: 1, rough: 0.12 } /* 형 12/12 '크롬 느낌, 지금은 놋쇠 같음' */, data: mv(G.lathe([...sh.slice(4).map(([a, z]) => [a * 0.955, z - z0 - 0.0004]), [0, top - z0 - 0.0008]], 40), x, y, z0) });   /* 위 머리에만 은빛 막 (형 12/12 '모자처럼 딱 떨어지게 말고 상단만, 아래는 투명') */
+          if (mGet) add.push({ name: 'Getter_pre_' + sd, mat: { ...mGet, name: 'Getter chrome', col: [0.66, 0.68, 0.73], metal: 1, rough: 0.12 } /* 형 12/12 '크롬 느낌, 지금은 놋쇠 같음' */, data: mv(G.lathe([[r * 0.955, Hs - r * 0.42 - z0], ...sh.map(([a, z]) => [a * 0.955, z - z0 - 0.0004]), [0, top - z0 - 0.0008]], 40), x, y, z0) });   /* 은빛 막: 머리 + 어깨 + 옆면 조금 (형 12/12 '유태인 모자처럼 짧진 않음', 아래는 투명) */
           const pz0 = z0 + H * 0.30, pz1 = z0 + H * 0.66, pw = r * 0.60, pd = r * 0.24;
           if (mPlate) add.push({ name: 'Plate_pre_' + sd, mat: mPlate, data: G.merge(G.box(x - r * 0.68, y - pd, pz0, x - r * 0.68 + pw, y + pd, pz1), G.box(x + r * 0.68 - pw, y - pd, pz0, x + r * 0.68, y + pd, pz1)) });   /* 사각 판 둘 (쌍3극관) */
           if (mMica) add.push({ name: 'Mica_pre_' + sd, mat: mMica, data: G.merge(mv(G.cyl(r * 0.92, r * 0.92, 0, 0.0007, 32), x, y, pz0 - 0.0048), mv(G.cyl(r * 0.92, r * 0.92, 0, 0.0007, 32), x, y, pz1 + 0.0041)) });   /* 운모 둘 */
@@ -523,7 +523,8 @@ export class Renderer {
         if (add.length) parts = parts.filter((q) => !/_300B_/.test(q.name)).concat(add); }   /* 흰 마개 단자 → 아래에서 +/- 스피커 단자로 새로 만듦 (형 12/12) */
       const groups = new Map(); for (const p of parts) { const k = cat(p) + '|' + p.mat.name; if (!groups.has(k)) groups.set(k, { c: cat(p), mat: p.mat, list: [] }); groups.get(k).list.push(p); }
       const vb = [9, -9, 9, -9]; for (const p of parts) if (cat(p) === 'vol') for (let i = 0; i < p.data.length; i += 6) { vb[0] = Math.min(vb[0], p.data[i]); vb[1] = Math.max(vb[1], p.data[i]); vb[2] = Math.min(vb[2], p.data[i + 2]); vb[3] = Math.max(vb[3], p.data[i + 2]); }
-      this.ampG = { groups: [...groups.values()].map((g) => ({ c: g.c, mat: g.mat, mesh: G.mesh(gl, mergeData(g.list)) })), vc: [(vb[0] + vb[1]) / 2, (vb[2] + vb[3]) / 2] };
+      const ext = [9, -9, 9, -9]; for (const p of parts) if (/^(Chassis|TopPlate|FrontPanel|Transformer)/.test(p.name)) for (let i = 0; i < p.data.length; i += 6) { ext[0] = Math.min(ext[0], p.data[i]); ext[1] = Math.max(ext[1], p.data[i]); ext[2] = Math.min(ext[2], p.data[i + 1]); ext[3] = Math.max(ext[3], p.data[i + 1]); }   /* 앰프 몸통 폭·깊이 (무드 방 배치용) */
+      this.ampG = { groups: [...groups.values()].map((g) => ({ c: g.c, mat: g.mat, mesh: G.mesh(gl, mergeData(g.list)) })), vc: [(vb[0] + vb[1]) / 2, (vb[2] + vb[3]) / 2], ext };
       /* 불빛 (형 12/12 사진: 관 속이 주황으로 꽉 차고 윗판에 번짐) — 관마다 아래 불덩이 · 속 기운 · 위 운모 빛 · 윗판 번짐 고리 */
       const tubes = parts.filter((p) => /^Glass_(300B|pre)/.test(p.name)).map((p) => { const b = [9, -9, 9, -9, 9, -9]; for (let i = 0; i < p.data.length; i += 6) { b[0] = Math.min(b[0], p.data[i]); b[1] = Math.max(b[1], p.data[i]); b[2] = Math.min(b[2], p.data[i + 1]); b[3] = Math.max(b[3], p.data[i + 1]); b[4] = Math.min(b[4], p.data[i + 2]); b[5] = Math.max(b[5], p.data[i + 2]); }
         return { x: (b[0] + b[1]) / 2, y: (b[2] + b[3]) / 2, r: (b[1] - b[0]) / 2, z0: b[4], z1: b[5], big: /300B/.test(p.name) }; });
@@ -678,6 +679,8 @@ export class Renderer {
         for (const q of GL) if (q.mat.name !== 'Glass pre') dm(q.mesh, [0.012, 0.003, 0.0003]);   /* 초단관 유리는 맑게 (형 12/12 머리 크롬이 놋쇠처럼 보임) */   /* 유리 전체 주황 (사진처럼 붉은 주황) */
         if (W) { /* 속 기운 뺌 (형 12/12 '유리가 불빛이 들어온 느낌') */ dm(W.core, [0.26, 0.055, 0.004]); dm(W.upper, [0.16, 0.035, 0.003]);
           W.rings.forEach((me, k) => { const f = Math.pow(1 - k / W.rings.length, 2.2) * 0.40; dm(me, [f, f * 0.24, f * 0.03]); }); }
+        { const Lp = this._lampP; if (Lp && Lp[3] > 0.01) { if (!this._lampPool) this._lampPool = Array.from({ length: 64 }, (_, k) => G.mesh(gl, G.lathe([[0.07 + k * 0.006, 0], [0.07 + (k + 1) * 0.006, 0]], 64)));   /* 형 12/12 탁상 조명: 바닥에 퍼지는 따뜻한 빛 웅덩이 */
+            gl.uniformMatrix4fv(u.uM, false, G.T(Lp[0], Lp[1], Lp[2] + 0.0008)); const on = Lp[3] / Math.max(0.01, g); this._lampPool.forEach((me, k) => { const f = Math.pow(1 - k / 64, 2.0) * 0.06 * on; dm(me, [f, f * 0.42, f * 0.07]); }); gl.uniformMatrix4fv(u.uM, false, A); } }
         if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0))); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
     gl.useProgram(this.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, A); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.35); gl.uniform1i(u.uMode, 0); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, [0, 0, 0]);
@@ -985,7 +988,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         const e = it[6] && (it[6][0] + it[6][1] + it[6][2]) > 0 ? Mo.glow(it[6]) : it[6];
         items[k] = [it[0], it[1], c, it[3], it[4], it[5] === 7 ? 0 : it[5], e, it[7]]; } }
 
-    this._ampM = null; this.ampSpots = null; this._ampL = null; this._ampO = null;
+    this._ampM = null; this.ampSpots = null; this._ampL = null; this._ampO = null; this._lampP = null;
     if (st.amp && this.ampG && !(st.bare || window.__shotBare) && st.toon !== 2) {   /* 300B 싱글 앰프 (GLB) */
       const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD, g = Math.max(0, Math.min(1, st.amp.g || 0)), vol = st.amp.vol == null ? 0.5 : st.amp.vol;
       const AX = { vintage: 0.2907, compact: 0.250 }[st.model] || 0.270, A = G.T(AX + 0.040 + 0.130, -0.010, fz); this._ampM = A;   /* 형 12/12 '비스듬히 놓는 경우 없어, 더 가깝게': LP와 나란히, 오른쪽 끝에서 4cm */
@@ -995,11 +998,37 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       for (const q of this.ampG.groups) { if (q.c === 'glass') continue; const c = q.mat.col, met = q.mat.metal, bright = (c[0] + c[1] + c[2]) / 3;
         if (q.c === 'heat') items.push([q.mesh, A, [0.10, 0.03, 0.01], 0.6, 0, 0, [6.0 * g, 1.9 * g, 0.35 * g]]);
         else if (/aluminum|anodized/i.test(q.mat.name)) items.push([q.mesh, q.c === 'vol' ? VK : A, BLACK, 0.62, 0, 0, [0, 0, 0], null]);   /* 형 12/12 'LP 기기 검은색과 같은 마감' */   /* 형 12/12 '앞판 블랙, 금속 검정도 무광 — 진공관 불빛만 눈에 띄게': 앞판·손잡이·몸통 모두 무광 검정 */
+        else if (q.mat.name === 'Getter chrome') items.push([q.mesh, A, [0.72, 0.73, 0.77], 0.16, 1, 0, [0.16, 0.16, 0.17], [1.3, 1.0, 1]]);   /* 형 12/12 '크롬도 빛이 안 들어와 시커먼 건 아냐': 어두운 방에서도 은빛이 살게 */
         else items.push([q.mesh, q.c === 'vol' ? VK : A, [c[0], c[1], c[2]], Math.max(0.12, q.mat.rough), met > 0.5 ? 1 : 0, 0, met > 0.5 && bright > 0.3 ? [0.06, 0.06, 0.065] : [0.01, 0.01, 0.011], met > 0.5 && bright > 0.3 ? [1.0, 0.8, 1] : [0.6, 0.5]]); }
       const R = this.ampG.rear; if (R) items.push([R.red, A, [0.30, 0.012, 0.010], 0.35, 0, 0, [0, 0, 0], null], [R.blk, A, [0.014, 0.014, 0.015], 0.35, 0, 0, [0, 0, 0], null], [R.gold, A, [0.83, 0.64, 0.33], 0.28, 1, 0, [0, 0, 0], null], [R.hole, A, [0.004, 0.004, 0.004], 0.9, 0, 0, [0, 0, 0], null], [R.inlet, A, [0.008, 0.008, 0.009], 0.7, 0, 0, [0, 0, 0], null], [R.plug, A, [0.012, 0.012, 0.013], 0.5, 0, 0, [0, 0, 0], null], [R.cord, A, [0.011, 0.011, 0.012], 0.48, 0, 0, [0, 0, 0], null], [R.jack, A, [0.78, 0.62, 0.34], 0.5, 0.6, 0, [0, 0, 0], [0.3, 1.6]], [R.jw, A, [0.80, 0.80, 0.78], 0.5, 0, 0, [0, 0, 0], [0.2, 1.0]], [R.jr, A, [0.60, 0.05, 0.04], 0.5, 0, 0, [0, 0, 0], [0.2, 1.0]], [R.jh, A, [0.006, 0.006, 0.006], 0.9, 0, 0, [0, 0, 0], null]);
       if (this.ampG.tubes) { const T2 = this.ampG.tubes.filter((t) => t.big), cx = T2.reduce((a, t) => a + t.x, 0) / T2.length, cy = T2.reduce((a, t) => a + t.y, 0) / T2.length, cz = T2.reduce((a, t) => a + t.z0 + (t.z1 - t.z0) * 0.62, 0) / T2.length;   /* 관 불빛이 주변(LP 기기·판·앰프 윗판)에 비침 */
         this._ampL = [A[0] * cx + A[4] * cy + A[8] * cz + A[12], A[1] * cx + A[5] * cy + A[9] * cz + A[13], A[2] * cx + A[6] * cy + A[10] * cz + A[14], g]; this._ampO = [A[12], A[13], A[14]];
         this._deckB = st.model === 'vintage' ? [-0.2137, -0.200, -0.11, 0.2907, 0.200, -0.028] : st.model === 'compact' ? [CPB.x0, CPB.y0, CPB.z0, CPB.x1, CPB.y1, CPB.z1] : [-0.185, -0.190, -0.095, 0.270, 0.190, -0.024]; }   /* 관 불빛 그림자용 LP 몸통 상자 */
+      /* 무드 방 (형 12/12 위에서 본 배치 그림): 왼쪽 끝 스피커 · 그 오른쪽 뒤 탁상 조명 · LP · 앰프 · 오른쪽 끝 스피커 — 스피커는 하베스 같은 체리목 북셸프, 조명은 리넨 원통 갓 + 나무 받침 */
+      { const D0 = this._deckB || [-0.185, -0.190, -0.095, 0.270, 0.190, -0.024], E = this.ampG.ext || [-0.14, 0.14, -0.15, 0.18], key = st.model + '|' + A[12];
+        if (!this._room || this._room.k !== key) { const gl = this.gl, mk = (l) => G.mesh(gl, G.merge(...l)), mv = (d, x, y, z) => { const o = new Float32Array(d); for (let i = 0; i < o.length; i += 6) { o[i] += x; o[i + 1] += y; o[i + 2] += z; } return o; };
+          const fy = (d, x, y, z) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { o[i] = d[i] + x; o[i + 1] = -d[i + 2] + y; o[i + 2] = d[i + 1] + z; o[i + 3] = d[i + 3]; o[i + 4] = -d[i + 5]; o[i + 5] = d[i + 4]; } return o; };   /* z축(앞으로 튀어나옴) → -y(보는 쪽) */
+          const W = 0.205, Dp = 0.27, H = 0.33, fr = 0.009, rc = 0.004, wood = [], dark = [], cone = [], brass = [], mesh = [];
+          wood.push(G.box(-W / 2, rc, 0, W / 2, Dp, H));   /* 몸통 */
+          wood.push(G.box(-W / 2, 0, 0, -W / 2 + fr, rc, H), G.box(W / 2 - fr, 0, 0, W / 2, rc, H), G.box(-W / 2, 0, 0, W / 2, rc, fr), G.box(-W / 2, 0, H - fr, W / 2, rc, H));   /* 앞 테두리 (판이 살짝 들어감) */
+          const tz = 0.238, wz = 0.105;
+          dark.push(fy(G.cyl(0.048, 0.048, 0, 0.004, 40), 0, rc, tz));   /* 트위터 검은 판 */
+          mesh.push(fy(G.lathe([[0.015, 0], [0.015, 0.004], [0.012, 0.008], [0.006, 0.010], [0, 0.0105]], 24), 0, rc - 0.004, tz));   /* 트위터 망 */
+          dark.push(fy(G.lathe([[0.081, 0], [0.081, 0.003], [0.073, 0.003], [0.071, 0.0055], [0.066, 0.0062], [0.062, 0.0040]], 48), 0, rc, wz));   /* 우퍼 테·서라운드 */
+          cone.push(fy(G.lathe([[0.062, 0.004], [0.050, -0.003], [0.034, -0.011], [0.026, -0.014], [0.026, -0.012], [0.020, -0.006], [0.011, -0.003], [0, -0.0025]], 48), 0, rc, wz));   /* 우퍼 콘 + 가운데 마개 (검은 광택) */
+          for (const [x, z] of [[-0.085, 0.300], [0.085, 0.300], [-0.085, 0.190], [0.085, 0.190], [-0.085, 0.165], [0.085, 0.165], [-0.085, 0.030], [0.085, 0.030], [0, 0.300], [0, 0.020]]) brass.push(fy(G.cyl(0.0032, 0.0028, 0, 0.0015, 14), x, rc, z));   /* 놋쇠 나사 */
+          for (const a of [0.785, 2.356, 3.927, 5.498]) dark.push(fy(G.cyl(0.0022, 0.0022, 0, 0.0052, 10), 0.036 * Math.cos(a), rc, tz + 0.036 * Math.sin(a)));   /* 트위터 판 나사 */
+          const L = [], LW = [], LB = [];   /* 조명: 갓(빛남) · 나무 받침·기둥 */
+          LW.push(G.lathe([[0, 0], [0.062, 0], [0.065, 0.004], [0.065, 0.016], [0.061, 0.020], [0, 0.020]], 48), G.cyl(0.0115, 0.0115, 0.020, 0.095, 24));
+          L.push(G.cyl(0.092, 0.092, 0.085, 0.375, 64, false), G.cyl(0.0915, 0.0915, 0.085, 0.375, 64, false).map((v, i) => (i % 6 >= 3 ? -v : v)));   /* 갓 바깥·안 */
+          LB.push(G.cyl(0.010, 0.010, 0.095, 0.105, 16));   /* 전구 소켓 */
+          this._room = { k: key, wood: mk(wood), dark: mk(dark), cone: mk(cone), brass: mk(brass), mesh: mk(mesh), shade: mk(L), lwood: mk(LW), lsock: mk(LB) }; }
+        const R0 = this._room, gx = D0[0], fF = D0[1], on = Math.max(0, Math.min(1, (st.dark || 0) / 0.9));
+        const SL = G.T(gx - 0.457 - 0.1025, fF, fz), SR = G.T(A[12] + E[1] + 0.016 + 0.1025, fF, fz), LP = G.T(gx - 0.282, 0.091, fz);
+        const WOOD = [0.50, 0.24, 0.10], WD2 = [0.62, 0.42, 0.24];
+        for (const M of [SL, SR]) items.push([R0.wood, M, WOOD, 0.45, 0, 0, [0, 0, 0], [0.5, 0.4]], [R0.dark, M, [0.010, 0.010, 0.011], 0.6, 0, 0, [0, 0, 0], null], [R0.cone, M, [0.008, 0.008, 0.009], 0.18, 0, 0, [0, 0, 0], [0.9, 1.4]], [R0.brass, M, [0.80, 0.62, 0.32], 0.30, 1, 0, [0, 0, 0], [0.3, 1.2]], [R0.mesh, M, [0.03, 0.03, 0.032], 0.5, 1, 0, [0, 0, 0], null]);
+        items.push([R0.lwood, LP, WD2, 0.5, 0, 0, [0, 0, 0], null], [R0.lsock, LP, [0.85, 0.85, 0.82], 0.4, 0, 0, [0, 0, 0], null], [R0.shade, LP, [0.16, 0.07, 0.025], 0.9, 0, 0, [0.42 * on, 0.12 * on, 0.012 * on], null]   /* 형 12/12 '스탠드도 같은 계열(주황)' */);   /* 갓은 무드에서 켜진 불빛 */
+        this._lampP = [gx - 0.282, 0.091, fz, on]; }
       /* RCA 선 (형 12/12 '앰프랑 연결된 선 보여줘'): LP 뒤 PHONO OUT(L 흰·R 빨강) → 앰프 뒤 INPUT 1 — 모델·자리 바뀔 때만 새로 만듦 */
       if (st.model !== 'compact' && this.ampG.rca) { const key = st.model + '|' + A[12] + '|' + A[14];
         if (!this._rcaC || this._rcaC.k !== key) { const V = st.model === 'vintage', BY = V ? 0.200 : 0.190, ZC = V ? -0.074 : -0.0555, FZ = A[14] + 0.0026, R = this.ampG.rca.in1, P = [], C = [], K = [];
@@ -1046,6 +1075,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     const common = (u) => {
       if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0)));   /* 무드: 방 불 끄기 */
       if (u.uAmpO && this._ampO) { gl.uniform3fv(u.uAmpO, this._ampO); gl.uniform3f(u.uDeckB0, this._deckB[0], this._deckB[1], this._deckB[2]); gl.uniform3f(u.uDeckB1, this._deckB[3], this._deckB[4], this._deckB[5]); }
+      if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 : 0, Lp && st.amp ? Lp[3] * 1.6 : 0); }   /* 탁상 조명 → 주변 (형 12/12) */
       if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
@@ -1053,7 +1083,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     };
     let u = this.std.u;
     gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt = st.model === 'vintage' ? this.woodTex(st.vwood && st.vwood !== 'clear' ? st.vwood : 'walnut') : s1w ? this.woodTex(st.skin.wood) : null; if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else if (st.model === 'compact') { gl.uniform4f(u.uFoot, (CPB.x0 + CPB.x1) / 2, (CPB.y0 + CPB.y1) / 2, (CPB.x1 - CPB.x0) / 2, (CPB.y1 - CPB.y0) / 2); gl.uniform1f(u.uBot, CPB.z0); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
-    if (st.jacket && this.jkOn && !(st.bare || window.__shotBare)) { const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD; items.push([this.jacket, G.chain(G.T(st.model === 'vintage' ? -0.43 : -0.40, -0.02, fz + 0.0004), G.Rz(0.34)), [0.3, 0.3, 0.3], 0.55, 0, 9, off]); }   /* 바닥 재킷: 받침 왼쪽 바닥에 살짝 비스듬히 */
+    if (st.jacket && this.jkOn && !(st.bare || window.__shotBare)) { const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD; const mo = st.amp ? Math.max(0, Math.min(1, (st.dark || 0) / 0.9)) : 0, jx0 = st.model === 'vintage' ? -0.43 : -0.40, jx1 = (st.model === 'vintage' ? -0.2137 : -0.185) - 0.185; items.push([this.jacket, G.chain(G.T(jx0 + (jx1 - jx0) * mo, -0.02 + (-0.186 + 0.02) * mo, fz + 0.0004), G.Rz(0.34 + 0.02 * mo)), [0.3, 0.3, 0.3], 0.55, 0, 9, off]); }   /* 형 12/12 무드 배치: 재킷은 조명 앞쪽으로 */   /* 바닥 재킷: 받침 왼쪽 바닥에 살짝 비스듬히 */
     gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, this.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0);
     for (const [mesh, M, col, rough, metal, mode, emis, ex] of st.bare || window.__shotBare ? items.slice(1) : items) {      // bare: no table under the deck
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
