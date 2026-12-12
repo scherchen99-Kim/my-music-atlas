@@ -65,6 +65,7 @@ float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자�
   float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z); return (a < b && b > 1e-3 && a < 0.999) ? 1.0 : 0.0;
 }
 float rectD(vec2 p, vec2 b0, vec2 b1) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }   /* 바닥 점에서 기기 바닥 사각형까지 거리 */
+float gRoomK = 1.0;   /* 밤에 남는 방 빛을 받는 정도 (칠한 스피커 윗면이 회색으로 뜨지 않게) */
 float gAmpK = 1.0;   /* 관 속 부품이 제 불빛을 받는 정도 (은막·그물판은 덜) */
 vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 진공관 불빛이 주변에 비침 (형 12/12 'LP 기기랑 판에도 은은하게'): 따뜻한 점 조명, 무드에 안 어두워짐 */
   if (uAmpL.w <= 0.0) return vec3(0.0);
@@ -133,7 +134,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
-  return res * (1.0 - uDark) + ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) + lampCone(P, N, diff) + ledLight(P, N, V, F0, diff, rough);
+  return res * (1.0 - uDark) * gRoomK + ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) + lampCone(P, N, diff) + ledLight(P, N, V, F0, diff, rough);
 }
 vec3 tone(vec3 x) {
   x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -219,6 +220,7 @@ void main() {
     float x = abs(vO.x) - 0.061, s = 0.0; for (int k = 0; k < 4; k++) { float c = (float(k) - 1.5) * 0.0062 + sign(x) * 0.0004, d = (x - c) / 0.0011; s += exp(-d * d); }
     alb *= 1.0 - 0.94 * h; metal *= 1.0 - h; gE = h * (0.10 + 0.90 * min(s, 1.0)); gAmpK = 0.45; }
   float ink = 1.0; if (uMode == 31) { ink = texture(uJk, vT).a * uCoat; gCoat = 0.0; if (ink < 0.004) discard; }   /* 관 글자 인쇄: uCoat = 잉크 진하기 */
+  if (uMode == 32) gRoomK = mix(1.0, 0.30, uDark);   /* 칠한 스피커 통 */
   if (uMode == 28) gAmpK = 0.10;
   if (uMode == 29) gAmpK = 0.35;   /* 관 속 쇠붙이 */
   if (uMode == 24) {   /* 우윳빛 유리·네온 관: 마주 보는 가운데가 밝고 가장자리로 갈수록 은은히 어두워짐 */

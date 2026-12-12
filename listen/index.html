@@ -737,7 +737,6 @@ html.jkfloor .jknp{display:block;position:fixed;left:50%;transform:translateX(-5
 .jknp .p{font-size:12.6px;opacity:.6} /* 형 12/12 '곡명 너무 굵고 크다 70%, 연주자 90%' */
 /* 곡명 누르면 목록 (형 12/12) */ .jknp.pick .t{display:inline-block;vertical-align:top;box-sizing:border-box;max-width:100%;position:relative;padding:0 20px;pointer-events:auto;cursor:pointer;outline:none} .jknp.pick .t::after{content:'';position:absolute;right:5px;top:50%;width:6px;height:6px;margin-top:-2px;border:solid #fff;border-width:1.5px 0 0 1.5px;transform:rotate(45deg);opacity:.6} .jknp.pick .t:hover,.jknp.pick .t:focus-visible{opacity:1} .jknp.pick .t:hover::after{opacity:1}
 .lbpop[data-k=trk]{background:rgba(16,13,11,.34);backdrop-filter:blur(7px) saturate(1.15);-webkit-backdrop-filter:blur(7px) saturate(1.15);box-shadow:none;text-shadow:0 1px 3px rgba(0,0,0,.55);left:50%;transform:translateX(-50%);box-sizing:border-box;width:min(440px,80vw);max-height:46vh;padding:6px;gap:1px;align-items:stretch} .lbpop[data-k=trk] button{flex:none;align-items:baseline;gap:10px;padding:5px 10px;border-radius:5px;font-size:13px;line-height:1.35;opacity:.78} .lbpop[data-k=trk] button:hover{opacity:1} .lbpop[data-k=trk] button.on{opacity:1;background:rgba(255,255,255,.12)} .lbpop[data-k=trk] b{flex:none;min-width:20px;font-weight:400;opacity:.6;font-variant-numeric:tabular-nums} .lbpop[data-k=trk] .sh{flex:none;color:#fff;font-size:11px;font-weight:600;letter-spacing:.16em;opacity:.55;padding:10px 10px 4px}
-.views button[data-jk] svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;vertical-align:-4px}
 /* 먼지 덮개 단추 (형 2026-12-06): 켜면 흰 테 */
 .views .skins button[data-lid],.views .skins button[data-lid].on{width:22px;height:22px;padding:0;border-radius:50%;background:#1c1c1e!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);display:grid;place-items:center;overflow:hidden}
 .views .skins button[data-lid].on{box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 0 0 2px rgba(0,0,0,.6),0 0 0 3.5px rgba(255,255,255,.9)}
@@ -754,15 +753,17 @@ html.phone .views .skins button[data-tune]::before{display:none}
 .tunepop .th{width:100%;padding:2px 0 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;text-align:center;color:#fff;opacity:.6}
 html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64px;height:64px}
 /* 튜닝 칸 (형 2026-12-06): 재킷 단추는 보기 칸 단추 모양, 나머지 셋은 색 점과 같은 동그라미 */
-#tune{display:inline-flex;align-items:center;gap:6px}
+#modei button.dim{opacity:.22!important;cursor:default}   /* MOOD 없는 기기·일러스트 (형 12/12) */
+#tune,#moodi{display:inline-flex;align-items:center;gap:6px}
 #tune .tskins{display:inline-flex;align-items:center;gap:8px;padding-right:10px}
-#tune button[data-jk],#tune button[data-jk].on,#tune button[data-ampk],#tune button[data-lampopen]{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);display:grid;place-items:center;color:#fff}   /* 다른 튜닝 단추와 같은 동그라미 */
-#tune button[data-jk] svg,#tune button[data-ampk] svg,#tune button[data-lampopen] svg{fill:none;stroke:currentColor;stroke-width:1.5}   /* 켜짐 테 없음: 그림이 상태 */
-#tune button[data-jk] svg,#tune button[data-ampk] svg,#tune button[data-lampopen] svg{width:15px;height:15px;vertical-align:0}
+#moodi button[data-ampk],#moodi button[data-lampopen],#moodi button[data-spkopen]{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);display:grid;place-items:center;color:#fff}   /* 다른 튜닝 단추와 같은 동그라미 */
+#moodi button[data-ampk] svg,#moodi button[data-lampopen] svg,#moodi button[data-spkopen] svg{fill:none;stroke:currentColor;stroke-width:1.5}   /* 켜짐 테 없음: 그림이 상태 */
+#moodi button[data-ampk] svg,#moodi button[data-lampopen] svg,#moodi button[data-spkopen] svg{width:15px;height:15px;vertical-align:0}
 .lbpop[data-k=lamp] button{outline:none} .lbpop[data-k=lamp]{flex-direction:row;align-items:stretch;gap:4px;padding:6px;max-height:none} .lbpop .lcs{display:flex;flex-direction:column;gap:2px} .lbpop .lts{display:flex;flex-direction:column;gap:2px;padding-right:5px;margin-right:1px;border-right:1px solid rgba(255,255,255,.14)} .lbpop[data-k=lamp] .lts button{width:34px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;opacity:.6} .lbpop[data-k=lamp] .lts button.on,.lbpop[data-k=lamp] .lts button:hover{opacity:1} .lbpop .lts svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round} .lbpop .lsl{width:24px;padding:12px 0;display:flex;justify-content:center;cursor:pointer;touch-action:none;outline:none} .lbpop .lsl b{position:relative;width:4px;border-radius:2px;background:linear-gradient(to top,#fff var(--v),rgba(255,255,255,.22) var(--v))} .lbpop .lsl u{position:absolute;left:50%;bottom:var(--v);width:14px;height:14px;margin:0 0 -7px -7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)} .lbpop .lsl:focus-visible u{box-shadow:0 0 0 2px #16161a,0 0 0 4px #fff} .lbpop[data-k=lamp] button{padding:4px} .lbpop[data-k=lamp] button i{width:22px;height:22px}   /* 스탠드 빛 색 목록: SET 색 목록과 같은 크기 */
-#tune button[data-ampk],#tune button[data-lampopen]{opacity:1}
+#moodi button[data-ampk],#moodi button[data-lampopen],#moodi button[data-spkopen]{opacity:1}
+.lbpop[data-k=spk]{flex-direction:row;gap:2px;padding:6px;max-height:none} .lbpop[data-k=spk] button{outline:none} .lbpop[data-k=spk] button i{width:30px;height:30px} .lbpop[data-k=spk] button:focus-visible{box-shadow:0 0 0 2px #fff}   /* 스피커 색 (형 12/12) */
 .lbpop[data-k=amp]{flex-direction:row;align-items:stretch;gap:0;padding:8px 4px;max-height:none} .lbpop .tg{padding:0 6px;border-left:1px solid rgba(255,255,255,.14)} .lbpop .tg:first-child{border-left:0} .lbpop .tg b{display:block;font:500 10px/1 system-ui,sans-serif;letter-spacing:.08em;color:#fff;opacity:.6;text-align:center;margin-bottom:5px} .lbpop .tg>div{display:flex;gap:2px} .lbpop[data-k=amp] button{width:34px;height:44px;padding:0;border-radius:5px;display:flex;align-items:center;justify-content:center;opacity:.6;outline:none} .lbpop[data-k=amp] button:hover{opacity:1} .lbpop[data-k=amp] button.on{opacity:1;background:rgba(255,255,255,.14)} .lbpop[data-k=amp] button:focus-visible{box-shadow:0 0 0 2px #fff} .lbpop .tg svg{height:36px;width:25px;fill:none;stroke:#fff;stroke-width:1.1;stroke-linecap:round;stroke-linejoin:round} .lbpop .tg svg .f{fill:rgba(255,255,255,.35)} .lbpop .tg svg .r{fill:#a5141a}   /* 앰프·관 고르기 (형 12/12) */
-#tune{gap:8px;padding-left:12px}
+#tune,#moodi{gap:8px;padding-left:12px} #moodi{padding-right:12px}
 .lbpop .lbmore{position:sticky;bottom:-8px;margin:-4px -8px -8px;width:calc(100% + 16px);min-height:34px;flex:none;display:grid;place-items:center;border-radius:0 0 7px 7px;background:linear-gradient(rgba(22,22,24,0),rgba(22,22,24,.96) 45%);color:#fff;opacity:.85;transition:opacity .2s}
 .lbpop .lbmore svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
 .lbpop .lbmore.end{opacity:0;pointer-events:none}
@@ -799,8 +800,6 @@ html:not(.phone) .views .skins button[data-tlopen],html:not(.phone) .views .skin
 html:not(.phone) .views .skins button[data-tsopen],html:not(.phone) .views .skins button[data-tsopen].on{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223.5%22%20y%3D%226.5%22%20width%3D%2217%22%20height%3D%2211%22%20rx%3D%221.5%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2212.5%22%20r%3D%221.4%22%20fill%3D%22none%22/%3E%3Ccircle%20cx%3D%2215%22%20cy%3D%2212.5%22%20r%3D%221.4%22%20fill%3D%22none%22/%3E%3C/svg%3E")!important}
 
 /* 형 2026-12-10 '왼쪽 아이콘만 색·크기 다름 → 통일': 재킷 바닥 단추도 옆 튜닝 단추와 같은 28px 어두운 동그라미·흰 선 18px, 흐리게 하지 않음 */
-html:not(.phone) #tune .v-jk{width:28px!important;height:28px!important;min-width:28px!important;border-radius:50%!important;background:rgba(20,20,22,.6)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.22)!important;opacity:1!important;display:inline-grid!important;place-items:center!important;padding:0!important;border:0!important}
-html:not(.phone) #tune .v-jk svg{width:18px!important;height:18px!important;fill:none!important;stroke:#fff!important;stroke-width:1.5!important;opacity:1!important}
 
 .info .np .cp{font-size:13px;line-height:1.35;opacity:.7;margin:2px 0 3px}.info .np .cp:empty{display:none} /* 형 2026-12-11: 작곡가 전체 이름 (Wolfgang Amadeus Mozart) */
 
@@ -975,6 +974,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=acb57ac8c4"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=bd9a1e2056"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
