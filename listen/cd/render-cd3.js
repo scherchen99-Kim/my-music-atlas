@@ -170,6 +170,28 @@ export class Cd3Renderer {
   volPos(k) { const [y, z] = T.VOL[k]; return [sideX(y) + 0.0018, y, z]; }
   lidQuad() { const M = this._lidM || G.ident(), a = T.A - 0.012, b = T.B - 0.012, z = T.TOP; return [[-a, -b], [a, -b], [a, b], [-a, b]].map(([x, y]) => [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]); }
 
+  /* 헤드폰 (형 12/12 데논 스타일 + 우리 로고): tools/headphone-blender.py 로 깎은 amp/headphone.glb — 무드를 처음 켤 때 한 번 읽음 */
+  _hpItems() { const gl = this.gl, base = this.base, Z = T.FLOOR, off = [0, 0, 0];
+    if (!this._hp) { this._hp = { g: null };
+      import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../amp/headphone.glb?v=1', import.meta.url).href)).then((parts) => { this._hp.g = parts.map((p) => [p.mat.name, G.mesh(gl, p.data)]); }).catch((e) => console.warn('headphone', e)); }
+    if (!this._hp.g) return [];
+    const M = this._hp.M = this._hp.M || G.chain(G.T(0.228, 0.015, Z), G.Rz(-62 * Math.PI / 180)), w = (q) => [M[0] * q[0] + M[4] * q[1] + M[12], M[1] * q[0] + M[5] * q[1] + M[13], q[2] + Z];
+    if (!this._hp.c) { const { smoothPath, ribbon, loose } = base.wire, rb = 0.0012, rm = 0.0016, fb = Z + rb + 0.0001, fm = Z + rm + 0.0001, jy = T.JACK[0], jz = T.JACK[1], jx = -this._jx, Lp = base._lampP;
+      const a = w([0.05475, -0.0665, 0.0685]), a2 = w([0.05383, -0.0769, 0.0710]), b = w([-0.05475, -0.0665, 0.0685]), b2 = w([-0.05383, -0.0769, 0.0710]), Y = [0.108, 0.118], Y0 = [0.117, 0.104];
+      const pa = smoothPath([a, a2, [0.166, -0.0745, Z + 0.067], [0.148, -0.0755, Z + 0.048], [0.130, -0.068, Z + 0.021], [0.115, -0.050, Z + 0.005], [0.108, -0.024, fb], [0.108, 0.008, fb], [0.114, 0.044, fb], [0.119, 0.078, fb], [Y0[0] + 0.001, Y0[1], fm], [Y[0] + 0.0015, Y[1], fm]], 14, fb);
+      const pb = smoothPath([b, b2, [b2[0] - 0.012, b2[1] - 0.001, Z + 0.067], [b2[0] - 0.025, b2[1] + 0.004, Z + 0.046], [b2[0] - 0.034, b2[1] + 0.017, Z + 0.018], [b2[0] - 0.036, b2[1] + 0.034, Z + 0.004], [0.101, 0.078, fb], [0.109, 0.093, fb], [Y0[0] - 0.003, Y0[1], fm], [Y[0] - 0.0015, Y[1], fm]], 14, fb);
+      const pm = smoothPath([[Y0[0], Y0[1], fm], [Y[0], Y[1], fm], [0.082, 0.146, fm], [0.020, 0.160, fm], [-0.055, 0.146, fm], [-0.103, 0.098, fm], [-0.117, 0.040, fm], [-0.1165, -0.004, fm], [jx - 0.0375, jy + 0.003, fm + 0.004], [jx - 0.0290, jy, jz], [jx - 0.0200, jy, jz]], 16, fm);
+      const X = (pr, x) => { const d = G.alongX(G.lathe(pr, 24)); for (let i = 0; i < d.length; i += 6) { d[i] = x - d[i]; d[i + 1] = jy - d[i + 1]; d[i + 2] += jz; d[i + 3] = -d[i + 3]; d[i + 4] = -d[i + 4]; } return d; };   /* 왼쪽으로 나오는 플러그 (z축 반 바퀴) */
+      const sp = G.mesh(gl, G.tube([[Y0[0] + 0.0012, Y0[1] - 0.003, fm + 0.0012], [Y0[0], Y0[1], fm + 0.0012], [Y[0], Y[1], fm + 0.0012], [Y[0] - 0.003, Y[1] + 0.003, fm + 0.0012]], 0.0030, 18));
+      const blob = (cx, cy, rx, ry, an, k) => { const o = [], n = 36, c = Math.cos(an), s = Math.sin(an), P = (i) => { const t = i / n * 2 * Math.PI, x = rx * Math.cos(t), y = ry * Math.sin(t); return [cx + c * x - s * y, cy + s * x + c * y, Z + 0.0004, 1, k, 0]; }; for (let i = 0; i < n; i++) o.push(cx, cy, Z + 0.0004, 0, k, 0, ...P(i), ...P(i + 1)); return G.mesh(gl, new Float32Array(o)); };   /* 닿은 자리 부드러운 그늘 */
+      const an = -62 * Math.PI / 180, ca = w([0.062, 0.006, 0]), cb = w([-0.062, 0.006, 0]), low = (p) => p.filter((q) => q[2] < Z + 0.011) /* 공중에 뜬 부분은 그림자가 멀리 엉뚱한 데 떨어져서 뺌 */, bp = []; for (let k = 0; k <= 10; k++) { const t = Math.PI * (0.10 + 0.80 * k / 10), q = w([0.068 * Math.cos(t), 0.096 + 0.058 * Math.sin(t), 0]); bp.push([q[0], q[1], Z + 0.010]); }
+      this._hp.c = { cord: G.mesh(gl, G.merge(G.tube(pa, rb, 10), G.tube(pb, rb, 10), G.tube(loose(pm, 4.3, 0.004, fm), rm, 10))), sp, plug: G.mesh(gl, G.merge(X([[0, 0.0002], [0.0032, 0.0002], [0.0032, 0.0150], [0.0027, 0.0160], [0.0019, 0.0225], [0, 0.0225]], jx))), band: G.mesh(gl, X([[0.0030, 0.0050], [0.0035, 0.0052], [0.0035, 0.0070], [0.0030, 0.0072]], jx)),
+        sh: [blob(ca[0], ca[1], 0.034, 0.052, an, 0.75), blob(cb[0], cb[1], 0.034, 0.052, an, 0.75), ...bp.map((q) => blob(q[0], q[1], 0.026, 0.026, 0, 0.30)), G.mesh(gl, G.merge(ribbon(low(pa), rb, Z, Lp), ribbon(low(pb), rb, Z, Lp), ribbon(low(loose(pm, 4.3, 0.004, fm)), rm, Z, Lp)))] }; }
+    base._xSh = this._hp.c.sh;
+    const LOOK = { Wood: [[1, 1, 1], 0.30, 0, 17, [0.9, 1.3]], Alu: [[0.80, 0.80, 0.82], 0.28, 1, 0, [0.5, 2.2], [0.035, 0.034, 0.033]], Leather: [[0.020, 0.020, 0.021], 0.46, 0, 18, [0.25, 0.9]], Cloth: [[0.006, 0.006, 0.006], 0.95, 0, 0, null], Black: [[0.012, 0.012, 0.013], 0.4, 0, 0, [0.3, 0.8]], Red: [[0.62, 0.015, 0.012], 0.35, 0, 0, [0.4, 1.0], [0.07, 0.002, 0.001]], Thread: [[0.07, 0.07, 0.072], 0.7, 0, 0, null], 'Logo silver': [[0.80, 0.80, 0.81], 0.35, 0, 0, [0.5, 1.4], [0.16, 0.155, 0.15]]   /* 어두운 방에서도 로고가 읽히게 살짝 밝힘 */ };
+    const it = this._hp.g.map(([n, me]) => { const L = LOOK[n] || LOOK.Black; return [me, M, L[0], L[1], L[2], L[3], L[5] || off, L[4]]; }), c = this._hp.c, I = G.ident();
+    it.push([c.cord, I, [0.030, 0.030, 0.032], 0.6, 0, 14, off, null], [c.sp, I, [0.014, 0.014, 0.015], 0.4, 0, 0, off, [0.3, 0.8]], [c.plug, I, [0.014, 0.014, 0.015], 0.4, 0, 0, off, [0.3, 0.8]], [c.band, I, [0.74, 0.74, 0.76], 0.28, 1, 0, off, [0.5, 1.3]]);
+    return it; }
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, { MID, TOP, WELL } = T;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -201,19 +223,21 @@ export class Cd3Renderer {
       [cd.m.edge, spin, [0.55, 0.56, 0.58], 0.2, 1, 0, off],
     ];
     const toon = +(st.toon || 0);
+    const LV = st.amp && base.lvpAt ? base.lvpAt(0.10) : base.lvp;   /* 무드: 그림자 지도를 오른쪽으로 옮겨 헤드폰 그림자가 끝에서 안 잘리게 */
     // 1. 그림자
-    const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
+    const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LV);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     const CX = st.amp ? [-0.178, -0.085] : -0.20;
     base.roomFor(items, st, { key: 'cd3', fz: T.FLOOR, box: [-T.A, -T.B, T.BOTTOM, T.A, T.B, T.TOP], noAmp: true, noSpk: true });   /* 무드: 휴대용이라 스탠드 + 케이스만 (형 12/12) */
+    if (st.amp && base._lampP) items.push(...this._hpItems());   /* 헤드폰 (형 12/12) */
     items.push(...cd.caseItems(st, CX, T.FLOOR, cd.CD.R * T.DISC_S / 0.060));
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor), [cd.m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
-    let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0); base.roomTex(u, st); gl.uniform4f(u.uFoot, 0, 0, T.A, T.B);
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LV); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
+    let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0); base.roomTex(u, st); if (st.amp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, base.woodTex('walnut')); gl.activeTexture(gl.TEXTURE0); } gl.uniform4f(u.uFoot, 0, 0, T.A, T.B);
     gl.uniform1f(u.uWoodOn, 0); gl.activeTexture(gl.TEXTURE3);
     if (st.mono) monoItems(items, st.mono, m.floor, [m.shell, m.well, m.wfloor], []);
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {

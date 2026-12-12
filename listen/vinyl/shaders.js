@@ -189,6 +189,13 @@ void main() {
     float fine = hash(vec2(floor(t * 9.0), floor(q.z * 0.2 + q.x * 0.2)));
     alb *= 0.74 + 0.30 * g + 0.08 * fine; rough = 0.55 + 0.15 * (1.0 - g);
   }
+  if (uMode == 17) {   /* 형 12/12 헤드폰 나무 컵: 호두나무 사진, 물건 기준 자리(놓인 각도가 바뀌어도 결이 따라감) */
+    vec3 lp = transpose(mat3(uM)) * (vP - uM[3].xyz); vec2 wuv = vec2(lp.y, lp.z * 1.15 + lp.x * 0.45) / 0.17 + vec2(0.36, 0.62);
+    vec3 wc = texture(uWood2, wuv).rgb; alb = pow(wc, vec3(2.0)) * vec3(2.3, 1.75, 1.40); rough = 0.30;
+  } else
+  if (uMode == 18) {   /* 헤드폰 가죽: 잔 알갱이 결 */
+    vec3 q = (transpose(mat3(uM)) * (vP - uM[3].xyz)) * 1500.0; float n0 = vnoise(q.xy + q.z * 0.7), n1 = vnoise(q.yz * 1.7 + q.x); alb *= 0.82 + 0.36 * n0 * n1 + 0.1 * n1; rough = 0.42 + 0.16 * n0;
+  } else
   if (uMode == 14) {   /* 형 12/12 RCA: 파란 엮음 (구리 실 없이, 지그재그 결) */
     float k = 2100.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k + 0.8), w = max(smoothstep(0.0, 0.8, a1), smoothstep(0.0, 0.8, a2));
     alb *= 0.35 + 1.0 * w; rough = mix(0.80, 0.45, w);
