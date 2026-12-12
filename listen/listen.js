@@ -19,8 +19,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=51'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=102'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=52'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=103'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -846,8 +846,10 @@ function devNote() { /* '이 기기'를 골라 둔 채 스트리밍·폴더 앨�
   let d = $('aptoast'); if (!d) { d = document.createElement('div'); d.id = 'aptoast'; d.className = 'aptoast'; document.body.appendChild(d); }
   d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under External DAC.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
   d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
-async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return; devNote();
-  const zone = (now && (now.selected || now.zone)) || ''; parked = false; power = true;
+async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
+  const zone = (now && (now.selected || now.zone)) || '';
+  if (!DEMO && !AM && !ATLAS && LOCZ.test(zone) && window.apAlbumKind().kind !== 'file' && (album.kind === 'roon' || album.pend || album.roonAlbum)) { hold = null; playWait = null; parked = true; power = false; needWhy = 'localzone'; needNote(); return; }   /* 형 12/12 'D10 DAC 추가했더니 앨범을 찾지 못했다고': 'Mac · D10s'는 이 컴퓨터 직접 출력이라 Roon 음반을 못 틂 → 15초 기다려 엉뚱한 말 하지 말고 바로 진짜 이유 */
+  devNote(); parked = false; power = true;
   hold = { idx, frac, until: Date.now() + 20000 }; // Roon이 실제로 그 위치를 알려 줄 때까지 바늘은 놓은 자리
   { const t = rec.tr[idx - (rec.off || 0)]; if (deck === 'lp' && t) hold.al = alphaForRadius(grooveRadius(rec.rec.rTab, t.theta0 + Math.max(0.5, frac * (t.theta1 - t.theta0)))); }   /* 붙잡는 자리 = 고른 곡·위치 (그때 바늘이 어디 있었든) */
   const w = where();
@@ -865,12 +867,14 @@ async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return; dev
 }
 // 바늘을 드는 순간 소리가 끊김 (형 2026-11-28: 최대한 아날로그처럼)
 // 안 될 때는 원인별로 바로 할 일 한 줄만 (형 2026-11-29)
+const LOCZ = /^(Mac|PC|Computer) · /;   /* 이 컴퓨터 직접 출력 이름 (connect localplay PREFIX) */
 let needWhy = 'off', playWait = null; /* 재생을 눌렀는데 음악이 안 바뀌면 바늘을 돌려놓고 한 줄 안내 (형 2026-11-29) */
 function needNote() { const n = $('need'); if (!n) return;
   const M = { off: ['The connector app is not running', "Open 'The Classical Atlas Roon' from Applications. If you don't have it, download and install it.", true],
     roon: ['Allow access in Roon', "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.", false],
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
     zone: ['Choose where to play', 'Open Settings › Output › External DAC and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
+    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it from the Roon list in Settings › Output › External DAC.', false],
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
