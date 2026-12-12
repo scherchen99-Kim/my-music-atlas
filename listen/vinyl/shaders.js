@@ -283,7 +283,7 @@ void main() {
   vec3 N = normalize(vN), V = normalize(uEye - vP);
   vec3 Tw = normalize(mat3(uM) * vec3(-sin(phi), cos(phi), 0.0));
   float px = fwidth(vQ.x) + fwidth(vQ.y), sh = mix(shadow(vP, N), 1.0, uDark), key = sh * pool(vP);
-  vec3 c, va = uVc.rgb;   /* va = 판 그림·무늬 색 (일러스트에서도 씀) */
+  vec3 c, va = uVc.rgb, c0 = vec3(0.0); float cov0 = 0.0;   /* va = 판 그림·무늬 색 (일러스트에서도 씀) */
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
     if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114)));   /* 한 색 모드: 라벨도 그 색의 명암만 */
@@ -338,7 +338,7 @@ void main() {
         float vein = 1.0 - smoothstep(0.0, 0.035, abs(w - 0.5) - 0.012);
         alb = mix(uVc.rgb, uVc2, clamp(0.9 * vein + 0.55 * smoothstep(0.58, 0.72, w), 0.0, 1.0));
       }
-      va = alb; gAmb = 0.3; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - 0.62 * cover) + (groove - vec3(0.0016)) * cover * 1.6; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
+      va = alb; c0 = groove * cover; cov0 = cover; gAmb = 0.3; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - 0.62 * cover) + (groove - vec3(0.0016)) * cover * 1.6; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
     }
     vec2 cell = floor(vQ / 4e-4);                              // dust specks
     if (hash(cell) < uDust * 0.0016) c += 0.05 * (0.3 + key) * (1.0 - smoothstep(0.0, 6e-5 + px, length(vQ / 4e-4 - cell - 0.5) * 4e-4));
@@ -348,5 +348,9 @@ void main() {
   if (uClear > 2.5) discard; if (uClear > 1.5) { o = vec4(clamp(vec3(uShSoft > 1.5 ? 0.62 : 0.16) + tone(c) * 1.6, 0.0, 1.0), 1.0); return; }   /* LP 2는 판을 덜 눌러 밑 기계가 비침 */   /* 곱하기(멀티플라이) 판: 밑에 비치는 것을 어둡게 누름, 홈 반사는 덜 눌러 결이 보임 (형 12/9) */
   bool pic = uVc.a > 0.5;   /* 형 12/12 '무드 때에는 조명 때문에 그림이 묻힘': 색·그림 판은 조명이 회색 막으로 덮지 않고 그 그림 색을 비춤 (라벨과 같은 방식) */
   c = c * (1.0 - uDark) + ampLight(vP, N, normalize(uEye - vP), vec3(0.04), pic ? va : vec3(0.008), 0.28) + lampLight(vP, N, normalize(uEye - vP), vec3(0.012), pic ? va : vec3(0.13), 0.55)   /* 형 12/12 '진공관 쪽처럼 조명 가까운 쪽이 더 밝게': 앞에 맺히던 반짝임은 줄이고 거리 밝기 위주 */;   /* 형 12/12 '조명 불빛이 LP 판 위에 은은하게' */   /* 판: 무드에 어두워지고 관 불빛이 홈 위에 은은히 */
+  if (pic && uDark > 0.001 && uToon < 0.5) {   /* 형 12/12 '흰색 판인데 갈색, 라벨과 다르네': 무드에서 그림 판도 라벨(종이)과 똑같이 빛을 받음. 홈은 결만 살짝 눌러 보이게 */
+    vec3 gl0 = max(c0 - vec3(0.0016), vec3(0.0)); gAmb = 0.9; vec3 q = shade(vP, N, va, 0.6, 0.0, 1.0); gAmb = 0.0;
+    float cv = r < 0.1492 ? cov0 : 0.0; q = q * (1.0 - 0.16 * cv) + gl0 * (1.0 - uDark) * 1.1;
+    c = mix(c, q, clamp(uDark / 0.9, 0.0, 1.0)); }
   o = vec4(tone(c), uClear > 0.5 ? 0.62 : 1.0);   /* 투명 기기 (형 2026-12-09 '판도 투명'): 판 몸통만 비침, 종이 라벨은 그대로 */
 }`;
