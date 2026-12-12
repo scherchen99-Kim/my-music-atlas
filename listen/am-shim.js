@@ -17,7 +17,7 @@ const SDK = 'https://js-cdn.music.apple.com/musickit/v3/musickit.js';
 let mk = null, mkP = null, devTok = '';
 /* 아이폰 앱 안 (형 2026-12-07): 웹 로그인 창 대신 아이폰에 로그인된 Apple Music 계정으로 '허용'만 → 앱이 사용자 토큰을 넘겨줌 */
 const NAU = () => window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apAuth;
-const natTok = (dev, ask) => new Promise((res) => { const t = setTimeout(() => res(''), ask ? 120000 : 5000); window.__apMUTDone = (tok) => { clearTimeout(t); res(tok || ''); }; try { NAU().postMessage({ dev, ask }); } catch (e) { clearTimeout(t); res(''); } });
+let tokBusy = 0; const natTok = (dev, ask) => new Promise((res) => { let done = false; const fin = (tok) => { if (done) return; done = true; tokBusy--; clearTimeout(t); res(tok || ''); }; tokBusy++; const t = setTimeout(() => fin(''), ask ? 120000 : 5000); window.__apMUTDone = (tok) => fin(tok); try { NAU().postMessage({ dev, ask }); } catch (e) { fin(''); } });
 const useTok = (m, t) => { if (!t) return false; try { m.musicUserToken = t; } catch (e) {} /* 형 2026-12-09: MusicKit 3.2646 은 storekit 이 없어 허용 열쇠가 안 꽂히고 로그인 창이 떴음 → musicUserToken 에 직접 */ if (!m.isAuthorized) { try { m.storekit.userToken = t; } catch (e) {} } return !!m.isAuthorized; };
 const loadMK = () => mkP || (mkP = (async () => {
   const tk = await real(TOKEN, { cache: 'no-store' }).then((r) => r.json());
@@ -25,6 +25,7 @@ const loadMK = () => mkP || (mkP = (async () => {
   if (!window.MusicKit || !window.MusicKit.configure) await new Promise((ok) => document.addEventListener('musickitloaded', ok, { once: true }));
   mk = await window.MusicKit.configure({ developerToken: tk.token, app: { name: 'Analog Play', build: '1' }, suppressErrorDialog: true /* Apple 기본 오류 창(영어 'The request is not allowed…') 끔 — 소리 막힘은 우리 'Tap once for sound' 안내로 (형 2026-12-08) */ }); try { const sv = +localStorage.getItem('apVol'); mk.volume = localStorage.getItem('apVol') != null && sv >= 0 && sv <= 100 ? sv / 100 : 0.6; } catch (e) {}   /* 형 2026-12-10 '볼륨 기억, 매번 풀로 떠서 깜짝': 마지막 볼륨으로 시작 (없으면 60) */ devTok = tk.token;
   if (NAU() && !mk.isAuthorized) useTok(mk, await natTok(tk.token, false));   /* 이미 허용했으면 묻지 않고 바로 */
+  if (NAU() && !window.__apReTok) { window.__apReTok = 1; const re = async () => { if (mk && !mk.isAuthorized && devTok && !tokBusy) /* 로그인 묻는 중이면 겹치지 않게 */ useTok(mk, await natTok(devTok, false)); }; addEventListener('online', re); document.addEventListener('visibilitychange', () => { if (!document.hidden) re(); }); setInterval(() => { if (mk && !mk.isAuthorized) re(); }, 15000); }   /* 형 2026-12-12 '와이파이 → LTE 가면 로그인 해제': 처음에 열쇠를 못 받았으면 망이 돌아올 때·앱이 앞으로 올 때·15초마다 다시 받음 */
   return mk;
 })().catch((e) => { mkP = null; throw e; }));
 /* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
