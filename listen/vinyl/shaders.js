@@ -70,6 +70,8 @@ vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
     float h = max(ampBox(o, d, uAmpO + vec3(-0.130, -0.182, 0.0), uAmpO + vec3(0.130, 0.180, 0.0665)), ampBox(o, d, uAmpO + vec3(-0.117, 0.019, 0.0665), uAmpO + vec3(0.117, 0.171, 0.181)));
     h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); vis += 1.0 - h; }
   vis *= 0.25; if (vis <= 0.0) return vec3(0.0);
+  float dt = min(length(P.xy - uAmpL.xy + vec2(0.061, 0.0)), length(P.xy - uAmpL.xy - vec2(0.061, 0.0)));
+  if (P.z > uAmpO.z + 0.074) vis *= mix(0.5, 1.0, smoothstep(0.022, 0.040, dt));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
   return vis * 
   brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30))   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */ * vec3(1.0, 0.32, 0.06) * uAmpL.w / (1.0 + d2 / 0.008);
 }
@@ -327,6 +329,6 @@ void main() {
   }
   if (uToon > 0.5 && uToon < 1.5) c = toonShade(vP, N, uVc.a > 0.5 ? uVc.rgb : vec3(0.012), 1.0); /* 일러스트: 판은 고른 한 면 (색 판이면 그 색) */
   if (uClear > 2.5) discard; if (uClear > 1.5) { o = vec4(clamp(vec3(uShSoft > 1.5 ? 0.62 : 0.16) + tone(c) * 1.6, 0.0, 1.0), 1.0); return; }   /* LP 2는 판을 덜 눌러 밑 기계가 비침 */   /* 곱하기(멀티플라이) 판: 밑에 비치는 것을 어둡게 누름, 홈 반사는 덜 눌러 결이 보임 (형 12/9) */
-  c = c * (1.0 - uDark) + ampLight(vP, N, normalize(uEye - vP), vec3(0.04), vec3(0.008), 0.28) + lampLight(vP, N, normalize(uEye - vP), vec3(0.04), vec3(0.008), 0.28);   /* 판: 무드에 어두워지고 관 불빛이 홈 위에 은은히 */
+  c = c * (1.0 - uDark) + ampLight(vP, N, normalize(uEye - vP), vec3(0.04), vec3(0.008), 0.28) + lampLight(vP, N, normalize(uEye - vP), vec3(0.05), vec3(0.030), 0.24);   /* 형 12/12 '조명 불빛이 LP 판 위에 은은하게' */   /* 판: 무드에 어두워지고 관 불빛이 홈 위에 은은히 */
   o = vec4(tone(c), uClear > 0.5 ? 0.62 : 1.0);   /* 투명 기기 (형 2026-12-09 '판도 투명'): 판 몸통만 비침, 종이 라벨은 그대로 */
 }`;
