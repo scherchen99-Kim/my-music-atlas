@@ -19,8 +19,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=55'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=106'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=56'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=107'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -868,7 +868,7 @@ window.apRoonNow = () => (!DEMO && !AM && now && now.ok && now.state === 'playin
 function autoOut() { const p = window.apRoonNow(); if (!p) return; try { if (localStorage.getItem('apOut') === 'roon' || localStorage.getItem('apOutPin') === p.key) return; localStorage.setItem('apOut', 'roon'); } catch (e) { return; } dispatchEvent(new CustomEvent('apout')); }
 function devNote() { /* '이 기기'를 골라 둔 채 스트리밍·폴더 앨범을 틀면: 실제로 어디서 나오는지 한 줄 (형 2026-12-05) */ let out = ''; try { out = localStorage.getItem('apOut') || ''; } catch (e) {} if (out === 'roon') return; const k = window.apAlbumKind(); if (k.kind !== 'roon') return; /* 스트리밍만 (형 2026-12-06) */
   let d = $('aptoast'); if (!d) { d = document.createElement('div'); d.id = 'aptoast'; d.className = 'aptoast'; document.body.appendChild(d); }
-  d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under External DAC.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
+  d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under DAC output.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
   d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
 async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
   const zone = (now && (now.selected || now.zone)) || '';
@@ -897,11 +897,11 @@ function needNote() { const n = $('need'); if (!n) return;
   const M = { off: ['The connector app is not running', "Open 'The Classical Atlas Roon' from Applications. If you don't have it, download and install it.", true],
     roon: ['Allow access in Roon', "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.", false],
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
-    zone: ['Choose where to play', 'Open Settings › Output › External DAC and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
+    zone: ['Choose where to play', 'Open Settings › Output › DAC output and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
     connoff: ['Analog Play Connect is not running.', 'Open Analog Play Connect on your computer, then play again.', false],
     roonoff: ['Roon is not connected.', 'Check that Roon is on. In Roon, open Settings → Extensions and enable Analog Play.', false],
     zonegone: ['The chosen output is not available', 'Check that it is on and connected, or choose another in Settings › Output.', false],
-    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it in Settings › Output › External DAC.', false],
+    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it in Settings › Output › DAC output.', false],
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
