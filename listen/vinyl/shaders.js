@@ -340,6 +340,11 @@ void main() {
     float nv = max(dot(N, V), 0.0); vec3 c = alb * (base + 1.7 * top + 1.3 * strip + 0.9 * side) + alb * 0.04 * nv;
     c *= mix(uShSoft > 1.5 ? 0.88 : 0.62, 1.0, mix(shadow(vP, N), 1.0, uDark));   /* LP 2는 기계가 판 바로 밑이라 그림자 덜 (형 12/10) */   /* 크롬 부품도 그림자를 받음 (형 12/9 '다른 부품은 그림자 없어 어색') */
     o = vec4(tone(c * (1.0 - uDark)), 1.0); return; }   /* 거울 쇠: 검정·흰 반사 줄무늬가 또렷하게 */
+  if (uGlass > 1.1 && uGlass < 1.5) {   /* 진공관 유리 (형 12/13 '경계가 자연스러워야 하는데 선으로 테두리를 그린 거 같아'): 예전엔 가장자리에 늘 같은 흰 선을 더했음. 이제 둥글게 휘는 만큼 넓고 옅게, 빛이 닿는 쪽만 밝고 맨 끝은 어둠에 묻힘 */
+    vec3 N1 = normalize(vN), V = normalize(uEye - vP); if (dot(N1, V) < 0.0) N1 = -N1; float e = 1.0 - max(dot(N1, V), 0.0), band = pow(e, 2.6) * (1.0 - 0.80 * smoothstep(0.80, 1.0, e));
+    vec3 li = lampLight(vP, N1, V, vec3(0.04), vec3(1.0), 0.25) + ampLight(vP, N1, V, vec3(0.04), vec3(1.0), 0.25) * 0.05; li = min(li, vec3(0.25));
+    vec3 g = env(reflect(-V, N1), 0.06) * (0.10 + 0.30 * band) * (1.0 - uDark) + (vec3(0.030, 0.029, 0.028) + li * 0.22) * band;
+    o = vec4(tone(g), clamp(0.03 + 0.34 * band, 0.0, 0.5)); return; }
   if (uGlass > 0.5) { vec3 V = normalize(uEye - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0); vec3 g = env(reflect(-V, N), 0.02) * (0.10 + 0.9 * fr) + vec3(0.85) * smoothstep(0.75, 1.0, 1.0 - nv); float a0 = 0.035;
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
     o = vec4(tone(g * (1.0 - uDark)), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
