@@ -185,6 +185,10 @@ void main() {
     float fine = hash(vec2(floor(t * 9.0), floor(q.z * 0.2 + q.x * 0.2)));
     alb *= 0.74 + 0.30 * g + 0.08 * fine; rough = 0.55 + 0.15 * (1.0 - g);
   }
+  if (uMode == 14) {   /* 형 12/12 RCA: 파란 엮음 (구리 실 없이, 지그재그 결) */
+    float k = 2100.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k + 0.8), w = max(smoothstep(0.0, 0.8, a1), smoothstep(0.0, 0.8, a2));
+    alb *= 0.35 + 1.0 * w; rough = mix(0.80, 0.45, w);
+  } else
   if (uMode == 13) {   /* 형 12/12 엮은 선(브레이드) 질감: 사선 두 방향 결이 엇갈림 */
     float k = 1800.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k * 1.1 + 1.3), w = max(smoothstep(0.1, 0.9, a1), smoothstep(0.1, 0.9, a2));
     float cu = smoothstep(0.55, 0.95, a2) * step(0.0, sin((vP.x + vP.y + vP.z) * 260.0));   /* 형 12/12 사진: 검정 엮음 사이로 구리색 실 무늬 */
