@@ -2189,8 +2189,8 @@ function pdPick(done, k) { k = isPh(k) || isTph(k) ? k : 'photo'; const inp = do
   inp.click(); }
 pdApply();
 const vcStyle = (k) => '--vcb:' + (VC_BG[k] || VC_BG.black);
-const VC_BASE = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'], ['swirl', 'Swirl'], ['spiral', 'Spiral'], ['mimi', 'Mimi'], ['zoe-violin', 'Violinists'], ['zoe-neon', 'Neon rings'], ['zoe-lotus', 'Lotus'], ['zoe-sax', 'Saxophonists']], vcList = () => VC_BASE.concat(phSlots().map((k) => [k, 'My photo']));
-let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG && (!isPh(v) || PHU[v]) ? v : 'black'; } catch (e) { return 'black'; } })();
+const VC_BASE = [['black', 'Black'], ['red', 'Red'], ['blue', 'Blue'], /* 형 2026-12-12: 노랑·흰색·마블 뺌 — 되살리려면 ['yellow', 'Yellow'], ['white', 'White'], ['marble', 'Marble'] 를 파랑 뒤에 */ ['swirl', 'Swirl'], ['spiral', 'Spiral'], ['mimi', 'Mimi'], ['zoe-violin', 'Violinists'], ['zoe-neon', 'Neon rings'], ['zoe-lotus', 'Lotus'], ['zoe-sax', 'Saxophonists']], vcList = () => VC_BASE.concat(phSlots().map((k) => [k, 'My photo']));
+let lpVc = (() => { try { const v = localStorage.getItem('alListenLpVc'); return v in VC_BG && (VC_BASE.some((r) => r[0] === v) || isPh(v)) && (!isPh(v) || PHU[v]) ? v : 'black'; } catch (e) { return 'black'; } })();
 pdTex();
 function setLpVc(v) { if (isPh(v) && (!PHU[v] || lpVc === v) && !setLpVc.inPick) { setLpVc.inPick = 1; pdPick(null, v); setLpVc.inPick = 0; return; } /* 빈 칸 = 새 사진, 고른 사진을 다시 누르면 바꾸기 */ lpVc = v in VC_BG ? v : 'black'; try { localStorage.setItem('alListenLpVc', lpVc); } catch (e) {} if (typeof skinDots === 'function') skinDots();  pdTex(); zoeSide(); }
 function zoeSide() { const z = lpVc.startsWith('zoe-') || lpLabel.startsWith('zoe-'); if (zoeSide.z === z) return; zoeSide.z = z; setNoSide(z); try { renderer.setLabel(['']); } catch (e) {} }   /* 착시 판·라벨엔 A·B 표시 없음 */
