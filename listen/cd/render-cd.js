@@ -414,7 +414,7 @@ export class CdRenderer {
   }
 
   // st: { skin, spin (radians), knob (radians), lit (0..1 display brightness), az, el, ... same camera fields as the turntable }
-  draw(st) {
+  draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const CX = [-0.302, -0.130];   /* 무드: 케이스는 스탠드 앞쪽 */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), [dx, dy] = CD.D;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);

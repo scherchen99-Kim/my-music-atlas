@@ -185,7 +185,7 @@ export class Cd2Renderer {
   lidQuad() { const M = this._lidM || G.ident(), [l0, m0, l1, m1] = T.LID, z = T.TOP; return [[l0, m0], [l1, m0], [l1, m1], [l0, m1]].map(([x, y]) => [M[0] * x + M[4] * y + M[8] * z + M[12], M[1] * x + M[5] * y + M[9] * z + M[13], M[2] * x + M[6] * y + M[10] * z + M[14]]); }
 
   // st: { finish (TAPE_FIN 항목), lid 0..1 (열림), discUp, spin, smear, knob, press, lit, toon, camera fields }
-  draw(st) {
+  draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, FY = this.FY, TP = T.TOP;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.02] });

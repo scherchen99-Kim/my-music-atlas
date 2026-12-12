@@ -516,7 +516,7 @@ export class TapeRenderer {
   setDisplay() {}                                                               // 숫자 표시창 없음 (형 2026-11-29: 디지털 냄새)
 
   // st: { finish, q (0..1 how far through the album), spinL, spinR (radians), playing, press, knob, lit, camera fields }
-  draw(st) {
+  draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), T = TAPE, Y0 = T.Y0;
     const dpr = Math.min(2, window.devicePixelRatio || 1) /* 아이폰도 2배 (형 2026-12-07 '톱니 느낌') — 예전 1.5 */, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }

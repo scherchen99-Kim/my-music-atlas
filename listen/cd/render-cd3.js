@@ -192,7 +192,7 @@ export class Cd3Renderer {
     const it = this._hp.g.map(([n, me]) => { const L = LOOK[n] || LOOK.Black; return [me, M, L[0], L[1], L[2], L[3], L[5] || off, L[4]]; }), c = this._hp.c, I = G.ident();
     it.push([c.cord, I, [0.030, 0.030, 0.032], 0.6, 0, 14, off, null], [c.sp, I, [0.014, 0.014, 0.015], 0.4, 0, 0, off, [0.3, 0.8]], [c.plug, I, [0.014, 0.014, 0.015], 0.4, 0, 0, off, [0.3, 0.8]], [c.band, I, [0.74, 0.74, 0.76], 0.28, 1, 0, off, [0.5, 1.3]]);
     return it; }
-  draw(st) {
+  draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, { MID, TOP, WELL } = T;
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.064] });

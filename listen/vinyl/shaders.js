@@ -135,6 +135,7 @@ void main() {}`;
 // uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top, 6 hairline brushed
 export const STD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
+uniform sampler2D uRefl; uniform vec3 uReflP; /* 무드 바닥의 흐린 반사 그림 (형 12/12): 화면 크기 xy, 세기 */
 uniform sampler2D uWood; uniform sampler2D uWood2; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
 uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform int uMode; uniform vec2 uPivot; uniform vec4 uFoot; uniform float uBot; /* 바닥 그늘 자리: 기기 가운데 xy, 반폭 xy (형 2026-11-29: CD 주변 검은 칠) */
 float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -145,11 +146,12 @@ uniform float uChrome; /* 크롬 (형 12/9 '쨍한 크롬 반사'): 스튜디오
 uniform float uGlass; /* 유리 (형 2026-12-09 크롬+유리 시안): 정면은 맑고 모서리·휘는 면만 빛남 */
 uniform vec2 uClip; /* 유리 반사 그릴 때만: 이 높이 아래는 안 그림 (켜짐, z) */
 uniform vec4 uFlat; /* 단색으로 칠하기 (선만 모드 구멍 등) — a > 0 일 때만 */
+float cordFade() { float y0 = max(uDeckB1.y, 0.185); return mix(1.0, mix(0.06, 1.0, 1.0 - smoothstep(y0 - 0.06, y0 + 0.16, vP.y)), (1.0 - smoothstep(-0.10, 0.35, uEye.y)) * clamp(uDark * 1.15, 0.0, 1.0)); }   /* 형 12/12 '뒤쪽 선들은 지저분하니 어둡게 그라데이션으로 흐리게': 앞에서 볼 때만 뒤로 갈수록 어둠에 묻힘, 뒤에서 보면 그대로 */
 void main() {
   if (uClip.x > 0.5 && vP.z < uClip.y) discard;
   if (uFlat.a > 0.0) { o = uFlat; return; }
-  if (uMode == 15) { vec3 e = transpose(mat3(uM)) * vN / dot(uM[0].xyz, uM[0].xyz); float f = 1.0 - e.x * e.x; f = max(f, 0.0); o = vec4(vec3(e.y * uEmis.x * f * f + (hash(gl_FragCoord.xy) - 0.5) / 255.0), 1.0); return; }   /* 형 12/12 선 그림자: 법선 자리에 (가로 위치 -1~1, 진하기)를 담아 가장자리가 저절로 흐려짐. tone()을 거치지 않아 적은 값 = 화면에 보이는 진하기 */
-  vec3 N = normalize(vN), alb = uCol; float rough = uRough, metal = uMetal, ao = 1.0; gCoat = uCoat; gAmb = uAmb;
+  if (uMode == 15) { vec3 e = transpose(mat3(uM)) * vN / dot(uM[0].xyz, uM[0].xyz); float f = 1.0 - e.x * e.x; f = max(f, 0.0); o = vec4(vec3(e.y * uEmis.x * f * f * cordFade() + (hash(gl_FragCoord.xy) - 0.5) / 255.0), 1.0); return; }   /* 형 12/12 선 그림자: 법선 자리에 (가로 위치 -1~1, 진하기)를 담아 가장자리가 저절로 흐려짐. tone()을 거치지 않아 적은 값 = 화면에 보이는 진하기 */
+  float gE = 1.0; vec3 N = normalize(vN), alb = uCol; float rough = uRough, metal = uMetal, ao = 1.0; gCoat = uCoat; gAmb = uAmb;
   /* 옆면 아래쪽을 어둡게 하던 처리 뺌 (형 2026-11-29: 물에 잠긴 듯 두 톤) */ /* 기기마다 자기 바닥 높이 기준 (형 2026-11-29: CD 두꺼워지자 위아래 두 톤) */   // 몸체 아래쪽, 바닥에 닿는 곳은 어둡게
   float ro = length(vO.xy), px = fwidth(vO.x) + fwidth(vO.y) + fwidth(vO.z);
   if (uMode == 1 || uMode == 3) {                       // lathe-turned: fine concentric brushing
@@ -192,6 +194,15 @@ void main() {
   if (uMode == 17) {   /* 형 12/12 헤드폰 나무 컵: 호두나무 사진, 물건 기준 자리(놓인 각도가 바뀌어도 결이 따라감) */
     vec3 lp = transpose(mat3(uM)) * (vP - uM[3].xyz); vec2 wuv = vec2(lp.y, lp.z * 1.15 + lp.x * 0.45) / 0.17 + vec2(0.36, 0.62);
     vec3 wc = texture(uWood2, wuv).rgb; alb = pow(wc, vec3(2.0)) * vec3(2.3, 1.75, 1.40); rough = 0.30;
+  } else
+  if (uMode == 20 || uMode == 21) {   /* 스탠드 갓 (형 12/12 '얇은 종이 같아'): 전구 높이가 가장 밝고 위아래로 어두워짐, 안쪽은 더 밝게, 리넨 짜임. 21 = 말린 테두리(천이 겹쳐 덜 비침) */
+    float z = vO.z, an = atan(vO.y, vO.x) * 0.092, inn = step(dot(vN.xy, vO.xy), 0.0), fade = 1.0 - smoothstep(2e-4, 9e-4, px);
+    float g = exp(-pow((z - 0.205) / 0.135, 2.0)); gE = uMode == 21 ? 1.0 : mix(0.62, 1.16, g) * mix(1.0, 1.25, inn);
+    float t1 = vnoise(vec2(an * 2600.0, z * 160.0)), t2 = vnoise(vec2(an * 160.0, z * 2600.0)), slub = vnoise(vec2(an * 35.0, z * 900.0)); gE *= 1.0 + ((t1 + t2 - 1.0) * 0.20 + (slub - 0.5) * 0.10) * fade; alb *= 0.9 + 0.2 * t1 * t2;
+    if (uMode == 21) gE *= 0.72 + 0.28 * abs(N.z);
+  } else
+  if (uMode == 19) {   /* 트위터 둘레 펠트 (형 12/12 사진): 검회색에 밝은 실 알갱이 */
+    vec2 q = vO.xz * 2600.0; float n0 = vnoise(q), n1 = vnoise(q * 2.1 + 5.3); alb *= 0.45 + 1.1 * n0 * n1 + 0.5 * n1 * n1; rough = 0.95; gCoat = 0.0;
   } else
   if (uMode == 18) {   /* 헤드폰 가죽: 잔 알갱이 결 */
     vec3 q = (transpose(mat3(uM)) * (vP - uM[3].xyz)) * 1500.0; float n0 = vnoise(q.xy + q.z * 0.7), n1 = vnoise(q.yz * 1.7 + q.x); alb *= 0.82 + 0.36 * n0 * n1 + 0.1 * n1; rough = 0.42 + 0.16 * n0;
@@ -257,7 +268,10 @@ void main() {
   if (uGlass > 0.5) { vec3 V = normalize(uEye - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0); vec3 g = env(reflect(-V, N), 0.02) * (0.10 + 0.9 * fr) + vec3(0.85) * smoothstep(0.75, 1.0, 1.0 - nv); float a0 = 0.035;
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
     o = vec4(tone(g * (1.0 - uDark)), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
-  o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
+  o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
+  if (uMode == 5 && uReflP.z > 0.0) { vec3 r = pow(texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, vec3(2.8)) * 1.5 /* 2.2보다 세게: 어둡게 비칠 때 주황이 누렇게 탁해지지 않게 */; float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.38, c);   /* 낮게 볼수록 더 비침 */
+    o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z, vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
+  if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= cordFade();   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
 }`;
 
 export const REC_VS = `#version 300 es
