@@ -4,7 +4,7 @@
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=9';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
+import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn19';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이

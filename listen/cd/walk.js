@@ -129,3 +129,38 @@ export function drawNeon(x, S = 1024) {
   for (const [r, col] of [[426, VI], [204, PK]]) { x.strokeStyle = col; glow(col, 8); x.lineWidth = 1.6; x.beginPath(); x.arc(C, C, r, 0, TAU); x.stroke(); }
   x.shadowBlur = 0;
 }
+
+/* 태엽·행성 판 (형 12/12 제미나이 세 번째 영상 참고) — 1초 12장, 장마다 30° 돎(흐름 0)
+   12결 = 멈춰 보임, 13결 = 앞으로 천천히, 톱니는 칸마다 조금씩 더 돌려 그려 제자리에서 도는 것처럼 */
+export function drawClock(x, S = 1024) {
+  const C = S / 2, TAU = Math.PI * 2, GD = '#e2c06a', GD2 = '#a8873a', SV = '#e9eaee', SV2 = '#9a9da6', WH = '#f4f2ec';
+  const pol = (r, a) => [C + Math.cos(a) * r, C + Math.sin(a) * r];
+  x.fillStyle = '#0b0b0d'; x.fillRect(0, 0, S, S); x.lineJoin = x.lineCap = 'round';
+  const ring = (r, w, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.arc(C, C, r, 0, TAU); x.stroke(); };
+  /* 1 가장자리 금 점 60 (멈춤) */
+  for (let i = 0; i < 60; i++) { const [px, py] = pol(497, i / 60 * TAU); x.fillStyle = GD; x.beginPath(); x.arc(px, py, 3.4, 0, TAU); x.fill(); }
+  /* 2 흰·금 삼각형 26 = 13결 (앞으로) */
+  for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, inw = i % 2, r0 = 432, r1 = 484, w = 0.105, p = inw ? [pol(r1, a - w), pol(r1, a + w), pol(r0, a)] : [pol(r0, a - w), pol(r0, a + w), pol(r1, a)];
+    x.strokeStyle = inw ? GD : WH; x.lineWidth = 6; x.beginPath(); x.moveTo(...p[0]); x.lineTo(...p[1]); x.lineTo(...p[2]); x.closePath(); x.stroke(); }
+  ring(424, 9, WH); ring(300, 7, WH);
+  /* 3 톱니 고리: 금 큰 톱니 12 + 은 작은 톱니 12, 칸마다 더 돌려 그림 → 서로 맞물려 반대로 도는 것처럼 */
+  const gear = (cx, cy, R, n, rot, col, dk) => { const t = R * 0.2; x.fillStyle = col; x.beginPath();
+    for (let k = 0; k < n * 4; k++) { const a = rot + k / (n * 4) * TAU, r = (k % 4 === 1 || k % 4 === 2) ? R : R - t; const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r; k ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.fill();
+    x.fillStyle = '#0b0b0d'; x.beginPath(); x.arc(cx, cy, R * 0.62, 0, TAU); x.fill();
+    x.strokeStyle = col; x.lineWidth = R * 0.12; for (let s = 0; s < 5; s++) { const a = rot + s / 5 * TAU; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(a) * R * 0.64, cy + Math.sin(a) * R * 0.64); x.stroke(); }
+    x.fillStyle = dk; x.beginPath(); x.arc(cx, cy, R * 0.2, 0, TAU); x.fill(); x.fillStyle = col; x.beginPath(); x.arc(cx, cy, R * 0.09, 0, TAU); x.fill(); };
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, [gx, gy] = pol(362, a); gear(gx, gy, 46, 10, a + i * (TAU / 10) * 0.3, GD, GD2); }
+  for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * TAU, [gx, gy] = pol(362, a); gear(gx, gy, 27, 7, a - i * (TAU / 7) * 0.45, SV, SV2); }
+  /* 4 안쪽 금 점 48 (멈춤) + 궤도 */
+  for (let i = 0; i < 48; i++) { const [px, py] = pol(286, i / 48 * TAU); x.fillStyle = GD; x.beginPath(); x.arc(px, py, 2.4, 0, TAU); x.fill(); }
+  ring(236, 1.6, GD); ring(176, 1.6, GD);
+  /* 5 행성 13 (궤도를 따라 앞으로) */
+  for (let i = 0; i < 13; i++) { const [px, py] = pol(236, i / 13 * TAU), R = 13, g = x.createRadialGradient(px - R * 0.4, py - R * 0.4, 1, px, py, R);
+    g.addColorStop(0, '#fff6df'); g.addColorStop(0.55, '#e8b76a'); g.addColorStop(1, '#8a5a26'); x.fillStyle = g; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill(); }
+  /* 6 달 11 (안쪽 궤도, 거꾸로) */
+  for (let i = 0; i < 11; i++) { const [px, py] = pol(176, i / 11 * TAU), R = 8, g = x.createRadialGradient(px - 3, py - 3, 1, px, py, R);
+    g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#7f8fa8'); x.fillStyle = g; x.beginPath(); x.arc(px, py, R, 0, TAU); x.fill(); }
+  /* 7 가운데 금 해 = 24 빛살 (멈춤) */
+  x.fillStyle = GD; x.beginPath(); for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, r = i % 2 ? 46 : (i % 4 === 0 ? 132 : 92); const [px, py] = pol(r, a); i ? x.lineTo(px, py) : x.moveTo(px, py); } x.closePath(); x.fill();
+  ring(58, 3, GD); x.fillStyle = '#0b0b0d'; x.beginPath(); x.arc(C, C, 40, 0, TAU); x.fill(); x.fillStyle = GD; x.beginPath(); x.arc(C, C, 30, 0, TAU); x.fill();
+}
