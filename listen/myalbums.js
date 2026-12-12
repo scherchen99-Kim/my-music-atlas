@@ -80,7 +80,8 @@ const mkHeart = () => { const b = document.createElement('button'); b.type = 'bu
     add(x); paint(); toast('Saved to My Albums'); if (x.s === 'apple' && window.apAmFav && window.apAmFav.ok()) window.apAmFav.set(true).catch(() => {}); });
   return b; };
 const paint = () => { const x = cur(), on = !!findE(x); const bc = document.documentElement.classList.contains('deck-radio') || document.documentElement.classList.contains('deck-tv'); /* 형 12/11 '라디오에서 하트는 기능이?': 방송은 앨범이 아니라 숨김 */ document.querySelectorAll('.myfav').forEach((b) => { b.hidden = !x || bc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? 'In My Albums' : 'Add to My Albums'); }); };
-const mount = () => { const ppNow = document.querySelector('#pp .t-now'); if (ppNow && !ppNow.querySelector('.myfav')) ppNow.appendChild(mkHeart()); const ht = $('h-tt'); if (ht && !document.querySelector('#info .myfav')) ht.insertAdjacentElement('afterend', mkHeart()); paint(); };
+const mount = () => { const ppNow = document.querySelector('#pp .t-now'); if (ppNow && !ppNow.querySelector('.myfav')) ppNow.appendChild(mkHeart()); const ht = $('h-tt'); if (ht && !document.querySelector('#info .myfav')) ht.insertAdjacentElement('afterend', mkHeart());
+  const jt = document.querySelector('#jknp .t'); if (jt && !document.querySelector('#jknp .myfav')) jt.insertAdjacentElement('afterend', mkHeart()); /* 형 12/12 '듣다가 하트 누르려는데 누를 수가 없네': 바닥 재킷·무드에선 왼쪽 정보 칸(#info)이 숨으니 아래 곡명 옆에도 */ paint(); };
 setInterval(mount, 1500); setTimeout(mount, 300);
 
 /* 선반 */
