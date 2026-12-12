@@ -4,6 +4,7 @@
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
+import { bindPost } from '../vinyl/post.js?v=2';
 import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an52m';
 
 export const TAPE2 = {
@@ -41,6 +42,8 @@ function keyIcon(k, FY) { const tri = [], T3 = (a, b, c) => tri.push(a, b, c), b
   for (const [x, u] of tri) { const y = yc + u, z = -0.0510 + sl * (y - (FY - 0.0114)) + 0.00018; v.push(x, y, z, 0, ny, nz); } return new Float32Array(v); }
 const keyX = (i) => T.KEY.x0 + i * (T.KEY.w + T.KEY.gap) + T.KEY.w / 2;
 
+/* 스피커 출력 (형 12/12): 뒤에서 볼 때 왼쪽부터 R+ R- L+ L- */
+const SPKZ = -0.012, SPK = { r: [[0.150, SPKZ], [0.125, SPKZ]], l: [[0.095, SPKZ], [0.070, SPKZ]] };
 export class Tape2Renderer {
   constructor(base, tape1, cd1) {
     this.base = base; this.t1 = tape1; this.cd1 = cd1; const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe;
@@ -86,13 +89,15 @@ export class Tape2Renderer {
       ...(() => { // 뒷면 (참고 사진): 검은 판 · 가운데 단자판(LINE IN · LINE OUT · DIN) · 이름판 자리 · 전원선은 고무 부싱에서 바닥으로
         const BY = T.Y1 - 0.003, ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 32), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 28), B = (d, x, z) => toBack(d, x, BY, z);
         const rca = (x, z) => B(L([[0.0036, 0.006], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 32), x, z);
-        const RC = [[0.028, 0.008], [0.028, -0.016], [-0.002, 0.008], [-0.002, -0.016]];   // 뒤에서 볼 때 왼쪽(+x) = LINE IN, 오른쪽 = LINE OUT · 위 L, 아래 R
+        const RC = [[0.028, 0.008], [0.028, -0.016], [-0.002, 0.008], [-0.002, -0.016]];   // 뒤에서 볼 때 왼쪽(+x) = LINE IN, 오른쪽 = LINE OUT · 위 R(빨강), 아래 L(흰) (형 12/12)
         const DIN = [0.013, -0.004], X = -0.150, Z = -0.040, F = T.FLOOR + 0.0026, P0 = [X, BY + 0.002, Z], C1 = [X, BY + 0.030, Z + 0.002], C2 = [X - 0.004, BY + 0.040, F], P1 = [X - 0.012, BY + 0.085, F], p = [];
         for (let i = 0; i <= 24; i++) { const t = i / 24, u = 1 - t; p.push([0, 1, 2].map((k) => u * u * u * P0[k] + 3 * u * u * t * C1[k] + 3 * u * t * t * C2[k] + t * t * t * P1[k])); }
         /* 바닥 위 꼬리는 짧게: 바닥 없는 스킨·아이폰에서 기기 뒤 허공에 긴 선이 떠 보이던 오류 (형 2026-12-08) */ for (let i = 1; i <= 2; i++) p.push([X - 0.012 - 0.018 * Math.sin(i * 0.35) * Math.min(1, i / 6), BY + 0.085 + i * 0.03, F]);
+        const SP = { red: [], blk: [], gold: [], hole: [] }; for (const q of [SPK.r, SPK.l]) q.forEach(([x, z], i) => { const P = bindPost(); for (const d of P.ins) (i ? SP.blk : SP.red).push(B(d, x, z)); for (const d of P.gold) SP.gold.push(B(d, x, z)); for (const d of P.hole) SP.hole.push(B(d, x, z)); });
         return {
+          bSpR: m(G.merge(...SP.red)), bSpK: m(G.merge(...SP.blk)), bSpG: m(G.merge(...SP.gold)), bSpH: m(G.merge(...SP.hole)),
           bRca: m(G.merge(...RC.map(([x, z]) => rca(x, z)))), bRcaHole: m(G.merge(...RC.map(([x, z]) => B(disc(0.0016, 0.0091), x, z)))),
-          bInsW: m(G.merge(...RC.filter((r, i) => i % 2 === 0).map(([x, z]) => B(ring(0.0018, 0.0036, 0.00895), x, z)))), bInsR: m(G.merge(...RC.filter((r, i) => i % 2 === 1).map(([x, z]) => B(ring(0.0018, 0.0036, 0.00895), x, z)))),
+          bInsW: m(G.merge(...RC.filter((r, i) => i % 2 === 1).map(([x, z]) => B(ring(0.0018, 0.0036, 0.00895), x, z)))), bInsR: m(G.merge(...RC.filter((r, i) => i % 2 === 0).map(([x, z]) => B(ring(0.0018, 0.0036, 0.00895), x, z)))),
           bDin: m(G.merge(B(ring(0.0072, 0.0090, 0.0025), DIN[0], DIN[1]), B(disc(0.0072, 0.0010), DIN[0], DIN[1]))), bDinPins: m(G.merge(...[0, 1, 2, 3, 4].map((i) => { const a = Math.PI * (0.15 + 0.175 * i); return B(disc(0.0008, 0.0016), DIN[0] + 0.0045 * Math.cos(a), DIN[1] + 0.0045 * Math.sin(a)); }))),
           bScrews: m(G.merge(...[[0.040, 0.016], [-0.014, 0.016], [0.040, -0.024], [-0.014, -0.024], [0.178, 0.054], [-0.178, 0.054], [0.178, -0.052], [-0.178, -0.052]].map(([x, z]) => B(L([[0, 0.0010], [0.0022, 0.0009], [0.0030, 0.0004], [0.0032, 0], [0, 0]], 20), x, z)))),
           bGrom: m(B(L([[0.0030, 0.0045], [0.0052, 0.0045], [0.0068, 0.0015], [0.0068, 0], [0.0030, 0]], 32), X, Z)), bCord: m(G.tube(p, 0.0026, 14)),
@@ -140,8 +145,9 @@ export class Tape2Renderer {
       const P = (wx, wz) => [(x0 - wx) * PPM, (z1 - wz) * PPM], t = (s, wx, wz, mm = 1.8, w = 600) => { font(x, mm, w, PPM); const [px, py] = P(wx, wz); x.fillText(s, px, py); };
       x.fillStyle = '#fff'; x.strokeStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '4px'; } catch (e) {}
       { const [a, b] = P(0.046, 0.028), [cc, d] = P(-0.020, -0.034); x.lineWidth = 3; x.beginPath(); x.roundRect(a, b, cc - a, d - b, 18); x.stroke(); }
-      t('LINE IN', 0.028, 0.022); t('(REC)', 0.028, 0.0175, 1.4, 400); t('LINE OUT', -0.002, 0.022); t('(PLAY)', -0.002, 0.0175, 1.4, 400); t('L', 0.040, 0.008, 1.8); t('R', 0.040, -0.016, 1.8); t('REC/PLAY (DIN)', 0.013, -0.028, 1.4, 400);
+      t('LINE IN', 0.028, 0.022); t('(REC)', 0.028, 0.0175, 1.4, 400); t('LINE OUT', -0.002, 0.022); t('(PLAY)', -0.002, 0.0175, 1.4, 400); t('R', 0.040, 0.008, 1.8); t('L', 0.040, -0.016, 1.8); t('REC/PLAY (DIN)', 0.013, -0.028, 1.4, 400);
       { const [a, b] = P(0.175, 0.050), [cc, d] = P(0.120, 0.026); x.lineWidth = 3; x.strokeRect(a, b, cc - a, d - b); } t('STEREO CASSETTE DECK', 0.1475, 0.044, 1.5); t('AC 220V ~ 60Hz  18W', 0.1475, 0.037, 1.3, 400); t('DESIGNED IN SEOUL', 0.1475, 0.031, 1.3, 400);
+      { const [a, b] = P(0.166, 0.014), [cc, d] = P(0.054, -0.034); x.lineWidth = 3; x.beginPath(); x.roundRect(a, b, cc - a, d - b, 18); x.stroke(); } t('SPEAKERS', 0.110, 0.0085); for (const q of [SPK.r, SPK.l]) { t('+', q[0][0], 0.0005, 2.2); t('\u2212', q[1][0], 0.0005, 2.2); } t('R', 0.1375, -0.0255); t('L', 0.0825, -0.0255); t('6\u201316 \u03A9', 0.110, -0.0295, 1.3, 400);
       t('CAUTION', -0.085, -0.010, 2.0); t('RISK OF ELECTRIC SHOCK', -0.085, -0.017, 1.4, 400); t('DO NOT OPEN', -0.085, -0.023, 1.4, 400);
       this._rearCanvas = c; }
     { // VU 미터 판: 뒤에서 불 켜진 크림색 판 · 검은 눈금 · 오른쪽 빨간 구간 (참고 사진)
@@ -236,11 +242,12 @@ export class Tape2Renderer {
       [m.jacks, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.jackHoles, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off],
       [m.vuFrame, I, DARK, 0.6, 0, 0, off], /* 홈 안은 검정으로 깔끔하게: 판 구멍 선 = 검은 선 (형 2026-12-02) */ [m.vuWell, I, DARK, 0.6, 0, 0, off],
       [m.bRca, I, [0.78, 0.62, 0.34], 0.5, 0.6, 0, off, [0.3, 1.6]], [m.bRcaHole, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], [m.bInsW, I, [0.80, 0.80, 0.78], 0.5, 0, 0, off, [0.2, 1.0]], [m.bInsR, I, [0.60, 0.05, 0.04], 0.5, 0, 0, off, [0.2, 1.0]],
+      [m.bSpR, I, [0.42, 0.022, 0.018], 0.35, 0, 0, off], [m.bSpK, I, [0.015, 0.015, 0.016], 0.4, 0, 0, off], [m.bSpG, I, [0.80, 0.62, 0.32], 0.30, 1, 0, off, [0.3, 1.2]], [m.bSpH, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off],   /* 스피커 출력 단자 */
       [m.bDin, I, [0.02, 0.02, 0.022], 0.6, 0, 0, off], [m.bDinPins, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off],
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */
       ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
-    base.roomFor(items, st, { key: 'tape2', sr: 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, out: [[-0.002, 0.008], [-0.002, -0.016]], noAmp: true, sl: 0.225 });   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
+    base.roomFor(items, st, { key: 'tape2', sr: 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 });   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
@@ -286,7 +293,7 @@ export class Tape2Renderer {
     if (toon !== 2) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0.6); gl.uniform1f(u.uAmb, 0);
       gl.bindVertexArray(m.vuGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.vuGlass.count); gl.depthMask(true); gl.disable(gl.BLEND); }
-    if (toon) { const REAR = new Set([m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => typeof it !== 'string').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
+    if (toon) { const REAR = new Set([m.bSpR, m.bSpK, m.bSpG, m.bSpH, m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => typeof it !== 'string').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
     this.cam = cam; return cam;
   }
 }

@@ -65,17 +65,16 @@ float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자�
 float rectD(vec2 p, vec2 b0, vec2 b1) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }   /* 바닥 점에서 기기 바닥 사각형까지 거리 */
 vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 진공관 불빛이 주변에 비침 (형 12/12 'LP 기기랑 판에도 은은하게'): 따뜻한 점 조명, 무드에 안 어두워짐 */
   if (uAmpL.w <= 0.0) return vec3(0.0);
-  vec3 lp = uAmpL.xyz - P; float d2 = dot(lp, lp);
-  /* 그림자 (형 12/12 '위에서 강한 빛이면 그림자가 더 있어야'): 관 두 개 × 위아래 4점에서 앰프 몸통·트랜스 덮개·LP 기기에 가리는지 → 부드러운 그림자 */
-  vec3 o = P + N * 0.0006; float vis = 0.0;
-  for (int i = 0; i < 4; i++) { vec3 L = uAmpL.xyz + vec3(i < 2 ? -0.061 : 0.061, 0.0, (i == 0 || i == 2) ? -0.02 : 0.02), d = L - o;
-    float h = max(ampBox(o, d, uAmpO + vec3(-0.130, -0.182, 0.0), uAmpO + vec3(0.130, 0.180, 0.0665)), ampBox(o, d, uAmpO + vec3(-0.117, 0.019, 0.0665), uAmpO + vec3(0.117, 0.171, 0.181)));
-    h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); h = max(h, max(ampBox(o, d, uSpk0, uSpk1), ampBox(o, d, uSpkR0, uSpkR1))); vis += 1.0 - h; }   /* 스피커 두 대도 관 불빛을 가림 */
-  vis *= 0.25; if (vis <= 0.0) return vec3(0.0);
-  float dt = min(length(P.xy - uAmpL.xy + vec2(0.061, 0.0)), length(P.xy - uAmpL.xy - vec2(0.061, 0.0)));
-  if (P.z > uAmpO.z + 0.074) vis *= mix(0.5, 1.0, smoothstep(0.022, 0.040, dt));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
-  return vis * 
-  brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30))   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */ * vec3(1.0, 0.32, 0.06) * uAmpL.w / (1.0 + d2 / 0.008);
+  /* 형 12/12 '빛나는 건 300B 두 개인데 가운데 빛이 뭉치는 게 말이 되는지': 빛은 관마다 하나씩. 거리 제곱으로 약해져 관 바로 뒤 벽·발치가 가장 밝고 사이는 덜 밝음 */
+  vec3 o = P + N * 0.0006, sum = vec3(0.0);
+  for (int k = 0; k < 2; k++) { vec3 T = uAmpL.xyz + vec3(k == 0 ? -0.061 : 0.061, 0.0, 0.0), lp = T - P; float d2 = dot(lp, lp), vis = 0.0;
+    for (int i = 0; i < 2; i++) { vec3 d = T + vec3(0.0, 0.0, i == 0 ? -0.02 : 0.02) - o;   /* 그림자: 관 위아래 2점에서 앰프 몸통·트랜스 덮개·기기·스피커에 가리는지 */
+      float h = max(ampBox(o, d, uAmpO + vec3(-0.130, -0.182, 0.0), uAmpO + vec3(0.130, 0.180, 0.0665)), ampBox(o, d, uAmpO + vec3(-0.117, 0.019, 0.0665), uAmpO + vec3(0.117, 0.171, 0.181)));
+      h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); h = max(h, max(ampBox(o, d, uSpk0, uSpk1), ampBox(o, d, uSpkR0, uSpkR1))); vis += 0.5 - 0.5 * h; }
+    if (vis <= 0.0) continue;
+    if (P.z > uAmpO.z + 0.074) vis *= mix(0.30, 1.0, smoothstep(0.022, 0.040, length(lp.xy)));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
+    sum += vis * min(0.0016 / (d2 + 0.0006), 0.50) * (1.0 + 1.3 * smoothstep(0.012, 0.060, d2)) * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30)); }   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */
+  return sum * vec3(1.0, 0.32, 0.06) * uAmpL.w;
 }
 float gPool = 0.0;
 /* 갓 아래 뚫린 곳으로 바로 쏟아지는 전구 빛 (형 12/12 '갓이 없으니 바로 바닥으로 빛이 쏟아져 둥근 원처럼 밝은 느낌'): 전구(높이 197mm, 반지름 31mm)에서 갓 아래 구멍(높이 86.5mm, 반지름 90.5mm)을 지나는 원뿔. 가장자리는 전구 크기만큼 흐려지고, 받침(반지름 65mm)이 가린 자리는 그늘 */
@@ -137,9 +136,9 @@ vec3 tone(vec3 x) {
 `;
 
 export const STD_VS = `#version 300 es
-layout(location=0) in vec3 aP; layout(location=1) in vec3 aN;
-uniform mat4 uVP, uM; out vec3 vP, vN, vO;
-void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN; vO = aP; gl_Position = uVP * w; }`;
+layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2) in vec2 aT;   /* aT: 엮은 선의 둘레·길이 (없으면 0) */
+uniform mat4 uVP, uM; out vec3 vP, vN, vO; out vec2 vT;
+void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN; vO = aP; vT = aT; gl_Position = uVP * w; }`;
 
 export const DEPTH_FS = `#version 300 es
 precision mediump float;
@@ -147,7 +146,7 @@ void main() {}`;
 
 // uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top, 6 hairline brushed
 export const STD_FS = COMMON + `
-in vec3 vP, vN, vO; out vec4 o;
+in vec3 vP, vN, vO; in vec2 vT; out vec4 o;
 uniform sampler2D uRefl; uniform vec3 uReflP; /* 무드 바닥의 흐린 반사 그림 (형 12/12): 화면 크기 xy, 세기 */
 uniform sampler2D uWood; uniform sampler2D uWood2; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
 uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform int uMode; uniform vec2 uPivot; uniform vec4 uFoot; uniform float uBot; /* 바닥 그늘 자리: 기기 가운데 xy, 반폭 xy (형 2026-11-29: CD 주변 검은 칠) */
@@ -227,6 +226,17 @@ void main() {
     float k = 2100.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k + 0.8), w = max(smoothstep(0.0, 0.8, a1), smoothstep(0.0, 0.8, a2));
     alb *= 0.35 + 1.0 * w; rough = mix(0.80, 0.45, w);
   } else
+  if (uMode == 13 && vT.y > 0.5) {   /* 형 12/12 사진: 진짜 엮음. 두 방향 가닥이 한 칸씩 위아래로 번갈아 지나감 */
+    float A = vT.x + vT.y, B = vT.x - vT.y, w = max(fwidth(vT.x), fwidth(vT.y)), fd = 1.0 - smoothstep(0.22, 0.75, w);
+    float top = mod(floor(A) + floor(B), 2.0), f = top < 0.5 ? fract(A) : fract(B), g = top < 0.5 ? fract(B) : fract(A);
+    vec3 px1 = dFdx(vP), py1 = dFdy(vP); vec2 tx = dFdx(vT), ty = dFdy(vT); float dt = tx.x * ty.y - tx.y * ty.x; dt = abs(dt) < 1e-9 ? 1e-9 : dt;
+    vec3 eu = (px1 * ty.y - py1 * tx.y) / dt, es = (py1 * tx.x - px1 * ty.x) / dt; eu /= max(length(eu), 1e-6); es /= max(length(es), 1e-6);
+    vec3 ac = normalize(eu + (top < 0.5 ? es : -es)), al = normalize(eu - (top < 0.5 ? es : -es));
+    N = normalize(N + (ac * (f - 0.5) * 1.25 + al * (g - 0.5) * 0.65) * fd);
+    float gap = smoothstep(0.0, 0.16, f) * smoothstep(0.0, 0.16, 1.0 - f);
+    float cu = uRough < 0.7 && top < 0.5 && mod(floor(A), 8.0) < 0.5 ? 1.0 : 0.0;   /* 여덟 가닥에 하나 구리색 실: 선을 따라 나선으로 감김 */
+    alb = mix(alb, vec3(0.30, 0.13, 0.055), cu * 0.8 * fd + (uRough < 0.7 ? 0.05 * (1.0 - fd) : 0.0)) * mix(0.85, 0.30 + 0.80 * gap, fd); rough = mix(rough, 0.42, 0.5 * gap * fd);
+  } else
   if (uMode == 13) {   /* 형 12/12 엮은 선(브레이드) 질감: 사선 두 방향 결이 엇갈림 */
     float k = 1800.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k * 1.1 + 1.3), w = max(smoothstep(0.1, 0.9, a1), smoothstep(0.1, 0.9, a2));
     float cu = smoothstep(0.55, 0.95, a2) * step(0.0, sin((vP.x + vP.y + vP.z) * 260.0));   /* 형 12/12 사진: 검정 엮음 사이로 구리색 실 무늬 */
@@ -234,7 +244,7 @@ void main() {
   } else
   if (uMode == 12) {   /* 형 12/12 스피커 통: 체리 나무 사진, 결은 세로(옆·앞뒤), 윗면은 앞뒤로 */
     vec2 wuv = abs(N.z) > 0.5 ? vec2(vP.y, vP.x) : (abs(N.x) > abs(N.y) ? vec2(vP.z, vP.y) : vec2(vP.z, vP.x));
-    vec3 wc = texture(uWood2, wuv / 0.55 + 0.5).rgb; wc = mix(vec3(dot(wc, vec3(0.299, 0.587, 0.114))), wc, 0.55) * vec3(1.12, 0.98, 0.78); alb = pow(wc, vec3(2.2)) * 0.62;   /* 밝은 오크 톤 (형 12/12 사진) */ rough = 0.42;
+    vec3 wc = texture(uWood2, wuv / 0.55 + 0.5).rgb; wc = mix(vec3(dot(wc, vec3(0.299, 0.587, 0.114))), wc, 0.55) * vec3(1.12, 0.98, 0.78); alb = pow(wc, vec3(2.2)) * 0.62; { float wk = min(uRough / 0.42, 1.0); alb *= wk * mix(vec3(0.45, 1.45, 1.40), vec3(1.0), wk); }   /* 바닥에 비친 나무: 약하게, 어두워지며 빨갛게 도는 것 막음 */   /* 밝은 오크 톤 (형 12/12 사진) */ rough = 0.42;
   } else
   if (uMode == 7 && uWoodOn > 0.5) {                    // 나무 사진 입히기: 윗면은 xy, 앞뒤 옆면은 xz, 좌우 옆면은 yz (결은 x 방향)
     float dz = uWoodBox.w - vP.z; /* 윗면에서 내려온 거리: 같은 판을 모서리에서 접은 것처럼 무늬가 이어지게 (형 2026-11-29) */

@@ -261,18 +261,18 @@ export class CdRenderer {
       ...(() => { // 뒷면 (형 2026-12-01): 전원 인렛·스위치 · 디지털 출력(AES/EBU XLR·동축·광) · 아날로그 출력(밸런스 XLR L/R·RCA L/R) · 나사 · 통풍구 — 뒤에서 볼 때 왼쪽 = +x
         const BY = CD.Y1, ZC = -0.034, ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 40), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 32);
         const B = (d, x, z, y = BY) => toBack(d, x, y, z), bx = (x0, z0, x1, z1, h, y = BY) => G.box(x0, y, z0, x1, y + h, z1);
-        const XL = [0.064, -0.012, -0.040], RC = [-0.074, -0.096], CO = 0.040, OP = 0.020, AC = 0.138, SW = 0.112;
+        const XL = [0.064, -0.012, -0.040], RX = -0.085, RC = [-0.0425, -0.0255] /* 아래 L 흰 · 위 R 빨강 (형 12/12) */, CO = 0.040, OP = 0.020, AC = 0.138, SW = 0.112;
         const xlrPins = (x) => G.merge(...[[-0.0042, 0.0022], [0.0042, 0.0022], [0, -0.0040]].map(([dx2, dz2]) => B(disc(0.0007, 0.004), x + dx2, ZC + dz2, BY - 0.001)));
-        const rca = (x) => B(L([[0.0036, 0.0060], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 40) /* 쇠 통은 테두리만 — 안쪽 색 절연체가 보이게 */, x, ZC);
+        const rca = (z, x = RX) => B(L([[0.0036, 0.0060], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 40) /* 쇠 통은 테두리만 — 안쪽 색 절연체가 보이게 */, x, z);
         const screw = (x, z) => B(L([[0, 0.0011], [0.0022, 0.0010], [0.0031, 0.0005], [0.0033, 0], [0, 0]], 24), x, z);
         return {
           rBay: m(G.merge(G.rbox(-0.108, BY - 0.0001, 0.082, BY + 0.0004, -0.055, -0.013, 0.003, 0.0004))),                                    // 단자판 (살짝 어둡게 · 형 그림: 오디오 뒷면 단자 판)
           rShell: m(G.merge(...XL.map((x) => B(ring(0.0084, 0.0108, 0.0035), x, ZC)))),                                                         // XLR 쇠 테
           rXlrIn: m(G.merge(...XL.map((x) => B(disc(0.0084, 0.0006), x, ZC)), ...XL.map((x) => bx(x - 0.0018, ZC + 0.0084, x + 0.0018, ZC + 0.0106, 0.0036)))),  // XLR 안쪽 검은 판 · 위쪽 걸쇠 홈
           rPins: m(G.merge(...XL.map(xlrPins))),                                                                                                    // XLR 핀 세 개
-          rRca: m(G.merge(...RC.map(rca), rca(CO))),                                                                                                // 금도금 RCA (아날로그 L·R, 디지털 동축)
-          rRcaHole: m(G.merge(...[...RC, CO].map((x) => B(disc(0.0016, 0.0091), x, ZC)))),
-          rRingW: m(B(ring(0.0018, 0.0042, 0.00895), RC[0], ZC)), rRingR: m(B(ring(0.0018, 0.0042, 0.00895), RC[1], ZC)), rRingO: m(B(ring(0.0018, 0.0042, 0.00895), CO, ZC)), /* RCA 안쪽 절연체 색 (형 2026-12-01) */  // L 흰색 · R 빨강 · 동축 주황
+          rRca: m(G.merge(...RC.map((z) => rca(z)), rca(ZC, CO))),                                                                                                // 금도금 RCA (아날로그 L·R, 디지털 동축)
+          rRcaHole: m(G.merge(...[[RX, RC[0]], [RX, RC[1]], [CO, ZC]].map(([x, z]) => B(disc(0.0016, 0.0091), x, z)))),
+          rRingW: m(B(ring(0.0018, 0.0042, 0.00895), RX, RC[0])), rRingR: m(B(ring(0.0018, 0.0042, 0.00895), RX, RC[1])), rRingO: m(B(ring(0.0018, 0.0042, 0.00895), CO, ZC)), /* RCA 안쪽 절연체 색 (형 2026-12-01) */  // L 흰색 · R 빨강 · 동축 주황
           rOpt: m(G.merge(bx(OP - 0.0055, ZC - 0.0050, OP + 0.0055, ZC + 0.0050, 0.0045))), rOptHole: m(bx(OP - 0.0025, ZC - 0.0022, OP + 0.0025, ZC + 0.0022, 0.0047)), // 광 출력 (네모)
           rIec: m(G.merge(bx(AC - 0.0140, ZC + 0.0080, AC + 0.0140, ZC + 0.0115, 0.0030), bx(AC - 0.0140, ZC - 0.0115, AC + 0.0140, ZC - 0.0080, 0.0030), bx(AC - 0.0140, ZC - 0.0080, AC - 0.0110, ZC + 0.0080, 0.0030), bx(AC + 0.0110, ZC - 0.0080, AC + 0.0140, ZC + 0.0080, 0.0030))),   // 전원 인렛 테 (가운데는 실제로 파인 구멍)
           rIecIn: m(bx(AC - 0.0110, ZC - 0.0080, AC + 0.0110, ZC + 0.0080, 0.0006)),                                                     // 구멍 바닥 (어둡게)
@@ -295,7 +295,7 @@ export class CdRenderer {
       x.fillStyle = '#fff'; x.textBaseline = 'middle'; try { x.letterSpacing = '6px'; } catch (e) {}
       t('AC IN', 0.138, -0.0505, 2.4, 600); t('100–240V ~ 50/60Hz  20W', 0.138, -0.0545, 1.7); t('POWER', 0.112, -0.0185, 2.2, 600); t('I', 0.104, -0.0285, 1.8); t('O', 0.104, -0.0395, 1.8);
       t('DIGITAL OUT', 0.042, -0.0175, 2.4, 600); t('AES/EBU', 0.064, -0.0505, 1.8); t('COAXIAL', 0.040, -0.0505, 1.8); t('OPTICAL', 0.020, -0.0505, 1.8);
-      t('ANALOG OUT', -0.054, -0.0175, 2.4, 600); t('L', -0.012, -0.0485, 2.0, 600); t('R', -0.040, -0.0485, 2.0, 600); t('L', -0.074, -0.0485, 2.0, 600); t('R', -0.096, -0.0485, 2.0, 600);
+      t('ANALOG OUT', -0.054, -0.0175, 2.4, 600); t('L', -0.012, -0.0485, 2.0, 600); t('R', -0.040, -0.0485, 2.0, 600); t('R', -0.0745, -0.0255, 2.0, 600); t('L', -0.0745, -0.0425, 2.0, 600);
       t('BALANCED', -0.026, -0.0535, 1.7); t('UNBALANCED', -0.085, -0.0535, 1.7);
       t('CAUTION — DO NOT OPEN', -0.141, -0.0150, 1.5); t('DESIGNED IN SEOUL', -0.141, -0.0545, 1.5); t('SERIAL NO.', 0.155, -0.0170, 1.4, 500, 'center');
       x.strokeStyle = '#fff'; x.lineWidth = 3; for (const [a, b] of [[0.078, 0.006], [-0.002, -0.106]]) { const [pa, py] = P(a, -0.0205), [pb] = P(b, -0.0205); x.beginPath(); x.moveTo(pa, py); x.lineTo(pb, py); x.stroke(); }   // 묶음 밑줄
@@ -455,7 +455,7 @@ export class CdRenderer {
       [m.rScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.rVents, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], /* 뒷면 단자·나사·통풍 (형 2026-12-01) */
     ];
     items.push(...caseItems(base, m, st, st.amp ? CX : -0.35, CD.FLOOR));
-    base.roomFor(items, st, { key: 'cd1', fz: CD.FLOOR, box: [CD.X0, CD.Y0, CD.BOTTOM, CD.X1, CD.Y1, CD.TOP], by: CD.Y1, out: [[-0.074, -0.034], [-0.096, -0.034]], pw: [0.138, -0.034], sl: 0.270 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12 'CD까지는 같이 써먹어도') */
+    base.roomFor(items, st, { key: 'cd1', fz: CD.FLOOR, box: [CD.X0, CD.Y0, CD.BOTTOM, CD.X1, CD.Y1, CD.TOP], by: CD.Y1, out: [[-0.085, -0.0425], [-0.085, -0.0255]], pw: [0.138, -0.034], sl: 0.270 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12 'CD까지는 같이 써먹어도') */
     // 1. shadow map from the key light (the disc and the glass too)
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, base.shadowSize || 2048, base.shadowSize || 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);

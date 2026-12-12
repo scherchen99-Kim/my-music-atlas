@@ -65,8 +65,8 @@ export class Cd2Renderer {
         const BY = T.Y1, ring = (r0, r1, h) => L([[r0, h], [r1, h], [r1, 0], [r0, 0]], 32), disc = (r, h) => L([[0, h], [r, h], [r, 0], [0, 0]], 28), B = (d, x, z) => toBack(d, x, BY, z), bx = (x0, z0, x1, z1, h) => G.box(x0, BY, z0, x1, BY + h, z1);
         const rotZ = (d, a) => { const c = Math.cos(a), sn = Math.sin(a), o = new Float32Array(d); for (let i = 0; i < d.length; i += 6) { o[i] = c * d[i] - sn * d[i + 1]; o[i + 1] = sn * d[i] + c * d[i + 1]; o[i + 3] = c * d[i + 3] - sn * d[i + 4]; o[i + 4] = sn * d[i + 3] + c * d[i + 4]; } return o; };
         const rca = (x, z) => B(L([[0.0036, 0.006], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 32), x, z);
-        const IN = [[0.093, 'PHONO'], [0.068, 'LINE'], [0.043, 'AUX']], ZL = 0.012, ZR = -0.014, XB = 0.018, COAX = -0.015, SX = 0.146, ZP = 0.012, ZM = -0.014; /* 정렬 (형 2026-12-01): 모든 칸 같은 두 줄 (위 0.012 · 아래 -0.014), 칸 이름 0.034 · 열 이름 0.0255 · 밑글 -0.031 */
-        const rcas = [...IN.flatMap(([x]) => [[x, ZL], [x, ZR]]), [COAX, ZL]];   // 입력 세 쌍 + 디지털 동축
+        const IN = [[0.099, 'PHONO'], [0.081, 'LINE'], [0.063, 'AUX']], OUT = [[0.011, 'PRE OUT']] /* 형 12/12 '입력단은 많고 출력단은 하나 혹은 둘': 나가는 단자는 따로 뗀 OUTPUT 칸에 한 쌍 */, RC = [...IN, ...OUT], ZL = 0.012, ZR = -0.014, XB = 0.041, COAX = -0.015, SX = 0.146, ZP = 0.012, ZM = -0.014; /* 정렬 (형 2026-12-01): 모든 칸 같은 두 줄 (위 0.012 · 아래 -0.014), 칸 이름 0.034 · 열 이름 0.0255 · 밑글 -0.031 */
+        const rcas = [...RC.flatMap(([x]) => [[x, ZL], [x, ZR]]), [COAX, ZL]];   // 입력 세 쌍 + 디지털 동축
         const wing = G.merge(L([[0, 0.004], [0.0085, 0.004], [0.0085, 0], [0, 0]], 32), L([[0, 0.004], [0.0060, 0.004], [0.0060, 0.0125], [0.0052, 0.0135], [0, 0.0135]], 32), rotZ(G.rbox(-0.0019, -0.0115, 0.0019, 0.0115, 0.0045, 0.0170, 0.0018, 0.0004), 0.6));   // 날개 레버 단자: 받침 + 몸통 + 비스듬한 손잡이 날개
         const AC = -0.074, SW = -0.102, CZ = -0.001, TRG = [-0.015, -0.034], TZ = -0.014;
         const handle = (x) => { // 형 2026-12-01 참고 사진: 둥근 막대 하나를 크게 구부린 단순한 손잡이 (받침 없이 뒤판에 바로)
@@ -81,7 +81,7 @@ export class Cd2Renderer {
           bHandle: m(G.merge(...handle(0.181), ...handle(-0.181))),   /* 안쪽으로 (형 2026-12-01) */                                                                    // 세운 손잡이 (받침 둘 + 둥근 막대)
           bPost: [m(B(wing, SX, ZP)), m(B(wing, SX, ZM)), m(B(wing, -SX, ZM)), m(B(wing, -SX, ZP))],                                   // + 빨강 / − 검정 (순서: L+, L−, R−, R+)
           bRca: m(G.merge(...rcas.map(([x, z]) => rca(x, z)))), bRcaHole: m(G.merge(...rcas.map(([x, z]) => B(disc(0.0016, 0.0091), x, z)))),
-          bIns: [m(G.merge(...IN.map(([x]) => B(ring(0.0018, 0.0036, 0.00895), x, ZL)))), m(G.merge(...IN.map(([x]) => B(ring(0.0018, 0.0036, 0.00895), x, ZR)))), m(B(ring(0.0018, 0.0036, 0.00895), COAX, ZL))],   // 흰 L · 빨강 R · 주황 동축
+          bIns: [m(G.merge(...RC.map(([x]) => B(ring(0.0018, 0.0036, 0.00895), x, ZR)))), m(G.merge(...RC.map(([x]) => B(ring(0.0018, 0.0036, 0.00895), x, ZL)))), m(B(ring(0.0018, 0.0036, 0.00895), COAX, ZL))],   // 흰 L · 빨강 R · 주황 동축
           bXlr: m(G.merge(...[ZL, ZR].flatMap((z) => [B(ring(0.0074, 0.0095, 0.0022), XB, z), bx(XB - 0.002, z + 0.0095, XB + 0.002, z + 0.0112, 0.0016)]))),   // XLR 쇠 테 + 걸쇠
           bXlrIn: m(G.merge(...[ZL, ZR].map((z) => B(disc(0.0074, 0.0010), XB, z)))),
           bXlrPin: m(G.merge(...[ZL, ZR].flatMap((z) => [[0.0034, 0.0018], [-0.0034, 0.0018], [0, -0.0036]].map(([dx, dz]) => B(disc(0.0012, 0.0013), XB + dx, z + dz))))),
@@ -136,14 +136,15 @@ export class Cd2Renderer {
       const P = (wx, wz) => [(x0 - wx) * PPM, (z1 - wz) * PPM], t = (s2, wx, wz, mm = 2.0, w = 600) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; const [px, py] = P(wx, wz); x.fillText(s2, px, py); };
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '5px'; } catch (e) {}
       const fr = (xa, za, xb, zb) => { const [p0, q0] = P(xa, zb), [p1, q1] = P(xb, za); x.save(); x.strokeStyle = 'rgba(255,255,255,0.55)'; x.lineWidth = Math.max(2, 0.00035 * PPM); x.beginPath(); x.roundRect(p0, q0, p1 - p0, q1 - q0, 0.004 * PPM); x.stroke(); x.restore(); };   // 묶음 테두리: 높이 맞추고 모서리 살짝 둥글게 (형 2026-12-01)
-      fr(0.167, -0.040, 0.125, 0.040); fr(0.118, -0.040, 0.002, 0.040); fr(-0.005, -0.040, -0.044, 0.040); fr(-0.051, -0.040, -0.118, 0.040); fr(-0.125, -0.040, -0.167, 0.040);
+      fr(0.167, -0.040, 0.125, 0.040); fr(0.118, -0.040, 0.027, 0.040); fr(0.020, -0.040, 0.002, 0.040); fr(-0.005, -0.040, -0.044, 0.040); fr(-0.051, -0.040, -0.118, 0.040); fr(-0.125, -0.040, -0.167, 0.040);
       const H = 0.034, C = 0.0255, N = -0.031;   // 칸 이름 · 열 이름 · 밑글 높이 (모든 칸 같게)
-      t('SPEAKERS  L', 0.146, H); t('INPUT', 0.060, H); t('DIGITAL', -0.0245, H); t('POWER', -0.0845, H); t('SPEAKERS  R', -0.146, H);
-      t('+', 0.1305, 0.012, 2.6); t('−', 0.1305, -0.014, 2.6); t('+', -0.1305, 0.012, 2.6); t('−', -0.1305, -0.014, 2.6); t('4–8 Ω', 0.146, N, 1.5, 500); t('4–8 Ω', -0.146, N, 1.5, 500);
-      t('PHONO', 0.093, C, 1.6); t('LINE', 0.068, C, 1.6); t('AUX', 0.043, C, 1.6); t('BAL', 0.018, C, 1.6); t('L', 0.110, 0.012, 1.8); t('R', 0.110, -0.014, 1.8); t('GND', 0.099, N, 1.4);
-      t('COAX', -0.015, C, 1.6); t('OPT', -0.034, C, 1.6); t('TRIG IN', -0.015, N, 1.4, 500); t('TRIG OUT', -0.034, N, 1.4, 500);
-      t('AC IN', -0.074, C, 1.6); t('I / O', -0.102, C, 1.6); t('AC 220V ~ 60Hz  150W', -0.0845, N, 1.5, 500);
-      t('CAUTION — RISK OF ELECTRIC SHOCK — DO NOT OPEN', 0, -0.047, 1.5, 500); t('DESIGNED IN SEOUL', 0, -0.053, 1.5, 500);
+      const HS = 2.5, CS = 2.1, NS = 1.8;   /* 형 12/12 '인쇄 글 잘 안 보이는데': 칸 이름 · 열 이름 · 밑글 크기 키움 */
+      t('SPEAKERS  L', 0.146, H, HS); t('INPUT', 0.0725, H, HS); t('OUTPUT', 0.011, H, HS); t('DIGITAL', -0.0245, H, HS); t('POWER', -0.0845, H, HS); t('SPEAKERS  R', -0.146, H, HS);
+      t('+', 0.1305, 0.012, 2.8); t('−', 0.1305, -0.014, 2.8); t('+', -0.1305, 0.012, 2.8); t('−', -0.1305, -0.014, 2.8); t('4–8 Ω', 0.146, N, NS); t('4–8 Ω', -0.146, N, NS);
+      t('PHONO', 0.099, C, CS); t('LINE', 0.081, C, CS); t('AUX', 0.063, C, CS); t('BAL', 0.041, C, CS); t('PRE OUT', 0.011, C, CS); t('R', 0.1125, 0.012, 2.3); t('L', 0.1125, -0.014, 2.3);   /* 위 R 빨강 · 아래 L 흰 (형 12/12) */ t('GND', 0.1005, N, NS);
+      t('COAX', -0.015, C, CS); t('OPT', -0.034, C, CS); t('TRIG IN', -0.0145, N, NS); t('TRIG OUT', -0.0345, N, NS);
+      t('AC IN', -0.074, C, CS); t('I / O', -0.102, C, CS); t('AC 220V ~ 60Hz  150W', -0.0845, N, NS);
+      t('CAUTION — RISK OF ELECTRIC SHOCK — DO NOT OPEN', 0, -0.0465, NS); t('DESIGNED IN SEOUL', 0, -0.053, NS);
       { // 그림 모드용 통풍구 테두리: 가는 선 하나로 (형 2026-12-01: 모형 테두리 선은 두껍고 울퉁불퉁)
         const vc = document.createElement('canvas'); vc.width = c.width; vc.height = c.height; const y = vc.getContext('2d'); y.strokeStyle = '#fff'; y.lineWidth = Math.max(1.5, 0.00016 * PPM);
         for (let i = 0; i < 40; i++) { const xc = -0.165 + i * (0.330 / 39), r = 0.002, [px, pt] = P(xc, 0.086 - r), [, pb] = P(xc, 0.058 + r), rp = r * PPM; y.beginPath(); y.arc(px, pt, rp, Math.PI, 2 * Math.PI); y.arc(px, pb, rp, 0, Math.PI); y.closePath(); y.stroke(); }
@@ -227,7 +228,7 @@ export class Cd2Renderer {
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     items.push(...cd.caseItems(st, st.amp ? [-0.318, -0.095] : -0.33, CD2.FLOOR, cd.CD.R * CD2.DISC_S / 0.060));
-    base.roomFor(items, st, { key: 'cd2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1, out: [[0.043, 0.012], [0.043, -0.014]], pw: [-0.074, -0.001], sl: 0.260 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12) */   /* CD 2 판은 실제 12cm → 케이스도 실제 크기 (형 2026-12-07) */   /* CD 케이스 바닥 (형 2026-12-06) */
+    base.roomFor(items, st, { key: 'cd2', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1, out: [[0.011, -0.014], [0.011, 0.012]], pw: [-0.074, -0.001], sl: 0.260 /* 왼쪽 스피커: 스탠드 옆, 케이스가 안 끼게 조금 바깥 (형 12/12 '케이스 찡겨죽겠다') */ });   /* 무드 방 (형 12/12) */   /* CD 2 판은 실제 12cm → 케이스도 실제 크기 (형 2026-12-07) */   /* CD 케이스 바닥 (형 2026-12-06) */
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], [m.lid, lidM]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
