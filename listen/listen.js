@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=40'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp319';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp333';
 import { setCover, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an83';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
@@ -737,9 +737,9 @@ async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12
     return 'In Roon, open Settings → Extensions and enable Analog Play.'; } } catch (e) { return off; }
   return 'Roon is not connected.'; }
 const CD2P = () => !MINI && innerWidth < innerHeight && innerWidth <= 760; /* 휴대폰 세로 */
-function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS || !ALDECK()) return false; if (DEMO || AM) return false; /* 데모는 시작할 때 미리 정함 (껌뻑임 없게) */ if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
+function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS || !ALDECK()) return false; if (DEMO || AM) { followDemo(true); return false; } /* 데모·Apple 화면: 여는 때는 미리 정하고(껌뻑임 없게), 여기는 돌아온 때 (형 2026-12-13) */ if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
 const ALDECK = () => deck === 'lp' || deck === 'cd' || deck === 'tape'; /* Roon 앨범을 따라가는 기기 — 라디오·TV는 아님 (형 2026-12-05: 라디오 고르면 턴테이블로 가던 것) */
-async function followDemo() { /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && d.zone === 'demo' && d.state === 'playing') return false; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return false; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); let last = ''; try { last = localStorage.getItem('apLast') || ''; } catch (e) {} if (n && n.ok && n.line3 && !/^demo:/.test(String(n.albumId || '')) && (n.state === 'playing' || (n.state === 'paused' && last !== 'demo'))) return followGo(n.line3); } catch (e) {} return false; } /* 형 2026-12-05: Roon으로 듣다가 다시 열면 데모로 떨어지던 것 — 마지막이 Roon이면 일시정지여도 그 앨범 */
+async function followDemo(back) { /* back = 다른 데 갔다 돌아온 때: Roon이 재생 중일 때만 따라감 (형 2026-12-13) */ /* 데모 모드는 /rl/now를 데모가 대신 답해서 Roon이 안 보였음 → Connect에 따로 물어봄. 폰에서 데모 곡이 나오는 중이면 그대로 (형 2026-12-05) */ try { const d = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); if (d && (d.zone === 'demo' || d.zone === 'apple') && d.state === 'playing') return false; const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return false; const n = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); let last = ''; try { last = localStorage.getItem('apLast') || ''; } catch (e) {} if (n && n.ok && n.line3 && !/^demo:/.test(String(n.albumId || '')) && (n.state === 'playing' || (!back && n.state === 'paused' && (AM ? last === 'roon' : last !== 'demo')))) return followGo(n.line3); } catch (e) {} return false; } /* 형 2026-12-05: Roon으로 듣다가 다시 열면 데모로 떨어지던 것 — 마지막이 Roon이면 일시정지여도 그 앨범 */
 function followGo(line3) { let pk = 0; try { pk = +sessionStorage.getItem('apPick') || 0; } catch (e) {} if (Date.now() - pk < 20000) return false; try { localStorage.setItem('apLast', 'roon'); } catch (e) {} const u = new URL(location.href); ['demo', 'rp', 'id', 'mv', 'am'].forEach((q) => u.searchParams.delete(q)); u.searchParams.set('now', '1'); u.searchParams.set('deck', deck); location.replace(u); return true; }
 
 /* 하나 틀면 다른 건 꺼짐 (형 2026-12-07): 이 기기에서 데모·Apple Music을 듣는 중에 Roon이 새로 재생을 시작하면 이 기기 소리를 멈춤.
@@ -1346,7 +1346,7 @@ addEventListener('keydown', (e) => {
 });
 // 이 방은 아날로그처럼 (형 2026-11-28): 닫으면 무조건 멈춤 · 다른 음반을 올리면 나오던 소리 멈추고 바늘은 거치대에서 대기
 function stopAll(keep, auto) { if (now && now.ok && now.state === 'playing') { const zone = now.selected || now.zone || ''; const body = JSON.stringify(auto ? { action: 'pause', zone, auto: true } : { action: 'pause', zone }); /* auto = 형이 누른 게 아님 → 다른 앱이 튼 소리는 서버가 안 멈춤 */
-  if (keep && navigator.sendBeacon) navigator.sendBeacon(RL + '/control', new Blob([body], { type: 'application/json' })); else fetch(RL + '/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); now.state = 'paused'; } }
+  if (keep && navigator.sendBeacon) navigator.sendBeacon(RL + '/control', new Blob([body], { type: 'text/plain' /* 형 2026-12-13: application/json이면 브라우저가 먼저 허락을 물어보다가 페이지가 사라져 멈춤이 안 갔음 → 소리가 남음 */ })); else fetch(RL + '/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); now.state = 'paused'; } }
 function close() {
   if (ATLAS && AP()) { const pl = !PHONE && !!(now && now.ok && now.state === 'playing'); /* 아이폰은 닫아도 음악 그대로 */ try { AP().postMessage({ alListenClose: true, pause: pl, zone: (now && (now.selected || now.zone)) || '' }, O); } catch (e) {} return; } // Atlas: 멈춤은 부모 창이 보냄
   stopAll(true); if (parent !== window) parent.postMessage({ alListenClose: true }, O); else if (DEMO || /\/play\//.test(document.referrer) || history.length <= 1) location.replace('../play/home/index.html?back=1'); /* 형 2026-12-07: 첫 화면에서 들어올 때 뒤로 가기 기록을 안 남기므로(왼쪽 끝 끌면 나가던 것) 처음으로는 첫 화면 주소로 */ else history.back(); /* 데모: 닫으면 첫 화면 (형 2026-12-03) */
@@ -2758,7 +2758,7 @@ function tick() {
     } catch (e) {} }, 1000); } }
 
 (async () => {
-  if (DEMO && !MINI && !ATLAS && ALDECK()) { const go = await Promise.race([followDemo(), new Promise((r) => setTimeout(() => r(false), 2500))]); if (go) return; } /* 그리기 전에: Roon 앨범으로 넘어갈지 (형 2026-12-05 껌뻑임) */
+  if ((DEMO || AM) /* 형 2026-12-13 'Roon 소리는 나는데 플레이는 안 됨': 마지막이 Apple Music이면 Roon을 안 물어보던 것 */ && !MINI && !ATLAS && ALDECK()) { const go = await Promise.race([followDemo(), new Promise((r) => setTimeout(() => r(false), 2500))]); if (go) return; } /* 그리기 전에: Roon 앨범으로 넘어갈지 (형 2026-12-05 껌뻑임) */
   document.documentElement.classList.remove('ap-wait');
   poll();
   const a = await loadAlbum(Q.get('id') || (DEMO ? 'demo' : ''), Q.get('t') || ''); /* 데모는 id 없이 열어도 무료 음원 목록 (형 2026-12-01: 주소에 id=demo가 빠지면 곡목이 비던 것) */

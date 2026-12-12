@@ -28,9 +28,11 @@ float softbox(vec3 r, vec3 d, vec3 u, vec2 half_, float s) {
 }
 /* 형 12/12 '스탠드는 왼쪽 뒤인데 오른쪽에서 빛이 오는 거 같아, 바닥 반사가 옆면보다 밝아': 방 조명의 오른쪽 뒤 푸른 빛(RIM)과 왼쪽 띠(STRIP)는 무드에서 완전히 끔 — 스탠드와 같은 왼쪽 뒤 위 조명(KEY)만 아주 조금 남음 */
 float roomK() { return 1.0 - clamp(uDark * 1.25, 0.0, 1.0); }
+float gSil = 0.0;   /* 1 = 관 꼭대기 은막: 방에 없는 조명(스튜디오 조명판)을 비추지 않고 어두운 방의 은은한 명암만 (형 12/13 '문양 같은 허연 게 보기 싫어') */
 vec3 env(vec3 r, float rough) {                      // what a reflection sees: a dark room with softboxes
   float s = 0.02 + 0.9 * rough, k = 1.0 / (1.0 + 7.0 * rough * rough);
   vec3 c = vec3(0.010, 0.010, 0.013) + 0.022 * smoothstep(-0.3, 0.7, r.z);
+  if (gSil > 0.5) return vec3(0.008, 0.008, 0.009) + vec3(0.085, 0.082, 0.080) * pow(smoothstep(-0.35, 1.0, r.z), 2.0);
   c += 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88);
   c += roomK() * 3.0 * k * softbox(r, LS, vec3(0.0, 1.0, 0.0), vec2(0.60, 0.07), s) * vec3(0.80, 0.88, 1.0);
   c += roomK() * 4.0 * k * softbox(r, L3, vec3(0.0, 0.0, 1.0), vec2(0.34, 0.10), s) * vec3(0.85, 0.92, 1.0);
@@ -188,7 +190,7 @@ uniform vec2 uClip; /* 유리 반사 그릴 때만: 이 높이 아래는 안 그
 uniform vec4 uFlat; /* 단색으로 칠하기 (선만 모드 구멍 등) — a > 0 일 때만 */
 float cordFade() { float y0 = max(uDeckB1.y, 0.185); return mix(1.0, mix(0.06, 1.0, 1.0 - smoothstep(y0 - 0.06, y0 + 0.16, vP.y)), (1.0 - smoothstep(-0.10, 0.35, uEye.y)) * clamp(uDark * 1.15, 0.0, 1.0)); }   /* 형 12/12 '뒤쪽 선들은 지저분하니 어둡게 그라데이션으로 흐리게': 앞에서 볼 때만 뒤로 갈수록 어둠에 묻힘, 뒤에서 보면 그대로 */
 void main() {
-  if (uClip.x > 0.5 && vP.z < uClip.y) discard;
+  if (uClip.x > 1.5 ? vP.y > uClip.y : uClip.x > 0.5 && vP.z < uClip.y) discard;   /* 2 = 세로 거울(트랜스 덮개 앞면) 뒤쪽은 안 그림 */
   if (uFlat.a > 0.0) { o = uFlat; return; }
   if (uMode == 15) { vec3 e = transpose(mat3(uM)) * vN / dot(uM[0].xyz, uM[0].xyz); float f = 1.0 - e.x * e.x; f = max(f, 0.0); o = vec4(vec3(e.y * uEmis.x * f * f * cordFade() + (hash(gl_FragCoord.xy) - 0.5) / 255.0), 1.0); return; }   /* 형 12/12 선 그림자: 법선 자리에 (가로 위치 -1~1, 진하기)를 담아 가장자리가 저절로 흐려짐. tone()을 거치지 않아 적은 값 = 화면에 보이는 진하기 */
   gSN = normalize(vN); float gE = 1.0; vec3 N = gSN, alb = uCol; float rough = uRough, metal = uMetal, ao = 1.0; gCoat = uCoat; gAmb = uAmb;
@@ -243,7 +245,7 @@ void main() {
   float ink = 1.0; if (uMode == 31) { ink = texture(uJk, vT).a * uCoat; gCoat = 0.0; if (ink < 0.004) discard; }   /* 관 글자 인쇄: uCoat = 잉크 진하기 */
   if (uMode == 32) gRoomK = mix(1.0, 0.30, uDark);   /* 칠한 스피커 통 */
   gAmpK *= 1.0 - uDim.x; gLmpK *= 1.0 - uDim.y; gNeu = uDim.x > 0.0 ? 0.88 : 0.0;   /* 검정 톤암 (형 12/13 '암 부분도 블랙으로') */
-  if (uMode == 28) gAmpK = 0.10;
+  if (uMode == 28 || uMode == 34) { gAmpK = 0.10; if (uDark > 0.3) gSil = 1.0; }
   if (uMode == 33) { gAmpK = uCoat; gLmpK = uAmb; gCoat = 0.0; gAmb = 0.0; }   /* 앰프 몸통: 관 바로 옆이라 검정이 갈색으로 뜨던 것 — 제 불빛을 받는 정도를 uCoat로 (형 12/13 'LP와 같이 블랙으로') */
   if (uMode == 29) gAmpK = 0.35;   /* 관 속 쇠붙이 */
   if (uMode == 24) {   /* 우윳빛 유리·네온 관: 마주 보는 가운데가 밝고 가장자리로 갈수록 은은히 어두워짐 */
@@ -329,12 +331,12 @@ void main() {
   if (uMode == 5) {                                     // table: occlusion under the plinth
     vec2 q = abs(vP.xy - uFoot.xy) - uFoot.zw;
     ao *= mix(0.15, 1.0, smoothstep(-0.01, 0.07, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
-    alb *= 0.9 + 0.2 * hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px));
+    alb *= 0.9 + 0.2 * mix(hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px)), 0.5, clamp(uDark * 4.0, 0.0, 1.0));   /* 형 12/13 '그림자 부분에 노이즈 같은 게 끼이네': 무드에서는 바닥 잔알갱이를 빼고 고르게 — 스탠드 빛 아래 기기 둘레에서만 도드라졌음 */
     if (uDark > 0.01) { float cd = min(min(rectD(vP.xy, uDeckB0.xy, uDeckB1.xy), rectD(vP.xy, uAmpO.xy + vec2(-0.130, -0.182), uAmpO.xy + vec2(0.130, 0.180))), min(rectD(vP.xy, uSpk0.xy, uSpk1.xy), rectD(vP.xy, uSpkR0.xy, uSpkR1.xy)));
       alb *= mix(1.0, mix(0.30, 1.0, smoothstep(0.0, 0.11, cd)), clamp(uDark * 1.1, 0.0, 1.0)); }   /* 형 12/12 '기기에 가까울수록 더 어둡게': 무드에서 기기·스피커 둘레 바닥은 빛이 덜 닿음 */
   }
   if (uToon > 0.5) { N = normalize(vN); if (!(uMode == 7 && uWoodOn > 0.5) && uMode != 9) alb = uCol; } /* 일러스트: 도장 입자·헤어라인·결·칠 얼룩 없이 원래 색 한 면 (형 2026-12-01) */
-  if (uChrome > 0.5) { vec3 V = normalize(uEye - vP), R = reflect(-V, N); float z = R.z, a = atan(R.y, R.x);
+  if (uChrome > 0.5 && uMode != 34) { vec3 V = normalize(uEye - vP), R = reflect(-V, N); float z = R.z, a = atan(R.y, R.x);
     float top = smoothstep(0.62, 0.82, z) * 0.62,   /* 형 12/9 '하얗게 너무 큰 면' → 위 조명판 작고 약하게 */ strip = smoothstep(0.90, 0.985, abs(sin(a * 2.0 + 0.6))) * smoothstep(-0.05, 0.25, z) * (1.0 - top), side = smoothstep(0.93, 0.99, abs(sin(a * 1.0 - 0.4))) * (1.0 - smoothstep(0.1, 0.45, abs(z - 0.1)));
     float base = mix(0.015, 0.07, smoothstep(-0.8, 0.2, z)) * (1.0 - smoothstep(0.0, 0.2, abs(z - 0.18)) * 0.8);
     float nv = max(dot(N, V), 0.0); vec3 c = alb * (base + 1.7 * top + 1.3 * strip + 0.9 * side) + alb * 0.04 * nv;
@@ -342,9 +344,27 @@ void main() {
     o = vec4(tone(c * (1.0 - uDark)), 1.0); return; }   /* 거울 쇠: 검정·흰 반사 줄무늬가 또렷하게 */
   if (uGlass > 1.1 && uGlass < 1.5) {   /* 진공관 유리 (형 12/13 '경계가 자연스러워야 하는데 선으로 테두리를 그린 거 같아'): 예전엔 가장자리에 늘 같은 흰 선을 더했음. 이제 둥글게 휘는 만큼 넓고 옅게, 빛이 닿는 쪽만 밝고 맨 끝은 어둠에 묻힘 */
     vec3 N1 = normalize(vN), V = normalize(uEye - vP); if (dot(N1, V) < 0.0) N1 = -N1; float e = 1.0 - max(dot(N1, V), 0.0), band = pow(e, 2.6) * (1.0 - 0.80 * smoothstep(0.80, 1.0, e));
-    vec3 li = lampLight(vP, N1, V, vec3(0.04), vec3(1.0), 0.25) + ampLight(vP, N1, V, vec3(0.04), vec3(1.0), 0.25) * 0.05; li = min(li, vec3(0.25));
+    vec3 li = lampLight(vP, N1, V, vec3(0.04), vec3(1.0), 0.25);   /* 형 12/13 '관끼리 서로 영향 준다고 붙은 면을 밝게 한 것도 어색': 관 불빛은 관 유리에 안 비춤 */ li = min(li, vec3(0.25));
     vec3 g = env(reflect(-V, N1), 0.06) * (0.10 + 0.30 * band) * (1.0 - uDark) + (vec3(0.030, 0.029, 0.028) + li * 0.22) * band;
-    o = vec4(tone(g), clamp(0.03 + 0.34 * band, 0.0, 0.5)); return; }
+    float pt = 0.0; if (uAmpL.w > 0.0) { vec3 R = reflect(-V, N1);   /* 형 12/13 '면으로 넓게 영향 주는 게 아니라 유리관에 불빛이 반사되는 거지': 옆 관의 필라멘트 위·아래 불빛이 작은 점으로만 비침 */
+      for (int k = 0; k < 4; k++) { vec3 T = uAmpL.xyz + vec3(k < 2 ? -0.061 : 0.061, 0.0, (k == 0 || k == 2) ? -0.028 : 0.028) - vP; float d = length(T); pt += smoothstep(0.045, 0.060, d) * exp((dot(R, T / d) - 1.0) * 420.0); } }
+    g += vec3(1.0, 0.42, 0.10) * pt * 0.30 * uAmpL.w;
+    if (uGlass > 1.35) {   /* 관 밑 나팔 유리: 맑은 유리라 속은 비치고, 휘는 곳에만 필라멘트 빛이 맺힘. 위(필라멘트 쪽)가 밝고 아래로 갈수록 검정 */
+      float sd = vP.x - uAmpL.x < 0.0 ? -0.061 : 0.061, up = smoothstep(uAmpO.z + 0.066 + 0.026, uAmpO.z + 0.066 + 0.050, vP.z); vec3 T = vec3(uAmpL.x + sd, uAmpL.y, uAmpL.z - 0.012) - vP; float sp = pow(max(dot(reflect(-V, N1), normalize(T)), 0.0), 24.0), rim = pow(e, 3.0);
+      g = vec3(1.0, 0.40, 0.10) * uAmpL.w * (0.22 * sp + 0.10 * rim) * mix(0.15, 1.0, up) + vec3(0.012) * rim; o = vec4(tone(g), clamp(0.04 + 0.45 * rim + 0.55 * sp, 0.0, 0.8)); return; }
+    if (uGlass < 1.25) {   /* 운모 원판: 흰 선 대신 얇은 반투명 판 — 필라멘트 둘레만 따뜻하게 비침 (형 12/13 '하얀 둥근 플레이트 선이 너무 억지스러워') */
+      vec2 c0 = uAmpL.xy + vec2(vP.x < uAmpL.x ? -0.061 : 0.061, 0.0); float rr = length(vP.xy - c0); o = vec4(tone(vec3(0.016, 0.014, 0.011) + vec3(1.0, 0.36, 0.07) * uAmpL.w * 0.05 * exp(-rr * rr / 1.1e-4)), 0.20); return; }
+    /* 형 12/13 '관이 윤곽 정도만 보여, 샘플 사진처럼 굴곡이 있고 반사가 있고 명확한 덩어리': 왼쪽 스탠드·오른쪽 밝은 면·천장이 유리 곡면을 따라 세로로 휘어 비침 + 뒤쪽 유리벽에 한 번 더 옅게. 가장자리는 유리가 두꺼워 보여 어두워짐 */
+    vec2 ld = uLampL.w > 0.0 ? normalize(uLampL.xy - vP.xy) : vec2(-0.95, 0.31); vec3 Vh = normalize(vec3(V.xy, 1e-4)), N2 = normalize(2.0 * dot(N1, Vh) * Vh - N1); vec2 sd2 = vec2(-Vh.y, Vh.x); float lsg = dot(ld, sd2) < 0.0 ? -1.0 : 1.0, hl = 0.0, lo = 0.0, tp = 0.0;
+    for (int k = 0; k < 2; k++) { vec3 R = reflect(-V, k == 0 ? N1 : N2); float w = k == 0 ? 1.0 : 0.22, lh = length(R.xy); vec2 q = R.xy / max(lh, 1e-4); float hz = smoothstep(0.12, 0.45, lh), zz = mix(0.30, 1.0, smoothstep(-0.95, 0.10, R.z)) * (1.0 - 0.6 * smoothstep(0.55, 0.95, R.z));
+      /* 형 12/13 '가장자리보단 가운데와 외곽 사이가 반사지잖아': 빛이 보는 쪽 앞 옆에서 들어옴 → 중심과 테두리 사이에 넓은 면으로 비침. 스탠드가 있는 쪽이 크고 밝고, 반대쪽은 좁고 옅게 */
+      float ph = atan(dot(q, sd2), dot(q, Vh.xy)), a1 = abs(ph * lsg - 1.20), a2 = abs(ph * lsg + 1.12);
+      hl += w * hz * zz * (1.0 - smoothstep(0.42, 0.62, a1)) * mix(0.72, 1.0, smoothstep(0.5, -0.5, ph * lsg - 1.20)); lo += w * hz * zz * (1.0 - smoothstep(0.22, 0.42, a2)); tp += w * (1.0 - smoothstep(0.10, 0.42, length(R.xy - vec2(-0.25, 0.10)))) * smoothstep(0.3, 0.8, R.z); }
+    float lampOn = clamp(uLampL.w * 0.25, 0.0, 1.0); vec3 lc = mix(vec3(0.75, 0.80, 0.88) * 0.45, mix(uLampH / max(max(uLampH.r, max(uLampH.g, uLampH.b)), 1e-3), vec3(1.0, 0.90, 0.78), 0.55), lampOn);
+    vec3 rc = lc * hl * 0.60 + vec3(0.80, 0.82, 0.86) * (lo * 0.20 + tp * 0.50); float ra = clamp(hl * 0.34 + lo * 0.17 + tp * 0.22, 0.0, 0.6), dk = 0.42 * smoothstep(0.55, 0.88, e) * (1.0 - 0.5 * smoothstep(0.93, 1.0, e));
+    vec3 cr = tone(rc / max(hl + lo + tp, 0.6)) ; vec3 cg = tone(g); float ag = clamp(0.03 + 0.15 * band + 0.5 * pt, 0.0, 0.8);
+    /* 세 겹: 어두운 가장자리 → 옅은 유리 → 반사 */ float A = 1.0 - (1.0 - dk) * (1.0 - ag) * (1.0 - ra); vec3 C = (cg * ag) * (1.0 - ra) + cr * ra;
+    o = vec4(C / max(A, 1e-3), A); return; }
   if (uGlass > 0.5) { vec3 V = normalize(uEye - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0); vec3 g = env(reflect(-V, N), 0.02) * (0.10 + 0.9 * fr) + vec3(0.85) * smoothstep(0.75, 1.0, 1.0 - nv); float a0 = 0.035;
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
     o = vec4(tone(g * (1.0 - uDark)), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
