@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb96';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb99';
 import { SolidAmp } from './amp-solid.js?v=4';
 import { Lamps } from './lamps.js?v=18';
 import { TAU } from './dsp.js';
@@ -1074,6 +1074,20 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
   roomFor(items, st, room) { this._xSh = null; this._ampM = this._occ = this.ampSpots = this._ampL = this._ampO = this._lampP = this._ledL = this._spkL = null; this._rcaOn = false; this.lampBtn = this.lampHead = null;
     if (st.amp && this.ampG && !window.__shotBare && st.toon !== 2) this._roomItems(items, { ...st, room }); }
   roomTex(u, st) { if (!u.uWood2) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, st.amp ? this.woodTex('honey') : null); gl.uniform1i(u.uWood2, 6); gl.activeTexture(gl.TEXTURE0); }
+  /* 스탠드·진공관에서 본 기기 깊이 그림 → 암·카트리지·누름쇠가 판 위에 진짜 그림자 (형 12/12) */
+  _roomShadow(st, items, n, disc) { const gl = this.gl; this._ls = null; this._dk = st.dark || 0; if (this._mir || !st.amp || !this._deckB || st.toon) return;
+    const Lp = this._lampP, D = Lp && this._lampD && this._lampD.L, q = D ? D.light : { p: [0, 0, 0.23] }, k = Lp ? Lp[4] || 1 : 1, A = this._ampL, B = this._deckB;
+    const src = [Lp && Lp[3] > 0.004 ? [[Lp[0] + q.p[0] * k, Lp[1] + q.p[1] * k, Lp[2] + q.p[2] * k], 0.030 * k] : null, A && A[3] > 0.02 ? [[A[0], A[1], A[2]], 0.026] : null]; if (!src[0] && !src[1]) return; src.push([[(B[0] + B[3]) / 2, (B[1] + B[4]) / 2 - 0.001, B[5] + 0.65], 0.17]);   /* 셋째 = 바로 위에서: 닿는 그늘 */
+    const N = 1536; if (!this._lsF) this._lsF = [0, 1, 2].map(() => { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, N, N, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null); for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, p, v); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, t, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); return { t, f }; });
+    const at = [(B[0] + B[3]) / 2, (B[1] + B[4]) / 2, B[5] + 0.02]; this._ls = [null, null, null]; gl.useProgram(this.dep.p); gl.viewport(0, 0, N, N); gl.disable(gl.BLEND); gl.depthMask(true); gl.enable(gl.DEPTH_TEST);
+    src.forEach((s, i) => { if (!s) return; const V = G.lookAt(s[0], at).m; let nz = 9, fz = 0, th = 0;
+      for (let c = 0; c < 8; c++) { const p = [B[c & 1 ? 3 : 0], B[c & 2 ? 4 : 1], c & 4 ? B[5] + 0.085 : B[5] - 0.03], x = V[0] * p[0] + V[4] * p[1] + V[8] * p[2] + V[12], y = V[1] * p[0] + V[5] * p[1] + V[9] * p[2] + V[13], z = Math.max(0.03, -(V[2] * p[0] + V[6] * p[1] + V[10] * p[2] + V[14])); nz = Math.min(nz, z); fz = Math.max(fz, z); th = Math.max(th, Math.abs(x) / z, Math.abs(y) / z); }
+      nz = Math.max(0.03, nz * 0.9); fz += 0.05; th = Math.min(3, th * 1.03); gl.bindFramebuffer(gl.FRAMEBUFFER, this._lsF[i].f); gl.clear(gl.DEPTH_BUFFER_BIT); gl.uniformMatrix4fv(this.dep.u.uVP, false, G.mul(G.perspective(2 * Math.atan(th), 1, nz, fz), V));
+      for (let j = 1; j < n; j++) { const it = items[j]; if (it[0].noSh) continue; gl.uniformMatrix4fv(this.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+      if (disc) { gl.uniformMatrix4fv(this.dep.u.uM, false, disc[1]); gl.bindVertexArray(disc[0].vao); gl.drawArrays(gl.TRIANGLES, 0, disc[0].count); }
+      this._ls[i] = { V, K: [nz, fz, th, s[1]] }; });
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); [13, 14, 15].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + t); gl.bindTexture(gl.TEXTURE_2D, this._lsF[i].t); }); gl.activeTexture(gl.TEXTURE0); }
+  _lsU(u) { const gl = this.gl, L = this._ls; if (!u.uLsK0) return; if (u.uLsG) gl.uniform1f(u.uLsG, (window.__lsG || 0.85) * Math.min(1, (this._dk || 0) * 1.15)); [0, 1, 2].forEach((i) => { const q = L && L[i]; gl.uniform4fv(u['uLsK' + i], q ? q.K : [0, 0, 0, 0]); if (q) { gl.uniformMatrix4fv(u['uLsV' + i], false, q.V); gl.uniform1i(u['uLsT' + i], 13 + i); } }); }
   _lampU(u, st) { if (!u.uLampL) return; const gl = this.gl, Lp = this._lampP, D = Lp && this._lampD && this._lampD.L, q = D ? D.light : { p: [0, 0, 0.23], k: 1 }, k = Lp ? Lp[4] || 1 : 1;   /* 스탠드 → 주변 (형 12/12) */
     gl.uniform4f(u.uLampL, Lp ? Lp[0] + q.p[0] * k : 0, Lp ? Lp[1] + q.p[1] * k : 0, Lp ? Lp[2] + q.p[2] * k : 0, Lp && st.amp ? Lp[3] * 4.0 * q.k : 0); gl.uniform3fv(u.uLampH, (st.lampC || LAMP0).l); if (u.uLampF) gl.uniform2f(u.uLampF, Lp ? Lp[2] : 0, Lp ? (D ? D.cone : 1) * k : 0);
     if (u.uLampE) gl.uniform3fv(u.uLampE, (q.e || [0, 0, 0]).map((v) => v * k)); if (u.uLampB) gl.uniform3fv(u.uLampB, q.f ? [q.f[0] * k, q.f[1] * k, q.f[2]] : [0, 0, 0]); if (u.uLampD) gl.uniform4fv(u.uLampD, q.d || [0, 0, 0, 0]); }
@@ -1082,7 +1096,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     if (u.uAmpO && this._ampO) { gl.uniform3fv(u.uAmpO, this._ampO); gl.uniform3f(u.uDeckB0, this._deckB[0], this._deckB[1], this._deckB[2]); gl.uniform3f(u.uDeckB1, this._deckB[3], this._deckB[4], this._deckB[5]); }
     if (u.uLedL) gl.uniform4f(u.uLedL, 0, 0, 0, 0);
     if (u.uSpk0) { const S = this._spkL || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpk0, S[0], S[1], S[2]); gl.uniform3f(u.uSpk1, S[3], S[4], S[5]); } if (u.uSpkR0) { const S = (this._occ && this._occ[1]) || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpkR0, S[0], S[1], S[2]); gl.uniform3f(u.uSpkR1, S[3], S[4], S[5]); }
-    this._lampU(u, st);
+    this._lampU(u, st); if (u.uLsK0) for (const n of ['uLsK0', 'uLsK1', 'uLsK2']) gl.uniform4f(u[n], 0, 0, 0, 0);   /* CD·TAPE는 아직 상자 그림자만 */
     if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); } }
   moodOff() {   /* LP 무드 값 지우기 — CD·TAPE가 같은 그리기 프로그램을 써서 남아 있던 것 (형 12/12) */
     const gl = this.gl; for (const k in this) { const q = this[k]; if (!q || !q.p || !q.u || !(q.u.uDark || q.u.uAmpL || q.u.uLampL)) continue; gl.useProgram(q.p); const u = q.u;
@@ -1232,7 +1246,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         items[k] = [it[0], it[1], c, it[3], it[4], it[5] === 7 ? 0 : it[5], e, it[7]]; } }
 
     this._xSh = null; this._ampM = null; this._occ = null; this.ampSpots = null; this._ampL = null; this._ampO = null; this._lampP = null; this._rcaOn = false;
-    if (st.amp && this.ampG && !(st.bare || window.__shotBare) && st.toon !== 2) this._roomItems(items, st);
+    const nDeck = items.length; if (st.amp && this.ampG && !(st.bare || window.__shotBare) && st.toon !== 2) this._roomItems(items, st);
     // 1. shadow map from the key light
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, SHADOW, SHADOW); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.dep.p); gl.uniformMatrix4fv(this.dep.u.uVP, false, this.lvp);
@@ -1242,6 +1256,8 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (info && !((st.discUp || 0) > 0.0005)) { gl.uniformMatrix4fv(this.dep.u.uM, false, discM); gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); } }
     if (info && (st.discUp || 0) > 0.0005) { gl.uniformMatrix4fv(this.dep.u.uM, false, discM); gl.bindVertexArray(m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); } /* 내려오는 판은 판 전체가 그림자를 드리움 (형 2026-12-01: 테두리만 고리 모양 그림자로 떠 보이던 것) — 앉으면 밑이 가려져 필요 없음 */
     gl.disable(gl.POLYGON_OFFSET_FILL);
+
+    this._roomShadow(st, items, nDeck, info && (st.discUp || 0) > 0.0005 ? [m.disc, discM] : null);
 
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
@@ -1254,6 +1270,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (u.uLedL) { const L = this._ledL; gl.uniform4f(u.uLedL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * 0.0004 : 0); }
       if (u.uSpk0) { const S = this._spkL || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpk0, S[0], S[1], S[2]); gl.uniform3f(u.uSpk1, S[3], S[4], S[5]); } if (u.uSpkR0) { const S = (this._occ && this._occ[1]) || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpkR0, S[0], S[1], S[2]); gl.uniform3f(u.uSpkR1, S[3], S[4], S[5]); }   /* 형 12/12 '스피커 앞 바닥에 뒤 진공관 불빛': 오른쪽 스피커도 관 불빛을 가림 */
       this._lampU(u, st);   /* 탁상 조명 → 주변 (형 12/12) */
+      this._lsU(u);
       if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
