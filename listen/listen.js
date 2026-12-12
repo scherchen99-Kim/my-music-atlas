@@ -19,8 +19,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=52'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=103'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=54'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=105'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -538,6 +538,7 @@ const abL = (u) => (u && u.startsWith('/api/') ? (ATLAS || window.apHome ? O : w
 const abU = (u) => (u && u.startsWith('/api/') ? AB() + u : u); /* Connect가 준 표지 주소 앞에 Connect 주소 */
 /* 시험용 시간 기록 (형 2026-12-09 'Roon 3~4초 늦음'): 시험 앱(apLog 있을 때)에서만 기록, 웹·출시 앱에선 아무것도 안 함 */
 const apT = (m) => { try { const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apLog; if (h) h.postMessage('T ' + (Date.now() % 100000) + ' ' + m); } catch (e) {} };
+const getT = (u, ms = 8000) => { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); return fetch(u, { cache: 'no-store', signal: c.signal }).then((r) => r.json()).finally(() => clearTimeout(k)); };   /* 답이 끝내 안 오면 끊음 — 버리기만 하면 쌓여서(한 곳에 6개까지) 다른 요청까지 막힘 (형 12/12 '범용적으로 해결책 강구') */
 const post = (u, b) => (apT('post> ' + u), fetch((u.startsWith('/rl/') ? RL + u.slice(3) : (u.startsWith('/api/') && !DEMO ? AB() : O) + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).then((j) => (apT('post< ' + u + ' ' + JSON.stringify(j).slice(0, 80)), j)).catch(() => ({})));
 
 const canvas = $('c');
@@ -601,14 +602,14 @@ async function loadAlbum(id, title) {
     else if (NOWM) { let n = null; try { n = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); } catch (e) {}
       if (n && n.ok && n.line3) { a = { kind: n.dac ? 'nas' : 'roon', title: n.line3, roonAlbum: n.line3, artist: String(n.line2 || '').split(' / ')[0], cover: n.image ? RL + '/img?key=' + n.image + '&s=600' : '', tracks: [] };
         if (PUB) a.tracks = (await pubTracks(n.line3)).map((t) => ({ title: t.title, secs: t.d }));
-        else if (!n.dac) { try { const d = await fetch(RL + '/tracks', { cache: 'no-store' }).then((r) => r.json()); if (d && d.ok) a.tracks = (d.tracks || []).map((t) => ({ title: String(t.title || '').replace(/^\s*(?:\d+-)?\d+\.\s*/, ''), secs: 0 })); } catch (e) {} } }
+        else if (!n.dac) { try { const d = await getT(RL + '/tracks'); if (d && d.ok) a.tracks = (d.tracks || []).map((t) => ({ title: String(t.title || '').replace(/^\s*(?:\d+-)?\d+\.\s*/, ''), secs: 0 })); } catch (e) {} } }
       a = a || { title: '', tracks: [] }; if (PUB && a.tracks) a.tracks = a.tracks.map((t) => ({ title: t.title, secs: t.secs || t.d || 0 })); }
     else { try { a = AP() && AP().atlasListenInfo && AP().atlasListenInfo(); } catch (e) {} }
     a = a || { title: title || '', artist: '', tracks: [] };
     let tracks = (a.tracks || []).map((t) => ({ title: t.title || '', d: Number(t.secs) || 0 }));
     if (!tracks.length && PUB) tracks = await pubTracks(a.title);
     if (!tracks.length && !PUB && (a.query || a.title)) { // 코부즈(6개 카테고리): Roon에서 곡 목록만 받아 옴 (길이는 몰라서 고르게)
-      try { const d = await fetch(RL + '/tracks?album=' + encodeURIComponent(a.roonAlbum || a.query || a.title) + '&artist=' + encodeURIComponent(a.roonArtist || ''), { cache: 'no-store' }).then((r) => r.json());
+      try { const d = await getT(RL + '/tracks?album=' + encodeURIComponent(a.roonAlbum || a.query || a.title) + '&artist=' + encodeURIComponent(a.roonArtist || ''));
         if (d && d.ok) { tracks = (d.tracks || []).map((t) => ({ title: String(t.title || '').replace(/^\s*(?:\d+-)?\d+\.\s*/, ''), d: 0 })); if (d.album) a.roonAlbum = d.album; } } catch (e) {}
     }
     const rk = String(a.key || ''); /* 상세창 음반 열쇠 (예: roonfav:앨범명) — Roon 재생 정보 site.key와 맞춰 봄 (형 2026-11-29: 재생 중인데 판이 안 돌던 것) */
@@ -628,7 +629,8 @@ const RLT = {};
 async function roonTracks(name) {
   const k = norm(name); if (RLT[k] !== undefined) return RLT[k]; RLT[k] = null;
   if (PUB) return null; /* 공개용 연결 프로그램(8795)엔 /tracks 가 없음 → 부르면 404만 남음 (2026-12-06). 연결 프로그램에 생기면 이 줄을 뺄 것 */
-  try { const d = await fetch(RL + '/tracks', { cache: 'no-store' }).then((r) => r.json()); if (d && d.ok && norm(d.album) !== k) { setTimeout(() => { if (RLT[k] === null) delete RLT[k]; }, 3000); } /* 아직 다른 앨범을 알려 주면 '없음'으로 굳히지 말고 3초 뒤 다시 (형 12/10 바늘이 1악장에) */ if (d && d.ok && norm(d.album) === k) RLT[k] = { album: d.album, artist: d.artist, titles: (d.tracks || []).map((t) => norm(String(t.title).replace(/^\s*(?:\d+-)?\d+\.\s*/, ''))) }; } catch (e) {}
+  try { const d = await getT(RL + '/tracks'); if (d && d.ok && norm(d.album) !== k) { setTimeout(() => { if (RLT[k] === null) delete RLT[k]; }, 3000); } /* 아직 다른 앨범을 알려 주면 '없음'으로 굳히지 말고 3초 뒤 다시 (형 12/10 바늘이 1악장에) */ if (d && d.ok && norm(d.album) === k) RLT[k] = { album: d.album, artist: d.artist, titles: (d.tracks || []).map((t) => norm(String(t.title).replace(/^\s*(?:\d+-)?\d+\.\s*/, ''))) }; } catch (e) {}
+  if (RLT[k] === null) setTimeout(() => { if (RLT[k] === null) delete RLT[k]; }, 5000);   /* 못 받았으면 굳히지 말고 5초 뒤 다시 */
   return RLT[k];
 }
 
@@ -714,7 +716,7 @@ async function useAlbum(a) {
   $('h-al').textContent = a.artist || ''; $('h-tt').textContent = a.title || ''; $('i-cv').src = a.cover || '';
   if (DEMO) window.alSetCover = (url) => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => { setCover(im); renderer.setJacket(im); renderer.setRecord(rec.rec, rec.vis); if (cd) cd.setCover(im, a.title || '', a.artist || '', (a.tracks || []).map((t) => t.title || '')); if (tape) tape.setCover(im, a.title || '', a.artist || ''); $('i-cv').src = url; }; im.src = url; }; /* 데모 컴필레이션: 곡마다 자기 음반 표지로 (형 2026-11-29) */
   const tot = a.tracks.reduce((s, t) => s + (t.d || 0), 0);
-  $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', (() => { const sn = AM ? '' : DEMO ? 'Demo' : (a.kind === 'roon' || a.pend) ? 'Roon' : ''; return sn ? '<span class="src-en">' + sn + '</span>' + (a.format ? ' · ' + a.format : '') : String(a.format || '').replace(/^Apple Music/, '<span class="src-en">Apple Music</span>'); })()].filter(Boolean).join('<br>');   /* 형 2026-12-08: 데스크탑도 음질 줄 앞에 출처 'Roon · FLAC 24/96' */
+  $('i-meta').innerHTML = [a.year ? a.year : '', a.tracks.length && !a.__prov ? a.tracks.length + ' tracks' + (tot ? ' · ' + fmt(tot) : '') : '', (() => { const sn = AM ? '' : DEMO ? 'Demo' : (a.kind === 'roon' || a.pend) ? 'Roon' : ''; return sn ? '<span class="src-en">' + sn + '</span>' + (a.format ? ' · ' + a.format : '') : String(a.format || '').replace(/^Apple Music/, '<span class="src-en">Apple Music</span>'); })()].filter(Boolean).join('<br>');   /* 형 2026-12-08: 데스크탑도 음질 줄 앞에 출처 'Roon · FLAC 24/96' */
   listFill();
 }
 
@@ -758,6 +760,7 @@ function where() { // { idx, frac } of the playing track, or null
   else if (now.local && Number.isInteger(now.index)) idx = now.index; /* 이 컴퓨터 출력: 곡 번호를 바로 */
   else if (now.dac && now.nas && Number.isInteger(now.nas.track)) idx = now.nas.track; // NAS 파일 재생기: 곡 번호를 바로 알려 줌
   else if (R && R.titles) { idx = R.titles.findIndex((t) => t === l1); if (idx < 0) idx = R.titles.findIndex((t) => l1 && (t.includes(l1) || l1.includes(t))); } else roonTracks(now.line3);
+  if (!album.tracks[idx]) idx = -1;   /* 올려 둔 목록이 더 짧으면(임시 한 곡·일부만 받음) 그 번호는 버리고 이름으로 찾음 — 여기서 오류가 나 화면이 통째로 멈추던 것 (12/12) */
   if (idx < 0) idx = album.tracks.findIndex((t) => norm(t.title) === l1);
   if (idx < 0 && l1 && !now.local && !now.dac) { /* 이름이 조금 달라도 (대소문자·판마다 다른 표기) 단어가 가장 많이 겹치고 길이가 맞는 곡으로 — 못 찾으면 1번으로 가 버려 바늘이 1악장에 서던 것 (형 12/10) */
     const w1 = new Set(l1.split(' ')), L = Number(now.length) || 0; let best = -1, bs = 0;
@@ -776,8 +779,28 @@ const plAdd = (t, a) => { const k = plN(t); if (!k) return; const ka = plN(a); i
 const plSame = (e, t, a) => e.t === t && (!e.a || !a || a.includes(e.a.slice(0, 8)) || e.a.includes(a.slice(0, 8)));   /* 연주자 표기가 출처마다 조금 달라 앞 8글자만 맞춤 */
 window.apPlayedRank = (x, L) => { const t = plN(x.title), a = plN(x.artist), i = (L || plGet()).findIndex((e) => plSame(e, t, a)); return i < 0 ? 1e9 : i; };   /* 안 들은 판은 맨 뒤 */
 let miniBusy = false;
-async function poll() {
-  try { const o = now; now = await fetch(RL + '/now', { cache: 'no-store' }).then((r) => r.json()); nowAt = Date.now(); if (!o || o.line1 !== now.line1 || o.state !== now.state) apT('now ' + now.state + ' ' + String(now.line1).slice(0, 30)); } catch (e) {}
+/* 형 12/12 '바늘도 안 돌아가는데 음악은 나오고 있음' → '범용적인 상황 생각해서': 판을 올릴 때 곡 목록을 못 받으면(출력 없음·Roon 느림·연결 끊김) 홈도 바늘 자리도 없는 채로 굳었음.
+   ① 받을 때까지 다시 물어봄 (이 앨범이 나오는 중이면 5초마다, 아니면 점점 뜸하게) ② 나오는 중인데 두 번 물어도 없으면 지금 곡 하나짜리 판으로 먼저 움직임(__prov), 목록이 오면 바꿈 */
+async function trkAgain() { const a = album; if (DEMO || AM || ATLAS || PUB || MINI || !a || flip || drag || ((a.tracks || []).length && !a.__prov) || !now || !now.ok) return;
+  const on = now.state === 'playing' && mine(); if (!on && (a.__prov || !(a.kind === 'roon' || a.pend || a.roonAlbum) || LOCZ.test(now.selected || now.zone || ''))) return;
+  const put = async (T, name, prov) => { a.tracks = T; a.__prov = prov; if (name) a.roonAlbum = name; await useAlbum(a); if (now && now.state === 'playing' && mine()) { parked = false; power = true; const w = where(); if (w) { lpSide = sideOf(w.idx); rec = buildSide(); renderer.setRecord(rec.rec, rec.vis); listFill(); } } };
+  if (on && now.line1 && (a.__prov ? a.tracks[0].title !== now.line1 : (a.__tkN || 0) >= 2)) await put([{ title: String(now.line1), d: Number(now.length) || 0 }], '', true);
+  if (a.__tkB) return; const n = a.__tkN || 0; if (Date.now() - (a.__tkAt || 0) < (on && n < 12 ? 5000 : Math.min(60000, 5000 * (n + 1)))) return; a.__tkAt = Date.now(); a.__tkN = n + 1; a.__tkB = true;
+  try { const d = await getT(RL + '/tracks' + (on ? '' : '?album=' + encodeURIComponent(a.roonAlbum || a.title) + '&artist=' + encodeURIComponent(a.artist || '')), 20000);
+    const T = d && d.ok && (!on || norm(d.album) === norm(now.line3)) ? (d.tracks || []).map((t) => ({ title: String(t.title || '').replace(/^\s*(?:\d+-)?\d+\.\s*/, ''), d: 0 })) : [];
+    if (T.length && album === a && (!(a.tracks || []).length || a.__prov)) await put(T, d.album, false); } catch (e) {} a.__tkB = false; }
+/* 소리가 나면 바늘은 판 위: 이 앨범이 5초 넘게 나오는데 바늘이 거치대에 있으면(다른 리모컨으로 틂, 재생 중에 앨범을 바꿈, Roon이 늦게 시작함) 바늘을 올림. 바늘을 들면 멈춤 명령이 먼저 가므로 5초면 충분 */
+let stuckAt = 0;
+function needleSync() { if (DEMO || AM || ATLAS || PUB || MINI) return; const on = now && now.ok && now.state === 'playing' && mine();
+  if (on && needWhy && needWhy !== 'zone' && $('need') && !$('need').hidden && !playWait) $('need').hidden = true;   /* 늦게라도 나오면 '안 됨' 안내는 치움 */
+  if (!(on && parked && !hold && !cue && !flip && !drag)) { stuckAt = 0; return; } if (!stuckAt) { stuckAt = Date.now(); return; } if (Date.now() - stuckAt > 5000) { stuckAt = 0; parked = false; power = true; } }
+/* 재생이 안 될 때 진짜 이유: 연결 프로그램 꺼짐 · Roon 끊김 · 고른 출력이 사라짐(DAC 끔·뽑음) · 출력 안 고름 */
+async function whyNot() { if (DEMO || AM || ATLAS || PUB || window.apHome) return ''; let z = null; try { z = await getT(RL + '/status', 5000); } catch (e) {} if (!z) return 'connoff';
+  const roon = album && (album.kind === 'roon' || album.pend || album.roonAlbum), sv = 'saved' in z ? z.saved : z.zone; if (roon && z.connected === false) return 'roonoff'; if (!sv) return (z.zones || []).length ? 'zone' : ''; if (roon && LOCZ.test(sv)) return 'localzone'; return z.missing ? 'zonegone' : ''; }
+function noPlay(why) { hold = null; playWait = null; aliasWait = null; parked = true; power = false; needWhy = why; needNote(); }
+async function poll() { try { await pollOnce(); } catch (e) { console.error(e); } setTimeout(poll, 1000); }   /* 한 번 오류가 나도 상태 묻기는 계속 */
+async function pollOnce() {
+  try { const o = now; now = await getT(RL + '/now'); nowAt = Date.now(); if (!o || o.line1 !== now.line1 || o.state !== now.state) apT('now ' + now.state + ' ' + String(now.line1).slice(0, 30)); } catch (e) {}
   if (!MINI && now && now.ok && now.state === 'playing') { const t = (album && album.title) || now.line3, a = (album && album.artist) || now.line2; if (t) plAdd(t, a); }   /* 최근 재생 기록 */
   autoOut();
   // 오토 리턴 (형 2026-11-28): 마지막 곡이 끝나면 바늘이 들려 거치대로, 판은 천천히 멈춤 · Roon이 다른 음반을 이어 틀면 멈춤
@@ -794,15 +817,15 @@ async function poll() {
     const diff = now.line3 && album && (norm(now.line3) !== norm(album.title) || (album.cont && norm(now.line1) !== norm((album.tracks[0] || {}).title)));
     if (now.state === 'playing' && diff && !contBusy) { contBusy = true; contAlbum().then((a) => { if (a && a.title) { useAlbum(a); power = true; parked = false; } }).catch(() => {}).finally(() => { contBusy = false; }); }
     else if (now.state === 'stopped' && Date.now() - contAt > 15000) { contOn = false; parked = true; power = false; } }
-  if (playWait && now && now.ok) { if (mine() || norm(now.line3 || '') !== playWait.from) playWait = null; else if (Date.now() > playWait.until) { playWait = null; hold = null; parked = true; power = false; needWhy = 'notfound'; needNote(); } }
+  if (playWait && now && now.ok) { if (mine() || norm(now.line3 || '') !== playWait.from) playWait = null; else if (Date.now() > playWait.until) { playWait = null; whyNot().then((y) => { if (!(now && now.state === 'playing' && mine())) noPlay(y || 'notfound'); }); } }
   if (aliasWait && now && now.ok && now.line3) { if (Date.now() > aliasWait.until) aliasWait = null; else if (norm(now.line3) !== aliasWait.from) { alias = norm(now.line3); aliasWait = null; } }
   if (now && now.state === 'playing' && lastState && lastState !== 'playing') { if (mine()) power = true; if (parked && !hold) parked = false; } if (now) lastState = now.state;
   if ((DEMO || AM) && !MINI && parked && !hold && !cue && now && now.ok && now.state === 'playing' && mine() && Date.now() - stopUntil > 1500) { parked = false; power = true; } /* 형 2026-12-08 '바늘 제자린데 소리가 계속나': 이 기기에서 나는 소리면 바늘·판도 따라감 */
   if (ATLAS || RPEND) atlasPend();
+  trkAgain(); needleSync();
   if (PUB && pubOk && album && mine() && !album.__q && now.state === 'playing') { album.__q = 1; pubTracks(album.title).then((t) => { if (t.length && t.length !== album.tracks.length) { album.tracks = t; useAlbum(album); } }); }
   if (MINI) { parked = !mine(); power = true; } // 메인 칸: 바늘은 판 위 그 자리, 판은 멈춤이어도 늘 돎 — 움직임이 있게 (형 2026-11-29)
   if (MINI && now && now.ok && album && norm(now.line3 || '') !== norm(album.title || '') && !miniBusy) { miniBusy = true; loadAlbum('', '').then(useAlbum).finally(() => { miniBusy = false; }); }
-  setTimeout(poll, 1000);
 }
 // 아이폰 가로: 맨 아래 곡 번호 줄 (형 2026-11-30) — 누르면 그 곡, 라디오일 땐 주파수
 function buildStrip(a) { if (!PHONE) return; let el = $('tstrip'); if (!el) { el = document.createElement('div'); el.id = 'tstrip'; el.className = 'tstrip'; document.body.appendChild(el);
@@ -825,10 +848,11 @@ function hud() {
 }
 
 // ---------- dropping the needle = play from there ----------
+let checked = 0;
 async function playAt(r) { endSeen = 0; apT('playAt');
   if (!rec || !album) return;
   if (r <= R_DISC && r >= R_LABEL) { parked = false; power = true; hold = { idx: -1, al: alphaForRadius(r), until: Date.now() + 30000 }; }   /* 형 12/10 '바늘이 앞으로 돌아왔다 제자리': Roon 상태를 묻는 동안(0.3초) 바늘이 거치대 쪽으로 끌려가다 그 자리에 붙잡혔음 → 놓은 자리를 바로 붙잡음 */
-  if (!DEMO && !AM && !ATLAS && !window.apHome && r <= R_DISC && r >= R_LABEL) { const z = await fetch(RL + '/status', { cache: 'no-store' }).then((x) => x.json()).catch(() => null); apT('status<'); if (z && !z.saved && (z.connected || (z.zones || []).length)) { needWhy = 'zone'; needNote(); return; } } /* 공개 주소: 존을 고르기 전엔 재생 안 함 — 아무 존에서나 소리 나지 않게 */
+  if (r <= R_DISC && r >= R_LABEL && !(now && now.ok && now.state === 'playing' && mine())) { const y = await whyNot(); apT('status<'); if (y) { noPlay(y); return; } checked = Date.now(); } /* 재생 전에 이유부터: 존을 고르기 전엔 재생 안 함, 고른 출력이 없으면 엉뚱한 방에서 나오지 않게 */
   const zone = (now && (now.selected || now.zone)) || '';
   if (r > R_DISC || r < R_LABEL) { if (now && now.ok && now.state === 'playing') post('/rl/control', { action: 'pause', zone }); parked = true; hold = null; power = false; return; }  // 거치대에 올림: 그대로 둠
   parked = false; power = true; // 바늘을 판에 놓으면 모터도 켜짐
@@ -848,7 +872,7 @@ function devNote() { /* '이 기기'를 골라 둔 채 스트리밍·폴더 앨�
   d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
 async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
   const zone = (now && (now.selected || now.zone)) || '';
-  if (!DEMO && !AM && !ATLAS && LOCZ.test(zone) && window.apAlbumKind().kind !== 'file' && (album.kind === 'roon' || album.pend || album.roonAlbum)) { hold = null; playWait = null; parked = true; power = false; needWhy = 'localzone'; needNote(); return; }   /* 형 12/12 'D10 DAC 추가했더니 앨범을 찾지 못했다고': 'Mac · D10s'는 이 컴퓨터 직접 출력이라 Roon 음반을 못 틂 → 15초 기다려 엉뚱한 말 하지 말고 바로 진짜 이유 */
+  if (!(now && now.ok && now.state === 'playing' && mine()) && Date.now() - checked > 3000) { const y = await whyNot(); if (y) { noPlay(y); return; } }   /* 형 12/12 'D10 DAC 추가했더니 앨범을 찾지 못했다고': 15초 기다려 엉뚱한 말 하지 말고 바로 진짜 이유 */
   devNote(); parked = false; power = true;
   hold = { idx, frac, until: Date.now() + 20000 }; // Roon이 실제로 그 위치를 알려 줄 때까지 바늘은 놓은 자리
   { const t = rec.tr[idx - (rec.off || 0)]; if (deck === 'lp' && t) hold.al = alphaForRadius(grooveRadius(rec.rec.rTab, t.theta0 + Math.max(0.5, frac * (t.theta1 - t.theta0)))); }   /* 붙잡는 자리 = 고른 곡·위치 (그때 바늘이 어디 있었든) */
@@ -862,7 +886,7 @@ async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
   else if (RPEND && !w && album.pend) { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; pend = { idx, frac, until: Date.now() + 25000, nas: false }; post(album.pend.u, album.pend.b); } /* 올려 둔 Roon 앨범: 이제 Roon에서 틀고, 고른 곡·자리로 이어서 */
   else if (ATLAS && (!w || now.dac)) { aliasWait = w ? null : { from: norm(now && now.line3), until: Date.now() + 20000 }; if (!w) playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; atlasStart(idx, frac); } // Atlas: 부모 창의 재생(코부즈=Roon, NAS=파일 재생기) // 늘 재생 (바늘 들 때 멈췄을 수 있음)
   else if (w && !now.local) { const m = RLT[norm(now.line3)] || { album: now.line3, artist: now.line2 }; await post('/rl/tracks/play', { index: idx, album: m.album, artist: m.artist, zone, fraction: frac }); }
-  else if (!album.id && (album.kind === 'roon' || album.roonAlbum)) { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/rl/tracks/play', { index: idx, album: album.roonAlbum || album.title, artist: album.roonArtist || album.artist || '', zone, fraction: frac }); }   /* 형 2026-12-09: Roon이 멈춤(stopped)이 되면 지금 판을 못 알아보고 내 파일 재생(/api/play)으로 가서 'Album not found' → Roon 판은 Roon에서 찾아 틂 */
+  else if (!album.id && (album.kind === 'roon' || album.roonAlbum)) { playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/rl/tracks/play', { index: idx, album: album.roonAlbum || album.title, artist: album.roonArtist || album.artist || '', zone, fraction: frac }); }   /* 형 2026-12-09: Roon이 멈춤(stopped)이 되면 지금 판을 못 알아보고 내 파일 재생(/api/play)으로 가서 'Album not found' → Roon 판은 Roon에서 찾아 틂 */
   else { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/api/play', { id: album.id, index: idx > 0 ? idx : null, zone, fraction: frac }); } // 음반 번호로 정확히 · 서버가 무음+위치 처리
 }
 // 바늘을 드는 순간 소리가 끊김 (형 2026-11-28: 최대한 아날로그처럼)
@@ -874,7 +898,10 @@ function needNote() { const n = $('need'); if (!n) return;
     roon: ['Allow access in Roon', "In Roon → Settings → Extensions, click 'Enable' next to 'The Classical Atlas'.", false],
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
     zone: ['Choose where to play', 'Open Settings › Output › External DAC and choose where to play.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
-    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it from the Roon list in Settings › Output › External DAC.', false],
+    connoff: ['Analog Play Connect is not running.', 'Open Analog Play Connect on your computer, then play again.', false],
+    roonoff: ['Roon is not connected.', 'Check that Roon is on. In Roon, open Settings → Extensions and enable Analog Play.', false],
+    zonegone: ['The chosen output is not available', 'Check that it is on and connected, or choose another in Settings › Output.', false],
+    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it under ‘Play with Roon’ in Settings › Output › External DAC.', false],
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
