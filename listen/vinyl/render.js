@@ -57,6 +57,8 @@ function smoothPath(pts, n = 12, zmin = -9) { const out = [];
   for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
     for (let j = i ? 1 : 0; j <= n; j++) { const t = j / n, t2 = t * t, t3 = t2 * t; const q = [0, 1, 2].map((k) => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)); q[2] = Math.max(zmin, q[2]); out.push(q); } }
   return out; }
+/* 형 12/12 '선이 꺾이면 안 됨, 자연스럽게 늘어져야': 단자에서 수평으로 나와 S자로 처져 바닥에 수평으로 닿음 (양 끝 기울기 0인 코사인) — 뒤(+y)로 나가는 선 */
+function sag(x, y0, z0, zf, D, n = 16) { const o = [[x, y0, z0], [x, y0 + 0.006, z0]]; for (let k = 1; k <= n; k++) { const u = k / n; o.push([x, y0 + 0.006 + D * u, zf + (z0 - zf) * (1 + Math.cos(Math.PI * u)) / 2]); } return o; }
 const BLACK = [0.012, 0.012, 0.013], CHROME = [0.62, 0.63, 0.66], AMBER = [1.0, 0.55, 0.12];
 
 // 핑거 리프트 (형 2026-11-29 그림): 납작한 쇠띠가 셸 옆에서 직각으로 곧게 나가다 끝만 아래로 살짝 휨 — pts = [[y, z], …], 폭 x0..x1, 두께 t
@@ -467,7 +469,26 @@ export class Renderer {
       const gl = this.gl, cat = (p) => (/glass/i.test(p.mat.name) || /^(Glass_|Stem_)/.test(p.name) ? 'glass' : /heater/i.test(p.mat.name) || /^(Heater|Filament|Power_LED)/.test(p.name) ? 'heat' : /^Volume_knob/.test(p.name) ? 'vol' : 'op');
       let zmin = 1; for (const p of parts) for (let i = 2; i < p.data.length; i += 6) zmin = Math.min(zmin, p.data[i]);
       for (const p of parts) for (let i = 2; i < p.data.length; i += 6) p.data[i] -= zmin;   /* 발 밑 = 바닥 */
-      parts = parts.filter((p) => !/^Rear_terminal/.test(p.name));   /* 흰 마개 단자 → 아래에서 +/- 스피커 단자로 새로 만듦 (형 12/12) */
+      parts = parts.filter((p) => !/^Rear_terminal/.test(p.name));
+      /* 형 12/12 '초단관 생긴 모양도 사진처럼'(ECC81·E80CC): 총알 유리+검은 밑동 → 곧은 원통 유리 · 위 둥근 어깨 + 배기 꼭지 · 위쪽 은빛 게터 막 · 사각 판 둘 나란히 · 위아래 운모 · 짧은 핀이 납작 소켓에 꽂힘 */
+      { const P = (re) => parts.find((q) => re.test(q.name)), M = (re, f) => (P(re) || f || {}).mat, mv = (d, x, y, z) => { const o = new Float32Array(d); for (let i = 0; i < o.length; i += 6) { o[i] += x; o[i + 1] += y; o[i + 2] += z; } return o; };
+        const mGlass = M(/^Glass_pre/), mGet = M(/^Getter_300B/), mPlate = M(/^Plate_pre/), mMica = M(/^Mica_pre/), mBake = M(/^Base_pre/), mHeat = M(/^Heater_pre/), mNi = (parts.find((q) => /nickel/i.test(q.mat.name)) || {}).mat || M(/^Plate_pre/);
+        const bb = (q) => { const b = [9, -9, 9, -9, 9, -9]; for (let i = 0; i < q.data.length; i += 6) { b[0] = Math.min(b[0], q.data[i]); b[1] = Math.max(b[1], q.data[i]); b[2] = Math.min(b[2], q.data[i + 1]); b[3] = Math.max(b[3], q.data[i + 1]); b[4] = Math.min(b[4], q.data[i + 2]); b[5] = Math.max(b[5], q.data[i + 2]); } return b; };
+        const add = []; for (const sd of ['L', 'R']) { const g = parts.find((q) => q.name === 'Glass_pre_' + sd), bs = parts.find((q) => q.name === 'Base_pre_' + sd); if (!g || !bs || !mGlass) continue;
+          const G0 = bb(g), B0 = bb(bs), x = (G0[0] + G0[1]) / 2, y = (G0[2] + G0[3]) / 2, r = Math.min(G0[1] - G0[0], G0[3] - G0[2]) / 2 * 0.86, zb = B0[4], z0 = zb + 0.0055, H = r * 4.4, Hs = z0 + H - r * 0.55, top = z0 + H;
+          const sh = []; for (let k = 0; k <= 10; k++) { const t = k / 10 * Math.PI / 2 * 0.92; sh.push([r * Math.cos(t), Hs + r * 0.55 * Math.sin(t)]); }
+          const prof = [[0, 0], [r * 0.80, 0], [r * 0.95, r * 0.05], [r, r * 0.18], ...sh.map(([a, z]) => [a, z - z0]), [r * 0.13, top - z0 + 0.0004], [r * 0.09, top - z0 + 0.0035], [r * 0.05, top - z0 + 0.0062], [0, top - z0 + 0.0068]];
+          add.push({ name: 'Glass_pre_' + sd, mat: mGlass, data: mv(G.lathe(prof, 40), x, y, z0) });
+          if (mGet) add.push({ name: 'Getter_pre_' + sd, mat: mGet, data: mv(G.lathe([[r * 0.955, Hs - r * 0.75 - z0], ...sh.map(([a, z]) => [a * 0.955, z - z0 - 0.0004]), [0, top - z0 - 0.0008]], 40), x, y, z0) });   /* 위쪽 은빛 거울 막 */
+          const pz0 = z0 + H * 0.30, pz1 = z0 + H * 0.66, pw = r * 0.60, pd = r * 0.24;
+          if (mPlate) add.push({ name: 'Plate_pre_' + sd, mat: mPlate, data: G.merge(G.box(x - r * 0.68, y - pd, pz0, x - r * 0.68 + pw, y + pd, pz1), G.box(x + r * 0.68 - pw, y - pd, pz0, x + r * 0.68, y + pd, pz1)) });   /* 사각 판 둘 (쌍3극관) */
+          if (mMica) add.push({ name: 'Mica_pre_' + sd, mat: mMica, data: G.merge(mv(G.cyl(r * 0.92, r * 0.92, 0, 0.0007, 32), x, y, pz0 - 0.0016), mv(G.cyl(r * 0.92, r * 0.92, 0, 0.0007, 32), x, y, pz1 + 0.0009)) });   /* 운모 둘 */
+          const rods = []; for (const dx of [-0.74, -0.38, 0.38, 0.74]) rods.push(mv(G.cyl(0.00045, 0.00045, z0 + r * 0.12, pz1 + 0.004, 8), x + r * dx, y, 0));   /* 받침 기둥 */
+          for (let k = 0; k < 9; k++) { const a = (k + 0.5) / 10 * Math.PI * 2; rods.push(mv(G.cyl(0.00055, 0.00055, zb + 0.0020, z0 + 0.0005, 8), x + r * 0.62 * Math.cos(a), y + r * 0.62 * Math.sin(a), 0)); }   /* 핀 아홉 */
+          add.push({ name: 'Rod_pre_' + sd, mat: mNi, data: G.merge(...rods) });
+          if (mBake) add.push({ name: 'Socket_pre_' + sd, mat: mBake, data: mv(G.lathe([[0, 0], [r * 1.18, 0], [r * 1.18, 0.0020], [r * 0.9, 0.0024], [0, 0.0024]], 40), x, y, zb) });   /* 납작 소켓 */
+          if (mHeat) add.push({ name: 'Heater_pre_' + sd, mat: mHeat, data: G.merge(mv(G.cyl(r * 0.07, r * 0.07, pz0 - 0.002, pz1 + 0.002, 10), x - r * 0.38, y, 0), mv(G.cyl(r * 0.07, r * 0.07, pz0 - 0.002, pz1 + 0.002, 10), x + r * 0.38, y, 0)) }); }   /* 히터: 판 위아래로 살짝 보임 */
+        if (add.length) parts = parts.filter((q) => !/_pre_[LR]$/.test(q.name)).concat(add); }   /* 흰 마개 단자 → 아래에서 +/- 스피커 단자로 새로 만듦 (형 12/12) */
       const groups = new Map(); for (const p of parts) { const k = cat(p) + '|' + p.mat.name; if (!groups.has(k)) groups.set(k, { c: cat(p), mat: p.mat, list: [] }); groups.get(k).list.push(p); }
       const vb = [9, -9, 9, -9]; for (const p of parts) if (cat(p) === 'vol') for (let i = 0; i < p.data.length; i += 6) { vb[0] = Math.min(vb[0], p.data[i]); vb[1] = Math.max(vb[1], p.data[i]); vb[2] = Math.min(vb[2], p.data[i + 2]); vb[3] = Math.max(vb[3], p.data[i + 2]); }
       this.ampG = { groups: [...groups.values()].map((g) => ({ c: g.c, mat: g.mat, mesh: G.mesh(gl, mergeData(g.list)) })), vc: [(vb[0] + vb[1]) / 2, (vb[2] + vb[3]) / 2] };
@@ -478,6 +499,7 @@ export class Renderer {
       const mv = (d, x, y, z) => { const o = new Float32Array(d); for (let i = 0; i < o.length; i += 6) { o[i] += x; o[i + 1] += y; o[i + 2] += z; } return o; }, L = G.lathe;
       const core = [], haze = [], upper = [], rings = Array.from({ length: 20 }, () => []);
       for (const t of tubes) { const h = t.z1 - t.z0, r = t.r;
+        if (!t.big) { core.push(mv(L([[0, 0], [r * 0.30, 0], [r * 0.32, h * 0.18], [0, h * 0.20]], 24), t.x, t.y, t.z0 + h * 0.30)); continue; }   /* 형 12/12 초단관: 속은 히터 둘레만 은은하게 (관 전체 주황 X) */
         core.push(mv(L([[0, 0], [r * 0.62, 0], [r * 0.70, h * 0.10], [r * 0.55, h * 0.22], [0, h * 0.26]], 32), t.x, t.y, t.z0 + h * 0.02));   /* 아래 불덩이 */
         haze.push(mv(L([[0, 0], [r * 0.86, 0], [r * 0.90, h * 0.45], [r * 0.80, h * 0.80], [0, h * 0.86]], 32), t.x, t.y, t.z0 + h * 0.03));   /* 속 기운 */
         upper.push(mv(L([[0, 0], [r * (t.big ? 0.60 : 0.5), 0], [0, 0.0012]], 32), t.x, t.y, t.z0 + h * (t.big ? 0.74 : 0.80)));   /* 위 운모 빛 */
@@ -492,7 +514,7 @@ export class Renderer {
         gold.push(toY(G.cyl(0.0026, 0.0026, 0.0062, 0.0092, 16), x, RY, TZ), toY(G.cyl(0.0058, 0.0058, 0.0092, 0.0118, 24), x, RY, TZ), toY(G.cyl(0.0052, 0.0047, 0.0118, 0.0186, 24), x, RY, TZ));   /* 나사 기둥 · 손잡이 (금도금) */
         hole.push(toY(G.cyl(0.0016, 0.0016, 0.0186, 0.0188, 12), x, RY, TZ)); }   /* 끝 구멍 (바나나 플러그) */
       const inlet = G.box(-0.014, RY, 0.024, 0.014, RY + 0.004, 0.046), plug = G.rbox(-0.0115, RY + 0.004, 0.0115, RY + 0.022, 0.0265, 0.0435, 0.003, 0.001, 4);
-      const cz = 0.0036, cp = smoothPath([[0, RY + 0.022, 0.035], [0, RY + 0.040, 0.031], [0.004, RY + 0.070, 0.012], [0.020, RY + 0.105, cz], [0.080, RY + 0.145, cz], [0.200, RY + 0.165, cz], [0.420, RY + 0.170, cz], [0.700, RY + 0.190, cz], [0.950, RY + 0.215, cz]], 14, cz);   /* 뒤로 내려와 크게 휘며 오른쪽 화면 밖으로 */
+      const cz = 0.0036, sg = sag(0, RY + 0.022, 0.035, cz, 0.095), ye = RY + 0.123, cp = sg.concat(smoothPath([[0, ye, cz], [0.012, ye + 0.030, cz], [0.070, ye + 0.055, cz], [0.200, ye + 0.068, cz], [0.420, ye + 0.074, cz], [0.700, ye + 0.088, cz], [0.950, ye + 0.105, cz]], 14, cz).slice(1));   /* 형 12/12: 꺾임 없이 처져 바닥으로 */   /* 뒤로 내려와 크게 휘며 오른쪽 화면 밖으로 */
       const cord = G.merge(G.tube(cp, 0.0034, 14), toY(G.cyl(0.0052, 0.0040, 0, 0.012, 16), 0, RY + 0.022, 0.035));   /* 코드 + 플러그 꼬리 */
       const IX = [-0.046, -0.030], IZ = [0.050, 0.029], jk = [], jw = [], jr = [], jh = [];   /* RCA 입력 2조 (형 12/12): INPUT 1 위 · INPUT 2 아래, 왼쪽 L(흰) · 오른쪽 R(빨강) — LP 뒤 단자와 같은 모양 */
       for (const z of IZ) IX.forEach((x, k) => { jk.push(toY(G.lathe([[0.0036, 0.0060], [0.0036, 0.009], [0.0044, 0.009], [0.0046, 0.0085], [0.0046, 0.0015], [0.0058, 0.0015], [0.0058, 0], [0.0036, 0]], 32), x, RY, z)); (k ? jr : jw).push(toY(G.lathe([[0.0018, 0.00895], [0.0042, 0.00895], [0.0042, 0], [0.0018, 0]], 32), x, RY, z)); jh.push(toY(G.lathe([[0, 0.0091], [0.0016, 0.0091], [0.0016, 0], [0, 0]], 16), x, RY, z)); });
@@ -945,14 +967,15 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (st.model !== 'compact' && this.ampG.rca) { const key = st.model + '|' + A[12] + '|' + A[14];
         if (!this._rcaC || this._rcaC.k !== key) { const V = st.model === 'vintage', BY = V ? 0.200 : 0.190, ZC = V ? -0.074 : -0.0555, FZ = A[14] + 0.0026, R = this.ampG.rca.in1, P = [], C = [], K = [];
           [[0.215, R[0]], [0.190, R[1]]].forEach(([dx, ax], i) => { const s0 = [dx, BY + 0.024, ZC], s1 = [A[12] + ax, A[13] + 0.180 + 0.026, A[14] + R[2]], yb = Math.max(s0[1], s1[1]) + 0.05 + i * 0.012;
-            const mx = (dx + s1[0]) / 2, rx = (s1[0] - dx) / 2, ry = 0.075 + i * 0.012, yc = Math.max(s0[1], s1[1]) + 0.012, arc = []; for (let k = 1; k < 12; k++) { const t = Math.PI * (1 - k / 12); arc.push([mx + rx * Math.cos(t), yc + ry * Math.sin(t), FZ]); }
-            const path = smoothPath([s0, [dx, s0[1] + 0.010, ZC - 0.002], ...arc, [s1[0], s1[1] + 0.010, s1[2] - 0.002], s1], 10, FZ);   /* 바닥에서 반원처럼 한 번에 휘어 앰프로 (형 12/12 '급격하게 꺾였어') */
+            const D0 = Math.max(0.05, (ZC - FZ) * 2.6) + i * 0.008, D1 = Math.max(0.05, (s1[2] - FZ) * 2.6) + i * 0.008, L = sag(dx, s0[1], ZC, FZ, D0), Rg = sag(s1[0], s1[1], s1[2], FZ, D1).reverse(), yc = Math.max(L[L.length - 1][1], Rg[0][1]);
+            const mx = (dx + s1[0]) / 2, rx = (s1[0] - dx) / 2, ry = 0.060 + i * 0.012, arc = []; for (let k = 0; k <= 24; k++) { const t = Math.PI * (1 - k / 24); arc.push([mx + rx * Math.cos(t), yc + ry * Math.sin(t), FZ]); }
+            const path = [...L, ...(L[L.length - 1][1] < yc - 1e-4 ? [[dx, yc, FZ]] : []), ...arc.slice(1, -1), ...(Rg[0][1] < yc - 1e-4 ? [[s1[0], yc, FZ]] : []), ...Rg];   /* 형 12/12 '꺾이면 안 됨': 양 단자에서 수평으로 나와 S자로 처져 바닥에서 반원으로 이어짐 */   /* 바닥에서 반원처럼 한 번에 휘어 앰프로 (형 12/12 '급격하게 꺾였어') */
             C.push(G.tube(path, 0.0024, 12));
             for (const [q, by] of [[[dx, BY, ZC], 1], [[s1[0], A[13] + 0.180, s1[2]], 1]]) { const at = (d) => { const o = new Float32Array(d.length); for (let j = 0; j < d.length; j += 6) { o[j] = d[j] + q[0]; o[j + 1] = d[j + 2] + q[1]; o[j + 2] = -d[j + 1] + q[2]; o[j + 3] = d[j + 3]; o[j + 4] = d[j + 5]; o[j + 5] = -d[j + 4]; } return o; };
               P.push(at(G.cyl(0.0050, 0.0050, 0.0045, 0.0200, 20)), at(G.cyl(0.0034, 0.0026, 0.0200, 0.0245, 16))); K[i] = (K[i] || []).concat([at(G.cyl(0.0052, 0.0052, 0.0080, 0.0105, 20))]); } });   /* 플러그 몸통 · 꼬리 · 색 띠 */
           const mk = (l) => G.mesh(this.gl, G.merge(...l)); this._rcaC = { k: key, V, BY, ZC, FZ, cable: mk(C), plug: mk(P), white: mk(K[0]), red: mk(K[1]) }; }
         if (!this._rcaC.V && !this._rcaC.dc) { const { BY, ZC, FZ } = this._rcaC, DCX = -0.090, q = [DCX, BY, ZC], at = (d) => { const o = new Float32Array(d.length); for (let j = 0; j < d.length; j += 6) { o[j] = d[j] + q[0]; o[j + 1] = d[j + 2] + q[1]; o[j + 2] = -d[j + 1] + q[2]; o[j + 3] = d[j + 3]; o[j + 4] = d[j + 5]; o[j + 5] = -d[j + 4]; } return o; };   /* LP 전원 (형 12/12 'LP도 전원선'): DC 플러그 + 선, 뒤로 처져 왼쪽 화면 밖으로 */
-          const e = BY + 0.022, cp = smoothPath([[DCX, e, ZC], [DCX, e + 0.016, ZC - 0.003], [DCX - 0.004, e + 0.048, (ZC + FZ) / 2], [DCX - 0.020, e + 0.085, FZ], [DCX - 0.090, e + 0.120, FZ], [DCX - 0.230, e + 0.135, FZ], [DCX - 0.480, e + 0.140, FZ], [DCX - 0.900, e + 0.170, FZ]], 14, FZ);
+          const e = BY + 0.022, Dd = Math.max(0.05, (ZC - FZ) * 2.6), sg = sag(DCX, e, ZC, FZ, Dd), ye = e + 0.006 + Dd, cp = sg.concat(smoothPath([[DCX, ye, FZ], [DCX - 0.010, ye + 0.030, FZ], [DCX - 0.070, ye + 0.052, FZ], [DCX - 0.220, ye + 0.064, FZ], [DCX - 0.470, ye + 0.070, FZ], [DCX - 0.900, ye + 0.100, FZ]], 14, FZ).slice(1));   /* 형 12/12: 꺾임 없이 */
           this._rcaC.dc = { plug: G.mesh(this.gl, G.merge(at(G.cyl(0.0048, 0.0048, 0.0030, 0.0165, 20)), at(G.cyl(0.0030, 0.0024, 0.0165, 0.0225, 16)))), cord: G.mesh(this.gl, G.tube(cp, 0.0022, 12)) }; }
         const Q = this._rcaC; if (Q.dc) items.push([Q.dc.plug, I, [0.014, 0.014, 0.015], 0.35, 0, 0, [0, 0, 0], null], [Q.dc.cord, I, [0.010, 0.010, 0.011], 0.45, 0, 0, [0, 0, 0], null]); items.push([Q.cable, I, [0.010, 0.010, 0.011], 0.45, 0, 0, [0, 0, 0], null], [Q.plug, I, [0.014, 0.014, 0.015], 0.35, 0, 0, [0, 0, 0], null], [Q.white, I, [0.80, 0.80, 0.78], 0.45, 0, 0, [0, 0, 0], null], [Q.red, I, [0.60, 0.05, 0.04], 0.45, 0, 0, [0, 0, 0], null]); } }
     else if (st.amp && !this.ampG && this.amp && !(st.bare || window.__shotBare) && st.toon !== 2) {   /* 진공관 앰프: 받침 오른쪽 바닥, 살짝 가운데를 봄 */
