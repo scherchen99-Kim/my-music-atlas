@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=40'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=24'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp278';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp279';
 import { setCover, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an77';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
@@ -2033,6 +2033,7 @@ function openAmpPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if 
     try { localStorage.setItem('apAmpT', ampKind); localStorage.setItem('apTube', ampTube); } catch (er) {} pop.querySelectorAll('[data-at]').forEach((x) => x.classList.toggle('on', x === b)); }); }   /* 골라도 안 닫힘 (스탠드 창과 같게) */
 const ampHere = () => jkFloor() && moodDeck() && ((deck === 'lp' && model !== 'compact') || (deck === 'cd' && cdModel !== 3));   /* 앰프가 놓이는 기기에서만 */
 let ampOn = false, ampG = 0, ampT = 0, ampVu = [0, 0];   /* 진공관 앰프 (형 12/12): LP 옆 바닥, 켜면 3초에 걸쳐 관이 데워짐 */
+let ampW = 0, ampSoft = false;
 let ampD = 0, ampDT = 0;   /* 무드 (형 12/12 '불이 완전 꺼진 느낌에서 불 들어오는'): 앰프 켜면 방 불이 1.2초에 꺼지고, 그다음 관이 3초에 데워짐 — 끄면 관 식고 불 다시 켜짐 */
 function ampMood(on) { const t = performance.now(), dt = ampDT ? Math.min(0.1, (t - ampDT) / 1000) : 0; ampDT = t; ampD = on ? Math.min(1, ampD + dt / 1.2) : (ampG > 0.02 ? ampD : Math.max(0, ampD - dt / 0.9));
   const el = document.getElementById('mood'); if (el) el.style.opacity = (ampD * ampD * (3 - 2 * ampD) * 0.97).toFixed(3); return ampD * ampD * (3 - 2 * ampD) * 0.90; }
@@ -2109,7 +2110,9 @@ function ampSeen(P, r) {   /* 눈 → 빛 자리 사이를 덮개가 막는 비�
     for (const B of OB) { let t0 = 0, t1 = 0.995; for (let i = 0; i < 3 && t0 <= t1; i++) { if (Math.abs(dv[i]) < 1e-9) { if (e[i] < B[i] || e[i] > B[i + 3]) t0 = 2; continue; } let ta = (B[i] - e[i]) / dv[i], tb = (B[i + 3] - e[i]) / dv[i]; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); } if (t0 <= t1) { hit = true; break; } }
     n++; if (!hit) k++; }
   return k / n; }
-function ampSt() { const on = ampOn = moodDeck() && jkFloor();   /* 형 12/12 '진공관 단추는 빼고 두 번째 자리에', 'CD까지는 같이, TAPE는 스탠드·스피커만':  튜닝 첫 단추가 기본 ↔ 무드(재킷 바닥 + 앰프·스피커·스탠드). 재킷만 바닥인 중간 화면은 없음 */ document.documentElement.classList.toggle('ampon', on); if (on && moodWarm && ampG < 1) { ampD = ampG = lampG = 1; lampV = lampOn ? 1 : 0; } else if (on && ampG >= 1) moodWarmSet(); ampDark = ampMood(on); if (!on) { ampG = Math.max(0, ampG - (ampT ? Math.min(0.1, (performance.now() - ampT) / 1000) : 0) / 0.8); ampT = ampG > 0 ? performance.now() : 0; return ampG > 0 && moodDeck() && !PHONE ? { g: ampG * ampG * (3 - 2 * ampG), vu: [0, 0], vol: 0.5, t: ampKind, tk: ampTube } : null; } const t = performance.now(), dt = ampT ? Math.min(0.1, (t - ampT) / 1000) : 0; ampT = t; if (ampD > 0.75) ampG = Math.min(1, ampG + dt / 3);
+function ampSt() { const on = ampOn = moodDeck() && jkFloor();   /* 형 12/12 '진공관 단추는 빼고 두 번째 자리에', 'CD까지는 같이, TAPE는 스탠드·스피커만':  튜닝 첫 단추가 기본 ↔ 무드(재킷 바닥 + 앰프·스피커·스탠드). 재킷만 바닥인 중간 화면은 없음 */ document.documentElement.classList.toggle('ampon', on); const rdy = !!renderer.ampG, now = performance.now(); if (on && !rdy && !ampW) ampW = now; const wt = on && !rdy;   /* 앰프·관 파일을 받는 동안: 방은 어둡게 두고 불은 기다림 → 다 받으면 서서히 켬 (형 12/12 새로고침 때 옛 앰프가 뜨던 자리). 6초 넘게 걸리면 기기가 보이게 방을 다시 밝힘 */
+  if (on && rdy && ampW) { ampW = 0; ampSoft = true; }
+  if (wt) { if (moodWarm && now - ampW < 6000) ampD = 1; ampG = lampG = 0; } else if (on && moodWarm && ampG < 1 && !ampSoft) { ampD = ampG = lampG = 1; lampV = lampOn ? 1 : 0; } else if (on && ampG >= 1) { ampSoft = false; moodWarmSet(); } if (!on) { ampW = 0; ampSoft = false; } ampDark = ampMood(on && !(wt && now - ampW >= 6000)); if (!on) { ampG = Math.max(0, ampG - (ampT ? Math.min(0.1, (performance.now() - ampT) / 1000) : 0) / 0.8); ampT = ampG > 0 ? performance.now() : 0; return ampG > 0 && moodDeck() && !PHONE ? { g: ampG * ampG * (3 - 2 * ampG), vu: [0, 0], vol: 0.5, t: ampKind, tk: ampTube } : null; } const t = performance.now(), dt = ampT ? Math.min(0.1, (t - ampT) / 1000) : 0; ampT = t; if (ampD > 0.75 && rdy) ampG = Math.min(1, ampG + dt / (ampSoft && moodWarm ? 0.9 : 3));
   const lv = vuLv(), toU = (r) => { const db = 20 * Math.log10(Math.max(1e-5, r)) + 22, P = [[-20, 0], [-10, 0.22], [-7, 0.34], [-5, 0.45], [-3, 0.57], [0, 0.72], [1, 0.8], [3, 1]]; if (db <= -20) return 0; for (let i = 1; i < P.length; i++) if (db <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (db - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 1.04; };
   const tg = lv ? [toU(lv[0]), toU(lv[1])] : [0, 0], k = Math.min(1, dt / 0.3); ampVu = ampVu.map((v, i) => v + (tg[i] - v) * k);   /* VU: 테이프 2와 같은 방식 — 스트리밍은 소리를 못 재서 바늘은 쉼 (형 12/07 결정) */
   let vv = 0.5; try { vv = typeof vol === 'number' ? vol : 0.5; } catch (e) {} return { g: ampG * ampG * (3 - 2 * ampG), vu: ampVu, vol: vv, t: ampKind, tk: ampTube }; }
