@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb65';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb68';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl21';
 import {
@@ -119,9 +119,9 @@ void main() { vec3 r = normalize(wp(uv, 0.5) - uE); if (r.z <= 0.001) { o = vec4
   float D = (uFz - uE.z) / r.z, sp = uK / D, S = 0.045 * sp, hs = 0.0, n = 0.0; vec2 as = vec2(0.75, 1.25);   /* 세로로 조금 더 번짐 (새틴 바닥) */
   for (int i = 0; i < 40; i++) { float a = float(i) * 2.39996, q = sqrt((float(i) + 0.5) / 40.0), w = 1.05 - q; vec2 t = uv + vec2(cos(a), sin(a)) * as * q * S / uRes; float d = texture(uD, t).r; if (d < 0.99999) { hs += clamp(wp(t, d).z - uFz, 0.0, 0.5) * w; n += w; } }
   if (n <= 0.0) { o = vec4(0.0); return; }
-  float h = hs / n, rp = min(0.0025 + h * 0.20, 0.045) * uK / (D + h / r.z), lod = max(0.0, log2(rp * 0.40)); vec3 c = vec3(0.0); float W = 0.0;
+  float h = hs / n, rp = min(0.0018 + h * 0.16, 0.040) * uK / (D + h / r.z), lod = max(0.0, log2(rp * 0.40)); vec3 c = vec3(0.0); float W = 0.0;
   for (int i = 0; i < 40; i++) { float a = float(i) * 2.39996, q = sqrt((float(i) + 0.5) / 40.0), w = exp(-2.2 * q * q); c += pow(textureLod(uC, uv + vec2(cos(a), sin(a)) * as * q * rp * 1.35 / uRes, lod).rgb, vec3(2.2)) * w; W += w; }
-  o = vec4(pow(c / W * exp(-h * 4.0), vec3(1.0 / 2.2)), 1.0); }`;
+  o = vec4(pow(c / W * exp(-h * 3.2), vec3(1.0 / 2.2)), 1.0); }`;
 const inv4 = (m) => { const a = Array.from({ length: 4 }, (_, r) => [...Array.from({ length: 4 }, (_, c) => m[c * 4 + r]), ...Array.from({ length: 4 }, (_, c) => (c === r ? 1 : 0))]);
   for (let i = 0; i < 4; i++) { let p = i; for (let r = i + 1; r < 4; r++) if (Math.abs(a[r][i]) > Math.abs(a[p][i])) p = r; [a[i], a[p]] = [a[p], a[i]]; const d = a[i][i] || 1e-12; a[i] = a[i].map((v) => v / d); for (let r = 0; r < 4; r++) if (r !== i) { const f = a[r][i]; a[r] = a[r].map((v, c) => v - f * a[i][c]); } }
   const o = new Float32Array(16); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) o[c * 4 + r] = a[r][c + 4]; return o; };
@@ -855,7 +855,7 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, F.c); gl.generateMipmap(gl.TEXTURE_2D); gl.activeTexture(gl.TEXTURE10); gl.bindTexture(gl.TEXTURE_2D, F.d);
     gl.bindFramebuffer(gl.FRAMEBUFFER, F.f2); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.useProgram(F.p.p); const u = F.p.u; gl.uniform1i(u.uC, 9); gl.uniform1i(u.uD, 10); gl.uniformMatrix4fv(u.uInv, false, inv4(cam.vp)); gl.uniform3fv(u.uE, cam.eye); gl.uniform1f(u.uFz, this._fz); gl.uniform1f(u.uK, 0.5 * H / Math.tan(FOV / 2)); gl.uniform2f(u.uRes, W, H);
     gl.bindVertexArray(F.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE9); gl.bindTexture(gl.TEXTURE_2D, F.b); gl.activeTexture(gl.TEXTURE0); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.useProgram(this.std.p); gl.uniform1i(this.std.u.uRefl, 9); gl.uniform3f(this.std.u.uReflP, c.width, c.height, dk * (window.__reflK || 0.55)); this._flOn = true; }
+    gl.useProgram(this.std.p); gl.uniform1i(this.std.u.uRefl, 9); gl.uniform3f(this.std.u.uReflP, c.width, c.height, dk * (window.__reflK || 0.36)); this._flOn = true; }
 
   // world (x, y) on the horizontal plane at height z under a pointer position
   pickFront(clientX, clientY, y) {   /* LP 4 앞면: 세로 판(y 고정)과 만나는 곳 [x, z] */
@@ -1006,11 +1006,11 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
           const L = [], LW = [], LB = [];   /* 조명: 갓(빛남) · 나무 받침·기둥 */
           LW.push(G.lathe([[0, 0], [0.062, 0], [0.065, 0.004], [0.065, 0.016], [0.061, 0.020], [0, 0.020]], 48)); const LC = [G.cyl(0.0115, 0.0115, 0.020, 0.095, 24)];   /* 기둥 */
           const LR = [];   /* 형 12/12 '얇은 종이 같아, 두께 조금': 벽 두께 4mm + 위아래 천을 감아 말아 넣은 테두리(7mm) */
-          L.push(G.cyl(0.0920, 0.0920, 0.0915, 0.3685, 96, false), G.cyl(0.0880, 0.0880, 0.0915, 0.3685, 96, false).map((v, i) => (i % 6 >= 3 ? -v : v)));   /* 갓 바깥·안 */
-          { const rim = (z, d) => { const p = [[0.0921, z], [0.0929, z + 0.0004 * d], [0.0930, z + 0.0048 * d]]; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; p.push([0.0900 + 0.0030 * Math.cos(a), z + (0.0048 + 0.0022 * Math.sin(a)) * d]); } p.push([0.0870, z + 0.0004 * d], [0.0879, z]); return d > 0 ? p : p.reverse(); };
-            LR.push(G.lathe(rim(0.3680, 1), 96), G.lathe(rim(0.0920, -1), 96)); }
+          L.push(G.cyl(0.0920, 0.0920, 0.0865, 0.3735, 96, false), G.cyl(0.0905, 0.0905, 0.0865, 0.3735, 96, false).map((v, i) => (i % 6 >= 3 ? -v : v)));   /* 갓 바깥·안 */
+          { const rim = (z, d) => { const p = [[0.0920, z], [0.0922, z + 0.0002 * d], [0.0922, z + 0.0012 * d]]; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; p.push([0.09125 + 0.00095 * Math.cos(a), z + (0.0012 + 0.0008 * Math.sin(a)) * d]); } p.push([0.0903, z + 0.0002 * d], [0.0905, z]); return d > 0 ? p : p.reverse(); };   /* 형 12/12 '두께감이 지나쳐, 살짝만 표나게': 벽 1.5mm, 테두리 2mm */
+            LR.push(G.lathe(rim(0.3730, 1), 96), G.lathe(rim(0.0870, -1), 96)); }
           LB.push(G.cyl(0.0125, 0.0125, 0.095, 0.112, 20), G.cyl(0.0140, 0.0140, 0.112, 0.150, 24), G.cylX(0.0022, -0.050, 0.050, 10).map((v, i) => (i % 6 === 2 ? v + 0.118 : v)));   /* 소켓 + 하프 받침대 (가로 막대) */
-          const ring = (z) => { const pts = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2; pts.push([0.0868 * Math.cos(a), 0.0868 * Math.sin(a), z]); } return G.tube(pts, 0.0012, 6); };
+          const ring = (z) => { const pts = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2; pts.push([0.0900 * Math.cos(a), 0.0900 * Math.sin(a), z]); } return G.tube(pts, 0.0012, 6); };
           for (let k = 0; k < 3; k++) { const a = k * 2.0944 + 0.5; LB.push(G.tube([[0.0145 * Math.cos(a), 0.0145 * Math.sin(a), 0.122], [0.089 * Math.cos(a), 0.089 * Math.sin(a), 0.094]], 0.0012, 6)); }   /* 형 12/12 '튀어나오지 않게 안쪽 아래에 심플하게': 갓 아래 고리 + 소켓으로 가는 살 셋 */
           LB.push(ring(0.090));
           const bulb = G.lathe([[0, 0.150], [0.010, 0.152], [0.012, 0.162], [0.026, 0.180], [0.031, 0.197], [0.028, 0.214], [0.018, 0.226], [0, 0.230]], 32);   /* 전구 */
@@ -1020,7 +1020,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         const WOOD = [0.50, 0.24, 0.10], WD2 = [0.30, 0.16, 0.075];   /* 체리 · 스탠드 나무 (형 12/12 '기둥 나무 질감으로 통일': 받침도 기둥처럼 짙은 나무) */
         for (const M of RM && RM.noSpk ? [] : [SL, SR]) items.push([R0.wood, M, WOOD, 0.42, 0, 12, [0, 0, 0], [0.5, 0.4]]   /* 형 12/12 '스피커 무늬 싸구려, LP에 쓴 나무 질감으로': 체리 나무 사진 */, [R0.dark, M, [0.010, 0.010, 0.011], 0.6, 0, 0, [0, 0, 0], null], [R0.cone, M, [0.022, 0.022, 0.024], 0.62, 0, 0, [0, 0, 0], null], [R0.rub, M, [0.012, 0.012, 0.013], 0.32, 0, 0, [0, 0, 0], [0.5, 1.0]], [R0.cap, M, [0.008, 0.008, 0.009], 0.12, 0, 0, [0, 0, 0], [0.9, 1.4]], [R0.brass, M, [0.80, 0.62, 0.32], 0.30, 1, 0, [0, 0, 0], [0.3, 1.2]], [R0.mesh, M, [0.012, 0.012, 0.013], 0.22, 0, 0, [0, 0, 0], [0.8, 1.4]], [R0.felt, M, [0.26, 0.26, 0.265], 0.95, 0, 19, [0.010, 0.010, 0.0103], [0, 1.2]], [R0.horn, M, [0.20, 0.20, 0.21], 0.42, 0, 0, [0.006, 0.006, 0.0063], [0.3, 1.2]], [R0.tscr, M, [0.010, 0.010, 0.011], 0.34, 0, 0, [0, 0, 0], [0.6, 1.2]], [R0.pr, M, [0.60, 0.04, 0.03], 0.4, 0, 0, [0, 0, 0], null], [R0.rear, M, [0.014, 0.014, 0.015], 0.55, 0, 0, [0, 0, 0], [0.3, 0.8]], [R0.cup, M, [0.006, 0.006, 0.006], 0.7, 0, 0, [0, 0, 0], null], [R0.lab, M, [0.55, 0.55, 0.56], 0.35, 1, 0, [0, 0, 0], [0.5, 1.0]], [R0.pb, M, [0.015, 0.015, 0.016], 0.4, 0, 0, [0, 0, 0], null]);
         if (this._reflI) this._reflI.push([R0.wood, SR, WOOD, 0.42, 0, 12, [0, 0, 0], [0.5, 0.4]], [R0.dark, SR, [0.010, 0.010, 0.011], 0.6, 0, 0, [0, 0, 0], null]);
-        items.push([R0.lwood, LP, WD2, 0.5, 0, 16, [0, 0, 0], null], [R0.lcol, LP, WD2, 0.5, 0, 16, [0, 0, 0], null], [R0.lsock, LP, [0.74, 0.62, 0.40], 0.3, 1, 0, [0, 0, 0], [0.3, 1.2]], [R0.bulb, LP, [0.9, 0.85, 0.75], 0.2, 0, 0, (st.lampC || LAMP0).b.map((v) => v * on), null], [R0.shade, LP, (st.lampC || LAMP0).s, 0.9, 0, 20, (st.lampC || LAMP0).e.map((v) => v * on), null], [R0.srim, LP, (st.lampC || LAMP0).s.map((v) => v * 1.2), 0.85, 0, 21, (st.lampC || LAMP0).e.map((v) => v * on * 0.50), null]   /* 형 12/12 '스탠드도 같은 계열(주황)' */);   /* 갓은 무드에서 켜진 불빛 */
+        items.push([R0.lwood, LP, WD2, 0.5, 0, 16, [0, 0, 0], null], [R0.lcol, LP, WD2, 0.5, 0, 16, [0, 0, 0], null], [R0.lsock, LP, [0.74, 0.62, 0.40], 0.3, 1, 0, [0, 0, 0], [0.3, 1.2]], [R0.bulb, LP, [0.9, 0.85, 0.75], 0.2, 0, 0, (st.lampC || LAMP0).b.map((v) => v * on), null], [R0.shade, LP, (st.lampC || LAMP0).s, 0.9, 0, 20, (st.lampC || LAMP0).e.map((v) => v * on), null], [R0.srim, LP, (st.lampC || LAMP0).s.map((v) => v * 1.2), 0.85, 0, 21, (st.lampC || LAMP0).e.map((v) => v * on * 0.78), null]   /* 형 12/12 '스탠드도 같은 계열(주황)' */);   /* 갓은 무드에서 켜진 불빛 */
         this._lampP = [LX, LY, fz, on, LK]; this.lampBtn = [LX, LY - 0.050 * LK, fz + 0.024 * LK]; this._spkL = [SL[12] - 0.1025, fF, fz, SL[12] + 0.1025, fF + 0.27, fz + 0.33]; this._occ = [this._spkL, [SR[12] - 0.1025, fF, fz, SR[12] + 0.1025, fF + 0.27, fz + 0.33], [LX - 0.09 * LK, LY - 0.09 * LK, fz + 0.085 * LK, LX + 0.09 * LK, LY + 0.09 * LK, fz + 0.375 * LK]];
         if (RM && RM.noSpk) { const far = [0, 0, -9, 0, 0, -9]; this._spkL = null; this._occ = [far, far, this._occ[2]]; }   /* TAPE 1: 스피커 없음 → 그림자도 없음 */
         const ck = key + '|' + E.join(',');

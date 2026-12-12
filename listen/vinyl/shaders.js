@@ -43,12 +43,13 @@ float shadow(vec3 P, vec3 N) {
   return a / 9.0;
 }
 float pool(vec3 P) { return mix(0.05, 1.0, smoothstep(0.95, 0.20, length(P.xy - vec2(0.04, 0.0)))); }   // the key is a spot
+float gSpec = 1.0;   /* 바닥에 진짜 반사가 켜지면 0: 가짜 윤기(관·스탠드 빛의 번들거림)가 앰프 앞면 자리까지 덮던 것 (형 12/12 '이 반사가 맞나') */
 vec3 brdf(vec3 N, vec3 V, vec3 L, vec3 F0, vec3 diff, float rough) {
   float nl = max(dot(N, L), 0.0); if (nl <= 0.0) return vec3(0.0);
   vec3 H = normalize(L + V); float nh = max(dot(N, H), 0.0), nv = max(dot(N, V), 1e-3), a = rough * rough, a2 = a * a;
   float d = nh * nh * (a2 - 1.0) + 1.0, D = min(a2 / (3.14159 * d * d), 40.0), k = (rough + 1.0) * (rough + 1.0) / 8.0;
   vec3 F = F0 + (1.0 - F0) * pow(1.0 - max(dot(H, V), 0.0), 5.0);
-  return (diff + D * F / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k))) * nl;
+  return (diff + gSpec * D * F / (4.0 * (nl * (1.0 - k) + k) * (nv * (1.0 - k) + k))) * nl;
 }
 vec3 toonShade(vec3 P, vec3 N, vec3 alb, float ao) {   // 일러스트: 반사·결 없이 면 색 + 밝음/중간/그늘 3단 + 둥근 가장자리에 가는 선
   if (uToon > 1.5) return max(alb.r, max(alb.g, alb.b)) > 0.0001 ? vec3(0.03) : vec3(0.0); /* 색 없는 유리 반사 덧칠(더하기)은 0 */               // 선만 (형 2026-12-01): 모든 면을 어두운 바탕과 같은 색으로 — 흰 선만 보이게
@@ -250,6 +251,7 @@ void main() {
   if (uMode == 9) {   /* 앨범 재킷: 윗면 = 표지 그림 원본 색, 옆면 = 판지 */
     if (vO.z > 0.0028) { alb = pow(texture(uJk, vO.xy / 0.314 + 0.5).rgb, vec3(2.2)) * 0.75; rough = 0.6; } else { alb = vec3(0.30, 0.29, 0.27); rough = 0.8; }
   }
+  if (uMode == 5 && uReflP.z > 0.0) gSpec = 0.0;
   if (uMode == 5) gShMin = 0.5;  /* 바닥 그림자만 연하게 (흐리게 번지지 않고 경계는 그대로) */
   if (uMode == 5) {                                     // table: occlusion under the plinth
     vec2 q = abs(vP.xy - uFoot.xy) - uFoot.zw;
@@ -269,7 +271,7 @@ void main() {
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
     o = vec4(tone(g * (1.0 - uDark)), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
-  if (uMode == 5 && uReflP.z > 0.0) { vec3 r = pow(texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, vec3(2.8)) * 1.5 /* 2.2보다 세게: 어둡게 비칠 때 주황이 누렇게 탁해지지 않게 */; float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.38, c);   /* 낮게 볼수록 더 비침 */
+  if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.38, c);   /* 낮게 볼수록 더 비침 */
     o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z, vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
   if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= cordFade();   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
 }`;

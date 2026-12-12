@@ -63,6 +63,7 @@ const D = {
   'Blue and gold': ['파랑과 금색', '青と金', '蓝与金', 'Azul y oro'],
   'Red': ['빨강', '赤', '红', 'Rojo'],
   'Album jacket on the floor': ['재킷을 바닥에', 'ジャケットを床に', '封套放在地上', 'Funda en el suelo'],
+  'Smart light': ['스마트 조명', 'スマート照明', '智能灯光', 'Luz inteligente'],
   'Lamp colour': ['조명 색상', '照明の色', '灯光颜色', 'Color de la lámpara'],
   'Mood': ['무드', 'ムード', '氛围', 'Ambiente'],
   'Record colour': ["판 색상", "レコードの色", "唱片颜色", "Color del disco"],

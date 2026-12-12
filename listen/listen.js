@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=40'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=24'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp205';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp208';
 import { setCover, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an66';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs11';
@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=51'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=93'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=94'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -2009,14 +2009,17 @@ let lampG = 0;
 const LAMPC = { orange: { l: [1.0, 0.42, 0.10], b: [2.6, 1.4, 0.45], s: [0.16, 0.07, 0.025], e: [0.42, 0.12, 0.012] }, white: { l: [0.84, 0.76, 0.66], b: [2.6, 2.4, 2.1], s: [0.15, 0.14, 0.125], e: [0.50, 0.455, 0.385] },
   red: { l: [1.25, 0.055, 0.035], b: [2.6, 0.30, 0.20], s: [0.14, 0.018, 0.018], e: [0.46, 0.010, 0.012] }, green: { l: [0.10, 0.86, 0.22], b: [0.5, 2.4, 0.7], s: [0.015, 0.11, 0.035], e: [0.008, 0.23, 0.050] },
   blue: { l: [0.09, 0.42, 1.45], b: [0.5, 1.2, 2.8], s: [0.015, 0.05, 0.15], e: [0.010, 0.115, 0.56] }, navy: { l: [0.10, 0.15, 0.95], b: [0.4, 0.5, 2.0], s: [0.010, 0.016, 0.08], e: [0.014, 0.026, 0.19] }, pink: { l: [1.15, 0.12, 0.40], b: [2.6, 0.6, 1.2], s: [0.14, 0.025, 0.055], e: [0.50, 0.022, 0.11] } };
-let lampC = (() => { try { const v = localStorage.getItem('apLampC'); return LAMPC[v] ? v : 'orange'; } catch (e) { return 'orange'; } })(), lampCv = null;
-function lampCol() { const T = LAMPC[lampC]; if (!lampCv) lampCv = { l: T.l.slice(), b: T.b.slice(), s: T.s.slice(), e: T.e.slice() }; for (const k in T) lampCv[k] = lampCv[k].map((v, i) => v + (T[k][i] - v) * 0.12); return lampCv; }   /* 색이 부드럽게 넘어감 */
+let lampC = (() => { try { const v = localStorage.getItem('apLampC'); return LAMPC[v] || v === 'smart' ? v : 'orange'; } catch (e) { return 'orange'; } })(), lampCv = null;
+/* 스마트 조명 (형 12/12 '맨 위에 스마트조명, 색상이 계속 변하게'): 색상환에서 이웃한 차례로 돌아 중간 색이 탁해지지 않음. 한 색에 12초 = 6초 머물고 6초 동안 천천히 넘어감, 한 바퀴 72초 */
+const SMART = ['orange', 'red', 'pink', 'navy', 'blue', 'green'], SMART_S = 12; let smartT0 = performance.now();
+function smartCol() { const t = (performance.now() - smartT0) / 1000 / SMART_S, i = Math.floor(t), f = Math.max(0, (t - i) * 2 - 1), k = f * f * (3 - 2 * f), A = LAMPC[SMART[i % SMART.length]], B = LAMPC[SMART[(i + 1) % SMART.length]], o = {}; for (const q in A) o[q] = A[q].map((v, j) => v + (B[q][j] - v) * k); return o; }
+function lampCol() { const T = lampC === 'smart' ? smartCol() : LAMPC[lampC]; if (!lampCv) lampCv = { l: T.l.slice(), b: T.b.slice(), s: T.s.slice(), e: T.e.slice() }; for (const k in T) lampCv[k] = lampCv[k].map((v, i) => v + (T[k][i] - v) * 0.12); return lampCv; }   /* 색이 부드럽게 넘어감 */
 function openLampPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'lamp') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop'; pop.dataset.k = 'lamp';
-  pop.innerHTML = Object.keys(LAMPC).map((k) => '<button type="button" data-lc="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" class="' + (k === lampC ? 'on' : '') + '"><i style="background:' + (k === 'white' ? '#fff' : MONO_HEX[k]) + '"></i></button>').join('');
+  pop.innerHTML = '<button type="button" data-lc="smart" title="Smart light" class="' + (lampC === 'smart' ? 'on' : '') + '"><i style="background:conic-gradient(' + SMART.concat('orange').map((k) => MONO_HEX[k]).join(',') + ')"></i></button>' + Object.keys(LAMPC).map((k) => '<button type="button" data-lc="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" class="' + (k === lampC ? 'on' : '') + '"><i style="background:' + (k === 'white' ? '#fff' : MONO_HEX[k]) + '"></i></button>').join('');
   document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
-  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-lc]'); if (!b) return; e.stopPropagation(); lampC = b.dataset.lc; lampOn = true; try { localStorage.setItem('apLampC', lampC); localStorage.setItem('apLamp', '1'); } catch (er) {} pop.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }); }   /* 골라도 안 닫힘: 방 분위기를 보며 이것저것 — 바깥을 누르면 닫힘 */
+  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-lc]'); if (!b) return; e.stopPropagation(); lampC = b.dataset.lc; if (lampC === 'smart') smartT0 = performance.now() - SMART_S * 400; lampOn = true; try { localStorage.setItem('apLampC', lampC); localStorage.setItem('apLamp', '1'); } catch (er) {} pop.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }); }   /* 골라도 안 닫힘: 방 분위기를 보며 이것저것 — 바깥을 누르면 닫힘 */
 function lampK() { lampV += ((lampOn ? 1 : 0) - lampV) * 0.18; if (ampOn) lampG = Math.max(lampG, ampG * ampG * (3 - 2 * ampG)); else if (ampG <= 0) lampG = 0; return lampV * lampG; }   /* 형 12/12 '켜지는 것만 연동': 관이 데워지는 속도로 같이 켜짐. 끄는 건 따로 — 스탠드 단추는 스탠드만 끄고 진공관·음악은 그대로 */
 canvas.addEventListener('pointerdown', (e) => { window.__lampD = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => { const d = window.__lampD, B = renderer.lampBtn; if (!d || !B || !ampOn || !moodDeck() || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return;
