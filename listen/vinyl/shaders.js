@@ -185,6 +185,11 @@ void main() {
     float fine = hash(vec2(floor(t * 9.0), floor(q.z * 0.2 + q.x * 0.2)));
     alb *= 0.74 + 0.30 * g + 0.08 * fine; rough = 0.55 + 0.15 * (1.0 - g);
   }
+  if (uMode == 13) {   /* 형 12/12 엮은 선(브레이드) 질감: 사선 두 방향 결이 엇갈림 */
+    float k = 1800.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k * 1.1 + 1.3), w = max(smoothstep(0.1, 0.9, a1), smoothstep(0.1, 0.9, a2));
+    float cu = smoothstep(0.55, 0.95, a2) * step(0.0, sin((vP.x + vP.y + vP.z) * 260.0));   /* 형 12/12 사진: 검정 엮음 사이로 구리색 실 무늬 */
+    alb = mix(alb * (0.6 + 0.6 * w), vec3(0.30, 0.13, 0.055), cu * 0.85); rough = mix(0.70, 0.38, max(w, cu));
+  } else
   if (uMode == 12) {   /* 형 12/12 스피커 통: 체리 나무 사진, 결은 세로(옆·앞뒤), 윗면은 앞뒤로 */
     vec2 wuv = abs(N.z) > 0.5 ? vec2(vP.y, vP.x) : (abs(N.x) > abs(N.y) ? vec2(vP.z, vP.y) : vec2(vP.z, vP.x));
     vec3 wc = texture(uWood2, wuv / 0.55 + 0.5).rgb; wc = mix(vec3(dot(wc, vec3(0.299, 0.587, 0.114))), wc, 0.55) * vec3(1.12, 0.98, 0.78); alb = pow(wc, vec3(2.2)) * 0.62;   /* 밝은 오크 톤 (형 12/12 사진) */ rough = 0.42;
