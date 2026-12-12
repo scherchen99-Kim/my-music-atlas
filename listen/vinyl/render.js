@@ -3,7 +3,7 @@
 import * as G from './gl-util.js';
 import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fba1';
 import { SolidAmp } from './amp-solid.js?v=4';
-import { Lamps } from './lamps.js?v=18';
+import { Lamps } from './lamps.js?v=22';
 import { TAU } from './dsp.js';
 import { POST_END, PLUG_LEN, bindPost, bananaPlug, rcaPlug, RCA_LEN, SPK_R, RCA_R, braided } from './post.js?v=2';
 import { drawLabel } from './label.js?v=vl21';

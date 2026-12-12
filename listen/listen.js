@@ -3,7 +3,7 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=40'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp286';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp290';
 import { setCover, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an82';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
@@ -19,8 +19,8 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t108m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import './settings.js?v=54'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=105'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './settings.js?v=55'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=106'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -901,7 +901,7 @@ function needNote() { const n = $('need'); if (!n) return;
     connoff: ['Analog Play Connect is not running.', 'Open Analog Play Connect on your computer, then play again.', false],
     roonoff: ['Roon is not connected.', 'Check that Roon is on. In Roon, open Settings → Extensions and enable Analog Play.', false],
     zonegone: ['The chosen output is not available', 'Check that it is on and connected, or choose another in Settings › Output.', false],
-    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it under ‘Play with Roon’ in Settings › Output › External DAC.', false],
+    localzone: ['This output cannot play Roon albums', 'Enable your DAC in Roon › Settings › Audio, then choose it in Settings › Output › External DAC.', false],
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];
   $('need-t').textContent = M[0] || 'For Roon users'; $('need-s').textContent = M[1] || ''; $('need-a').hidden = !M[2]; n.hidden = false; }
 if (PUB) (async () => { let h = null; try { const c = new AbortController(); setTimeout(() => c.abort(), 4000); h = await fetch(RL + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()); } catch (e) {}
@@ -2075,14 +2075,15 @@ const LAMPT = { wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8
 let lampT = (() => { try { const v = localStorage.getItem('apLampT'); return v === 'halo' ? 'logo' : LAMPT[v] ? v : 'wood'; } catch (e) { return 'wood'; } })();
 /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸는 것도 튜닝에 — 기본은 주황, 흰색, 스마트 조명 = 아이폰 메인 색'): 메인 색과 같은 이름·순서, 빛이 없는 검정만 뺌
    l 주변에 비치는 빛 · b 전구 · s 갓 천 · e 갓이 빛나는 색 */
-const LAMPC = { orange: { l: [1.0, 0.42, 0.10], b: [2.6, 1.4, 0.45], s: [0.16, 0.07, 0.025], e: [0.42, 0.12, 0.012] }, white: { l: [0.84, 0.76, 0.66], b: [2.6, 2.4, 2.1], s: [0.15, 0.14, 0.125], e: [0.50, 0.455, 0.385] },
-  red: { l: [1.25, 0.055, 0.035], b: [2.6, 0.30, 0.20], s: [0.14, 0.018, 0.018], e: [0.46, 0.010, 0.012] }, green: { l: [0.10, 0.86, 0.22], b: [0.5, 2.4, 0.7], s: [0.015, 0.11, 0.035], e: [0.008, 0.23, 0.050] },
-  blue: { l: [0.09, 0.42, 1.45], b: [0.5, 1.2, 2.8], s: [0.015, 0.05, 0.15], e: [0.010, 0.115, 0.56] }, navy: { l: [0.10, 0.15, 0.95], b: [0.4, 0.5, 2.0], s: [0.010, 0.016, 0.08], e: [0.014, 0.026, 0.19] }, pink: { l: [1.15, 0.12, 0.40], b: [2.6, 0.6, 1.2], s: [0.14, 0.025, 0.055], e: [0.50, 0.022, 0.11] } };
+const LAMPC = { orange: { w: [1], l: [1.0, 0.42, 0.10], b: [2.6, 1.4, 0.45], s: [0.16, 0.07, 0.025], e: [0.42, 0.12, 0.012] }, white: { w: [1], l: [0.84, 0.76, 0.66], b: [2.6, 2.4, 2.1], s: [0.15, 0.14, 0.125], e: [0.50, 0.455, 0.385] },
+  red: { w: [0.06], l: [1.25, 0.055, 0.035], b: [2.6, 0.30, 0.20], s: [0.14, 0.018, 0.018], e: [0.46, 0.010, 0.012] }, green: { w: [0.22], l: [0.10, 0.86, 0.22], b: [0.5, 2.4, 0.7], s: [0.015, 0.11, 0.035], e: [0.008, 0.23, 0.050] },
+  blue: { w: [0.22], l: [0.09, 0.42, 1.45], b: [0.5, 1.2, 2.8], s: [0.015, 0.05, 0.15], e: [0.010, 0.115, 0.56] }, navy: { w: [0.22], l: [0.10, 0.15, 0.95], b: [0.4, 0.5, 2.0], s: [0.010, 0.016, 0.08], e: [0.014, 0.026, 0.19] }, pink: { w: [0.42], l: [1.15, 0.12, 0.40], b: [2.6, 0.6, 1.2], s: [0.14, 0.025, 0.055], e: [0.50, 0.022, 0.11] } };
+const LAMP_O = ['white', 'red', 'orange', 'green', 'blue', 'navy', 'pink'];   /* 단추 순서 (형 12/12): 스마트 다음 흰색, 그다음 메인 화면 순서 그대로 */
 let lampC = (() => { try { const v = localStorage.getItem('apLampC'); return LAMPC[v] || v === 'smart' ? v : 'orange'; } catch (e) { return 'orange'; } })(), lampCv = null;
 /* 스마트 조명 (형 12/12 '맨 위에 스마트조명, 색상이 계속 변하게'): 색상환에서 이웃한 차례로 돌아 중간 색이 탁해지지 않음. 한 색에 12초 = 6초 머물고 6초 동안 천천히 넘어감, 한 바퀴 72초 */
-const SMART = ['orange', 'red', 'pink', 'navy', 'blue', 'green'], SMART_S = 12; let smartT0 = performance.now();
+const SMART = ['red', 'orange', 'green', 'blue', 'navy', 'pink'] /* 메인 화면 순서, 흰색은 뺌 (형 12/12) */, SMART_S = 12; let smartT0 = performance.now();
 function smartCol() { const t = (performance.now() - smartT0) / 1000 / SMART_S, i = Math.floor(t), f = Math.max(0, (t - i) * 2 - 1), k = f * f * (3 - 2 * f), A = LAMPC[SMART[i % SMART.length]], B = LAMPC[SMART[(i + 1) % SMART.length]], o = {}; for (const q in A) o[q] = A[q].map((v, j) => v + (B[q][j] - v) * k); return o; }
-function lampCol() { const T = lampC === 'smart' ? smartCol() : LAMPC[lampC]; if (!lampCv) lampCv = { l: T.l.slice(), b: T.b.slice(), s: T.s.slice(), e: T.e.slice() }; for (const k in T) lampCv[k] = lampCv[k].map((v, i) => v + (T[k][i] - v) * 0.12); return lampCv; }   /* 색이 부드럽게 넘어감 */
+function lampCol() { const T = lampC === 'smart' ? smartCol() : LAMPC[lampC]; if (!lampCv) lampCv = { w: T.w.slice(), l: T.l.slice(), b: T.b.slice(), s: T.s.slice(), e: T.e.slice() }; for (const k in T) lampCv[k] = lampCv[k].map((v, i) => v + (T[k][i] - v) * 0.12); return lampCv; }   /* 색이 부드럽게 넘어감 */
 /* 스탠드 밝기 (형 12/12 '빛 밝기조절도, 아래위 슬라이드바로'): 막대 자리 0.15~1 → 밝기는 제곱(눈에 고르게), 처음 자리 0.75 = 예전 밝기 그대로, 끝까지 올리면 1.6배 */
 const LAMPB0 = 0.75; let lampB = (() => { try { const v = parseFloat(localStorage.getItem('apLampB')); return v >= 0.15 && v <= 1 ? v : LAMPB0; } catch (e) { return LAMPB0; } })(), lampBv = null;
 const lampBK = () => { const t = Math.pow(lampB / LAMPB0, 2) * (lampB > LAMPB0 ? 0.9 : 1) + (lampB > LAMPB0 ? 0.1 : 0); lampBv = lampBv == null ? t : lampBv + (t - lampBv) * 0.25; return lampBv; };
@@ -2094,7 +2095,7 @@ function lampSlider(pop) { const s = document.createElement('div'); s.className 
   put(lampB); pop.appendChild(s); }
 function openLampPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'lamp') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop'; pop.dataset.k = 'lamp';
-  pop.innerHTML = '<div class="lts">' + Object.keys(LAMPT).map((k) => '<button type="button" data-lt="' + k + '" title="' + LAMPT[k][0] + '" class="' + (k === lampT ? 'on' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + LAMPT[k][1] + '</svg></button>').join('') + '</div><div class="lcs"><button type="button" data-lc="smart" title="Smart light" class="' + (lampC === 'smart' ? 'on' : '') + '"><i style="background:conic-gradient(' + SMART.concat('orange').map((k) => MONO_HEX[k]).join(',') + ')"></i></button>' + Object.keys(LAMPC).map((k) => '<button type="button" data-lc="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" class="' + (k === lampC ? 'on' : '') + '"><i style="background:' + (k === 'white' ? '#fff' : MONO_HEX[k]) + '"></i></button>').join('') + '</div>'; lampSlider(pop);
+  pop.innerHTML = '<div class="lts">' + Object.keys(LAMPT).map((k) => '<button type="button" data-lt="' + k + '" title="' + LAMPT[k][0] + '" class="' + (k === lampT ? 'on' : '') + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + LAMPT[k][1] + '</svg></button>').join('') + '</div><div class="lcs"><button type="button" data-lc="smart" title="Smart light" class="' + (lampC === 'smart' ? 'on' : '') + '"><i style="background:conic-gradient(' + SMART.concat(SMART[0]).map((k) => MONO_HEX[k]).join(',') + ')"></i></button>' + LAMP_O.map((k) => '<button type="button" data-lc="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" class="' + (k === lampC ? 'on' : '') + '"><i style="background:' + (k === 'white' ? '#fff' : MONO_HEX[k]) + '"></i></button>').join('') + '</div>'; lampSlider(pop);
   document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const lt = e.target.closest('[data-lt]'); if (lt) { e.stopPropagation(); lampT = lt.dataset.lt; lampOn = true; try { localStorage.setItem('apLampT', lampT); localStorage.setItem('apLamp', '1'); } catch (er) {} pop.querySelectorAll('[data-lt]').forEach((x) => x.classList.toggle('on', x === lt)); return; }
