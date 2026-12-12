@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=51'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=90'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=91'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1680,13 +1680,17 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* 형 12/12 '음반을 누르면 안내창 / 룬이 열려 있으면 그 음반 찾아서 재생 / 1순위 애플 2순위 룬': 탐험(대중음악·클래식·디스커버리) 음반 누름
        1) Apple Music 로그인돼 있으면 Apple로  2) 아니면 Roon(Connect)이 열려 있으면 Roon에서 같은 음반 찾아 올림  3) 둘 다 없으면 한 줄 안내 */
     const pkInfo = (id) => { let x = null; try { (dk || []).some((d) => d.id === id && (x = { title: d.w, artist: d.p, q: [d.c, d.w, String(d.p || '').split(/,|&/)[0]].join(' ').trim(), img: d.img })); if (!x && pk) ['pop', 'cls'].forEach((k) => (pk[k] || []).forEach((e) => (e.al || []).forEach((a) => { if (!x && a.id === id) x = { title: a.t, artist: a.a, q: (a.t + ' ' + a.a).trim(), img: a.img }; }))); } catch (e) {} return x; };
-    const dSay = (t) => { const n = $('dnote'); if (!n) return; n.textContent = t; n.classList.add('on'); clearTimeout(n.__t); n.__t = setTimeout(() => n.classList.remove('on'), 3200); };
+    /* 형 12/12 'Roon에 없는 곡은 애플 로그인하세요 창': 한 줄(아이폰만 보임) 대신 작은 창 — 데스크탑·아이폰 같이 */
+    const dSay = (t) => { let w = document.getElementById('pkbox'); if (!w) { w = document.createElement('div'); w.id = 'pkbox'; document.body.appendChild(w); w.addEventListener('click', (e) => { if (e.target.closest('.al-amin')) { w.classList.remove('on'); amIn(); return; } if (e.target.closest('.pk-x') || e.target === w) w.classList.remove('on'); }); }
+      w.innerHTML = '<div class="pk-in"><p>' + esc(window.apT ? window.apT(t) : t) + '</p><div class="pk-bt"><button type="button" class="al-amin">' + esc(window.apT ? window.apT('Sign in to Apple Music') : 'Sign in to Apple Music') + '</button><button type="button" class="pk-x al-amin">' + esc(window.apT ? window.apT('Close') : 'Close') + '</button></div></div>'; w.querySelector('.pk-x').classList.remove('al-amin'); w.classList.add('on'); };
     let pkBusy = false;
     const pkGo = async (id, el, close) => { if (pkBusy) return; pkBusy = true; el.classList.add('on');
       try { const W = window.apAM; if (W) { try { await Promise.race([W.load(), new Promise((r) => setTimeout(r, 6000))]); } catch (e) {} } /* 로그인 여부는 MusicKit을 불러와야 앎 */
         if (W && W.on) { close(); window.__dkMark(el); amPut(id); return; }
         let b = ''; try { b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (b) { const n = await Promise.race([(window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 3000))]); if (!(n && n.ok)) b = ''; } } catch (e) { b = ''; } /* 기억한 주소만 있고 Connect·Roon이 꺼져 있으면 Roon으로 안 감 */
-        const x = pkInfo(id); if (b && x) { close(); window.__dkMark(el); rpPut('/rl/play', { query: x.q, rank: 0 }, { title: x.title, artist: x.artist, img: x.img }); return; }
+        const x = pkInfo(id); if (b && x) { let c = null; try { const d = await Promise.race([(window.apRealFetch || fetch)(b + '/search', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ query: x.q }) }).then((r) => r.json()), new Promise((r) => setTimeout(() => r(null), 8000))]); c = d && (d.candidates || [])[0]; } catch (e) {} /* Roon에 이 음반이 있는지 먼저 찾아봄 (Roon은 각자 쓰는 Qobuz·Tidal·내 파일 기준) */
+          if (c) { close(); window.__dkMark(el); rpPut('/rl/play', { query: c.via || x.q, rank: c.rank || 0 }, { title: x.title, artist: x.artist, img: x.img }); return; } /* 소리는 Roon이 고른 출력(각자 DAC)으로 */
+          el.classList.remove('on'); close(); dSay('Not found in Roon. Sign in to Apple Music to play this album.'); return; }
         el.classList.remove('on'); close(); dSay('Apple Music or Roon is needed to play this album.');
       } finally { pkBusy = false; } };
     const lbPlay = (u, b, el, x) => { el.classList.add('on'); lb.classList.remove('open'); setTimeout(() => rpPut(u, b, x), 120); };

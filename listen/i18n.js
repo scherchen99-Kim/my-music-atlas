@@ -194,6 +194,7 @@ const D = {
   'Move to': ['옮길 칸', '移動先', '移到', 'Mover a'],
   'Move to another shelf': ['다른 칸으로 옮기기', '別の棚へ移動', '移到其他层', 'Mover a otro estante'], /* 형 2026-12-11 */
   /* Apple Music 칸 (형 2026-12-07) */
+  'Not found in Roon. Sign in to Apple Music to play this album.': ['Roon에 없는 음반입니다. Apple Music에 로그인하면 들을 수 있습니다.', 'Roon にないアルバムです。Apple Music にサインインすると再生できます。', 'Roon 中没有这张专辑。登录 Apple Music 即可播放。', 'Este álbum no está en Roon. Inicia sesión en Apple Music para escucharlo.'],
   'Apple Music or Roon is needed to play this album.': ['이 음반은 Apple Music 또는 Roon이 있어야 들을 수 있습니다.', 'このアルバムを再生するには Apple Music または Roon が必要です。', '播放这张专辑需要 Apple Music 或 Roon。', 'Para escuchar este álbum necesitas Apple Music o Roon.'],
   'Apple Music sign-in required.': ['Apple Music 로그인이 필요합니다.', 'Apple Musicへのサインインが必要です。', '需要登录 Apple Music。', 'Es necesario iniciar sesión en Apple Music.'],
   'Sign in to play full albums.': ['로그인하면 앨범 전체를 들을 수 있습니다.', 'サインインするとアルバム全体を再生できます。', '登录后可播放完整专辑。', 'Inicia sesión para escuchar álbumes completos.'],
