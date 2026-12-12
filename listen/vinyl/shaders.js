@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec3 uSpk0, uSpk1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -68,7 +68,7 @@ vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   vec3 o = P + N * 0.0006; float vis = 0.0;
   for (int i = 0; i < 4; i++) { vec3 L = uAmpL.xyz + vec3(i < 2 ? -0.061 : 0.061, 0.0, (i == 0 || i == 2) ? -0.02 : 0.02), d = L - o;
     float h = max(ampBox(o, d, uAmpO + vec3(-0.130, -0.182, 0.0), uAmpO + vec3(0.130, 0.180, 0.0665)), ampBox(o, d, uAmpO + vec3(-0.117, 0.019, 0.0665), uAmpO + vec3(0.117, 0.171, 0.181)));
-    h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); vis += 1.0 - h; }
+    h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); h = max(h, max(ampBox(o, d, uSpk0, uSpk1), ampBox(o, d, uSpkR0, uSpkR1))); vis += 1.0 - h; }   /* 스피커 두 대도 관 불빛을 가림 */
   vis *= 0.25; if (vis <= 0.0) return vec3(0.0);
   float dt = min(length(P.xy - uAmpL.xy + vec2(0.061, 0.0)), length(P.xy - uAmpL.xy - vec2(0.061, 0.0)));
   if (P.z > uAmpO.z + 0.074) vis *= mix(0.5, 1.0, smoothstep(0.022, 0.040, dt));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
