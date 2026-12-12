@@ -57,6 +57,7 @@ const D = {
   'Violinists': ['바이올리니스트', 'バイオリニスト', '小提琴手', 'Violinistas'],
   'Neon rings': ['네온 고리', 'ネオンリング', '霓虹圆环', 'Anillos de neón'],
   'Lotus': ['연꽃', '蓮', '莲花', 'Loto'],
+  'Saxophonists': ['색소포니스트', 'サックス奏者', '萨克斯手', 'Saxofonistas'],
   'Electronic white': ['일렉트로닉 화이트', 'エレクトロニック ホワイト', '电子白标', 'Electrónica blanca'],
   'Black and silver': ['검정과 은색', '黒と銀', '黑与银', 'Negro y plata'],
   'Blue and gold': ['파랑과 금색', '青と金', '蓝与金', 'Azul y oro'],
