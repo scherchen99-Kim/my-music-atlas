@@ -1088,7 +1088,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (disc) { gl.uniformMatrix4fv(this.dep.u.uM, false, disc[1]); gl.bindVertexArray(disc[0].vao); gl.drawArrays(gl.TRIANGLES, 0, disc[0].count); }
       this._ls = { V, K: [nz, fz, th, s[1]] };
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this._lsF.t); gl.activeTexture(gl.TEXTURE0); }
-  _lsU(u) { const gl = this.gl, q = this._ls; if (!u.uLsK) return; gl.uniform4fv(u.uLsK, q ? q.K : [0, 0, 0, 0]); if (!q) return; gl.uniform1f(u.uLsG, (window.__lsG || 0.78) * Math.min(1, (this._dk || 0) * 1.15)); gl.uniformMatrix4fv(u.uLsV, false, q.V); gl.uniform1i(u.uLsT, 13); }
+  _lsU(u) { const gl = this.gl, q = this._ls; if (!u.uLsK) return; gl.uniform4fv(u.uLsK, q ? q.K : [0, 0, 0, 0]); if (!q) return; gl.uniform1f(u.uLsG, (window.__lsG || 0.55) * Math.min(1, (this._dk || 0) * 1.15)); gl.uniformMatrix4fv(u.uLsV, false, q.V); gl.uniform1i(u.uLsT, 13); }
   _lampU(u, st) { if (!u.uLampL) return; const gl = this.gl, Lp = this._lampP, D = Lp && this._lampD && this._lampD.L, q = D ? D.light : { p: [0, 0, 0.23], k: 1 }, k = Lp ? Lp[4] || 1 : 1;   /* 스탠드 → 주변 (형 12/12) */
     gl.uniform4f(u.uLampL, Lp ? Lp[0] + q.p[0] * k : 0, Lp ? Lp[1] + q.p[1] * k : 0, Lp ? Lp[2] + q.p[2] * k : 0, Lp && st.amp ? Lp[3] * 4.0 * q.k : 0); gl.uniform3fv(u.uLampH, (st.lampC || LAMP0).l); if (u.uLampF) gl.uniform2f(u.uLampF, Lp ? Lp[2] : 0, Lp ? (D ? D.cone : 1) * k : 0);
     if (u.uLampE) gl.uniform3fv(u.uLampE, (q.e || [0, 0, 0]).map((v) => v * k)); if (u.uLampB) gl.uniform3fv(u.uLampB, q.f ? [q.f[0] * k, q.f[1] * k, q.f[2]] : [0, 0, 0]); if (u.uLampD) gl.uniform4fv(u.uLampD, q.d || [0, 0, 0, 0]); }
