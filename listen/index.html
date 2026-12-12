@@ -891,6 +891,12 @@ html.phone .al-src{gap:0}html.phone .al-src button{padding:5px 5px;gap:4px}
 #st .st-seg button{color:rgba(0,0,0,.6);background:none}
 #st .st-seg button+button{border-left:1px solid rgba(0,0,0,.2)}
 #st .st-seg button.on{background:#000;color:#fff}
+#st .st-zh{margin:14px 0 8px;font-size:13px;font-weight:600;color:#000} /* 출력 목록 (형 12/12 '맥 메뉴처럼') */
+#st .st-zl{border:1px solid rgba(0,0,0,.14);border-radius:5px;overflow:hidden}
+#st .st-zl button{display:block;width:100%;border:0;background:none;color:#000;font:inherit;font-size:13px;text-align:left;padding:8px 12px;cursor:pointer}
+#st .st-zl button+button{border-top:1px solid rgba(0,0,0,.07)}
+#st .st-zl button.on{background:#000;color:#fff}
+@media (hover:hover){#st .st-zl button:not(.on):hover{background:rgba(0,0,0,.05)}}
 #st .st-route button{height:34px;font-size:14px}
 #st .st-sel{border:1px solid rgba(0,0,0,.2);border-radius:5px;color:#000;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='black' stroke-opacity='.5' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 10px center/10px 7px}
 #st .st-ck{color:#000;font-size:14px;gap:8px}
@@ -974,6 +980,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=f89126b7b9"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=36e047b51e"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
