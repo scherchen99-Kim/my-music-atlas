@@ -83,8 +83,8 @@ float gPool = 0.0;
 vec3 lampCone(vec3 P, vec3 N, vec3 diff) {
   if (uLampL.w <= 0.0 || uLampF.y <= 0.0) return vec3(0.0);
   vec2 q = (P.xy - uLampL.xy) / uLampF.y; float z = (P.z - uLampF.x) / uLampF.y, r = length(q); if (z > 0.086 || r > 0.22) return vec3(0.0);
-  float R = 0.0905 * (0.300 - z) / 0.2135, w = 0.048 * (0.0865 - z) / 0.2135 + 0.002, v = 1.0 - smoothstep(R - w, R + w, r);
-  if (z < 0.0165) { float b = 0.065 * (0.300 - z) / 0.282, bw = 0.048 * (0.018 - z) / 0.282 + 0.0015; v *= smoothstep(b - bw, b + bw, r); } else if (z < 0.03) v *= 0.5 * mix(0.45, 1.0, smoothstep(0.010, 0.040, r));   /* 받침 윗면 가운데: 소켓이 가림 */
+float k = r * 0.300 / (0.300 - z), v = 1.35 * exp(-k * k / 0.0085) * (1.0 - smoothstep(0.13, 0.22, k));   /* 형 12/12 '그라데이션처럼 자연스럽게, 재킷에 뭐 묻은 거로 보여': 원 경계 없이 받침에서 멀어질수록 서서히 사라짐 */
+  if (z < 0.0165) { float b = 0.065 * (0.300 - z) / 0.282, bw = 0.048 * (0.018 - z) / 0.282 + 0.0050; v *= smoothstep(b - bw, b + bw, r); } else if (z < 0.03) v *= 0.5 * mix(0.45, 1.0, smoothstep(0.010, 0.040, r));   /* 받침 윗면 가운데: 소켓이 가림 */
   vec3 L = vec3(-q, 0.300 - z); float d2 = dot(L, L), e = max(dot(N, L * inversesqrt(d2)), 0.0) * 0.0900 / d2 * v; gPool = v;
   vec3 a = max(diff, vec3(0.05)); a *= 0.4 / (0.4 + max(a.r, max(a.g, a.b)));   /* 흰 재킷이 하얗게 날아가지 않게 */
   return a * e * uLampH * vec3(1.0, 0.92, 0.80) * uLampL.w * 0.5;
@@ -206,7 +206,7 @@ void main() {
   }
   if (uMode == 17) {   /* 형 12/12 헤드폰 나무 컵: 호두나무 사진, 물건 기준 자리(놓인 각도가 바뀌어도 결이 따라감) */
     vec3 lp = transpose(mat3(uM)) * (vP - uM[3].xyz); vec2 wuv = vec2(lp.y, lp.z * 1.15 + lp.x * 0.45) / 0.17 + vec2(0.36, 0.62);
-    vec3 wc = texture(uWood2, wuv).rgb; alb = pow(wc, vec3(2.0)) * vec3(2.3, 1.75, 1.40); rough = 0.30;
+    vec3 wc = texture(uWood2, wuv).rgb; alb = pow(wc, vec3(2.0)) * vec3(2.3, 1.75, 1.40) * uCol; rough = uRough;
   } else
   if (uMode == 20 || uMode == 21) {   /* 스탠드 갓 (형 12/12 '얇은 종이 같아'): 전구 높이가 가장 밝고 위아래로 어두워짐, 안쪽은 더 밝게, 리넨 짜임. 21 = 말린 테두리(천이 겹쳐 덜 비침) */
     float z = vO.z, an = atan(vO.y, vO.x) * 0.092, inn = step(dot(vN.xy, vO.xy), 0.0), fade = 1.0 - smoothstep(2e-4, 9e-4, px);
@@ -283,8 +283,8 @@ void main() {
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
     o = vec4(tone(g * (1.0 - uDark)), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
-  if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.38, c);   /* 낮게 볼수록 더 비침 */
-    o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z, vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
+  if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.26, c);   /* 낮게 볼수록 더 비침 */
+    o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z * (1.0 - 0.75 * min(gPool, 1.0)), vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
   if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= mix(cordFade(), 1.0, gPool);   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
 }`;
 

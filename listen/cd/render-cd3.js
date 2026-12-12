@@ -173,7 +173,7 @@ export class Cd3Renderer {
   /* 헤드폰 (형 12/12 데논 스타일 + 우리 로고): tools/headphone-blender.py 로 깎은 amp/headphone.glb — 무드를 처음 켤 때 한 번 읽음 */
   _hpItems() { const gl = this.gl, base = this.base, Z = T.FLOOR, off = [0, 0, 0];
     if (!this._hp) { this._hp = { g: null };
-      import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../amp/headphone.glb?v=1', import.meta.url).href)).then((parts) => { this._hp.g = parts.map((p) => [p.mat.name, G.mesh(gl, p.data)]); }).catch((e) => console.warn('headphone', e)); }
+      import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../amp/headphone.glb?v=3', import.meta.url).href)).then((parts) => { this._hp.g = parts.map((p) => [p.mat.name, G.mesh(gl, p.data)]); }).catch((e) => console.warn('headphone', e)); }
     if (!this._hp.g) return [];
     const M = this._hp.M = this._hp.M || G.chain(G.T(0.228, 0.015, Z), G.Rz(-62 * Math.PI / 180)), w = (q) => [M[0] * q[0] + M[4] * q[1] + M[12], M[1] * q[0] + M[5] * q[1] + M[13], q[2] + Z];
     if (!this._hp.c) { const { smoothPath, ribbon, loose } = base.wire, rb = 0.0012, rm = 0.0016, fb = Z + rb + 0.0001, fm = Z + rm + 0.0001, jy = T.JACK[0], jz = T.JACK[1], jx = -this._jx, Lp = base._lampP;
@@ -188,7 +188,7 @@ export class Cd3Renderer {
       this._hp.c = { cord: G.mesh(gl, G.merge(G.tube(pa, rb, 10), G.tube(pb, rb, 10), G.tube(loose(pm, 4.3, 0.004, fm), rm, 10))), sp, plug: G.mesh(gl, G.merge(X([[0, 0.0002], [0.0032, 0.0002], [0.0032, 0.0150], [0.0027, 0.0160], [0.0019, 0.0225], [0, 0.0225]], jx))), band: G.mesh(gl, X([[0.0030, 0.0050], [0.0035, 0.0052], [0.0035, 0.0070], [0.0030, 0.0072]], jx)),
         sh: [blob(ca[0], ca[1], 0.034, 0.052, an, 0.75), blob(cb[0], cb[1], 0.034, 0.052, an, 0.75), ...bp.map((q) => blob(q[0], q[1], 0.026, 0.026, 0, 0.30)), G.mesh(gl, G.merge(ribbon(low(pa), rb, Z, Lp), ribbon(low(pb), rb, Z, Lp), ribbon(low(loose(pm, 4.3, 0.004, fm)), rm, Z, Lp)))] }; }
     base._xSh = this._hp.c.sh;
-    const LOOK = { Wood: [[1, 1, 1], 0.30, 0, 17, [0.9, 1.3]], Alu: [[0.80, 0.80, 0.82], 0.28, 1, 0, [0.5, 2.2], [0.035, 0.034, 0.033]], Leather: [[0.020, 0.020, 0.021], 0.46, 0, 18, [0.25, 0.9]], Cloth: [[0.006, 0.006, 0.006], 0.95, 0, 0, null], Black: [[0.012, 0.012, 0.013], 0.4, 0, 0, [0.3, 0.8]], Red: [[0.62, 0.015, 0.012], 0.35, 0, 0, [0.4, 1.0], [0.07, 0.002, 0.001]], Thread: [[0.07, 0.07, 0.072], 0.7, 0, 0, null], 'Logo silver': [[0.80, 0.80, 0.81], 0.35, 0, 0, [0.5, 1.4], [0.16, 0.155, 0.15]]   /* 어두운 방에서도 로고가 읽히게 살짝 밝힘 */ };
+    const LOOK = { Wood: [[1, 1, 1], 0.30, 0, 17, [0.9, 1.3]], Alu: [[0.80, 0.80, 0.82], 0.28, 1, 0, [0.5, 2.2], [0.035, 0.034, 0.033]], Leather: [[0.020, 0.020, 0.021], 0.46, 0, 18, [0.25, 0.9]], Cloth: [[0.006, 0.006, 0.006], 0.95, 0, 0, null], Black: [[0.012, 0.012, 0.013], 0.4, 0, 0, [0.3, 0.8]], Red: [[0.62, 0.015, 0.012], 0.35, 0, 0, [0.4, 1.0], [0.07, 0.002, 0.001]], Thread: [[0.07, 0.07, 0.072], 0.7, 0, 0, null], 'Logo silver': [[0.42, 0.38, 0.35], 0.75, 0, 17, null]   /* 형 12/12 '나무에 그냥 음각, 흰색 채우지 말고': 파인 자리도 같은 나무, 윤기 없이 조금 어둡게 */ };
     const it = this._hp.g.map(([n, me]) => { const L = LOOK[n] || LOOK.Black; return [me, M, L[0], L[1], L[2], L[3], L[5] || off, L[4]]; }), c = this._hp.c, I = G.ident();
     it.push([c.cord, I, [0.030, 0.030, 0.032], 0.6, 0, 14, off, null], [c.sp, I, [0.014, 0.014, 0.015], 0.4, 0, 0, off, [0.3, 0.8]], [c.plug, I, [0.014, 0.014, 0.015], 0.4, 0, 0, off, [0.3, 0.8]], [c.band, I, [0.74, 0.74, 0.76], 0.28, 1, 0, off, [0.5, 1.3]]);
     return it; }
