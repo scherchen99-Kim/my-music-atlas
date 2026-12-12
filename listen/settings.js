@@ -102,11 +102,11 @@ if (Q.get('mini') !== '1') {
   const locOn = () => { try { return !!window.apHome || localStorage.getItem('apLocalTab') === '1'; } catch (e) { return false; } }, zsOf = () => (rc && rc.zones || []).filter((z) => locOn() || !LOC.test(z));
   /* 형 12/12 '이 기기로 선택했는데 아무런 변화없는데? · 그냥 맥 메뉴처럼 이렇게 하는 게 훨씬 편한 거 같은데': '이 기기 / DAC' 단추는 소리를 못 옮기는 설명용이라 없앰 → Roon 출력은 맥 소리 설정처럼 줄 목록, 누르면 듣던 곡도 그리로.
      Apple Music·데모는 웹이 출력을 못 고름(이름도 못 봄) → 그 기기의 소리 설정 안내 한 줄. 휴대폰은 '이 iPhone에서 재생' 만. Roon 얘기는 Roon이 이어진 사람에게만 */
-  const outAll = () => { const L = t(), dv = { ios: 'iPhone' }[OS] || L.phn, tx = MOB ? L.devP.replace('@', dv) : L['d' + OS], zs = rc && rc.on ? zsOf() : [];
-    if (!zs.length) return SEC(L.out, G(P(tx)));
+  const outAll = () => { const L = t(), dv = OS === 'ios' ? (/iPhone|iPod/.test(navigator.userAgent) ? 'iPhone' : 'iPad') : L.phn, k = window.apAlbumKind ? window.apAlbumKind().kind : '', own = k === 'apple' || k === 'demo', tx = MOB ? L.devP.replace('@', dv) : L['d' + OS], zs = rc && rc.on ? zsOf() : [];
+    if (own || !zs.length) return SEC(L.out, G(P(tx)));   /* 형 12/12 'Apple Music을 맥미니로 틀고 있는데 D10s가 떠 있어, 이런 게 오류 아니니': 지금 듣는 음악의 출력만 — Apple Music·데모일 땐 Roon 목록을 안 보임 (Roon 앨범을 틀면 다시 나옴) */
     const pl = window.apRoonNow ? window.apRoonNow() : null, cur = pl && zs.includes(pl.zone) && !(Date.now() - (window.__zPick || 0) < 15000) ? pl.zone : rc.zone, ok = zs.includes(cur);
     return SEC(L.out, '<h4 class="st-zh">' + L.roA + '</h4><div class="st-zl" role="radiogroup" aria-label="' + L.roA + '">' + zs.map((z) => '<button type="button" role="radio" aria-checked="' + (z === cur) + '" data-zone="' + esc(z) + '"' + (z === cur ? ' class="on"' : '') + '>' + esc(z) + '</button>').join('') + '</div>'
-      + N(zErr || (ok ? '' : L.ponPick + ' ') + L.ponN) + '<h4 class="st-zh">' + L.amA + '</h4>' + N(tx)); };
+      + N(zErr || (ok ? '' : L.ponPick + ' ') + L.ponN)); };
   const output = () => { if (!locOn()) return outAll(); const L = t(), r = route();
     const seg = '<div class="st-seg st-route"><button data-out="dev"' + (r === 'dev' ? ' class="on"' : '') + '>' + L.rDev + '</button><button data-out="roon"' + (r === 'roon' ? ' class="on"' : '') + '>' + L.rOut + '</button></div>' + (r === 'roon' && !(locOn() && rc && LOC.test(rc.zone)) ? N(L.rIn) : ''); /* 형 12/11 'DAC·Roon 말고 외부 DAC 연결, 아래 Roon 설명' */
     if (r === 'dev') { const k = window.apAlbumKind ? window.apAlbumKind() : null; /* 지금 올린 앨범이 스트리밍·폴더면 '이 기기'로는 안 나옴 — 그 자리에서 바로 알림 (형 2026-12-05: 바꿔도 반응 없음) */
