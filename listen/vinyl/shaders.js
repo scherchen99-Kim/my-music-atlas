@@ -65,6 +65,7 @@ float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자�
   float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z); return (a < b && b > 1e-3 && a < 0.999) ? 1.0 : 0.0;
 }
 float rectD(vec2 p, vec2 b0, vec2 b1) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }   /* 바닥 점에서 기기 바닥 사각형까지 거리 */
+float gAmpK = 1.0;   /* 관 속 부품이 제 불빛을 받는 정도 (은막·그물판은 덜) */
 vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 진공관 불빛이 주변에 비침 (형 12/12 'LP 기기랑 판에도 은은하게'): 따뜻한 점 조명, 무드에 안 어두워짐 */
   if (uAmpL.w <= 0.0) return vec3(0.0);
   /* 형 12/12 '빛나는 건 300B 두 개인데 가운데 빛이 뭉치는 게 말이 되는지': 빛은 관마다 하나씩. 거리 제곱으로 약해져 관 바로 뒤 벽·발치가 가장 밝고 사이는 덜 밝음 */
@@ -76,7 +77,7 @@ vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
     if (vis <= 0.0) continue;
     if (P.z > uAmpO.z + 0.074) vis *= mix(0.30, 1.0, smoothstep(0.022, 0.040, length(lp.xy)));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
     sum += vis * min(0.0016 / (d2 + 0.0006), 0.50) * (1.0 + 1.3 * smoothstep(0.012, 0.060, d2)) * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30)); }   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */
-  return sum * vec3(1.0, 0.32, 0.06) * uAmpL.w;
+  return sum * vec3(1.0, 0.32, 0.06) * uAmpL.w * gAmpK;
 }
 float gPool = 0.0;
 /* 갓 아래 뚫린 곳으로 바로 쏟아지는 전구 빛 (형 12/12 '갓이 없으니 바로 바닥으로 빛이 쏟아져 둥근 원처럼 밝은 느낌'): 전구(높이 197mm, 반지름 31mm)에서 갓 아래 구멍(높이 86.5mm, 반지름 90.5mm)을 지나는 원뿔. 가장자리는 전구 크기만큼 흐려지고, 받침(반지름 65mm)이 가린 자리는 그늘 */
@@ -212,6 +213,13 @@ void main() {
     vec3 lp = transpose(mat3(uM)) * (vP - uM[3].xyz); vec2 wuv = vec2(lp.y, lp.z * 1.15 + lp.x * 0.45) / 0.17 + vec2(0.36, 0.62);
     vec3 wc = texture(uWood2, wuv).rgb; alb = pow(wc, vec3(2.0)) * vec3(2.3, 1.75, 1.40) * uCol; rough = uRough;
   } else
+  if (uMode == 27) {   /* 가지관 300B 그물판 (형 12/12 사진): 가로로 긴 잔 구멍이 줄줄이, 구멍 너머로 필라멘트 세로 줄이 비침. 멀면 고르게 섞임 */
+    const float P = 0.00086; vec2 q = vec2(abs(normalize(vN).x) > 0.72 ? vO.y : vO.x, vO.z) / P, w = fwidth(q), f = abs(fract(q) - 0.5), e = max(w, vec2(0.04));
+    float h = (1.0 - smoothstep(0.35 - e.x, 0.35 + e.x, f.x)) * (1.0 - smoothstep(0.23 - e.y, 0.23 + e.y, f.y)); h = mix(h, 0.32, smoothstep(0.35, 0.8, max(w.x, w.y)));
+    float x = abs(vO.x) - 0.061, s = 0.0; for (int k = 0; k < 4; k++) { float c = (float(k) - 1.5) * 0.0062 + sign(x) * 0.0004, d = (x - c) / 0.0011; s += exp(-d * d); }
+    alb *= 1.0 - 0.94 * h; metal *= 1.0 - h; gE = h * (0.10 + 0.90 * min(s, 1.0)); gAmpK = 0.45; }
+  if (uMode == 28) gAmpK = 0.10;
+  if (uMode == 29) gAmpK = 0.35;   /* 관 속 쇠붙이 */
   if (uMode == 24) {   /* 우윳빛 유리·네온 관: 마주 보는 가운데가 밝고 가장자리로 갈수록 은은히 어두워짐 */
     float f = abs(dot(normalize(vN), normalize(uEye - vP))); gE = mix(0.42, 1.12, pow(f, 0.75));
   } else
@@ -314,6 +322,7 @@ void main() {
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) * und + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
   if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.26, c);   /* 낮게 볼수록 더 비침 */
     o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z * (1.0 - 0.75 * min(gPool, 1.0)), vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
+  if (uMode == 28) o.a = clamp(length(vN), 0.0, 1.0);   /* 관 속 은막·검은 막: 법선 길이 = 진하기 */
   if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= mix(cordFade(), 1.0, gPool);   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
 }`;
 

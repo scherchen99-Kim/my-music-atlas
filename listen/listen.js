@@ -3,14 +3,14 @@
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=40'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm41'; import './myalbums.js?v=24'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp263';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp273';
 import { setCover, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an72';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an74';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p37';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k71';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs20';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs22';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw5';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=51'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=98'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=99'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -2008,6 +2008,20 @@ var LID_BTN = (() => { try { return localStorage.getItem('apLidBtn') === '1'; } 
 let ampDark = 0;
 let ampKind = (() => { try { return localStorage.getItem('apAmpT') === 'solid' ? 'solid' : 'tube'; } catch (e) { return 'tube'; } })();   /* 앰프 (형 12/12 '일반 인티 앰프랑 바꿀 수 있게'): tube 진공관 ↔ solid 인티앰프 */
 const AMP_IC = { tube: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.500h16v4H4z"/><path d="M6.500 16.500V10q0-4 2-4t2 4v6.500M13.500 16.500V10q0-4 2-4t2 4v6.500"/></svg>', solid: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="10.500" rx="1"/><circle cx="16.500" cy="12.250" r="2.500"/><path d="M6 10.500h6.500v3.500H6zM5.500 19.500h2M16.500 19.500h2"/></svg>' };
+let ampTube = (() => { try { const v = localStorage.getItem('apTube'); return ['w300', 'n300', 'r34', 'k34'].includes(v) ? v : 'w300'; } catch (e) { return 'w300'; } })();   /* 출력관 바꿔 끼우기 (형 12/12 '관도 바꿈놀이 하자, 300B/EL34 두 타입씩') */
+const TUBE_SV = (d) => '<svg viewBox="0 0 24 34" aria-hidden="true">' + d + '</svg>', TUBE_L = [   /* 그림 = 실제 겉선 */
+  ['w300', '300B', '300B, black base', '<path d="M8.300 25.500c-1-5-3.300-9-3.300-12.500 0-3 3-3.600 3-5.500V5c0-3 8-3 8 0v2.500c0 1.900 3 2.500 3 5.500 0 3.500-2.300 7.500-3.300 12.500z"/><path class="f" d="M8 25.500h8v6H8z"/><path d="M9.700 9.500h4.600v10.500H9.700zM12 9.500V20"/>'],
+  ['n300', '300B', '300B mesh plate, white base', '<path d="M8.400 25.500C7.200 20 4.600 14.500 4.600 10 4.600 5.500 8 2.600 12 2.600S19.400 5.500 19.400 10c0 4.500-2.600 10-3.800 15.500z"/><path d="M8.200 25.500h7.600v6H8.200z"/><path d="M8.700 7h6.600v11H8.700zM8.700 10.700h6.600M8.700 14.300h6.600"/>'],
+  ['r34', 'EL34', 'EL34, red base', '<path d="M7.300 25.500V7.500c0-5.500 9.400-5.500 9.400 0v18z"/><path class="r" d="M7 25.500h10v6H7z"/><path d="M9 12h6v11H9zM8.800 8.300h2.600v2H8.800zM12.600 8.300h2.600v2h-2.600z"/>'],
+  ['k34', 'EL34', 'EL34 black glass, silver base', '<path d="M8 25.500c-1.700-.8-2.500-1.700-2.500-3.500v-8c0-2.500 2-2.300 2-4.500V7c0-5.500 9-5.500 9 0v2.500c0 2.200 2 2 2 4.500v8c0 1.800-.8 2.700-2.500 3.500z"/><path class="f" d="M6.300 14.200h11.400v8.600H6.300z"/><path d="M7.500 25.500h9v6h-9z"/>']];
+function openAmpPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'amp') return; }
+  const B = (k, t, g) => '<button type="button" data-at="' + k + '" title="' + t + '" aria-label="' + t + '" class="' + ((ampKind === 'solid' ? 'solid' : ampTube) === k ? 'on' : '') + '">' + g + '</button>';
+  pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop'; pop.dataset.k = 'amp';
+  pop.innerHTML = ['300B', 'EL34'].map((n) => '<div class="tg"><b>' + n + '</b><div>' + TUBE_L.filter((q) => q[1] === n).map((q) => B(q[0], q[2], TUBE_SV(q[3]))).join('') + '</div></div>').join('') + '<div class="tg"><b>SOLID</b><div>' + B('solid', 'Integrated amplifier', AMP_IC.solid) + '</div></div>';
+  document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
+  const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
+  pop.addEventListener('click', (e) => { const b = e.target.closest('[data-at]'); if (!b) return; e.stopPropagation(); const k = b.dataset.at; ampKind = k === 'solid' ? 'solid' : 'tube'; if (k !== 'solid') ampTube = k; anchor.innerHTML = AMP_IC[ampKind];
+    try { localStorage.setItem('apAmpT', ampKind); localStorage.setItem('apTube', ampTube); } catch (er) {} pop.querySelectorAll('[data-at]').forEach((x) => x.classList.toggle('on', x === b)); }); }   /* 골라도 안 닫힘 (스탠드 창과 같게) */
 const ampHere = () => jkFloor() && moodDeck() && ((deck === 'lp' && model !== 'compact') || (deck === 'cd' && cdModel !== 3));   /* 앰프가 놓이는 기기에서만 */
 let ampOn = false, ampG = 0, ampT = 0, ampVu = [0, 0];   /* 진공관 앰프 (형 12/12): LP 옆 바닥, 켜면 3초에 걸쳐 관이 데워짐 */
 let ampD = 0, ampDT = 0;   /* 무드 (형 12/12 '불이 완전 꺼진 느낌에서 불 들어오는'): 앰프 켜면 방 불이 1.2초에 꺼지고, 그다음 관이 3초에 데워짐 — 끄면 관 식고 불 다시 켜짐 */
@@ -2086,10 +2100,10 @@ function ampSeen(P, r) {   /* 눈 → 빛 자리 사이를 덮개가 막는 비�
     for (const B of OB) { let t0 = 0, t1 = 0.995; for (let i = 0; i < 3 && t0 <= t1; i++) { if (Math.abs(dv[i]) < 1e-9) { if (e[i] < B[i] || e[i] > B[i + 3]) t0 = 2; continue; } let ta = (B[i] - e[i]) / dv[i], tb = (B[i + 3] - e[i]) / dv[i]; if (ta > tb) [ta, tb] = [tb, ta]; t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); } if (t0 <= t1) { hit = true; break; } }
     n++; if (!hit) k++; }
   return k / n; }
-function ampSt() { const on = ampOn = moodDeck() && jkFloor();   /* 형 12/12 '진공관 단추는 빼고 두 번째 자리에', 'CD까지는 같이, TAPE는 스탠드·스피커만':  튜닝 첫 단추가 기본 ↔ 무드(재킷 바닥 + 앰프·스피커·스탠드). 재킷만 바닥인 중간 화면은 없음 */ document.documentElement.classList.toggle('ampon', on); if (on && moodWarm && ampG < 1) { ampD = ampG = lampG = 1; lampV = lampOn ? 1 : 0; } else if (on && ampG >= 1) moodWarmSet(); ampDark = ampMood(on); if (!on) { ampG = Math.max(0, ampG - (ampT ? Math.min(0.1, (performance.now() - ampT) / 1000) : 0) / 0.8); ampT = ampG > 0 ? performance.now() : 0; return ampG > 0 && moodDeck() && !PHONE ? { g: ampG * ampG * (3 - 2 * ampG), vu: [0, 0], vol: 0.5, t: ampKind } : null; } const t = performance.now(), dt = ampT ? Math.min(0.1, (t - ampT) / 1000) : 0; ampT = t; if (ampD > 0.75) ampG = Math.min(1, ampG + dt / 3);
+function ampSt() { const on = ampOn = moodDeck() && jkFloor();   /* 형 12/12 '진공관 단추는 빼고 두 번째 자리에', 'CD까지는 같이, TAPE는 스탠드·스피커만':  튜닝 첫 단추가 기본 ↔ 무드(재킷 바닥 + 앰프·스피커·스탠드). 재킷만 바닥인 중간 화면은 없음 */ document.documentElement.classList.toggle('ampon', on); if (on && moodWarm && ampG < 1) { ampD = ampG = lampG = 1; lampV = lampOn ? 1 : 0; } else if (on && ampG >= 1) moodWarmSet(); ampDark = ampMood(on); if (!on) { ampG = Math.max(0, ampG - (ampT ? Math.min(0.1, (performance.now() - ampT) / 1000) : 0) / 0.8); ampT = ampG > 0 ? performance.now() : 0; return ampG > 0 && moodDeck() && !PHONE ? { g: ampG * ampG * (3 - 2 * ampG), vu: [0, 0], vol: 0.5, t: ampKind, tk: ampTube } : null; } const t = performance.now(), dt = ampT ? Math.min(0.1, (t - ampT) / 1000) : 0; ampT = t; if (ampD > 0.75) ampG = Math.min(1, ampG + dt / 3);
   const lv = vuLv(), toU = (r) => { const db = 20 * Math.log10(Math.max(1e-5, r)) + 22, P = [[-20, 0], [-10, 0.22], [-7, 0.34], [-5, 0.45], [-3, 0.57], [0, 0.72], [1, 0.8], [3, 1]]; if (db <= -20) return 0; for (let i = 1; i < P.length; i++) if (db <= P[i][0]) return P[i - 1][1] + (P[i][1] - P[i - 1][1]) * (db - P[i - 1][0]) / (P[i][0] - P[i - 1][0]); return 1.04; };
   const tg = lv ? [toU(lv[0]), toU(lv[1])] : [0, 0], k = Math.min(1, dt / 0.3); ampVu = ampVu.map((v, i) => v + (tg[i] - v) * k);   /* VU: 테이프 2와 같은 방식 — 스트리밍은 소리를 못 재서 바늘은 쉼 (형 12/07 결정) */
-  let vv = 0.5; try { vv = typeof vol === 'number' ? vol : 0.5; } catch (e) {} return { g: ampG * ampG * (3 - 2 * ampG), vu: ampVu, vol: vv, t: ampKind }; }
+  let vv = 0.5; try { vv = typeof vol === 'number' ? vol : 0.5; } catch (e) {} return { g: ampG * ampG * (3 - 2 * ampG), vu: ampVu, vol: vv, t: ampKind, tk: ampTube }; }
 const LBL_BTNS = '<button data-vcopen="1" title="Record colour"></button><button data-lbopen="1" title="Label" style="--c:#555;--lbi:var(--lbcv)"></button><button data-cartopen="1" title="Cartridge"></button>'   /* 순서 (형 2026-12-06): 판 색 → 라벨 → 카트리지 */ + (LID_BTN ? '<button data-lid="1" title="Dust cover"></button>' : '');   /* 진공관 단추는 뺌 (형 12/12) */
 const LBL_DOTS = ''   /* 형 2026-12-07: 아이폰도 색 줄엔 색만 — 꾸미기는 튜닝 칸으로 */;   /* 형 2026-12-06: 데스크탑은 아래 줄 '튜닝' 칸으로 옮김 (재킷·라벨·카트리지·판 색깔), 아이폰은 색상 칸 그대로 — 다시 켜기: localStorage apLidBtn='1' (덮개) */
 /* 목록이 길면 아래 화살표 (형 2026-12-06): 더 있다는 표시, 누르면 한 화면 내려감, 끝까지 내리면 사라짐 */
@@ -2142,7 +2156,7 @@ const JK_UP = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5"
     isl.innerHTML = '<button type="button" data-jk="1" title="Album jacket on the floor" class="v-jk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5l6-6.5h12l-6 6.5z"/><path d="M3 20.5h12"/></svg></button><button type="button" data-lampopen="1" title="Lamp colour" style="display:none"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3.5h8v10H8z"/><path d="M12 13.5v5.5"/><path d="M8 19.5h8"/></svg></button><button type="button" data-ampk="1" title="Amplifier" style="display:none">' + AMP_IC[ampKind] + '</button><span class="skins tskins tlp">' + LBL_BTNS + '</span><span class="skins tskins tcd"><button type="button" data-cdpropen="1" title="Disc print"></button><button type="button" data-caseopen="1" title="CD case"></button><button type="button" data-stabopen="1" title="Stabilizer"></button></span><span class="skins tskins ttp"><button type="button" data-tlopen="1" title="Label"></button><button type="button" data-tsopen="1" title="Shell colour"></button></span>'; /* 테이프 튜닝 (형 2026-12-07) */   /* CD 튜닝 (형 2026-12-06) — 케이스를 스테빌라이저 앞으로 (형 2026-12-07) */
     host.after(isl); try { window.__i18n && window.__i18n.apply(isl); } catch (e) {}
     isl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
-      if (b.dataset.ampk) { ampKind = ampKind === 'solid' ? 'tube' : 'solid'; b.innerHTML = AMP_IC[ampKind]; try { localStorage.setItem('apAmpT', ampKind); } catch (er) {} return; }
+      if (b.dataset.ampk) { openAmpPop(b); return; }
       if (b.dataset.jk) { lpJk = !lpJk; if (lpJk && moodDeck()) { lampOn = true; lampV = 1; }   /* 무드를 켜면 스탠드도 같이 (전에 단추로 꺼 뒀어도) */ try { localStorage.setItem('alListenJk', lpJk ? '1' : '0'); if (lampOn) localStorage.setItem('apLamp', '1'); } catch (er) {} }
       else if (b.dataset.lampopen) openLampPop(b); else if (b.dataset.lbopen) openLabelPop(b); else if (b.dataset.cartopen) openCartPop(b); else if (b.dataset.vcopen) openVcPop(b); else if (b.dataset.cdpropen) openCdPrPop(b); else if (b.dataset.stabopen) openStabPop(b); else if (b.dataset.caseopen) openCasePop(b); else if (b.dataset.ttopen) openTtPop(b); else if (b.dataset.tlopen) openTlPop(b); else if (b.dataset.tsopen) openTsPop(b); else if (b.dataset.lid) setLpLid(!lpLidOn); }); } }
 { const np = document.createElement('div'); np.id = 'jknp'; np.className = 'jknp'; np.innerHTML = '<div class="c"></div><div class="t"></div><div class="p"></div>'; document.body.appendChild(np);
