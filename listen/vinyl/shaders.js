@@ -134,7 +134,7 @@ void main() {}`;
 // uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top, 6 hairline brushed
 export const STD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform sampler2D uWood; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
+uniform sampler2D uWood; uniform sampler2D uWood2; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
 uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform int uMode; uniform vec2 uPivot; uniform vec4 uFoot; uniform float uBot; /* 바닥 그늘 자리: 기기 가운데 xy, 반폭 xy (형 2026-11-29: CD 주변 검은 칠) */
 float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -185,6 +185,10 @@ void main() {
     float fine = hash(vec2(floor(t * 9.0), floor(q.z * 0.2 + q.x * 0.2)));
     alb *= 0.74 + 0.30 * g + 0.08 * fine; rough = 0.55 + 0.15 * (1.0 - g);
   }
+  if (uMode == 12) {   /* 형 12/12 스피커 통: 체리 나무 사진, 결은 세로(옆·앞뒤), 윗면은 앞뒤로 */
+    vec2 wuv = abs(N.z) > 0.5 ? vec2(vP.y, vP.x) : (abs(N.x) > abs(N.y) ? vec2(vP.z, vP.y) : vec2(vP.z, vP.x));
+    vec3 wc = texture(uWood2, wuv / 0.55 + 0.5).rgb; wc = mix(vec3(dot(wc, vec3(0.299, 0.587, 0.114))), wc, 0.55) * vec3(1.12, 0.98, 0.78); alb = pow(wc, vec3(2.2)) * 0.62;   /* 밝은 오크 톤 (형 12/12 사진) */ rough = 0.42;
+  } else
   if (uMode == 7 && uWoodOn > 0.5) {                    // 나무 사진 입히기: 윗면은 xy, 앞뒤 옆면은 xz, 좌우 옆면은 yz (결은 x 방향)
     float dz = uWoodBox.w - vP.z; /* 윗면에서 내려온 거리: 같은 판을 모서리에서 접은 것처럼 무늬가 이어지게 (형 2026-11-29) */
     vec2 wuv = abs(N.z) > 0.5 ? vP.xy : (abs(N.y) > abs(N.x) ? vec2(vP.x, vP.y + sign(N.y) * dz) : vec2(N.x > 0.0 ? uWoodBox.y + (vP.y - uWoodBox.z) : uWoodBox.x - (vP.y - uWoodBox.z), uWoodBox.z - dz)); /* 앞뒤 = 윗면에서 접혀 내려옴, 좌우 = 앞면 결이 모서리를 돌아 가로로 이어짐 (실제 원목 상자처럼) */
