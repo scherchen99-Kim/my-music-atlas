@@ -873,7 +873,7 @@ if (PUB) (async () => { let h = null; try { const c = new AbortController(); set
   if (!pubOk && !MINI) needNote(); })();
 // ---------- 공개용: 곡 목록·곡 이동은 연결 프로그램의 재생 목록(queue)으로 ----------
 const LTK = (t) => 'alLT:' + norm(t);
-async function pubQueue() { try { const d = await fetch(RL + '/queue', { cache: 'no-store' }).then((r) => r.json()); return (d && d.ok && d.items) || []; } catch (e) { return []; } }
+async function pubQueue() { try { const d = await Promise.race([fetch(RL + '/queue', { cache: 'no-store' }).then((r) => r.json()), new Promise((_, no) => setTimeout(() => no(new Error('queue timeout')), 4000))]); /* 형 12/12 '앱에서 3D가 안 나옴': Roon이 재생 중일 때 재생 목록 요청이 답 없이 멈추면 화면을 아예 안 그렸음 → 4초 넘으면 포기하고 그림 */ return (d && d.ok && d.items) || []; } catch (e) { return []; } }
 async function pubTracks(title) { // 이 음반이 지금 걸려 있으면 재생 목록에서, 아니면 전에 본 목록(이 브라우저에 기억)
   let saved = null; try { saved = JSON.parse(localStorage.getItem(LTK(title)) || 'null'); } catch (e) {}
   const q = (await pubQueue()).filter((i) => norm(i.album) === norm(title));
