@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -77,6 +77,18 @@ vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   return vis * 
   brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06)), max(rough, 0.30))   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */ * vec3(1.0, 0.32, 0.06) * uAmpL.w / (1.0 + d2 / 0.008);
 }
+float gPool = 0.0;
+/* 갓 아래 뚫린 곳으로 바로 쏟아지는 전구 빛 (형 12/12 '갓이 없으니 바로 바닥으로 빛이 쏟아져 둥근 원처럼 밝은 느낌'): 전구(높이 197mm, 반지름 31mm)에서 갓 아래 구멍(높이 86.5mm, 반지름 90.5mm)을 지나는 원뿔. 가장자리는 전구 크기만큼 흐려지고, 받침(반지름 65mm)이 가린 자리는 그늘 */
+/* 형 12/12 '영역이 너무 큰 거 같아': 빛 나오는 높이를 197→300mm로 올려 계산 → 바닥 원 반지름 161→127mm */
+vec3 lampCone(vec3 P, vec3 N, vec3 diff) {
+  if (uLampL.w <= 0.0 || uLampF.y <= 0.0) return vec3(0.0);
+  vec2 q = (P.xy - uLampL.xy) / uLampF.y; float z = (P.z - uLampF.x) / uLampF.y, r = length(q); if (z > 0.086 || r > 0.22) return vec3(0.0);
+  float R = 0.0905 * (0.300 - z) / 0.2135, w = 0.048 * (0.0865 - z) / 0.2135 + 0.002, v = 1.0 - smoothstep(R - w, R + w, r);
+  if (z < 0.0165) { float b = 0.065 * (0.300 - z) / 0.282, bw = 0.048 * (0.018 - z) / 0.282 + 0.0015; v *= smoothstep(b - bw, b + bw, r); } else if (z < 0.03) v *= 0.5 * mix(0.45, 1.0, smoothstep(0.010, 0.040, r));   /* 받침 윗면 가운데: 소켓이 가림 */
+  vec3 L = vec3(-q, 0.300 - z); float d2 = dot(L, L), e = max(dot(N, L * inversesqrt(d2)), 0.0) * 0.0900 / d2 * v; gPool = v;
+  vec3 a = max(diff, vec3(0.05)); a *= 0.4 / (0.4 + max(a.r, max(a.g, a.b)));   /* 흰 재킷이 하얗게 날아가지 않게 */
+  return a * e * uLampH * vec3(1.0, 0.92, 0.80) * uLampL.w * 0.5;
+}
 vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* 탁상 조명 (형 12/12 '스피커·LP·바닥·재킷 조명 계산'): 갓 속 주황 점 조명, LP 기기에 가리면 그림자 */
   if (uLampL.w <= 0.0) return vec3(0.0);
   vec3 lp = uLampL.xyz - P; float d2 = dot(lp, lp); vec3 o = P + N * 0.0006; float vis = 0.0;
@@ -116,7 +128,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
-  return res * (1.0 - uDark) + ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) + ledLight(P, N, V, F0, diff, rough);
+  return res * (1.0 - uDark) + ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) + lampCone(P, N, diff) + ledLight(P, N, V, F0, diff, rough);
 }
 vec3 tone(vec3 x) {
   x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
@@ -273,7 +285,7 @@ void main() {
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
   if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.38, c);   /* 낮게 볼수록 더 비침 */
     o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z, vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
-  if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= cordFade();   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
+  if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= mix(cordFade(), 1.0, gPool);   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
 }`;
 
 export const REC_VS = `#version 300 es

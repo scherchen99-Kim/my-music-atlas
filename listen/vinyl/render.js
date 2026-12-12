@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb68';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fb73';
 import { TAU } from './dsp.js';
 import { drawLabel } from './label.js?v=vl21';
 import {
@@ -1068,7 +1068,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     if (u.uAmpO && this._ampO) { gl.uniform3fv(u.uAmpO, this._ampO); gl.uniform3f(u.uDeckB0, this._deckB[0], this._deckB[1], this._deckB[2]); gl.uniform3f(u.uDeckB1, this._deckB[3], this._deckB[4], this._deckB[5]); }
     if (u.uLedL) gl.uniform4f(u.uLedL, 0, 0, 0, 0);
     if (u.uSpk0) { const S = this._spkL || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpk0, S[0], S[1], S[2]); gl.uniform3f(u.uSpk1, S[3], S[4], S[5]); } if (u.uSpkR0) { const S = (this._occ && this._occ[1]) || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpkR0, S[0], S[1], S[2]); gl.uniform3f(u.uSpkR1, S[3], S[4], S[5]); }
-    if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 * (Lp[4] || 1) : 0, Lp && st.amp ? Lp[3] * 4.0 : 0); gl.uniform3fv(u.uLampH, (st.lampC || LAMP0).l); }
+    if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 * (Lp[4] || 1) : 0, Lp && st.amp ? Lp[3] * 4.0 : 0); gl.uniform3fv(u.uLampH, (st.lampC || LAMP0).l); if (u.uLampF) gl.uniform2f(u.uLampF, Lp ? Lp[2] : 0, Lp ? Lp[4] || 1 : 0); }
     if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); } }
   moodOff() {   /* LP 무드 값 지우기 — CD·TAPE가 같은 그리기 프로그램을 써서 남아 있던 것 (형 12/12) */
     const gl = this.gl; for (const k in this) { const q = this[k]; if (!q || !q.p || !q.u || !(q.u.uDark || q.u.uAmpL || q.u.uLampL)) continue; gl.useProgram(q.p); const u = q.u;
@@ -1252,7 +1252,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (u.uAmpO && this._ampO) { gl.uniform3fv(u.uAmpO, this._ampO); gl.uniform3f(u.uDeckB0, this._deckB[0], this._deckB[1], this._deckB[2]); gl.uniform3f(u.uDeckB1, this._deckB[3], this._deckB[4], this._deckB[5]); }
       if (u.uLedL) { const L = this._ledL; gl.uniform4f(u.uLedL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * 0.0004 : 0); }
       if (u.uSpk0) { const S = this._spkL || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpk0, S[0], S[1], S[2]); gl.uniform3f(u.uSpk1, S[3], S[4], S[5]); } if (u.uSpkR0) { const S = (this._occ && this._occ[1]) || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpkR0, S[0], S[1], S[2]); gl.uniform3f(u.uSpkR1, S[3], S[4], S[5]); }   /* 형 12/12 '스피커 앞 바닥에 뒤 진공관 불빛': 오른쪽 스피커도 관 불빛을 가림 */
-      if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 * (Lp[4] || 1) : 0, Lp && st.amp ? Lp[3] * 4.0 : 0); gl.uniform3fv(u.uLampH, (st.lampC || LAMP0).l); }   /* 탁상 조명 → 주변 (형 12/12) */
+      if (u.uLampL) { const Lp = this._lampP; gl.uniform4f(u.uLampL, Lp ? Lp[0] : 0, Lp ? Lp[1] : 0, Lp ? Lp[2] + 0.23 * (Lp[4] || 1) : 0, Lp && st.amp ? Lp[3] * 4.0 : 0); gl.uniform3fv(u.uLampH, (st.lampC || LAMP0).l); if (u.uLampF) gl.uniform2f(u.uLampF, Lp ? Lp[2] : 0, Lp ? Lp[4] || 1 : 0); }   /* 탁상 조명 → 주변 (형 12/12) */
       if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
