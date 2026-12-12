@@ -145,6 +145,7 @@ const D = {
   'Update the connector app': ['연결 프로그램을 업데이트하세요', '接続アプリを更新してください', '请更新连接程序', 'Actualiza la app de conexión'],
   'Download and reinstall once. Later updates are automatic.': ['한 번만 내려받아 다시 설치하세요. 이후 업데이트는 자동입니다.', '一度だけダウンロードして再インストールしてください。以後の更新は自動です。', '请下载并重新安装一次，之后会自动更新。', 'Descárgala y reinstálala una vez. Las siguientes actualizaciones son automáticas.'],
   'Choose where to play': ['재생할 곳을 고르세요', '再生先を選んでください', '请选择播放位置', 'Elige dónde reproducir'],
+  'Choose where to play Roon albums in Settings › Output.': ["설정 › 출력에서 Roon 앨범을 재생할 곳을 고르세요.", "設定 › 出力 で Roon のアルバムの再生先を選んでください。", "请在 设置 › 输出 中选择 Roon 专辑的播放位置。", "Elige dónde reproducir los álbumes de Roon en Ajustes › Salida."],
   'Open Settings › Output › DAC output and choose where to play.': ["설정 › 출력 › DAC 출력에서 재생할 곳을 고르세요.", "設定 › 出力 › DAC 出力 で再生先を選んでください。", "请在 设置 › 输出 › DAC 输出 中选择播放位置。", "Elige dónde reproducir en Ajustes › Salida › Salida DAC."],
   'Choose a Roon zone': ['Roon 존을 고르세요', 'Roon ゾーンを選んでください', '请选择 Roon 区域', 'Elige una zona de Roon'],
   'Open Settings › Output › Roon and choose where to play.': ['설정 › 출력 › Roon에서 재생할 곳을 고르세요.', '設定 › 出力 › Roon で再生先を選んでください。', '请在 设置 › 输出 › Roon 中选择播放位置。', 'Abre Ajustes › Salida › Roon y elige dónde reproducir.'],
