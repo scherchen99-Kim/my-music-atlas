@@ -20,7 +20,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=51'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=94'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=95'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -2014,13 +2014,22 @@ let lampC = (() => { try { const v = localStorage.getItem('apLampC'); return LAM
 const SMART = ['orange', 'red', 'pink', 'navy', 'blue', 'green'], SMART_S = 12; let smartT0 = performance.now();
 function smartCol() { const t = (performance.now() - smartT0) / 1000 / SMART_S, i = Math.floor(t), f = Math.max(0, (t - i) * 2 - 1), k = f * f * (3 - 2 * f), A = LAMPC[SMART[i % SMART.length]], B = LAMPC[SMART[(i + 1) % SMART.length]], o = {}; for (const q in A) o[q] = A[q].map((v, j) => v + (B[q][j] - v) * k); return o; }
 function lampCol() { const T = lampC === 'smart' ? smartCol() : LAMPC[lampC]; if (!lampCv) lampCv = { l: T.l.slice(), b: T.b.slice(), s: T.s.slice(), e: T.e.slice() }; for (const k in T) lampCv[k] = lampCv[k].map((v, i) => v + (T[k][i] - v) * 0.12); return lampCv; }   /* 색이 부드럽게 넘어감 */
+/* 스탠드 밝기 (형 12/12 '빛 밝기조절도, 아래위 슬라이드바로'): 막대 자리 0.15~1 → 밝기는 제곱(눈에 고르게), 처음 자리 0.75 = 예전 밝기 그대로, 끝까지 올리면 1.6배 */
+const LAMPB0 = 0.75; let lampB = (() => { try { const v = parseFloat(localStorage.getItem('apLampB')); return v >= 0.15 && v <= 1 ? v : LAMPB0; } catch (e) { return LAMPB0; } })(), lampBv = null;
+const lampBK = () => { const t = Math.pow(lampB / LAMPB0, 2) * (lampB > LAMPB0 ? 0.9 : 1) + (lampB > LAMPB0 ? 0.1 : 0); lampBv = lampBv == null ? t : lampBv + (t - lampBv) * 0.25; return lampBv; };
+function lampSlider(pop) { const s = document.createElement('div'); s.className = 'lsl'; s.tabIndex = 0; s.title = 'Brightness'; s.setAttribute('role', 'slider'); s.setAttribute('aria-orientation', 'vertical'); s.setAttribute('aria-valuemin', '0'); s.setAttribute('aria-valuemax', '100'); s.innerHTML = '<b><u></u></b>';
+  const put = (v) => { lampB = Math.max(0.15, Math.min(1, v)); const p = Math.round((lampB - 0.15) / 0.85 * 100); s.style.setProperty('--v', p + '%'); s.setAttribute('aria-valuenow', p); }, keep = () => { try { localStorage.setItem('apLampB', lampB.toFixed(3)); localStorage.setItem('apLamp', '1'); } catch (er) {} };
+  const at = (e) => { const r = s.querySelector('b').getBoundingClientRect(); lampOn = true; put(0.15 + 0.85 * (r.bottom - e.clientY) / r.height); }; let dn = false;
+  s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); dn = true; try { s.setPointerCapture(e.pointerId); } catch (er) {} at(e); }); s.addEventListener('pointermove', (e) => { if (dn) at(e); }); for (const n of ['pointerup', 'pointercancel']) s.addEventListener(n, () => { if (dn) { dn = false; keep(); } });
+  s.addEventListener('click', (e) => e.stopPropagation()); s.addEventListener('keydown', (e) => { const d = { ArrowUp: 0.05, ArrowRight: 0.05, ArrowDown: -0.05, ArrowLeft: -0.05 }[e.key]; if (!d) return; e.preventDefault(); e.stopPropagation(); lampOn = true; put(lampB + d); keep(); });
+  put(lampB); pop.appendChild(s); }
 function openLampPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (pop.dataset.k === 'lamp') return; }
   pop = document.createElement('div'); pop.id = 'lbpop'; pop.className = 'lbpop'; pop.dataset.k = 'lamp';
-  pop.innerHTML = '<button type="button" data-lc="smart" title="Smart light" class="' + (lampC === 'smart' ? 'on' : '') + '"><i style="background:conic-gradient(' + SMART.concat('orange').map((k) => MONO_HEX[k]).join(',') + ')"></i></button>' + Object.keys(LAMPC).map((k) => '<button type="button" data-lc="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" class="' + (k === lampC ? 'on' : '') + '"><i style="background:' + (k === 'white' ? '#fff' : MONO_HEX[k]) + '"></i></button>').join('');
+  pop.innerHTML = '<div class="lcs"><button type="button" data-lc="smart" title="Smart light" class="' + (lampC === 'smart' ? 'on' : '') + '"><i style="background:conic-gradient(' + SMART.concat('orange').map((k) => MONO_HEX[k]).join(',') + ')"></i></button>' + Object.keys(LAMPC).map((k) => '<button type="button" data-lc="' + k + '" title="' + k[0].toUpperCase() + k.slice(1) + '" class="' + (k === lampC ? 'on' : '') + '"><i style="background:' + (k === 'white' ? '#fff' : MONO_HEX[k]) + '"></i></button>').join('') + '</div>'; lampSlider(pop);
   document.body.appendChild(pop); popOff(pop, anchor); try { window.__i18n && window.__i18n.apply(pop); } catch (e) {}
   const a = anchor.getBoundingClientRect(), w = pop.offsetWidth; pop.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, a.left + a.width / 2 - w / 2))) + 'px'; pop.style.bottom = Math.round(innerHeight - a.top + 10) + 'px';
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-lc]'); if (!b) return; e.stopPropagation(); lampC = b.dataset.lc; if (lampC === 'smart') smartT0 = performance.now() - SMART_S * 400; lampOn = true; try { localStorage.setItem('apLampC', lampC); localStorage.setItem('apLamp', '1'); } catch (er) {} pop.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); }); }   /* 골라도 안 닫힘: 방 분위기를 보며 이것저것 — 바깥을 누르면 닫힘 */
-function lampK() { lampV += ((lampOn ? 1 : 0) - lampV) * 0.18; if (ampOn) lampG = Math.max(lampG, ampG * ampG * (3 - 2 * ampG)); else if (ampG <= 0) lampG = 0; return lampV * lampG; }   /* 형 12/12 '켜지는 것만 연동': 관이 데워지는 속도로 같이 켜짐. 끄는 건 따로 — 스탠드 단추는 스탠드만 끄고 진공관·음악은 그대로 */
+function lampK() { lampV += ((lampOn ? 1 : 0) - lampV) * 0.18; if (ampOn) lampG = Math.max(lampG, ampG * ampG * (3 - 2 * ampG)); else if (ampG <= 0) lampG = 0; return lampV * lampG * lampBK(); }   /* 형 12/12 '켜지는 것만 연동': 관이 데워지는 속도로 같이 켜짐. 끄는 건 따로 — 스탠드 단추는 스탠드만 끄고 진공관·음악은 그대로 */
 canvas.addEventListener('pointerdown', (e) => { window.__lampD = [e.clientX, e.clientY]; });
 canvas.addEventListener('pointerup', (e) => { const d = window.__lampD, B = renderer.lampBtn; if (!d || !B || !ampOn || !moodDeck() || Math.hypot(e.clientX - d[0], e.clientY - d[1]) > 6) return;
   const a = cdToScreen(B), b = cdToScreen([B[0] + 0.012, B[1], B[2]]); if (!a || !b) return; const rr = Math.max(14, Math.hypot(b[0] - a[0], b[1] - a[1]) * 1.6);
