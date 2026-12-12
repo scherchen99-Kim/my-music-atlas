@@ -214,8 +214,11 @@ void main() {
     float t1 = vnoise(vec2(an * 2600.0, z * 160.0)), t2 = vnoise(vec2(an * 160.0, z * 2600.0)), slub = vnoise(vec2(an * 35.0, z * 900.0)); gE *= 1.0 + ((t1 + t2 - 1.0) * 0.20 + (slub - 0.5) * 0.10) * fade; alb *= 0.9 + 0.2 * t1 * t2;
     if (uMode == 21) gE *= 0.72 + 0.28 * abs(N.z);
   } else
-  if (uMode == 19) {   /* 트위터 둘레 펠트 (형 12/12 사진): 검회색에 밝은 실 알갱이 */
-    vec2 q = vO.xz * 2600.0; float n0 = vnoise(q), n1 = vnoise(q * 2.1 + 5.3); alb *= 0.45 + 1.1 * n0 * n1 + 0.5 * n1 * n1; rough = 0.95; gCoat = 0.0;
+  if (uMode == 19) {   /* 트위터 판 (형 12/12 스캔스픽 사진): 검은 가루 도장의 잔 모래결 */
+    vec2 q = vO.xz * 2300.0; float n0 = vnoise(q), n1 = vnoise(q * 2.1 + 5.3), fd = 1.0 - smoothstep(1.5e-4, 7e-4, fwidth(vO.x) + fwidth(vO.z)); alb *= mix(0.85, 0.50 + 0.9 * n0 * n1 + 0.5 * n1 * n1, fd); rough = uRough; gCoat = 0.0;
+  } else
+  if (uMode == 23) {   /* 실크돔: 코팅한 비단의 촘촘한 올 (멀면 사라짐) */
+    vec2 q = vO.xz * 5200.0; float fd = 1.0 - smoothstep(1.0e-4, 3.5e-4, fwidth(vO.x) + fwidth(vO.z)), w = 0.5 + 0.25 * (sin(q.x) + sin(q.y)); alb *= mix(1.0, 0.55 + 0.9 * w, fd); rough = uRough + 0.10 * (1.0 - w) * fd; gCoat = 0.0; vec3 nd = normalize(vN); gE = 0.5 + (5.5 * pow(max(dot(nd, normalize(vec3(-0.22, -0.92, 0.34))), 0.0), 26.0) + 1.5 * pow(max(dot(nd, normalize(vec3(0.0, -0.75, 0.66))), 0.0), 8.0)) * mix(1.0, 0.6 + 0.8 * w, fd);   /* 비단 윤기: 돔 위쪽 은은한 빛 (볼록해 보이게) */
   } else
   if (uMode == 18) {   /* 헤드폰 가죽: 잔 알갱이 결 */
     vec3 q = (transpose(mat3(uM)) * (vP - uM[3].xyz)) * 1500.0; float n0 = vnoise(q.xy + q.z * 0.7), n1 = vnoise(q.yz * 1.7 + q.x); alb *= 0.82 + 0.36 * n0 * n1 + 0.1 * n1; rough = 0.42 + 0.16 * n0;
