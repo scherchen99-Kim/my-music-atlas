@@ -682,7 +682,7 @@ html.phone .pp .pp-fm{font-style:normal;opacity:.6;margin-right:10px}
 #pp-cv{display:none} html.phone #pp-cv{display:block;position:fixed;z-index:5;object-fit:cover;border-radius:4px;box-shadow:0 6px 18px rgba(0,0,0,.28);pointer-events:none;transition:opacity .25s}
 html.ui-off #pp-cv{opacity:0}
 /* 형 2026-12-05: 표지 누르면 크게(화면 가운데), 다시 누르면 제자리 */
-html.phone #pp-cv{pointer-events:auto;cursor:pointer;transition:opacity .25s,left .3s,top .3s,width .3s,transform .3s}
+html.phone #pp-cv{pointer-events:auto;cursor:pointer;z-index:7;   /* 형 12/14: 아래 곡 칸(z 6)이 재킷을 덮어 곡목이 뜨던 것 — 재킷을 위로 올려 누르면 크게 */transition:opacity .25s,left .3s,top .3s,width .3s,transform .3s}
 html.ui-off #pp-cv{pointer-events:none}
 html.phone.cv-big #pp-cv{left:50%!important;top:50%!important;width:min(86vw,72vh)!important;width:min(86vw,80dvh)!important;height:auto!important;transform:translate(-50%,-50%);z-index:30;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.5)}
 html.cv-big #pp-fmt{opacity:0}
