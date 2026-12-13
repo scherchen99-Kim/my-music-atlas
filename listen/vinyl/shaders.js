@@ -450,6 +450,24 @@ void main() {
     }
     if (uVc.a > 0.5) {   /* 컬러 바이닐: 색 몸통 위에 홈 반짝임만 얹음 */
       vec3 alb = uVc.rgb;
+      if (uVc.a > 7.5) {   /* 빛 고리 판 (형 12/13 '검은 LP 테두리에 감각적인 동심원 불빛'): 검은 판 + 바깥 가장자리에 짧은 점선 고리 4줄이 은은히 빛남, 밝은 물결이 고리를 따라 천천히 돎. uVc.rgb = 빛 색, uVc2.x = 시간 */
+        alb = vec3(0.012, 0.012, 0.013); float tt = uVc2.x, gsum = 0.0;
+        for (int k = 0; k < 4; k++) { float rk = 0.1455 - float(k) * 0.0042, nd = 96.0 - float(k) * 12.0;
+          float rp = 1.0 - smoothstep(0.00035, 0.00035 + px * 1.5, abs(r - rk));
+          float ds = fract(phi / 6.28318531 * nd), dm = smoothstep(0.0, 0.08, ds) * (1.0 - smoothstep(0.48, 0.56, ds));
+          float wv = 0.5 + 0.5 * cos(phi - tt * (0.9 - 0.15 * float(k)) * (k == 1 || k == 3 ? -1.0 : 1.0));
+          gsum += rp * dm * (0.18 + 0.82 * pow(wv, 3.0)) * (1.0 - 0.18 * float(k)); }
+        float halo = exp(-pow((r - 0.139) / 0.0075, 2.0)) * 0.05;
+        gl6 = uVc.rgb * (gsum * 1.6 + halo);
+      } else
+      if (uVc.a > 6.5) {   /* 빛 그라데이션 판 (형 12/13 '안에 색상이 그라데이션이 왔다갔다'): 청록·호박·파랑·자주가 천천히 흘러 바뀜, 판과 같이 돌고 시간에 따라 섞임이 움직임. 어둠에서도 은은히 빛남. uVc2.x = 시간(초) */
+        float tt = uVc2.x; vec2 w = vQ / 0.15; float rr = length(w), aa = atan(w.y, w.x) / 6.28318531;
+        float hh = fract(tt * 0.025 + 0.12 * sin(6.2832 * aa) + 0.22 * vno(w * 0.8 + vec2(tt * 0.05, -tt * 0.035)) + 0.10 * rr) * 5.0;   /* 한때엔 이웃한 두세 색만, 시간이 가며 다음 색으로 천천히 넘어감 (참고 영상처럼) */
+        vec3 K0 = vec3(0.67, 0.005, 0.012), K1 = vec3(0.75, 0.12, 0.007), K2 = vec3(0.006, 0.22, 0.041), K3 = vec3(0.008, 0.14, 0.72), K4 = vec3(0.025, 0.06, 0.30), K5 = vec3(0.64, 0.019, 0.14);   /* 형 12/13 '우리 컬러로만': 메인 색 빨강 #d60f1c·주황 #e0621a·초록 #12803c·파랑 #1568dc·네이비 #1c2a5a(판 위에선 검게 보여 밝힘)·분홍 #d02a68 (선형값, 무지개 순서). 검정 없음 */
+        hh = hh * 1.2; float ff = smoothstep(0.30, 0.70, fract(hh)); int ki = int(floor(hh));   /* 섞이는 폭을 좁혀 두 색 사이 탁한 중간색을 줄임 */
+        alb = ki == 0 ? mix(K0, K1, ff) : ki == 1 ? mix(K1, K2, ff) : ki == 2 ? mix(K2, K3, ff) : ki == 3 ? mix(K3, K4, ff) : ki == 4 ? mix(K4, K5, ff) : mix(K5, K0, ff);
+        alb *= 0.7; gl6 = alb * 0.16;   /* 검게 잦아드는 띠는 뺌 (형 '검은 느낌은 안 들게'), 어둠에서도 은은히 빛남 */
+      } else
       if (uVc.a > 5.5) {   /* 앨범 색 판 (형 12/13 'MD Vinyl처럼'): 표지의 주된 색 몸통 + 표지의 밝은 색 물감 튄 자국 + 판과 같이 도는 반짝이 — 반짝이 조각마다 기운 면이 있어 판이 돌면 빛을 받았다 놓쳤다 함 */
         float s1 = vfb(vQ * 140.0 + 5.3), s2 = vfb(vQ * 320.0 + 11.7);   /* 잔 물감 점 (큰 얼룩은 위장 무늬처럼 보여서 작게) */
         alb = mix(uVc.rgb, uVc2, clamp(smoothstep(0.70, 0.72, s1) + smoothstep(0.73, 0.75, s2), 0.0, 1.0));
