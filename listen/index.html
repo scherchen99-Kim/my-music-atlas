@@ -822,7 +822,7 @@ html:not(.phone) .views .skins button[data-tsopen],html:not(.phone) .views .skin
 
 /* 형 2026-12-11 '창은 고정 위치에서 떠야, 오작동': 아이폰 세로 앨범 창 높이 고정 — 불러오는 동안 짧았다가 늘어나며 위치가 바뀌던 것 */ html.phone.pt .al-sh{height:calc(100vh - var(--sat, 0px) - 76px);height:calc(100dvh - var(--sat, 0px) - 76px)}
 </style>
-<style id="vw-simple">/* 형 12/13 '과감하게 다 빼자, 단순하게': 데스크탑 보기는 ⌂(저장한 각도로 돌아감) + Save(지금 각도 기억)만, 스타일(3D·ILLUST) 칸 통째로 숨김 — 되살리려면 이 style 블록을 지우면 됨 */html:not(.phone) #vw button[data-v=front],html:not(.phone) #vw button[data-v=top],html:not(.phone) #vw button[data-v=r45],html:not(.phone) #vw button[data-v=l45],html:not(.phone) #vw .v-sep,html:not(.phone) #look,html:not(.phone) #sndi{display:none!important}html:not(.phone) #vw{flex:0 0 auto}html:not(.phone) #vw .v-free{font-size:0}html:not(.phone) #vw .v-free svg{margin:0}html.phone #vw button[data-v=mem]{display:none!important}/* 형 12/13 'LP4 휴대용 일단 빼자, 버리진 말고': 단추만 숨김 — 되살리려면 이 줄과 listen.js model 줄의 compact 주석을 되돌림 */button[data-m=compact]{display:none!important}</style><style id="stk-css">/* 아이폰 앨범 쌓기 보기 (형 12/13) — 되돌리려면 이 style 과 listen.js 의 stk 줄들 */
+<style id="vw-simple">#skins button[data-s=clear],button[data-w=clear]{display:none!important} /* 형 12/14 투명 LP 숨김 *//* 형 12/13 '과감하게 다 빼자, 단순하게': 데스크탑 보기는 ⌂(저장한 각도로 돌아감) + Save(지금 각도 기억)만, 스타일(3D·ILLUST) 칸 통째로 숨김 — 되살리려면 이 style 블록을 지우면 됨 */html:not(.phone) #vw button[data-v=front],html:not(.phone) #vw button[data-v=top],html:not(.phone) #vw button[data-v=r45],html:not(.phone) #vw button[data-v=l45],html:not(.phone) #vw .v-sep,html:not(.phone) #look,html:not(.phone) #sndi{display:none!important}html:not(.phone) #vw{flex:0 0 auto}html:not(.phone) #vw .v-free{font-size:0}html:not(.phone) #vw .v-free svg{margin:0}html.phone #vw button[data-v=mem]{display:none!important}/* 형 12/13 'LP4 휴대용 일단 빼자, 버리진 말고': 단추만 숨김 — 되살리려면 이 줄과 listen.js model 줄의 compact 주석을 되돌림 */button[data-m=compact]{display:none!important}</style><style id="stk-css">/* 아이폰 앨범 쌓기 보기 (형 12/13) — 되돌리려면 이 style 과 listen.js 의 stk 줄들 */
 #al-sheet.stk .al-list{display:block;scroll-snap-type:y proximity}
 #al-sheet.stk .al-gr{display:none}
 #al-sheet.stk .al-row{display:block;position:relative;height:104px;padding:0;border-radius:0;background:none!important;scroll-snap-align:center}
@@ -1008,6 +1008,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=7495073a8d"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=5d05359924"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
