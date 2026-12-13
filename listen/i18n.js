@@ -215,7 +215,7 @@ const D = {
   'R&B & Soul': ['R&B·소울', 'R&B・ソウル', 'R&B·灵魂', 'R&B y soul'],
   'Hip-Hop': ['힙합', 'ヒップホップ', '嘻哈', 'Hip-hop'],
   'Electronic': ['일렉트로닉', 'エレクトロニック', '电子', 'Electrónica'],
-  'Hi-Fi speaker': ['하이파이 스피커', 'Hi-Fiスピーカー', '高保真音箱', 'Altavoz Hi-Fi'], 'Studio monitor': ['스튜디오 모니터', 'スタジオモニター', '录音室监听音箱', 'Monitor de estudio'], 'Modern amplifier': ['요즘 앰프', 'モダンアンプ', '现代功放', 'Amplificador moderno'], 'Latin': ['라틴', 'ラテン', '拉丁', 'Latina'], 'Mix': ['믹스', 'ミックス', '混合', 'Mezcla'], 'Analog Play Mix': ['Analog Play 믹스', 'Analog Play ミックス', 'Analog Play 混合', 'Analog Play Mix'], 'Various Artists': ['여러 아티스트', 'ヴァリアス・アーティスト', '群星', 'Varios artistas'],
+  'Hi-Fi speaker': ['하이파이 스피커', 'Hi-Fiスピーカー', '高保真音箱', 'Altavoz Hi-Fi'], 'Studio monitor': ['스튜디오 모니터', 'スタジオモニター', '录音室监听音箱', 'Monitor de estudio'], 'Album colour': ['앨범 색', 'アルバムカラー', '专辑颜色', 'Color del álbum'], 'Modern amplifier': ['요즘 앰프', 'モダンアンプ', '现代功放', 'Amplificador moderno'], 'Latin': ['라틴', 'ラテン', '拉丁', 'Latina'], 'Mix': ['믹스', 'ミックス', '混合', 'Mezcla'], 'Analog Play Mix': ['Analog Play 믹스', 'Analog Play ミックス', 'Analog Play 混合', 'Analog Play Mix'], 'Various Artists': ['여러 아티스트', 'ヴァリアス・アーティスト', '群星', 'Varios artistas'],
   'Country & Folk': ['컨트리·포크', 'カントリー・フォーク', '乡村·民谣', 'Country y folk'],
   'World': ['월드', 'ワールド', '世界音乐', 'Música del mundo'],
   'Move to': ['옮길 칸', '移動先', '移到', 'Mover a'],

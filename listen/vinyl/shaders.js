@@ -413,7 +413,7 @@ void main() {
   vec3 N = normalize(vN), V = normalize(uEye - vP); gSN = N;
   vec3 Tw = normalize(mat3(uM) * vec3(-sin(phi), cos(phi), 0.0));
   float px = fwidth(vQ.x) + fwidth(vQ.y), sh = mix(shadow(vP, N), 1.0, uDark), key = sh * pool(vP);
-  vec3 c, va = uVc.rgb, c0 = vec3(0.0); float cov0 = 0.0, gvi = 0.0, gcv = 0.0;   /* va = 판 그림·무늬 색 (일러스트에서도 씀) */
+  vec3 c, va = uVc.rgb, c0 = vec3(0.0); float cov0 = 0.0, gvi = 0.0, gcv = 0.0; vec3 gl6 = vec3(0.0); /* 앨범 색 판 반짝이 (형 12/13) */   /* va = 판 그림·무늬 색 (일러스트에서도 씀) */
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
     if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114)));   /* 한 색 모드: 라벨도 그 색의 명암만 */
@@ -450,6 +450,16 @@ void main() {
     }
     if (uVc.a > 0.5) {   /* 컬러 바이닐: 색 몸통 위에 홈 반짝임만 얹음 */
       vec3 alb = uVc.rgb;
+      if (uVc.a > 5.5) {   /* 앨범 색 판 (형 12/13 'MD Vinyl처럼'): 표지의 주된 색 몸통 + 표지의 밝은 색 물감 튄 자국 + 판과 같이 도는 반짝이 — 반짝이 조각마다 기운 면이 있어 판이 돌면 빛을 받았다 놓쳤다 함 */
+        float s1 = vfb(vQ * 140.0 + 5.3), s2 = vfb(vQ * 320.0 + 11.7);   /* 잔 물감 점 (큰 얼룩은 위장 무늬처럼 보여서 작게) */
+        alb = mix(uVc.rgb, uVc2, clamp(smoothstep(0.70, 0.72, s1) + smoothstep(0.73, 0.75, s2), 0.0, 1.0));
+        vec2 gc = floor(vQ / 7e-4); float h = hash(gc);
+        if (h < 0.09) { float d = length(vQ / 7e-4 - gc - 0.5), a = hash(gc + 7.1) * 6.28318531, t = 0.5 + 0.45 * hash(gc + 3.3);
+          vec3 Nf = normalize(N + t * normalize(mat3(uM) * vec3(cos(a), sin(a), 0.0)));
+          float g = pow(max(dot(Nf, normalize(L1 + V)), 0.0), 80.0) * key * (1.0 - uDark);
+          if (uLampL.w > 0.0) g += pow(max(dot(Nf, normalize(normalize(uLampL.xyz - vP) + V)), 0.0), 80.0) * uLampL.w * 0.8;
+          gl6 = vec3(1.0, 0.97, 0.92) * g * (1.0 - smoothstep(0.20, 0.45, d)) * 2.2; }
+      } else
       if (uVc.a > 4.5) {   /* 내 사진 판: 판 전체에 사진 인쇄 (픽처 디스크) — 사진 색 그대로, 판과 같이 돎 */
         alb = pow(texture(uPd, vQ / 0.304 + 0.5).rgb, vec3(2.2)) * 0.9;
       } else
@@ -491,5 +501,6 @@ void main() {
     vec3 gl0 = max(c0 - vec3(0.0016), vec3(0.0)); gAmb = 0.9; vec3 q = shade(vP, N, va, 0.6, 0.0, 1.0); gAmb = 0.0;
     float cv = r < 0.1492 ? cov0 : 0.0; q = q * (1.0 - 0.16 * cv) + gl0 * (1.0 - uDark) * 1.1;
     c = mix(c, q, clamp(uDark / 0.9, 0.0, 1.0)); }
+  c += gl6;
   o = vec4(tone(c), uClear > 0.5 ? 0.62 : 1.0);   /* 투명 기기 (형 2026-12-09 '판도 투명'): 판 몸통만 비침, 종이 라벨은 그대로 */
 }`;
