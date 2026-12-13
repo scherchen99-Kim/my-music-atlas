@@ -105,9 +105,9 @@ const Q = new URLSearchParams(location.search);
     d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
   const route = async () => { if (window.apHome) return ''; let out = ''; try { out = localStorage.getItem('apOut'); } catch (e) {} if (out !== 'roon') return '';
     const c = window.apConnBase() || await window.apConnFind(); const s = c ? await real(c + '/status', { cache: 'no-store' }).then((r) => r.json()).catch(() => null) : null;
-    if (!s) { say('Analog Play Connect not found. Playing on this device.'); return ''; }
+    if (!s) { /* 형 12/14 '당연히 이 기기로 나오는 거 아닌가?' → 안내 뺌. 되살리기: say('Analog Play Connect not found. Playing on this device.'); */ return ''; }
     if (/^(Mac|PC|Computer) · /.test(String(('saved' in s ? s.saved : s.zone) || ''))) return c;
-    say('Demo albums can’t play through Roon. Playing on this device.'); return ''; };
+    /* 형 12/14 안내 뺌. 되살리기: say('Demo albums can’t play through Roon. Playing on this device.'); */ return ''; };
   const goExt = (c, i, f) => real(c + '/api/demoplay', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ id: PICK.id, title: A.title, artist: A.artist, index: i, fraction: f || 0,
     tracks: A.tracks.map((t) => ({ path: t.src.replace(D, ''), title: t.title, secs: t.secs })) }) }).then((r) => r.ok).catch(() => false);
   const hushRoon = async () => { /* 데모를 이 기기에서 틀면 Roon에서 나오던 음악은 멈춤 — 두 군데 소리가 섞이던 것 (형 2026-12-05) */
