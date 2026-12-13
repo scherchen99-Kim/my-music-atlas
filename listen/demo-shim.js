@@ -45,22 +45,26 @@ const Q = new URLSearchParams(location.search);
       tracks: T('sele/', [['Eve', 158], ['Family Tree', 157], ['Snowman', 141], ['Good Night', 84]]) },
   ];
   /* 장르별 묶음 (형 2026-12-03): 클래식 → 재즈 → … 순서, 묶음 안은 제목순(클래식은 작곡가 A→Z). 새 장르는 GROUPS에 추가, 없으면 맨 뒤 */
-  const GROUPS = ['Classical', 'Jazz', 'Acoustic', 'Latin', 'Instrumental'];
+  { /* 형 12/13 '재즈·팝 섞은 묶음': 처음 데모 = 여러 음반에서 뽑은 10곡. 곡마다 자기 음반의 연주자·표지·앨범명 (음원은 기존 무료 음반 그대로) */
+    const by = (id) => ALBUMS.find((x) => x.id === id), P = [['demo-jazz', 0], ['demo-stars', 0], ['demo-latin', 0], ['demo-endofline', 2], ['demo-golley', 1], ['demo-jazz', 1], ['demo-stars', 1], ['demo-folk', 0], ['demo-sele', 0], ['demo-jazz', 2]];
+    const tr = P.map(([id, k]) => { const a = by(id), t = a && a.tracks[k]; return t && { ...t, artist: a.artist, album: a.title, cover: a.cover }; }).filter(Boolean);
+    if (tr.length) ALBUMS.push({ id: 'demo-mix', genre: 'Mix', title: 'Analog Play Mix', artist: 'Various Artists', cover: tr[0].cover, year: '', lic: 'CC BY · Public Domain', src: '', mix: true, tracks: tr }); }
+  const GROUPS = ['Mix', 'Classical', 'Jazz', 'Acoustic', 'Latin', 'Instrumental']; /* Mix 맨 앞 (형 12/13) */
   const groupOf = (g) => (['Strings', 'Orchestral', 'Piano'].includes(g) ? 'Classical' : g === 'Piano Solo' ? 'Instrumental' : g);
   const gi = (x) => { const n = GROUPS.indexOf(groupOf(x.genre)); return n < 0 ? GROUPS.length : n; };
   ALBUMS.sort((a, b) => gi(a) - gi(b) || a.title.localeCompare(b.title, 'en'));
   window.__demoAlbums = ALBUMS.map((x) => ({ id: x.id, title: x.title, artist: x.artist, cover: x.cover, genre: x.genre, group: groupOf(x.genre), n: x.tracks.length }));   /* 앨범 목록 판에서 씀 (형 2026-12-02) */
   if (Q.get('demo') === '1') {
   let PICK = null; try { PICK = ALBUMS.find((x) => x.id === localStorage.getItem('apDemoAlbum')) || null; } catch (e) {}   /* 목록에서 고른 앨범 (처음엔 첫 장) */
-  PICK = PICK || ALBUMS[0]; window.__demoCur = PICK.id; window.__demoArtist = PICK.artist;
+  PICK = PICK || ALBUMS.find((x) => x.id === 'demo-mix') || ALBUMS[0]; /* 형 12/13 '클래식 느낌 빼고 대중적으로': 처음 데모 = 재즈·팝 묶음 (첫 곡 Kevin MacLeod 라운지 재즈) */ window.__demoCur = PICK.id; window.__demoArtist = PICK.artist;
   /* 아이폰 윗줄용 작곡가 풀네임 + 작품 (형 2026-12-03). 앨범 제목이 작품이 아닌 두 장(쇼팽·사티)은 작곡가만 */
   const FULL = { Bach: 'Johann Sebastian Bach', Chopin: 'Frédéric Chopin', 'Dvořák': 'Antonín Dvořák', Grieg: 'Edvard Grieg', Mendelssohn: 'Felix Mendelssohn', Mozart: 'Wolfgang Amadeus Mozart', Satie: 'Erik Satie' };
   const hdr = () => { const m = PICK.title.match(/^([^:]+): (.+)$/), f = m && FULL[m[1]]; window.__demoWork = f ? f + (['demo-chopin', 'demo-satie'].includes(PICK.id) ? '' : ': ' + m[2]) : ''; window.__demoComposer = f || ''; window.__demoPiece = f && !['demo-chopin', 'demo-satie'].includes(PICK.id) ? m[2] : ''; /* 아이폰 세로 세 줄용: 작곡가 / 작품 (형 2026-12-06) */ }; hdr();
-  let A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) };
+  let A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: t.cover || PICK.cover })) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const au = new Audio(); au.preload = 'auto';
   let idx = 0, stopped = true, want = false, vol = (() => { try { const v = localStorage.getItem('apVol'); return v != null && +v >= 0 && +v <= 100 ? +v : 60; } catch (e) { return 60; } })();   /* 형 2026-12-10 볼륨 기억 */ /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
-  let shown = '', seekNo = 0; const load = (i) => { seekNo++; /* 새로 걸면 기다리던 예전 위치 이동은 버림 */ idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } };
+  let shown = '', seekNo = 0; const load = (i) => { seekNo++; /* 새로 걸면 기다리던 예전 위치 이동은 버림 */ idx = Math.max(0, Math.min(A.tracks.length - 1, i | 0)); au.src = A.tracks[idx].src; const cv = A.tracks[idx].cover; if (cv && cv !== shown && window.alSetCover) { shown = cv; window.alSetCover(cv); } if (A.tracks[idx].artist) window.__demoArtist = A.tracks[idx].artist; /* 묶음: 가수 줄은 곡마다 (형 12/13) */ };
   const atFrac = (f) => { const my = ++seekNo, go = () => { if (my !== seekNo) return; au.currentTime = (au.duration || A.tracks[idx].secs) * f; }; if (au.readyState >= 1) go(); else au.addEventListener('loadedmetadata', go, { once: true }); };
   // 소리 빛 (형 2026-11-30: 샘플이니 보여 주기 — 곡목 아래, 출처 줄 바로 위). 실제 소리를 나눠 낮은음→높은음 = 왼쪽→오른쪽
   let ac = null, an = null, fd = null;
@@ -79,7 +83,7 @@ const Q = new URLSearchParams(location.search);
   au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else if (localStorage.getItem('apAfter') !== 'stop') nextAlbum(); else { stopped = true; load(0); } });
   /* 앨범이 끝나면 다음 데모 앨범 (형 2026-12-08 '앨범 끝나면 이어서') — 설정 '앨범이 끝나면: 멈춤'이면 예전처럼 멈춤 */
   const nextAlbum = () => { PICK = ALBUMS[(ALBUMS.indexOf(PICK) + 1) % ALBUMS.length]; try { localStorage.setItem('apDemoAlbum', PICK.id); } catch (e) {} window.__demoCur = PICK.id; window.__demoArtist = PICK.artist; hdr();
-    A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: PICK.cover })) }; A.cover = A.tracks[0].cover; shown = A.cover; load(0); play(); };
+    A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: t.cover || PICK.cover })) }; A.cover = A.tracks[0].cover; shown = A.cover; load(0); play(); };
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
   const SR = {}; /* 곡 표본율 → 포맷 표시 '16/44.1 MP3' (형 2026-12-06: 비트/해상도 형식) — 파일 앞부분만 읽어 MP3 머리에서 꺼냄 */
   const kz = (hz) => String(+(hz / 1000).toFixed(1));
@@ -89,7 +93,7 @@ const Q = new URLSearchParams(location.search);
       .then((x) => { const b = x.b; for (let i = 0; i < b.length - 3; i++) if (b[i] === 255 && (b[i + 1] & 224) === 224) { const v = (b[i + 1] >> 3) & 3, l = (b[i + 1] >> 1) & 3, s = (b[i + 2] >> 2) & 3, br = b[i + 2] >> 4; if (v !== 1 && l && s !== 3 && br && br !== 15) { SR[u] = [44100, 48000, 32000][s] / (v === 3 ? 1 : v === 2 ? 2 : 4); return; } } }).catch(() => {});
     return 0; };
   const fmtOf = () => { const r = rateOf(A.tracks[idx].src); return r ? '16/' + kz(r) + ' MP3' : 'MP3'; };
-  const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.artist, line3: A.title, format: fmtOf(),
+  const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.tracks[idx].artist || A.artist, line3: A.tracks[idx].album || A.title, /* 묶음은 곡마다 */ format: fmtOf(),
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
     can: { prev: true, next: true, pause: true, play: true } });
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
@@ -113,7 +117,7 @@ const Q = new URLSearchParams(location.search);
     } catch (e) {} };
   const start = async (i, f) => { try { localStorage.setItem('apLast', 'demo'); } catch (e) {} /* 마지막으로 튼 것 = 데모 (다시 열 때 기준) */ const c = await route(); if (c && await goExt(c, i, f)) { ext = c; extAt = Date.now(); want = false; au.pause(); stopped = true; return; }
     ext = ''; hushRoon(); load(i); if ((f || 0) > 0.01) atFrac(f); play(); };
-  const extNow = () => real(ext + '/now', { cache: 'no-store' }).then((r) => r.json()).then((n) => { if (n && n.albumId === 'demo:' + PICK.id && (n.state !== 'stopped' || Date.now() - extAt < 4000)) return J({ ...n, line2: A.artist, line3: A.title });
+  const extNow = () => real(ext + '/now', { cache: 'no-store' }).then((r) => r.json()).then((n) => { if (n && n.albumId === 'demo:' + PICK.id && (n.state !== 'stopped' || Date.now() - extAt < 4000)) return J({ ...n, line2: (A.tracks[idx] && A.tracks[idx].artist) || A.artist, line3: (A.tracks[idx] && A.tracks[idx].album) || A.title });
     if (Date.now() - extAt > 4000) ext = ''; return J(now()); }).catch(() => J(now()));
   window.fetch = (u, opt = {}) => {
     let p = ''; try { p = new URL(String(u), location.href).pathname; } catch (e) {}

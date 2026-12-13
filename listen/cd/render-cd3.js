@@ -231,7 +231,7 @@ export class Cd3Renderer {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     const CX = st.amp ? [-0.182, -0.030] /* 케이스는 CD보다 살짝 뒤 */ : -0.20;
     base.roomFor(items, st, { key: 'cd3', fz: T.FLOOR, box: [-T.A, -T.B, T.BOTTOM, T.A, T.B, T.TOP], noAmp: true, noSpk: true, lk: 0.72, lx: -0.005, ly: 0.085 /* 형 12/12 '스탠드 20% 줄이고 뒤로, CD가 주인공' */ });   /* 무드: 휴대용이라 스탠드 + 케이스만 (형 12/12) */
-    if (st.amp && base._lampP) items.push(...this._hpItems());   /* 헤드폰 (형 12/12) */
+    if (st.amp && base._lampP && !(st.amp.ph && base.canvas.clientWidth < base.canvas.clientHeight)) items.push(...this._hpItems()); /* 형 12/13 '헤드폰이 안 보이고 선만 보여': 아이폰 세로 무드에선 헤드폰·선 빼기 (화면 밖이라) */   /* 헤드폰 (형 12/12) */
     items.push(...cd.caseItems(st, CX, T.FLOOR, cd.CD.R * T.DISC_S / 0.060));
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
