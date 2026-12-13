@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=41'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm44'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=41'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm45'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp387';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl21' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -21,7 +21,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import './settings.js?v=65'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=125'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=126'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -1490,7 +1490,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
   const setSvg = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#e0621a" d="M12 2.8l8 4.6-8 4.6-8-4.6z"/><path fill="#1568dc" d="M4 7.4v9.2l8 4.6V12z"/><path fill="#d60f1c" d="M20 7.4v9.2l-8 4.6V12z"/></svg>';
   let optKey = '', tab = '';   /* 형 2026-12-10 '누르기 전엔 안 뜨는 게 맞다': 처음엔 아무 칸도 안 고름 → 선택지 줄 숨김 (예전 'dev') */ const lastM = {};   /* 기기마다 마지막에 고른 모델 기억 */
   const TYPES = [['LP', 'lpm'], ['CD', 'cdm'], ['TAPE', 'tpm'], ['RADIO', 'radm'], ['TV', 'tvm']];
-  const modsOf = (id) => DEVS.filter((d) => d.closest('#' + id));
+  const modsOf = (id) => DEVS.filter((d) => d.closest('#' + id) && d.dataset.m !== 'compact' /* 형 12/13 LP 4 숨김 */);
   /* 튜닝 칸 (형 2026-12-07): LP = 판 색·라벨·카트리지(·덮개) / CD = 디스크 인쇄·스테빌라이저(CD 1). 재킷·케이스 바닥은 아이폰에 원래 없음 */
   const TIC = { focus: '<rect x="3.500" y="8" width="17" height="10" rx="1.500"/><circle cx="10" cy="13" r="3"/>' /* FOCUS: 기기 하나 */, mood: '<rect x="2.500" y="12" width="12.500" height="7.500" rx="1.200"/><circle cx="7.500" cy="15.750" r="1.900"/><path d="M17 4.500h4l1 4.500h-6z" fill="#fff"/><path d="M19 9v10.500M17 19.500h4"/>' /* MOOD: 기기 + 조명 */, lamp: '<path d="M8 3h8l2 10H6z" fill="#fff"/><path d="M12 13v7M8 20.500h8"/>' /* 무드 스탠드: 누르면 모양·켜고 끄기·색·밝기 (형 12/13) */, amp: '<path d="M4 16.500h16v4H4z" fill="#fff"/><path d="M6.500 16.500V9.500q0-4 2.200-4t2.200 4v7M13.100 16.500V9.500q0-4 2.200-4t2.200 4v7"/>' /* 무드 앰프: 관·인티앰프 고르기 (형 12/13) */, vc: '<circle cx="12" cy="12" r="9" fill="#fff"/><circle cx="12" cy="12" r="2.6" fill="#141416"/>', lb: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.4" fill="#fff"/>', cart: '<rect x="5" y="8" width="14" height="5"/><path d="M8 13v4"/>', lid: '<path d="M4 15V9.5L6 7h12l2 2.5V15Z"/><path d="M4 15h16"/>', cdpr: '<circle cx="12" cy="12" r="9" fill="#fff"/><circle cx="12" cy="12" r="1.8" fill="#141416"/>', stab: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5" fill="#fff"/>', tl: '<rect x="3.5" y="6.5" width="17" height="11" rx="1.5"/><rect x="6.5" y="8.5" width="11" height="3" fill="#fff"/>', ts: '<rect x="3.5" y="6.5" width="17" height="11" rx="1.5" fill="#fff"/><circle cx="9" cy="12.5" r="1.4" fill="none"/><circle cx="15" cy="12.5" r="1.4" fill="none"/>'  /* 형 2026-12-10 '아이콘 색 채움 확실하게': 반투명 → 흰색 꽉 채움, 판 구멍은 어둡게 */ }; /* 형 2026-12-10 '이렇게 쉽게 그릴 걸': 튜닝 칸도 마감 육각형처럼 단순한 흰 선 그림 (예전: 색·그림 동그라미) */
   const tuneItems = () => { try { return tuneList().map(([o, lab, inner]) => [o, lab, TIC[o] ? '<svg viewBox="0 0 24 24">' + TIC[o] + '</svg>' : inner]); } catch (e) { return []; } };   /* 처음 불릴 땐 아래 꾸미기 값이 아직 없을 수 있음 */

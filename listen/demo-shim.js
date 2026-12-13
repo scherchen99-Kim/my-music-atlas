@@ -93,7 +93,7 @@ const Q = new URLSearchParams(location.search);
       .then((x) => { const b = x.b; for (let i = 0; i < b.length - 3; i++) if (b[i] === 255 && (b[i + 1] & 224) === 224) { const v = (b[i + 1] >> 3) & 3, l = (b[i + 1] >> 1) & 3, s = (b[i + 2] >> 2) & 3, br = b[i + 2] >> 4; if (v !== 1 && l && s !== 3 && br && br !== 15) { SR[u] = [44100, 48000, 32000][s] / (v === 3 ? 1 : v === 2 ? 2 : 4); return; } } }).catch(() => {});
     return 0; };
   const fmtOf = () => { const r = rateOf(A.tracks[idx].src); return r ? '16/' + kz(r) + ' MP3' : 'MP3'; };
-  const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.tracks[idx].artist || A.artist, line3: A.tracks[idx].album || A.title, /* 묶음은 곡마다 */ format: fmtOf(),
+  const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.tracks[idx].artist || A.artist, line3: A.title, trackAlbum: A.tracks[idx].album || '', /* 형 12/14 '데모 잘 나오다 톤암이 돌아감': 묶음(Mix)에서 곡마다 원래 앨범명을 line3로 보내 화면이 '다른 음반'으로 보고 톤암을 거치대로 보내던 것 → line3는 화면에 올린 앨범명, 곡의 원래 앨범은 trackAlbum */ format: fmtOf(),
     seek: au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
     can: { prev: true, next: true, pause: true, play: true } });
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
