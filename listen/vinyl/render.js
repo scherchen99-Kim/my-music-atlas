@@ -146,7 +146,7 @@ void main() { vec3 r = normalize(wp(uv, 0.5) - uE); if (r.z <= 0.001) { o = vec4
   if (n <= 0.0) { o = vec4(0.0); return; }
   float h = hs / n, rp = min(0.0018 + h * 0.16, 0.040) * uK / (D + h / r.z), lod = max(0.0, log2(rp * 0.40)); vec3 c = vec3(0.0); float W = 0.0;
   for (int i = 0; i < 40; i++) { float a = float(i) * 2.39996, q = sqrt((float(i) + 0.5) / 40.0), w = exp(-2.2 * q * q); c += pow(textureLod(uC, uv + vec2(cos(a), sin(a)) * as * q * rp * 1.35 / uRes, lod).rgb, vec3(2.2)) * w; W += w; }
-  o = vec4(pow(c / W * exp(-h * 3.2), vec3(1.0 / 2.2)), 1.0); }`;
+  o = vec4(pow(c / W * exp(-h * 3.2) * smoothstep(0.0, 0.55, n / 15.3), vec3(1.0 / 2.2)), 1.0); }`;   /* 형 12/13 '바닥 그림자 이상해, 군데군데': 둘레에 물건이 하나라도 걸리면 반사가 확 켜져서 물건 윤곽 따라 직선 경계 → 걸린 만큼(n, 다 걸리면 약 15.3) 서서히 */
 const inv4 = (m) => { const a = Array.from({ length: 4 }, (_, r) => [...Array.from({ length: 4 }, (_, c) => m[c * 4 + r]), ...Array.from({ length: 4 }, (_, c) => (c === r ? 1 : 0))]);
   for (let i = 0; i < 4; i++) { let p = i; for (let r = i + 1; r < 4; r++) if (Math.abs(a[r][i]) > Math.abs(a[p][i])) p = r; [a[i], a[p]] = [a[p], a[i]]; const d = a[i][i] || 1e-12; a[i] = a[i].map((v) => v / d); for (let r = 0; r < 4; r++) if (r !== i) { const f = a[r][i]; a[r] = a[r].map((v, c) => v - f * a[i][c]); } }
   const o = new Float32Array(16); for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) o[c * 4 + r] = a[r][c + 4]; return o; };
