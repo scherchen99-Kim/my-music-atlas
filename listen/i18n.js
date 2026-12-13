@@ -67,6 +67,7 @@ const D = {
   'Lamp': ['스탠드', 'ランプ', '台灯', 'Lámpara'],
   'Wood lamp': ['나무 스탠드', '木のランプ', '木质台灯', 'Lámpara de madera'],
   'Desk lamp': ['책상 스탠드', 'デスクランプ', '书桌灯', 'Flexo'],
+  'Architect lamp': ['관절 스탠드', 'アームライト', '摇臂台灯', 'Lámpara de brazo'],
   'Glass globe': ['유리 공 조명', 'ガラス球ランプ', '玻璃球灯', 'Globo de cristal'],
   'Piano shade': ['피아노 건반 갓', 'ピアノ鍵盤シェード', '钢琴键灯罩', 'Pantalla de piano'],
   'Treble clef': ['높은음자리표', 'ト音記号', '高音谱号', 'Clave de sol'],
@@ -307,6 +308,8 @@ const D = {
   'Mode': ['모드', 'モード', '模式', 'Modo'],
   'One player': ['기기 하나만', 'プレーヤーだけ', '只看一台设备', 'Solo un equipo'],
   'With lamp, amp and speakers': ['조명·앰프·스피커와 함께', '照明・アンプ・スピーカーと一緒に', '配灯光、功放和音箱', 'Con lámpara, amplificador y altavoces'],
+  'One player, or with lamp and amp. Drag to rotate, pinch to zoom.': ['기기 하나만, 또는 조명·앰프와 함께. 끌어서 돌리기, 두 손가락으로 확대', 'プレーヤーだけ、または照明・アンプと一緒に。ドラッグで回転、ピンチで拡大', '只看一台设备，或配上灯光和功放。拖动旋转，双指缩放', 'Solo un equipo, o con lámpara y amplificador. Arrastra para girar, pellizca para ampliar.'],
+  'Back to the first angle': ['처음 각도로', '最初の角度に戻す', '回到初始角度', 'Volver al ángulo inicial'],
   'One player, or with lamp, amp and speakers': ['기기 하나만, 또는 조명·앰프·스피커와 함께', 'プレーヤーだけ、または照明・アンプ・スピーカーと一緒に', '只看一台设备，或配上灯光、功放和音箱', 'Solo un equipo, o con lámpara, amplificador y altavoces'],
   'Room light, amp and speakers': ['방 조명, 앰프, 스피커', '部屋の照明・アンプ・スピーカー', '房间灯光、功放和音箱', 'Luz, amplificador y altavoces'],
   'Extra touches': ['추가 꾸미기', '追加の飾り', '额外装饰', 'Detalles extra'], /* 형 2026-12-06 */
@@ -363,6 +366,8 @@ const D = {
   'Music only': ['음악만', '音楽のみ', '仅音乐', 'Solo música'], "Mix in needle and surface noise (through this computer's speakers)": ['바늘·판 잡음 섞기(이 컴퓨터 스피커로)', '針音とレコードノイズを加える（このコンピュータのスピーカーで）', '混入唱针与唱片噪声（通过本机扬声器）', 'Añadir ruido de aguja y superficie (por los altavoces de este ordenador)'],
   /* 아래 칸 이름 (data-lab) */
   'Device': ['기기', '機器', '设备', 'Equipo'], 'View': ['보기', '視点', '视角', 'Vista'], 'Look': ['스타일', 'スタイル', '风格', 'Estilo'], 'Model': ['모델', 'モデル', '型号', 'Modelo'], 'Color': ['색상', 'カラー', '颜色', 'Color'], 'Sound': ['소리', 'サウンド', '声音', 'Sonido'],
+  'MODE': ['모드', 'モード', '模式', 'MODO'], 'Focus': ['포커스', 'フォーカス', '聚焦', 'Enfoque'],
+  'ROOM': ['공간', 'ルーム', '空间', 'SALA'], 'Room': ['공간', 'ルーム', '空间', 'Sala'], 'Lamp and amplifier': ['조명과 앰프', '照明とアンプ', '灯光和功放', 'Lámpara y amplificador'],
   'SCENE': ['배경', '背景', '背景', 'FONDO'],
   'Scene': ['배경', '背景', '背景', 'Fondo'],
   'COLOR': ['색상', 'カラー', '颜色', 'COLOR'], 'TUNING': ["튜닝", "チューニング", "调校", "PERSONALIZAR"], 'Record, label and parts': ["판·라벨·부품 바꾸기", "盤・レーベル・パーツ", "更换唱片、标签和部件", "Disco, etiqueta y piezas"], 'Full': ['전체', '全体', '全部', 'Completo'],

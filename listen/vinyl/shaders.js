@@ -120,8 +120,9 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   vec3 lp = LC - P; float d2 = dot(lp, lp); vec3 o = P + N * 0.0006; float vis = 0.0;
   if (dot(uLampD.xyz, uLampD.xyz) > 0.0) { float c = dot(-lp * inversesqrt(d2), uLampD.xyz); sp = smoothstep(uLampD.w, 0.93, c); if (sp <= 0.0) return vec3(0.0); }   /* 책상 스탠드: 갓이 막아 앞쪽으로만 */
   if (uLampB.y > 0.0 && P.z < uLampF.x + 0.004) sp *= mix(1.0, smoothstep(uLampB.x, uLampB.y, length(P.xy - uLampL.xy)), uLampB.z);   /* 받침 그늘 */
-  for (int i = 0; i < 4; i++) { vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (float(i) / 1.5 - 1.0) : LC) + vec3(i < 2 ? -0.05 : 0.05, (i == 0 || i == 2) ? -0.05 : 0.05, 0.0); vis += 1.0 - max(ampBox(o, L - o, uDeckB0, uDeckB1), ampBox(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자 */
-  vis *= 0.25 * sp; if (vis <= 0.0) return vec3(0.0);
+  float jn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), jm = fract(jn * 7.137 + 0.31);
+  for (int i = 0; i < 16; i++) { float gx = (float(i - (i / 4) * 4) + jn) / 4.0 - 0.5, gy = (float(i / 4) + jm) / 4.0 - 0.5; vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (gx * 2.0) : LC) + vec3(gx * 0.10, gy * 0.10, 0.0); vis += 1.0 - max(ampBox(o, L - o, uDeckB0, uDeckB1), ampBox(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자. 형 12/13 '바닥 그림자 이상해, 군데군데': 빛 점 4개 → 경계가 직선 4단 계단으로 끊겼음 → 4×4 = 16개 + 점마다 살짝 흩어서 부드럽게 번지게 */
+  vis *= sp / 16.0; if (vis <= 0.0) return vec3(0.0);
   return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3((1.0 - gPic) * mix(0.008, 0.05, smoothstep(0.0048, 0.0075, max(diff.r, max(diff.g, diff.b)))))) /* 아주 검은 스탠드 몸통은 불빛 아래서도 검게 (형 12/12 'LP 기기 검은색에 가깝게') */, max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
 }
 vec3 ledLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* LP 노브 렌즈 주황 불빛 → 윗판·바닥 (형 12/12) */
@@ -157,6 +158,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
   vec3 warm = ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) * gLmpK; warm = mix(warm, vec3(dot(warm, vec3(0.30, 0.60, 0.10))) * vec3(1.06, 1.0, 0.95), gNeu);
+  if (gNeu > 0.0 && metal > 0.5 && uDark > 0.01) { float gz = mix(0.06, 1.0, smoothstep(0.05, 0.60, nv)), dk = min(uDark * 2.0, 1.0); warm *= gz; warm = warm / (1.0 + warm * 9.0); res = mix(res, res * gz / (1.0 + res * gz * 2.5), dk); }   /* 검정 톤암 봉의 맨 가장자리에 한 점 폭으로 튀던 흰 점선 (형 12/13): 스치는 각도의 반짝임만 눌러 줌 */
   return (res * (1.0 - uDark) * gRoomK + warm + lampCone(P, N, diff)) * contactSh(P, dot(gSN, gSN) > 0.5 ? gSN : N) + ledLight(P, N, V, F0, diff, rough);
 }
 vec3 tone(vec3 x) {

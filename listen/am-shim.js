@@ -41,8 +41,8 @@ window.apAM = {
   load: loadMK,
   get on() { return !!(mk && mk.isAuthorized); },
   /* 로그인 — 꼭 사용자가 누른 순간에 부를 것 (애플 로그인 창) */
-  signIn: async () => { const m = await loadMK(); if (NAU() && useTok(m, await natTok(devTok, true))) return true; await m.authorize(); return m.isAuthorized; },
-  signOut: async () => { const m = await loadMK(); await m.unauthorize(); },
+  signIn: async () => { const m = await loadMK(); const W = (ok) => { try { if (ok) localStorage.setItem('apAmIn', '1'); } catch (e) {} return ok; }; if (NAU() && useTok(m, await natTok(devTok, true))) return W(true); await m.authorize(); return W(m.isAuthorized); },   /* apAmIn: 로그인한 적 있음 → 불러오는 동안 로그인 단추 숨김 (형 12/13) */
+  signOut: async () => { try { localStorage.removeItem('apAmIn'); } catch (e) {} const m = await loadMK(); await m.unauthorize(); },
   search: async (term) => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/search', await LQ(m, { term, types: 'albums', limit: 25 })); return ((((r.data || {}).results || {}).albums || {}).data || []).map(row); },
   /* 최근 재생 (형 2026-12-08): Apple 계정의 최근 들은 앨범 — 아이폰 음악 앱에서 들은 것 포함. 최대 50개 */
   recentL: null,

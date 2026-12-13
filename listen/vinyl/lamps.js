@@ -2,7 +2,7 @@
    원점 = 받침 가운데 바닥, z 위, 앞 = -y, 단위 m. 'wood' 는 render.js 에 있던 첫 스탠드 그대로 */
 import * as G from './gl-util.js';
 import LOGO from './logo-shape.js?v=1';
-export const LAMP_IDS = ['wood', 'desk', 'globe', 'shade', 'clef', 'logo'];
+export const LAMP_IDS = ['desk', 'arch', 'wood', 'globe', 'shade', 'clef', 'logo'];   /* 형 12/13 '갓조명을 맨 앞으로' + 관절 둘 스탠드 */
 const T = (d, f, n) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { const p = f([d[i], d[i + 1], d[i + 2]]), q = (n || f)([d[i + 3], d[i + 4], d[i + 5]]); o.set(p, i); o.set(q, i + 3); } return o; };
 const mv = (d, x, y, z) => G.merge([d, [x, y, z]]);
 const off = [0, 0, 0], K = (v, k) => v.map((q) => q * k);
@@ -54,6 +54,33 @@ const MAKE = {
       pose(a) { const [w, t] = a || L.a0; if (L.w === w && L.t === t) return; L.w = w; L.t = t; const c = Math.cos(w), s = Math.sin(w), st = Math.sin(t), ct = Math.cos(t), W = (u, y, z) => [u * c - y * s, u * s + y * c, z], ax = W(st, 0, -ct), ey = W(-ct, 0, -st), ex = W(0, -1, 0), J = W(JU, 0, JZ), o = J.map((v, i) => v - ey[i] * JY - ax[i] * JT), P = (q) => o.map((v, i) => v + ax[i] * q), m = P(0.060);
         L.G = { arm: new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), head: new Float32Array([...ex, 0, ...ey, 0, ...ax, 0, ...o, 1]) };
         L.light = { p: P(0.100), d: [...ax, 0.42], k: 2.6 }; L.occ = [m[0] - 0.06, m[1] - 0.06, m[2] - 0.05, m[0] + 0.06, m[1] + 0.06, m[2] + 0.05]; L.head = { o, ax, len: 0.112, r0: 0.020, r1: 0.0615 }; } };
+    L.pose(); return L; },
+  arch() { /* 관절 둘 스탠드 (형 12/13 '이런 조명 하나 더, 관절 하나 더 있는 것도'): 무거운 원판 받침 · 도는 받침대 · 아래 팔(두 봉 + 용수철) · 팔꿈치 · 위 팔 · 갓. 위아래로 끌면 팔이 뻗으며 갓이 숙여지고(판 위로), 올리면 접히며 앞을 봄 */
+    const BK = [0.0045, 0.0045, 0.0048], SV = [0.80, 0.80, 0.81], SZ = 0.050, L1 = 0.175, L2 = 0.165, RW = 0.0066;
+    const skin = (P, sg, seg = 120) => { const v = [], n = P.map((q, i) => { const a = P[Math.max(0, i - 1)], b = P[Math.min(P.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l * sg, -(b[0] - a[0]) / l * sg]; }), at = (i, k) => { const w = k / seg * Math.PI * 2, c = Math.cos(w), d = Math.sin(w); return [P[i][0] * c, P[i][0] * d, P[i][1], n[i][0] * c, n[i][0] * d, n[i][1]]; };
+      for (let i = 0; i + 1 < P.length; i++) for (let k = 0; k < seg; k++) v.push(...at(i, k), ...at(i, k + 1), ...at(i + 1, k + 1), ...at(i, k), ...at(i + 1, k + 1), ...at(i + 1, k)); return new Float32Array(v); };
+    const side = (d, x, y, z) => T(d, (q) => [q[2] + x, q[0] + y, q[1] + z], (q) => [q[2], q[0], q[1]]);   /* 세운 원통 → 옆(x)으로 눕힘 */
+    const prof = spline([[0.0150, 0.0170], [0.0230, 0.0205], [0.0330, 0.0280], [0.0430, 0.0420], [0.0505, 0.0610], [0.0550, 0.0820], [0.0565, 0.0980]], 0.0020);
+    const rim = []; for (let k = 0; k <= 96; k++) { const a = k / 96 * Math.PI * 2; rim.push([0.0561 * Math.cos(a), 0.0561 * Math.sin(a), 0.0980]); }
+    const pivot = (z, r, w) => G.merge(side(G.cyl(r, r, -w, w, 32), 0, 0, z), side(G.cyl(r * 0.78, r * 0.70, w, w + 0.0030, 28), 0, 0, z), side(G.cyl(r * 0.70, r * 0.78, -w - 0.0030, -w, 28), 0, 0, z));   /* 관절: 가운데 통 + 양쪽 은색 조임쇠 자리 */
+    const caps = (z, r, w) => G.merge(side(G.cyl(r * 0.62, r * 0.62, w + 0.0030, w + 0.0042, 24), 0, 0, z), side(G.cyl(r * 0.62, r * 0.62, -w - 0.0042, -w - 0.0030, 24), 0, 0, z));
+    const rods = (z0, z1) => G.merge(...[RW, -RW].map((x) => mv(G.cyl(0.0030, 0.0030, z0, z1, 18), x, 0, 0)));
+    const coil = (x, y, z0, z1) => { const n = Math.round((z1 - z0) / 0.0021), q = []; for (let k = 0; k <= n * 14; k++) { const a = k / 14 * Math.PI * 2; q.push([x + 0.0034 * Math.cos(a), y + 0.0034 * Math.sin(a), z0 + (z1 - z0) * k / (n * 14)]); } return G.tube(q, 0.00055, 5); };   /* 용수철 */
+    const L = { base: [[G.lathe(round(0.0660, 0, 0.0175, 0.003), 96), BK, 0.50, 0, 0, 0, [0, 0.50]]],
+      parts: [
+        [G.merge(G.cyl(0.0200, 0.0215, 0.0175, 0.0225, 48), G.rbox(-0.0090, -0.0150, 0.0090, -0.0100, 0.0200, SZ + 0.0090, 0.0020, 0.0006), G.rbox(-0.0090, 0.0100, 0.0090, 0.0150, 0.0200, SZ + 0.0090, 0.0020, 0.0006)), BK, 0.45, 0, 0, 0, [0.2, 0.55], 0, 'arm'],
+        [G.merge(rods(0, L1), pivot(0, 0.0072, 0.0095), pivot(L1, 0.0072, 0.0095)), BK, 0.42, 0, 0, 0, [0.2, 0.55], 0, 'lo'], [G.merge(coil(RW, -0.0120, 0.012, 0.108), coil(-RW, -0.0120, 0.012, 0.108), caps(0, 0.0072, 0.0095), caps(L1, 0.0072, 0.0095)), SV, 0.28, 1, 0, 0, [0.4, 1.0], 0, 'lo'],
+        [G.merge(rods(-0.030, L2), pivot(L2, 0.0062, 0.0085), mv(G.cyl(0.0062, 0.0062, -0.036, -0.028, 24), 0, 0, 0)), BK, 0.42, 0, 0, 0, [0.2, 0.55], 0, 'up'], [caps(L2, 0.0062, 0.0085), SV, 0.28, 1, 0, 0, [0.4, 1.0], 0, 'up'],
+        [G.merge(G.lathe([[0, -0.0030], [0.0130, -0.0030], [0.0150, -0.0010], [0.0150, 0.0170]], 72), skin(prof, 1), G.tube(rim, 0.0010, 8), G.rbox(-0.0040, 0.0120, 0.0040, 0.0215, 0.0010, 0.0130, 0.0010, 0.0005)), BK, 0.55, 0, 0, 0, [0.16, 0.50], 0, 'head'],
+        [G.merge(...knob(-0.046, 0.0175)), [0.55, 0.55, 0.56], 0.3, 1, 0, 0, [0.4, 1.0]],
+        [skin(prof.map((q) => [q[0] - 0.0012, q[1] + 0.0003]), -1), [0.55, 0.54, 0.52], 0.7, 0, 0, (C) => GL(C, 0.75, 0.14), null, 0, 'head'], [ball(0.022, 0, 0, 0.068), [0.8, 0.8, 0.78], 0.3, 0, 0, (C) => GL(C, 2.6, 0.6), null, 0, 'head']],
+      cone: 0, cord: [0.032, 0.054], btn: [0, -0.046, 0.022], turn: [-3.14, 0.0], tilt: [0.20, 1.66], a0: [-0.9273, 0.5829],
+      pose(a) { const [w, t] = a || L.a0; if (L.w === w && L.t === t) return; L.w = w; L.t = t; const c = Math.cos(w), s = Math.sin(w), W = (u, y, z) => [u * c - y * s, u * s + y * c, z], u = Math.max(0, Math.min(1, (t - 0.20) / 1.46));
+        const p1 = 0.80 - 0.62 * u, p2 = 1.80 - 0.62 * u /* 팔 기울기(세운 데서 앞으로): 숙일수록 멀리 뻗음 */, ex = W(0, -1, 0), seg = (ph, o) => new Float32Array([...ex, 0, ...W(Math.cos(ph), 0, -Math.sin(ph)), 0, ...W(Math.sin(ph), 0, Math.cos(ph)), 0, ...o, 1]);
+        const S0 = [0, 0, SZ], d1 = W(Math.sin(p1), 0, Math.cos(p1)), E = S0.map((v, i) => v + d1[i] * L1), d2 = W(Math.sin(p2), 0, Math.cos(p2)), Hp = E.map((v, i) => v + d2[i] * L2);
+        const st = Math.sin(t), ct = Math.cos(t), ax = W(st, 0, -ct), ey = W(-ct, 0, -st), o = Hp.map((v, i) => v - ey[i] * 0.0170 - ax[i] * 0.0070), P = (q) => o.map((v, i) => v + ax[i] * q), m = P(0.055);
+        L.G = { arm: new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), lo: seg(p1, S0), up: seg(p2, E), head: new Float32Array([...ex, 0, ...ey, 0, ...ax, 0, ...o, 1]) };
+        L.light = { p: P(0.085), d: [...ax, 0.42], k: 2.6 }; L.occ = [m[0] - 0.06, m[1] - 0.06, m[2] - 0.05, m[0] + 0.06, m[1] + 0.06, m[2] + 0.05]; L.head = { o, ax, len: 0.100, r0: 0.018, r1: 0.0565 }; } };
     L.pose(); return L; },
   globe() { /* 우윳빛 유리 공 + 낮고 곧은 은색 원통 (형 12/12 '황동 아니어도 돼, 공 모양 모던한 게 컨셉') */
     const R = 0.074, zc = 0.1085, SV = [0.80, 0.80, 0.81], ST = (C) => { const m = Math.max(...C.l); return C.l.map((v) => (v / m * 0.30 + 0.70) * 0.30); };
