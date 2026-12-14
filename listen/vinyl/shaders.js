@@ -112,11 +112,11 @@ float roomSh(sampler2D T, mat4 V, vec4 K, vec3 P, vec3 N) {
   vec2 e = max(uDeckB0.xy - P.xy, P.xy - uDeckB1.xy); if (max(e.x, e.y) > 0.004 || P.z < uDeckB0.z + 0.004) return 1.0;   /* 기기 위에서만 (바닥은 상자 그림자가 맡음) */
   vec3 p = (V * vec4(P + N * 0.0008, 1.0)).xyz, n = mat3(V) * N; float z = -p.z; if (z <= K.x) return 1.0;
   vec2 c = p.xy / z; float d = dot(n, p), th = K.z; if (d > -1e-5) return 1.0;   /* 빛을 등진 면 */
-  float rs = min(K.w * (z - K.x) / K.x, 0.040) / z, sum = 0.0, cnt = 0.0;
-  for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996, r = sqrt((float(i) + 0.5) / 12.0); vec2 q = c + rs * r * vec2(cos(a), sin(a)); float iv = lsInv(T, q / th * 0.5 + 0.5, K), me = max(dot(n, vec3(q, -1.0)) / d, 0.0); if (iv > me * 1.0035 + 0.0001) { sum += iv; cnt += 1.0; } }
+  float rs = min(K.w * (z - K.x) / K.x, 0.040) / z, sum = 0.0, cnt = 0.0, rot = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));   /* 형 12/14 '암 그림자 너무 지저분': 모든 점이 같은 무늬로 뽑아 줄무늬 얼룩이 짐 → 점마다 무늬를 돌려 고르게 번지게 */
+  for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996 + rot, r = sqrt((float(i) + 0.5) / 12.0); vec2 q = c + rs * r * vec2(cos(a), sin(a)); float iv = lsInv(T, q / th * 0.5 + 0.5, K), me = max(dot(n, vec3(q, -1.0)) / d, 0.0); if (iv > me * 1.0035 + 0.0001) { sum += iv; cnt += 1.0; } }
   if (cnt < 0.5) { float iv = lsInv(T, c / th * 0.5 + 0.5, K); if (iv <= 1.0035 / z) return 1.0; sum = iv; cnt = 1.0; }
-  float zb = cnt / sum, w = clamp(K.w * (z - zb) / zb, 0.0005, 0.040) / z, o = 0.0;
-  for (int i = 0; i < 26; i++) { float a = float(i) * 2.39996 + 0.7, r = sqrt((float(i) + 0.5) / 26.0); vec2 q = c + w * r * vec2(cos(a), sin(a)); float iv = lsInv(T, q / th * 0.5 + 0.5, K), me = max(dot(n, vec3(q, -1.0)) / d, 0.0); o += iv > me * 1.0035 + 0.0001 ? 1.0 : 0.0; }
+  float zb = cnt / sum, w = max(clamp(K.w * (z - zb) / zb, 0.0005, 0.040) / z, th * 0.0045), o = 0.0;   /* 형 12/14 '그림자 처리 다듬어야': 그림자 지도 한 칸(계단)보다 늘 넓게 번져 계단·줄무늬가 안 보이게 */
+  for (int i = 0; i < 26; i++) { float a = float(i) * 2.39996 + 0.7 + rot, r = sqrt((float(i) + 0.5) / 26.0); vec2 q = c + w * r * vec2(cos(a), sin(a)); float iv = lsInv(T, q / th * 0.5 + 0.5, K), me = max(dot(n, vec3(q, -1.0)) / d, 0.0); o += iv > me * 1.0035 + 0.0001 ? 1.0 : 0.0; }
   return 1.0 - o / 26.0;
 }
 float contactSh(vec3 P, vec3 N) { float f = smoothstep(0.86, 0.985, N.z); return uLsK.w <= 0.0 || f <= 0.0 ? 1.0 : mix(1.0, roomSh(uLsT, uLsV, uLsK, P, N), uLsG * f);   /* 평평한 윗면만: 모서리 깎인 면에 끊긴 검은 줄이 생겼음 */ }   /* 암·카트리지·누름쇠 바로 밑: 둘레에서 오는 빛이 가려진 그늘 — 가까울수록 또렷하고 진함 */
