@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform float uSpkRad; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -67,8 +67,17 @@ float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자�
   vec3 dd = d + vec3(1e-6) * sign(d + vec3(1e-9)), t0 = (b0 - o) / dd, t1 = (b1 - o) / dd, tn = min(t0, t1), tf = max(t0, t1);
   float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z); return (a < b && b > 1e-3 && a < 0.999) ? 1.0 : 0.0;
 }
+float spkBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 형 12/14 '둥근 스피커인데 그림자는 네모': 북셸프 스피커(모서리 반지름 uSpkRad)는 둥근 상자로 가림을 셈 — 네모 상자로 걸러낸 뒤 그 구간을 10점 찍어 둥근 상자 안에 드는지 봄 */
+  if (uSpkRad <= 0.0) return ampBox(o, d, b0, b1);
+  vec3 dd = d + vec3(1e-6) * sign(d + vec3(1e-9)), t0 = (b0 - o) / dd, t1 = (b1 - o) / dd, tn = min(t0, t1), tf = max(t0, t1);
+  float a = max(max(max(tn.x, tn.y), tn.z), 1e-3), b = min(min(min(tf.x, tf.y), tf.z), 0.999); if (a >= b) return 0.0;
+  vec3 c = (b0 + b1) * 0.5, h = (b1 - b0) * 0.5 - uSpkRad;
+  for (int i = 0; i < 10; i++) { vec3 p = o + d * mix(a, b, (float(i) + 0.5) / 10.0), q = abs(p - c) - h; if (length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - uSpkRad < 0.0) return 1.0; }
+  return 0.0;
+}
+float rrectD(vec2 p, vec2 b0, vec2 b1, float r) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5 + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }   /* 둥근 바닥 사각형까지 거리 */
 float skinBox(vec3 o, vec3 d, vec3 b0, vec3 b1) { vec3 q = min(o - b0, b1 - o); float dp = min(q.x, min(q.y, q.z)); return dp > 0.0 && dp < 0.0031 ? 0.0 : ampBox(o, d, b0, b1); }   /* 형 12/14 'TAPE 1 귀퉁이 조명이 말이 안 돼': 둥근 모서리 면은 기기 상자 안쪽(최대 3.5mm)에 있어 상자에 가린 걸로 잘못 계산돼 띠처럼 어두웠음 → 상자 겉 3mm 안쪽의 겉면은 제 상자에 안 가림 */
-float skinBox2(vec3 o, vec3 d, vec3 b0, vec3 b1) { vec3 q = min(o - b0, b1 - o); return min(q.x, min(q.y, q.z)) > 0.0 ? 0.0 : ampBox(o, d, b0, b1); }   /* 스피커: 그 상자 안은 전부 스피커 제 겉면 → 제 상자에 안 가림 (형 12/14 무드 방 스피커 3 둥근 모서리) */
+float skinBox2(vec3 o, vec3 d, vec3 b0, vec3 b1) { vec3 q = min(o - b0, b1 - o); return min(q.x, min(q.y, q.z)) > 0.0 ? 0.0 : spkBox(o, d, b0, b1); }   /* 스피커: 그 상자 안은 전부 스피커 제 겉면 → 제 상자에 안 가림 (형 12/14 무드 방 스피커 3 둥근 모서리) */
 float rectD(vec2 p, vec2 b0, vec2 b1) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }   /* 바닥 점에서 기기 바닥 사각형까지 거리 */
 /* 무드 불빛의 진짜 그림자 (형 12/12 '제일 중요한 암이랑 바늘이 그림자가 없어 붕 뜬 느낌'): 위에서 본 깊이 그림 하나. 처음엔 스탠드·관·바로 위 셋이었는데 암 그림자가 두 갈래, 옆면에 얼룩 → 하나만 (형 '두 갈래로 나누었넹'). 가리는 것이 가까우면 또렷하고 멀면 불빛 크기만큼 퍼짐. K = 가까운 끝, 먼 끝, 화각, 불빛 반지름(0 = 끔) */
 uniform sampler2D uLsT; uniform mat4 uLsV; uniform vec4 uLsK; uniform float uLsG;
@@ -98,7 +107,7 @@ vec3 ampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   for (int k = 0; k < 2; k++) { vec3 T = uAmpL.xyz + vec3(k == 0 ? -0.061 : 0.061, 0.0, 0.0), lp = T - P; float d2 = dot(lp, lp), vis = 0.0;
     for (int i = 0; i < 2; i++) { vec3 d = T + vec3(0.0, 0.0, i == 0 ? -0.02 : 0.02) - o;   /* 그림자: 관 위아래 2점에서 앰프 몸통·트랜스 덮개·기기·스피커에 가리는지 */
       float h = max(ampBox(o, d, uAmpO + vec3(-0.130, -0.182, 0.0), uAmpO + vec3(0.130, 0.180, 0.0665)), ampBox(o, d, uAmpO + vec3(-0.117, 0.019, 0.0665), uAmpO + vec3(0.117, 0.171, 0.181)));
-      h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); h = max(h, max(ampBox(o, d, uSpk0, uSpk1), ampBox(o, d, uSpkR0, uSpkR1))); vis += 0.5 - 0.5 * h; }
+      h = max(h, ampBox(o, d, uDeckB0, uDeckB1)); h = max(h, max(spkBox(o, d, uSpk0, uSpk1), spkBox(o, d, uSpkR0, uSpkR1))); vis += 0.5 - 0.5 * h; }
     if (vis <= 0.0) continue;
     if (P.z > uAmpO.z + 0.074) vis *= mix(0.30, 1.0, smoothstep(0.022, 0.040, length(lp.xy)));   /* 형 12/12: 관 속(판·운모·밑동)은 자기 불빛을 덜 받음 — 판은 어둡게 */
     sum += vis * min(0.0016 / (d2 + 0.0006), 0.50) * (1.0 + 1.3 * smoothstep(0.012, 0.060, d2)) * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.06 * (1.0 - gPic))), max(rough, 0.30)); }   /* 검정 마감도 따뜻한 기운이 은은히 묻게 (아주 검은 칠은 빛을 거의 안 돌려줌) */
@@ -337,7 +346,7 @@ void main() {
     vec2 q = abs(vP.xy - uFoot.xy) - uFoot.zw;
     ao *= mix(0.15, 1.0, smoothstep(-0.01, 0.07, length(max(q, 0.0)) + min(max(q.x, q.y), 0.0)));
     alb *= 0.9 + 0.2 * mix(hash(floor(vP.xy * 900.0)) * (1.0 - smoothstep(5e-4, 3e-3, px)), 0.5, clamp(uDark * 4.0, 0.0, 1.0));   /* 형 12/13 '그림자 부분에 노이즈 같은 게 끼이네': 무드에서는 바닥 잔알갱이를 빼고 고르게 — 스탠드 빛 아래 기기 둘레에서만 도드라졌음 */
-    if (uDark > 0.01) { float cd = min(min(rectD(vP.xy, uDeckB0.xy, uDeckB1.xy), rectD(vP.xy, uAmpO.xy + vec2(-0.130, -0.182), uAmpO.xy + vec2(0.130, 0.180))), min(rectD(vP.xy, uSpk0.xy, uSpk1.xy), rectD(vP.xy, uSpkR0.xy, uSpkR1.xy)));
+    if (uDark > 0.01) { float cd = min(min(rectD(vP.xy, uDeckB0.xy, uDeckB1.xy), rectD(vP.xy, uAmpO.xy + vec2(-0.130, -0.182), uAmpO.xy + vec2(0.130, 0.180))), min(rrectD(vP.xy, uSpk0.xy, uSpk1.xy, uSpkRad), rrectD(vP.xy, uSpkR0.xy, uSpkR1.xy, uSpkRad)));
       alb *= mix(1.0, mix(0.30, 1.0, smoothstep(0.0, 0.11, cd)), clamp(uDark * 1.1, 0.0, 1.0)); }   /* 형 12/12 '기기에 가까울수록 더 어둡게': 무드에서 기기·스피커 둘레 바닥은 빛이 덜 닿음 */
   }
   if (uToon > 0.5) { N = normalize(vN); if (!(uMode == 7 && uWoodOn > 0.5) && uMode != 9) alb = uCol; } /* 일러스트: 도장 입자·헤어라인·결·칠 얼룩 없이 원래 색 한 면 (형 2026-12-01) */
