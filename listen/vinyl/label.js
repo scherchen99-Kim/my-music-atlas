@@ -29,6 +29,16 @@ function put(x, s, y, maxW, size, min, style, lines, color, lh = 1.2, F = SERIF,
   if (!rows) { z = min; x.font = style + ' ' + z + 'px ' + F; rows = wrap(x, s, maxW, lines, true); }
   x.fillStyle = color; x.textAlign = 'center'; x.textBaseline = 'middle';
   rows.forEach((t, i) => x.fillText(t, cx, y + i * z * lh)); return y + (rows.length - 1) * z * lh + z * 0.6; }
+/* 형 12/14 '아래 둘레 글자가 바깥 원이랑 안 맞아': 아리 그림의 아래 둘레 글자는 지우고, 라벨 원과 같은 중심의 원을 따라 코드로 씀. R·cap = 그림(1254px) 기준 글자 가운데 반지름·대문자 높이 */
+const RIM = { black: { R: 566, cap: 30, s: 'LET THE NEEDLE FIND THE MUSIC \u00b7 PLAY IT SLOW, PLAY IT OFTEN \u00b7 ANALOG PLAY', col: 'rgba(239,234,222,.94)', span: 168, ls: 0.1 },
+  red: { R: 540, cap: 38, s: 'NEEDLE DOWN \u00b7 ANALOG PLAY \u00b7 MADE IN KITCHEN', col: 'rgba(241,228,200,.95)', span: 122 } };
+const RIMF = '"Gill Sans", "Gill Sans MT", "Futura", "Avenir Next", sans-serif';
+function rimText(x, k) { const o = RIM[k]; if (!o || !vint || !vint.c) return; const sc = C / vint.c[2], R = o.R * sc; let fs = o.cap * sc / 0.7;
+  const ls = () => fs * (o.ls || 0.16), w = () => { let t = 0; for (const ch of o.s) t += x.measureText(ch).width + ls(); return t - ls(); };
+  x.font = '600 ' + fs + 'px ' + RIMF; while (w() / R > o.span * Math.PI / 180 && fs > 10) { fs -= 0.5; x.font = '600 ' + fs + 'px ' + RIMF; }
+  x.save(); x.fillStyle = o.col; x.textAlign = 'center'; x.textBaseline = 'middle'; let a = Math.PI / 2 + w() / R / 2;
+  for (const ch of o.s) { const cw = x.measureText(ch).width; a -= cw / 2 / R; x.save(); x.translate(C + R * Math.cos(a), C + R * Math.sin(a)); x.rotate(a - Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a -= (cw / 2 + ls()) / R; }
+  x.restore(); }
 function vintText(x, k) {   /* 형 2026-12-06: 글자 크게 — 3D에서 무슨 곡인지 보이게 */
   const T = info.title, A = info.artist;
   if (k === 'black') {   /* 검정·은색 띠: 띠 아래 검정 칸 — 흰 대문자 세리프 */
@@ -66,7 +76,7 @@ export function drawLabel() {
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);
   if (vint && vint.img) {   /* 그림 속 라벨 원(cx, cy, r)을 라벨 자리 전체에 맞춤 */
     const [cx, cy, r] = vint.c; x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip();
-    x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); vintText(x, vint.k); x.restore(); if (!String(vint.k).startsWith('zoe-')) sideMark(x); /* 착시 라벨엔 A·B 표시 없음 (형 12/12 '여기선 빼자') */ return c;
+    x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); rimText(x, vint.k); vintText(x, vint.k); x.restore(); if (!String(vint.k).startsWith('zoe-')) sideMark(x); /* 착시 라벨엔 A·B 표시 없음 (형 12/12 '여기선 빼자') */ return c;
   }
   if (cover) {
     const w = cover.naturalWidth || cover.width, h = cover.naturalHeight || cover.height, k = Math.max(S / w, S / h);
