@@ -1352,7 +1352,7 @@ function stopAll(keep, auto) { if (now && now.ok && now.state === 'playing') { c
   if (keep && navigator.sendBeacon) navigator.sendBeacon(RL + '/control', new Blob([body], { type: 'text/plain' /* 형 2026-12-13: application/json이면 브라우저가 먼저 허락을 물어보다가 페이지가 사라져 멈춤이 안 갔음 → 소리가 남음 */ })); else fetch(RL + '/control', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}); now.state = 'paused'; } }
 function close() {
   if (ATLAS && AP()) { const pl = !PHONE && !!(now && now.ok && now.state === 'playing'); /* 아이폰은 닫아도 음악 그대로 */ try { AP().postMessage({ alListenClose: true, pause: pl, zone: (now && (now.selected || now.zone)) || '' }, O); } catch (e) {} return; } // Atlas: 멈춤은 부모 창이 보냄
-  stopAll(true); if (parent !== window) parent.postMessage({ alListenClose: true }, O); else if (DEMO || /\/play\//.test(document.referrer) || history.length <= 1) location.replace('../play/home/index.html?back=1'); /* 형 2026-12-07: 첫 화면에서 들어올 때 뒤로 가기 기록을 안 남기므로(왼쪽 끝 끌면 나가던 것) 처음으로는 첫 화면 주소로 */ else history.back(); /* 데모: 닫으면 첫 화면 (형 2026-12-03) */
+  stopAll(true); if (parent !== window) parent.postMessage({ alListenClose: true }, O); else location.replace('../play/home/index.html?back=1'); /* 형 12/14 '누르면 이상한 사이트로': 뒤로 가기는 탭에서 전에 보던 남의 사이트로 감 → 언제나 우리 첫 화면 */ /* 데모: 닫으면 첫 화면 (형 2026-12-03) */
 }
 addEventListener('pagehide', () => { if (!ATLAS) stopAll(!DEMO, !mine()); }); /* 데모는 fetch로 → 데모 소리만 멈춤(진짜 Roon 안 건드림) */ /* Analog Play 규칙 (형 2026-12-04): 감상실을 나가면 음악도 멈춤 — 방에 올린 음반이면 무조건, 아니면 우리가 건 재생만 */
 $('close').addEventListener('click', close);
