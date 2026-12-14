@@ -9,7 +9,7 @@
 @font-face{font-family:'Pretendard';font-weight:45 920;font-display:swap;src:local('Pretendard Variable'),url(../../listen/PretendardVariable.woff2) format('woff2')}
 :root{--sat:env(safe-area-inset-top,0px);--bgc:rgb(224,98,26)}
 html,body{margin:0;height:100%;background:var(--bgc);color:#fff;overflow:hidden;font-family:Pretendard,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none;overscroll-behavior:none}
-.logo{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 1.5vh);width:auto;height:calc(min(17vw, 84px, 13vh) * 1.064);   /* 형 12/14 가로 폰: 낮은 화면에선 높이 기준으로 줄임 */overflow:visible;pointer-events:none;z-index:5} #slo{display:none}   /* 형 12/14 '가로형 로고 살려서 중심에': 원판+글자 로고, 슬로건은 뺌 */   /* 형 12/14: 로고는 엠블럼(원판)만, 글자·슬로건 뺌, 가운데 위 */
+.logo{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 3.2vh);   /* 형 12/14 "로고 조금만 내려줘" (1.5vh→3.2vh) */width:auto;height:calc(min(17vw, 84px, 13vh) * 1.064);   /* 형 12/14 가로 폰: 낮은 화면에선 높이 기준으로 줄임 */overflow:visible;pointer-events:none;z-index:5} #slo{display:none}   /* 형 12/14 '가로형 로고 살려서 중심에': 원판+글자 로고, 슬로건은 뺌 */   /* 형 12/14: 로고는 엠블럼(원판)만, 글자·슬로건 뺌, 가운데 위 */
 .logo .lt path{fill:#fff} .gv,#trace{display:none} #label{fill:var(--bgc)}
 .gv{fill:none;stroke:#fff;stroke-width:.56} html.intro .gv,html.intro #trace{display:none}html.intro #cpy{visibility:hidden}/* 형 12/14 '인트로 뒤 판이 작게 나왔다 커짐': display:none이면 판 높이 잴 때 저작권 자리가 0으로 잡혀 판이 작아짐 → 자리는 두고 안 보이게만 */ html.intro .logo{transform-origin:50% 50%}   /* 인트로 중엔 글자·홈 보임 (형 12/14) */
 #slo{fill:#fff;font:300 13.5px Pretendard,-apple-system,sans-serif;letter-spacing:.02em;opacity:.72}
