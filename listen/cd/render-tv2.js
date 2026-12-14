@@ -43,7 +43,7 @@ function ovalPlate(cx, cz, rx, rz, y, n = 40) { const v = [], N = [0, -1, 0]; fo
 export class Tv2Renderer {
   constructor(base, cd1, radio) {
     this.base = base; this.cd1 = cd1; this.radio = radio;   /* 천은 라디오 천(아리 리넨 사진)을 그대로 씀 (형 2026-12-02) */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, W = T.WOOD;
-    this.vR = new VintageRoom(gl, { top: T.FLOOR, wallY: 0.34, sx: 0.58, dl: -0.07, dr: 0.07, ct: [0, 0, 0.27, 0.10], ctB: [0, 0.05, 0.35], focZ: (T.BOTTOM + T.TOP) / 2 });   /* 형 12/15 'TV 2 = 흰 벽돌 방': TV 1 모던 방을 다리 밑에 (수납장 넓게·소품 비켜) */
+    this.vR = new VintageRoom(gl, { top: T.BOTTOM + 0.002 - (T.BOTTOM - T.FLOOR) * 0.1, wallY: 0.34, sx: 0.58, dl: -0.07, dr: 0.07, ct: [0, 0, 0.27, 0.10], ctB: [0, 0.05, 0.35], focZ: (T.BOTTOM + T.TOP) / 2 });   /* 형 12/15 'TV 2 = 흰 벽돌 방': TV 1 모던 방을 다리 밑에 (수납장 넓게·소품 비켜) */
     const FY = this.FY = T.Y0 + 0.006, PX0 = T.X0 + W, PX1 = T.X1 - W, PZ0 = T.BOTTOM + W, PZ1 = T.TOP - W, [s0, z0, s1, z1] = T.SCR, B = T.BEZ, R = T.SCR_R;
     const HOLE = [s0 - B, z0 - B, s1 + B, z1 + B, R + B * 0.9], GLASS = [s0, z0, s1, z1, R], GY = this.GY = FY + T.DEEP, ZS = T.SPLIT;
     const [g0, gz0, g1, gz1, gr] = T.GRL, GH = [g0, gz0, g1, gz1, gr], GIN = [g0 + 0.003, gz0 + 0.003, g1 - 0.003, gz1 - 0.003, gr - 0.003], GD = FY + 0.006;
@@ -112,7 +112,7 @@ export class Tv2Renderer {
     const wood = 'walnut', WOODC = [0.09, 0.05, 0.03], DARK = [0.012, 0.012, 0.013], CHROME = [0.80, 0.80, 0.82], metalPanel = fin === 'steel';
     const nch = st.nch || 10, chA = (((st.ch || 0) % nch) - (nch - 1) / 2) * (Math.PI * 1.6 / Math.max(1, nch - 1)) * -1, volA = Math.PI * 5 / 6 - (st.vol ?? 0.5) * Math.PI * 5 / 3;
     const side = (z, a) => G.chain(G.T(T.X1, T.Y0 + 0.040, z), Ry(Math.PI / 2), G.Rz(a));   // 오른쪽 옆면 (축 +x)
-    const legM = (lg) => G.chain(G.T(lg.x, lg.y, T.BOTTOM + 0.002), Ry(-lg.ax), Rx(lg.ay), G.T(0, 0, -this.LEG_L));   /* 다리 끝이 바깥으로 벌어지게 (형 2026-12-02: 안으로 모여서 넘어질 것 같음) */
+    const LK = st.vint > 0.5 ? 0.1 : 1, SZ1 = G.ident(); SZ1[10] = LK; const legM = (lg) => G.chain(G.T(lg.x, lg.y, T.BOTTOM + 0.002), Ry(-lg.ax), Rx(lg.ay), G.T(0, 0, -this.LEG_L * LK), SZ1);   /* 형 12/15 '탁자 위는 짧은 다리, 지금의 1/10': 무드 방에선 다리 1/10 */   /* 다리 끝이 바깥으로 벌어지게 (형 2026-12-02: 안으로 모여서 넘어질 것 같음) */
     const scrOn = st.on && !st.play ? [0.010, 0.016, 0.028] : off, PN = [PANEL, metalPanel ? 0.3 : 0.55, metalPanel ? 0.7 : 0, metalPanel ? 6 : 0, PANEL.map((v) => v * (fin === 'black' ? 0 : 0.10)), [0.4, 1.6]];   /* 흰 판이 회색으로 죽지 않게 */
     const items = [
       ...(window.__shotBare || st.vint > 0 ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
