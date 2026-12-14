@@ -29,7 +29,7 @@ export class VintageRoom {
   constructor(gl, o) { this.gl = gl; this.o = o; const TP = o.top, F = TP - 0.30, WY = o.wallY, m = (d) => G.mesh(gl, d), L = G.lathe; this.F = F; this.WY = WY; this.TP = TP;
     this.m = { wall: m(G.box(-4, WY, F - 0.02, 4, WY + 0.03, F + 2.6)), floor: m(G.box(-6, -6, F - 0.02, 6, 6, F)) };
     /* 낮은 오크 수납장: 몸통 · 문 셋(틈) · 가는 다리 넷 */
-    const SX = 0.50, SY0 = -0.20, SY1 = WY - 0.012, B0 = F + 0.085, FZ = SY0 - 0.001, gap = (x0, z0, x1, z1) => G.box(x0, FZ - 0.0005, z0, x1, FZ + 0.0012, z1), D = SX / 3;
+    const SX = 0.50, SY0 = -0.20, SY1 = WY - 0.012, B0 = F + 0.085, FZ = SY0 - 0.001, gap = (x0, z0, x1, z1) => G.box(x0, FZ + 0.0009, z0, x1, FZ + 0.0012, z1) /* 형 12/14 홈이 양각처럼 보임 → 앞면과 거의 같은 높이 */, D = SX / 3;
     this.sb = { body: m(G.rbox(-SX, SY0, SX, SY1, B0, TP, 0.004, 0.003)),
       seam: m(G.merge(gap(-SX + 0.012, TP - 0.016, SX - 0.012, TP - 0.0135), gap(-SX + 0.012, B0 + 0.012, SX - 0.012, B0 + 0.0145), gap(-SX + 0.012, B0 + 0.012, -SX + 0.0145, TP - 0.0135), gap(SX - 0.0145, B0 + 0.012, SX - 0.012, TP - 0.0135), gap(-D - 0.0012, B0 + 0.012, -D + 0.0012, TP - 0.0135), gap(D - 0.0012, B0 + 0.012, D + 0.0012, TP - 0.0135))),
       leg: m(L([[0, 0], [0.007, 0], [0.012, B0 - F], [0, B0 - F]], 16)) };

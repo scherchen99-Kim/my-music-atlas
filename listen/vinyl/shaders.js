@@ -39,9 +39,9 @@ float contactK(vec3 P) { if (abs(P.z - uCtZ) > 0.004) return 1.0; float k = 1.0;
 #define SUNC uSunC
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), f.x), f.y); }
-float gobo(vec3 P) { vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (-0.95 - P.x) / L.x; if (t <= 0.0) return 0.0; vec3 Q = P + L * t;   /* 형 12/14 '이거 언제 고침': 창 면보다 바깥(왼쪽 벽·그 앞 바닥)이 햇빛 다 받아 경계가 칼같이 갈렸음 → 창 밖은 햇빛 없음 */
+float gobo(vec3 P) { vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (-0.95 - P.x) / L.x, fd = uGobo.x > 4.5 ? smoothstep(0.55, -0.30, -0.95 - P.x) : 1.0; if (t <= 0.0 && uGobo.x < 4.5) return 0.0; t = max(t, 0.0); vec3 Q = P + L * t;   /* 형 12/14 '벽 조명 칼같이 짤리는 거 여전': 큰 창(5)은 창 면에서 칼같이 끊지 말고 앞뒤 85cm에 걸쳐 서서히 */   /* 형 12/14 '이거 언제 고침': 창 면보다 바깥(왼쪽 벽·그 앞 바닥)이 햇빛 다 받아 경계가 칼같이 갈렸음 → 창 밖은 햇빛 없음 */
   float ty = uGobo.x; vec2 w = vec2(Q.y, Q.z), lo = vec2(-1.05, -0.02), hi = vec2(0.30, 1.05); float b = (ty > 3.5 ? 0.03 : 0.002) + (ty > 3.5 ? 0.06 : 0.010) * t;
-  if (ty > 4.5) { float bb = 0.07 + 0.14 * t; return smoothstep(lo.x - bb, lo.x + bb, w.x) * smoothstep(hi.x + bb, hi.x - bb, w.x) * smoothstep(lo.y - bb, lo.y + bb, w.y) * smoothstep(hi.y + bb, hi.y - bb, w.y); }   /* 5 = 큰 창 하나로 넓게 번지는 빛만 (형 12/14 '라디오처럼 자잘하게 말고 심플하게 빛 들어온다는 느낌') */
+  if (ty > 4.5) { float bb = 0.07 + 0.14 * t; return fd * smoothstep(lo.x - bb, lo.x + bb, w.x) * smoothstep(hi.x + bb, hi.x - bb, w.x) * smoothstep(lo.y - bb, lo.y + bb, w.y) * smoothstep(hi.y + bb, hi.y - bb, w.y); }   /* 5 = 큰 창 하나로 넓게 번지는 빛만 (형 12/14 '라디오처럼 자잘하게 말고 심플하게 빛 들어온다는 느낌') */
   float inW = smoothstep(lo.x - b, lo.x + b, w.x) * smoothstep(hi.x + b, hi.x - b, w.x) * smoothstep(lo.y - b, lo.y + b, w.y) * smoothstep(hi.y + b, hi.y - b, w.y);
   vec2 cs = (hi - lo) / vec2(3.0, 2.0), g = abs(fract((w - lo) / cs + 0.5) - 0.5) * cs; float bw = 0.016;
   float grid = smoothstep(bw - b, bw + b, g.x) * smoothstep(bw - b, bw + b, g.y);

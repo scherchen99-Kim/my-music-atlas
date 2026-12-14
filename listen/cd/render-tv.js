@@ -3,9 +3,9 @@
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { VintageRoom } from './vintageroom.js?v=24';
-import { RetroRoom } from './retroroom.js?v=21';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy36';
+import { VintageRoom } from './vintageroom.js?v=25';
+import { RetroRoom } from './retroroom.js?v=40';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy37';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -175,6 +175,7 @@ export class TvRenderer {
       panel: m(G.merge(G.box(IX0, FY, IZ0, IX1, FY + 0.004, OPB[1]), G.box(IX0, FY, OPB[3], IX1, FY + 0.004, IZ1), G.box(IX0, FY, OPB[1], OPB[0], FY + 0.004, OPB[3]))), dialFace: m(this._front.plate), dialWall: m(this._front.wall), dialFloor: m(this._front.floor), /* 구멍 = 화면 + LIP */ // 검은 앞판 (화면 테 자리만 뚫림)
       bezel: m(loft(rring(OPB, 0, FY, 16, 48), bowRing(rring(OPEN, T.LIP_R, FY, 16, 48), OPEN, BW, () => FY))),                                              // 앞판 구멍 모서리를 둥글게 메우는 평면
       funnel: m(loft(bowRing(rring(OPEN, T.LIP_R, FY, 16, 48), OPEN, BW, () => FY), bowRing(rring(T.SCR, T.SCR_R, GY, 16, 48), T.SCR, BW, (u, w) => GY - T.BULGE * crtK(u, w)))), /* 안쪽 끝 = 휜 유리 가장자리 높이 그대로 */                                     // 구멍에서 유리까지 안으로 비스듬히 들어가는 경사면 (형 2026-11-30: 테가 튀어나오면 안 됨)
+      scrBack: m(G.box(OPEN[0] - 0.004, GY + 0.0025, OPEN[1] - 0.004, OPEN[2] + 0.004, GY + 0.0045, OPEN[3] + 0.004)), /* 형 12/14 '브라운관 빨간 선 여전': 유리와 경사면 사이 틈으로 몸통 안쪽 빨강이 보임 → 유리 바로 뒤에 검은 판을 댐 */
       glass: m(bulgeGlass(T.SCR, GY + 0.0015, T.BULGE, T.BOW, 160, 128)), /* 1.5mm 뒤로: 유리 끝이 경사면 밖으로 삐져나와 흰 점선 */ /* 형 12/14 '각진 거 고치기': 유리 가장자리·경사면 끝이 굵은 토막이라 서로 어긋나 계단·흰 점선 → 촘촘하게 */                                                                           // 유리: 경사면 안쪽 끝에서 가운데만 볼록
       plate: m(L([[0, 0.002], [1, 0.002], [1, 0], [0, 0]].map(([r, z]) => [r * T.CH_R, z]), 64)),
       plateV: m(L([[0, 0.002], [1, 0.002], [1, 0], [0, 0]].map(([r, z]) => [r * T.VOL_R, z]), 64)),
@@ -219,7 +220,7 @@ export class TvRenderer {
     const items = [
       ...(window.__shotBare || st.vint > 0 ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
       [m.body, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2], [m.hood, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2] /* 몸통과 한 덩어리: 같은 색·같은 재질 */, [m.panel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]],
-      [m.bezel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.funnel, I, blk, 1.0, 0, 0, off, [0.0, 0.15]], /* 무광: 아래 경사면 반사가 화면 감상에 방해 (형 2026-11-30) */ /* 경사면 = 앞판과 한 몸 (같은 검은 플라스틱·같은 재질, 형 2026-11-30) */ [m.spkHoles, I, [0.11, 0.11, 0.115], 0.8, 0, 0, off, [0.0, 1.0]], /* 판 없이 검은 앞판에 구멍만 (형 2026-11-30: 구멍은 살짝 밝게) */
+      [m.bezel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.funnel, I, blk, 1.0, 0, 0, off, [0.0, 0.15]], [m.scrBack, I, [0.01, 0.01, 0.01], 1.0, 0, 0, off, [0.0, 0.0]], /* 무광: 아래 경사면 반사가 화면 감상에 방해 (형 2026-11-30) */ /* 경사면 = 앞판과 한 몸 (같은 검은 플라스틱·같은 재질, 형 2026-11-30) */ [m.spkHoles, I, [0.11, 0.11, 0.115], 0.8, 0, 0, off, [0.0, 1.0]], /* 판 없이 검은 앞판에 구멍만 (형 2026-11-30: 구멍은 살짝 밝게) */
       [m.dialFace, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.dialWall, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.dialFloor, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.plate, G.chain(G.T(T.CH[0], FY + DW, T.CH[1]), FACE), dialC, 0.5, 0, 0, off, dialE], [m.plateV, G.chain(G.T(T.VOL[0], FY + DW, T.VOL[1]), FACE), dialC, 0.5, 0, 0, off, dialE], /* 숫자판: 검은 바탕 · 흰 숫자 (형 참고 사진) */ /* 다이얼 판: 무광 은색 (숫자가 보이게) */
       [m.knob, dialM(T.CH, chA), chrome, 0.22, 0.75, 1, off, [0.6, 0.6]], [m.wing, dialM(T.CH, chA), chrome, 0.22, 0.75, 0, off, [0.6, 0.6]],
       [m.knob, dialM(T.VOL, volA), chrome, 0.22, 0.75, 1, off, [0.6, 0.6]], [m.wing, dialM(T.VOL, volA), chrome, 0.22, 0.75, 0, off, [0.6, 0.6]], /* 크롬 날개 노브 (위아래 같은 크기, 형 2026-11-30: 플라스틱처럼 보임 → 크롬) */

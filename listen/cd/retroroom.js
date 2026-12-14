@@ -62,7 +62,7 @@ export class RetroRoom {
   constructor(gl, o) { this.gl = gl; this.o = o; const TP = o.top, F = TP - 0.46, WY = o.wallY, m = (d) => G.mesh(gl, d), L = G.lathe; this.F = F; this.WY = WY;
     const LX = 0.60, LY = WY - 0.17; this.LX = LX; this.LY = LY; this.TP = TP;   /* 스탠드 자리: 수납장 오른쪽 */
     /* 형 12/14 'TV 바닥에 놓고 누가 보니, 탁자 위에': 사진 1처럼 티크 수납장 — 윗판 · 몸통 · 왼쪽 문 둘 · 오른쪽 서랍 셋 · 가는 다리 넷 */
-    const SX = 0.46, SY0 = -0.24, SY1 = WY - 0.01, FZ = SY0 - 0.001, B0 = F + 0.15, T0 = TP - 0.022, gap = (x0, z0, x1, z1) => G.box(x0, FZ - 0.0005, z0, x1, FZ + 0.0012, z1), D = SX / 3;   /* 형 12/14 사진: 미드센추리 티크 — 양옆 미닫이문 · 가운데 서랍 넷 · 받침 테 + 가는 다리 */
+    const SX = 0.46, SY0 = -0.24, SY1 = WY - 0.01, FZ = SY0 - 0.001, B0 = F + 0.15, T0 = TP - 0.022, gap = (x0, z0, x1, z1) => G.box(x0, FZ + 0.0009, z0, x1, FZ + 0.0012, z1)   /* 형 12/14 '홈인데 위에 흰 선이 있어 양각 같아': 몸통 앞으로 0.5mm 튀어나와 윗면이 햇빛을 받았음 → 앞면과 거의 같은 높이로(0.1mm) */, D = SX / 3;   /* 형 12/14 사진: 미드센추리 티크 — 양옆 미닫이문 · 가운데 서랍 넷 · 받침 테 + 가는 다리 */
     const dz = (T0 - 0.012 - (B0 + 0.012)) / 4, dr = (k) => B0 + 0.012 + dz * k;
     this.sb = { top: m(G.rbox(-SX, SY0 - 0.008, SX, SY1, T0, TP, 0.006, 0.004)), body: m(G.box(-SX + 0.004, SY0, B0, SX - 0.004, SY1 - 0.01, T0)),
       seam: m(G.merge(gap(-SX + 0.012, T0 - 0.013, SX - 0.012, T0 - 0.010), gap(-SX + 0.012, B0 + 0.010, SX - 0.012, B0 + 0.013), gap(-SX + 0.010, B0 + 0.010, -SX + 0.013, T0 - 0.010), gap(SX - 0.013, B0 + 0.010, SX - 0.010, T0 - 0.010),
@@ -98,7 +98,7 @@ export class RetroRoom {
       items.push([me, PM, mt.col.slice(0, 3), mt.rough, mt.metal, 0, em, mt.metal > 0.5 ? null : /^Ceramic$/.test(nm) ? [1.0, 0.08] : /FrameGlass/.test(nm) ? [1.0, 0.03] : /ClockCream/.test(nm) ? [0.8, 0.06]: /Bloom|Leaf|FlowerStem/.test(nm) ? [0, 0.9] : [0, 0.4]]); } }
   /* 수납장 (나무 결: 원목 모드) — 방과 같이 그림 */
   _sideboard(gl, u, off) { const s = this.sb, teak = [0.46, 0.20, 0.085], I = G.ident(); gl.uniform1f(u.uMetal, 0);
-    for (const [mesh, M, col, ro, mode] of [[s.top, I, teak, 0.35, 40], [s.body, I, teak, 0.45, 40], [s.seam, I, [0.05, 0.03, 0.02], 0.9, 0], [s.pull, I, [0.52, 0.24, 0.10], 0.4, 40], [s.rail, I, teak, 0.45, 40], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), teak, 0.4, 40])]) {
+    for (const [mesh, M, col, ro, mode] of [[s.top, I, teak, 0.35, 40], [s.body, I, teak, 0.45, 40], [s.seam, I, [0.035, 0.02, 0.012], 0.95, 0], [s.pull, I, [0.52, 0.24, 0.10], 0.4, 40], [s.rail, I, teak, 0.45, 40], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), teak, 0.4, 40])]) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); } gl.uniformMatrix4fv(u.uM, false, I); }
   clear() { const d = this.k; this.gl.clearColor(0.004 + 0.55 * d, 0.004 + 0.51 * d, 0.005 + 0.44 * d, 1); }
   uni(u) { const gl = this.gl; if (u.uFlA) gl.uniform4f(u.uFlA, -0.46, -0.24, 0.46, this.WY - 0.01); if (u.uFlB) gl.uniform4f(u.uFlB, 0.60, this.WY - 0.17, 0.106, this.F); if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000); }   /* 5 = 넓게 번지는 빛 한 줄기 (형 12/14, 전: 3 나뭇잎) */
