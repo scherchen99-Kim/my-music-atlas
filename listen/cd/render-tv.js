@@ -4,8 +4,8 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { VintageRoom } from './vintageroom.js?v=25';
-import { RetroRoom } from './retroroom.js?v=40';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy37';
+import { RetroRoom } from './retroroom.js?v=41';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy38';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
