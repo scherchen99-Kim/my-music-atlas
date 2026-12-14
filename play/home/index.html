@@ -209,7 +209,7 @@ function roll(t) {
     [43, 39, 35, 31, 27].forEach((r, i) => [0, 180].forEach((b) => { const a = (b + i * 9) * Math.PI / 180, z = a + 1.15; s += `<path d="M${CX + r * Math.cos(a)} ${CY + r * Math.sin(a)}A${r} ${r} 0 0 1 ${CX + r * Math.cos(z)} ${CY + r * Math.sin(z)}" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round"/>`; }));
     marks.innerHTML = s; marks.style.display = 'none'; $('spin').insertBefore(marks, $('label')); }   /* 형 12/14 '무조건 깨끗하게 100% 흰색': 홈 무늬 안 보임 */
   const S = -edge() + 112, XE = xEnd(); let x, y = 0; t -= BACK;   /* 형 12/14: START 끝까지 굴러가 글자 다 지우고 → 가운데로 되굴러와 섬 */
-  if (t < 0) { const u = 1 + t / BACK, s0 = edge(); x = s0 + (-S - s0) * u * u * (3 - 2 * u); }
+  if (t < 0) x = -S;   /* 형 12/14 '왼쪽 끝에 보였다가 들어갔다 나옴': 화면 끝에 반쯤 걸쳤다 물러나던 움직임 없앰 → 처음부터 화면 밖에서 대기 */
   else { x = xAt(t, S, XE); if (t < .62) y = -44 * Math.abs(Math.sin(Math.PI * Math.sqrt(t / .62))) * (1 - t / .62); else if (t < .86) y = -11 * Math.sin(Math.PI * (t - .62) / .24); }
   $('disc').setAttribute('transform', `translate(${x} ${y})`); $('spin').setAttribute('transform', `rotate(${x / R0 * 180 / Math.PI} ${CX} ${CY})`);
   marks.style.opacity = .34 * (1 - seg(t, HIT + .5, HIT + 1.3));
@@ -243,7 +243,7 @@ const nBuf = (ac, sec, pops) => { const n = Math.round(ac.sampleRate * sec), b =
 function sound() { const ac = AC; if (!ac) return; let T = ac.currentTime + .03; OUT = ac.createGain(); OUT.gain.value = .5; OUT.connect(ac.destination); const out = OUT;
   /* 형 12/14 '요 정도만': 또르르(작게) + 위 자리에 설 때 맑은 벨(작게). 턱턱·통통·처음 울림은 뺌 */
   const knock = (at, f, v, d) => { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(f * .5, at + d); g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(v, at + .005); g.gain.exponentialRampToValueAtTime(.001, at + d); o.connect(g).connect(out); o.start(at); o.stop(at + d + .02); };
-  const T0 = T; T += BACK;
+  const T0 = T;   /* 기다림(BACK)은 건너뛰고 시작하므로 소리도 바로 */
   { const S = -edge() + 112, XE = xEnd(); let acc = 0, px = xAt(0, S, XE), last = 0, k = 0; for (let m = 1; m < (HIT + 2) * 1000; m++) { const t = m / 1000, x = xAt(t, S, XE), dx = Math.abs(x - px); px = x; acc += dx / R0; const c = Math.floor(acc / (Math.PI / 6)); if (c > last) { last = c; const sp = Math.min(1, dx * 1000 / R0 / 14); knock(T + t, 300 + 14 * (k % 2) + 80 * sp, .012 + .028 * sp, .08); k++; } } }   /* 또르르: 굴러간 거리만큼, 작게 */
   { const dist = Math.abs(innerHeight * .46 - BY), RE = Math.max(2, Math.round(dist / (Math.PI * BW * .5))) * 360; let last = 0, k = 0; const at0 = T0 + T2b;
     for (let m = 1; m < MV * 1000; m++) { const u = eio(m / 1000 / MV), c = Math.floor(RE * u / 30); if (c > last) { last = c; knock(at0 + m / 1000, 300 + 14 * (k % 2) + 80 * (1 - u), .01 + .025 * (1 - u), .07); k++; } }   /* 올라가며 또르르 */
@@ -255,9 +255,9 @@ let started = false; const go = FULL ? document.createElement('div') : null;
 const SQ0 = HIT + .1, SQS = .075; let SQN = [];   /* 판이 서면 남은 글자를 차례로 누름 */
 if (go) { Sv.style.opacity = '0.001'; go.id = 'go';   /* 형 12/14 '시작할 때 로고 멈칫': 숨겨 두지 않고 거의 투명하게 미리 그려 둠 → 누르는 순간 첫 그림이 늦지 않게 */ go.innerHTML = '<b>' + [...'TAP TO START'].map((c) => '<i>' + (c === ' ' ? '&nbsp;' : c) + '</i>').join('') + '</b>';   /* 형 12/14: TAP TO START를 굴러온 엠블렘이 눌러 납작하게 (지금 첫 화면처럼) */   /* 형 12/14: 시작 화면은 글자만 */ document.body.appendChild(go); placeGo(); go.style.left = BX.toFixed(1) + 'px'; addEventListener('resize', placeGo); [120, 400, 1000].forEach((ms) => setTimeout(placeGo, ms));
   const dc = (BX); SQN = [...go.querySelectorAll('i')].filter((c) => { const r = c.getBoundingClientRect(); return r.left + r.width / 2 > dc; }).map((c, k) => k); }
-function start(withSound) { if (started) return; started = true; Sv.style.visibility = ''; if (FULL) Sv.style.opacity = ''; if (withSound) unlock();
+function start(withSound) { if (started) return; started = true; Sv.style.visibility = ''; if (withSound) unlock();
   setTimeout(() => { if (!done) finish(); }, (FULL ? 9 : 4) * 1000);   /* 그림 갱신이 멈춰도 끝 화면으로 */
-  const go2 = () => requestAnimationFrame(() => requestAnimationFrame((now) => { if (done) return; if (withSound) sound(); t0 = now; frame(now); }));
+  const go2 = () => requestAnimationFrame(() => requestAnimationFrame((now) => { if (done) return; if (FULL) Sv.style.opacity = ''; if (withSound) sound(); t0 = FULL ? now - BACK * 1000 : now; frame(now);   /* 화면 밖 대기 시간(BACK)은 건너뜀 → 누르면 바로 굴러옴 */   /* 형 12/14 '원판이 왼쪽 끝에 보였다가 들어갔다 나옴': 소리 깨우는 동안엔 숨겨 두고, 굴리기 시작하는 첫 그림에서 보이게 */ }));
   if (withSound && AC) { let ok = false; const fire = () => { if (ok) return; ok = true; setTimeout(go2, 60); };   /* 형 12/14 '첫 멈칫 여전': 아이폰은 소리 장치가 처음 켜질 때 화면이 잠깐 멈춤 → 무음 한 번 틀어 장치를 먼저 깨운 뒤에 굴리기 시작 */
     try { const b = AC.createBuffer(1, Math.round(AC.sampleRate * .05), AC.sampleRate), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.onended = fire; s.start(); } catch (e) {}
     Promise.resolve(AC.resume && AC.resume()).then(() => setTimeout(fire, 120), fire); setTimeout(fire, 450); }
