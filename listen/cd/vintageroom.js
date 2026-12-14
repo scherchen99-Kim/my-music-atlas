@@ -57,7 +57,7 @@ export class VintageRoom {
   /* 그림자를 드리우는 것들 — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-modern.glb — tools/tv-props-blender.py) — 처음 켤 때 한 번 읽음. 스탠드 전구 빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=2', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=3', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP);
     if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || '', glaze = /^Ceramic$/.test(nm); if (/Brass/.test(nm)) mt.metal = 1;
       items.push([me, PM, mt.col.slice(0, 3), mt.rough, mt.metal, 0, off, mt.metal > 0.5 ? null : glaze ? [1.0, 0.08] : /Leaf/.test(nm) ? [0.5, 0.3] : [0, 0.4]]); }
