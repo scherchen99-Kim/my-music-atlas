@@ -171,7 +171,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   /* 형 12/12 '불 켜졌을 때 이 그림자 맞나': 무드엔 방 불이 꺼져 방 조명 그림자 없음 — 그림자는 탁상 조명·관 불빛 것만 */ float sh = mix(gShMin + (1.0 - gShMin) * shadow(P, N), 1.0, uDark), nv = max(dot(N, V), 1e-3);
   float dD = uDay.w; vec3 LK = dD > 0.0 ? uDay.xyz : L1;   /* 햇살 거실: 위 조명 대신 왼쪽 창 햇빛 (그림자 지도도 해 방향) */
   vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * sh * (dD > 0.0 ? gobo(P) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
-  if (dD > 0.0) c += diff * ao * dD * (mix(vec3(0.09, 0.079, 0.065), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z)) + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x));   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
+  if (dD > 0.0) c += diff * ao * dD * (mix(vec3(0.24, 0.19, 0.13), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z))   /* 형 12/14 '잔·접시 테두리 시커먼 선 — 가위로 오려 붙인 것 같아': 아래를 보는 면(접시 테 밑·잔 굽)에 밝은 나무 책상에서 튀어 오른 빛 */ + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x));   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * uLampC * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
   if (uScrB.y > 0.0 && P.y < uScrB.z - 0.0005) {      // 화면 빛: 화면을 4x3 조각으로 나눠 각 조각에서 오는 빛을 더함 · 앞판 구멍 밖으로 가리면 안 옴 → 자연히 번진 빛 웅덩이
@@ -191,7 +191,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   }
   if (gCoat > 0.0) {                                  // 투명 코팅 한 겹: 또렷한 조명 반사와 모서리 반짝임
     float Fc = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-    vec3 coat = uDay.w > 0.0 ? brdf(N, V, uDay.xyz, vec3(0.04), vec3(0.0), 0.035) * SUNC * 3.0 * sh * gobo(P) * uDay.w   /* 형 12/14 '도자기라 반사·역광': 햇살 거실에선 코팅이 해(창)를 또렷이 비춤 */
+    vec3 coat = uDay.w > 0.0 ? brdf(N, V, uDay.xyz, vec3(0.04), vec3(0.0), 0.035) * SUNC * 3.0 * sh * gobo(P) * uDay.w + env(reflect(-V, N), 0.05) * Fc * ao   /* 형 12/14 '테두리 시커먼 선': 햇살 거실 코팅에 방 반사가 빠져 있어 비스듬한 가장자리가 까맣게 됨 → 밝은 방이 비치게 */   /* 형 12/14 '도자기라 반사·역광': 햇살 거실에선 코팅이 해(창)를 또렷이 비춤 */
               : brdf(N, V, L1, vec3(0.04), vec3(0.0), 0.09) * KEYC * sh * mix(pool(P), 1.0, gFlat) * (1.0 - 0.85 * gFlat) + brdf(N, V, L3, vec3(0.04), vec3(0.0), 0.12) * RIMC * roomK()
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
