@@ -39,6 +39,6 @@ export function genCrackle(sr, secs, lv, seed) {
   const X = Math.floor(sr * 0.25); for (const d of ch) for (let i = 0; i < X; i++) { const f = i / X; d[i] = d[i] * f + d[N - X + i] * (1 - f); }
   return [L.subarray(0, N - X), Rr.subarray(0, N - X)];
 }
-/* 형 12/14 '쏴 하는 잡음 너무 커, 소음 같아': 쏴(바탕 잡음)를 1/4로 — 타닥 소리는 그대로 */
-export const CRACKLE_SOFT = { hiss: 0.25, rumble: 1.0, rate: 18, crk: 1.0, tick: 0.6, big: 0.06 };
-export const CRACKLE_CLASSIC = { hiss: 0.4, rumble: 1.3, rate: 45, crk: 1.6, tick: 1.0, big: 0.15 };
+/* 형 12/14 '쏴 하는 소리만 없어도 될 것 같은데': 쏴(바탕 잡음) 없앰 — 타닥 소리만 */
+export const CRACKLE_SOFT = { hiss: 0, rumble: 1.0, rate: 18, crk: 1.0, tick: 0.6, big: 0.06 };
+export const CRACKLE_CLASSIC = { hiss: 0, rumble: 1.3, rate: 45, crk: 1.6, tick: 1.0, big: 0.15 };
