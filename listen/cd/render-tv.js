@@ -5,7 +5,7 @@ import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { VintageRoom } from './vintageroom.js?v=24';
 import { RetroRoom } from './retroroom.js?v=21';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy33';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy36';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -114,7 +114,7 @@ float rr(vec2 p, vec2 h, float r) { vec2 d = abs(p) - h + r; return length(max(d
 void mainK() {
   vec3 N = normalize(vN), c;
   if (uKind == 12) {                                  // 브라운관: 꺼지면 검은 회녹색 유리, 켜질 때 가로줄이 위아래로 펴짐, 채널 바꿀 때 눈발
-    vec2 h = (uRect.zw - uRect.xy) * 0.5, ctr = (uRect.xy + uRect.zw) * 0.5, p = vec2(vO.x, vO.z) - ctr, s0 = p / h; vec2 q = vec2(p.x / (1.0 + uBow.x * (1.0 - min(s0.y * s0.y, 1.0))), p.y / (1.0 + uBow.y * (1.0 - min(s0.x * s0.x, 1.0)))); if (rr(q, h, uBow.x > 0.0 ? 0.0286 : 0.002) > 0.0012) discard; /* 형 12/14 '각진 거': 오려낸 끝이 경사면 끝과 딱 맞아 사이로 계단·흰 점선 → 유리를 1.2mm 더 남겨 경사면 밑으로 숨김 */ p = q;   // 테두리 선이 바깥으로 휜 화면
+    vec2 h = (uRect.zw - uRect.xy) * 0.5, ctr = (uRect.xy + uRect.zw) * 0.5, p = vec2(vO.x, vO.z) - ctr, s0 = p / h; vec2 q = vec2(p.x / (1.0 + uBow.x * (1.0 - min(s0.y * s0.y, 1.0))), p.y / (1.0 + uBow.y * (1.0 - min(s0.x * s0.x, 1.0)))); if (rr(q, h, uBow.x > 0.0 ? 0.0286 : 0.002) > 0.0030) discard; /* 형 12/14 '빨간 라인': 유리 끝과 경사면 사이 틈으로 몸통 빨강이 보임 → 유리를 3mm까지 남겨 밑으로 더 숨김 */ /* 형 12/14 '각진 거': 오려낸 끝이 경사면 끝과 딱 맞아 사이로 계단·흰 점선 → 유리를 1.2mm 더 남겨 경사면 밑으로 숨김 */ p = q;   // 테두리 선이 바깥으로 휜 화면
     vec2 uv = p / h; vec3 glass = vec3(0.030, 0.036, 0.034); /* 형 12/14 '화면 더 까맣게' */ /* 꺼진 브라운관: 회녹색 */
     float boot = 0.0; if (uBoot > 0.0) { float open = clamp((uBoot - 0.25) / 0.75, 0.0, 1.0), wide = clamp(uBoot / 0.25, 0.0, 1.0); boot = (1.0 - smoothstep(0.0, 0.02 + open, abs(uv.y))) * (1.0 - smoothstep(wide * 0.98, wide, abs(uv.x))) * (1.6 - open * 0.6); }
     float sn = 0.0; if (uSnow > 0.0) { vec2 q = floor(gl_FragCoord.xy / 2.0); sn = hash(q + floor(uTime * 60.0) * 13.1) * uSnow; sn *= 0.75 + 0.25 * sin(uv.y * 240.0 + uTime * 40.0); }
@@ -126,7 +126,7 @@ void mainK() {
       bars *= uTest * (0.92 + 0.08 * sin(gl_FragCoord.y * 3.14159)); }
     bars = mix(bars, vec3(dot(bars, vec3(0.333))), 0.35) * 0.55;   // 화면조정 색 덜 세게 (형 2026-12-06: 너무 쎄)
     float icon = 0.0; if (uIcon > 0.0) { vec2 a = p / h.y; float d = length(a); icon = 1.0 - smoothstep(0.012, 0.022, abs(d - 0.32)); float x = a.x, tri = smoothstep(0.0, 0.012, x + 0.09) * smoothstep(0.0, 0.012, 0.14 * (0.16 - x) / 0.25 - abs(a.y)); icon = max(icon, tri) * uIcon; }   // TV 2: 화면이 곧 재생 단추 (형 2026-12-06)
-    gCoat = 0.5; vec2 hp = (uv - vec2(-0.32, 0.40)) * vec2(1.2, 1.7); float rim = smoothstep(0.55, 1.05, max(abs(uv.x), abs(uv.y))); c = shade(vP, N, glass, 0.08, 0.0, 1.0) * (1.0 - 0.45 * rim) + vec3(0.80, 0.86, 0.90) * 0.045 * exp(-dot(hp, hp) * 2.2) * (1.0 - uDark * 0.7)   /* 형 12/14 '볼록한 느낌의 은은한 빛 퍼짐': 왼쪽 위로 부드럽게 번진 빛 + 가장자리로 갈수록 어둡게 */ + vec3(0.85, 0.92, 1.0) * (sn * 0.55 + boot) * vig + bars * 1.15 * vig + vec3(icon * 0.3);
+    gCoat = 0.5; vec2 hp = (uv - vec2(-0.32, 0.40)) * vec2(1.2, 1.7); float rim = smoothstep(0.55, 1.05, max(abs(uv.x), abs(uv.y))); c = shade(vP, N, glass, 0.08, 0.0, 1.0) * (1.0 - 0.45 * rim) + vec3(0.80, 0.86, 0.90) * 0.045 * exp(-dot(hp, hp) * 2.2) * (1.0 - uDark * 0.7) * (1.0 - uGlow) /* 형 12/14 '플레이할 땐 해제, 가운데 허얘져': 켜지면 번진 빛 끔 */   /* 형 12/14 '볼록한 느낌의 은은한 빛 퍼짐': 왼쪽 위로 부드럽게 번진 빛 + 가장자리로 갈수록 어둡게 */ + vec3(0.85, 0.92, 1.0) * (sn * 0.55 + boot) * vig + bars * 1.15 * vig + vec3(icon * 0.3);
     /* 가짜 반사·덧칠 뺌 (형 2026-11-30): 유리 모양이 진짜로 둥글고, 빛은 장면 조명만 */
     o = vec4(tone(c), 1.0); return;
   }
@@ -251,7 +251,7 @@ export class TvRenderer {
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     if (this.vR.on) { this.vR.draw(base, u, off); gl.uniform1f(u.uWoodOn, 0); }   /* 빈티지 거실: 벽·바닥·벽지·러그 */
     const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu);
-    gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 12); gl.uniform4f(pu.uRect, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform1f(pu.uTime, performance.now() / 1000); gl.uniform1f(pu.uSnow, st.snow || 0); gl.uniform1f(pu.uBoot, st.boot || 0); gl.uniform1f(pu.uTest, st.test || 0); gl.uniform2f(pu.uBow, T.BOW / ((T.SCR[2] - T.SCR[0]) / 2), T.BOW / ((T.SCR[3] - T.SCR[1]) / 2));
+    gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 12); gl.uniform4f(pu.uRect, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform1f(pu.uTime, performance.now() / 1000); gl.uniform1f(pu.uSnow, st.snow || 0); gl.uniform1f(pu.uBoot, st.boot || 0); gl.uniform1f(pu.uTest, st.test || 0); gl.uniform1f(pu.uGlow, st.on ? 1 : 0); gl.uniform2f(pu.uBow, T.BOW / ((T.SCR[2] - T.SCR[0]) / 2), T.BOW / ((T.SCR[3] - T.SCR[1]) / 2));
     gl.bindVertexArray(m.glass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.glass.count);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(pu.uKind, 6); gl.uniform3f(pu.uBody, 0.92, 0.92, 0.90); gl.uniform1f(pu.uGlow, 0.9); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
     for (const [p, r, tex] of [[T.CH, T.CH_R, this.tex.ch], [T.VOL, T.VOL_R, this.tex.vol]]) { gl.uniformMatrix4fv(pu.uM, false, G.chain(G.T(p[0], FY + this.DW, p[1]), FACE, scaleXY(r))); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pu.uRect, -1, -1, 1, 1); gl.bindVertexArray(m.label.vao); gl.drawArrays(gl.TRIANGLES, 0, m.label.count); }

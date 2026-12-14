@@ -41,7 +41,7 @@ export class TvOverlay {
   _file() { const c = this.ch[this.cur]; return !!(c && c.file); }
   _am() { const c = this.ch[this.cur]; return !!(c && c.amv); }
   amSignIn() { const AM = window.apAM; if (!AM) return; Promise.resolve(AM.signIn()).then((ok) => { if (ok && this._am() && this.on) { this.amList = null; this._amplay(0); } }).catch(() => {}); } /* 누른 순간에 (애플 로그인 창) */
-  amPlay(list, i) { this.amList = list.slice(); this.errs = 0; this.dead = false; this._amplay(i); } /* 목록 창에서 고른 영상부터 그 목록 차례로 */
+  amPlay(list, i) { clearInterval(this._wt); try { if (this._pl) this._pl.stopVideo(); } catch (e) {} this._fstop(); this.amList = list.slice(); this.errs = 0; this.dead = false; this._amplay(i); } /* 형 12/14 '우리 채널이랑 애플 채널 소리 동시에': 목록에서 애플 영상을 고를 때 유튜브·내 영상을 안 멈췄음 */ /* 목록 창에서 고른 영상부터 그 목록 차례로 */
   get amCur() { const it = this.amList && this.amList[this.idx]; return this._am() && it ? it.id : ''; }
   _amstop() { this.amT = this.amA = ''; this._amTok++; this.wrap.classList.remove('amv'); this.amNeed = ''; try { window.apAM && window.apAM.stopVideo(); } catch (e) {} }
   _amWatch(m) { if (this._amW === m) return; this._amW = m; m.addEventListener('playbackStateDidChange', () => { if (!this._am() || !this.on) return; const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}, s = m.playbackState; const it = m.nowPlayingItem; if (it && it.type !== 'musicVideo') return;

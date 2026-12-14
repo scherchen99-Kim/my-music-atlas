@@ -172,9 +172,10 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   if (uToon > 0.5) return toonShade(P, N, alb * mix(1.0, 0.07, metal), ao); /* 금속(크롬 암·추)은 일러스트에선 반사가 없어 흰색처럼 튐 → 한 톤 낮춘 회색 (형 2026-12-01) */
   vec3 V = normalize(uEye - P), F0 = mix(vec3(0.04), alb, metal), diff = alb * (1.0 - metal);
   /* 형 12/12 '불 켜졌을 때 이 그림자 맞나': 무드엔 방 불이 꺼져 방 조명 그림자 없음 — 그림자는 탁상 조명·관 불빛 것만 */ float sh = mix(gShMin + (1.0 - gShMin) * shadow(P, N), 1.0, uDark), nv = max(dot(N, V), 1e-3);
-  float dD = uDay.w; vec3 LK = dD > 0.0 ? uDay.xyz : L1;   /* 햇살 거실: 위 조명 대신 왼쪽 창 햇빛 (그림자 지도도 해 방향) */
+  float dD = uDay.w; vec3 LK = dD > 0.0 ? uDay.xyz : L1;
+  if (dD > 0.0) sh *= smoothstep(0.0, 0.12, dot(N, uDay.xyz));   /* 형 12/14 '수납장·TV 옆면·뒷면 빛이 이상': 해를 등진 면에 그림자 지도를 읽어 얼룩 그늘이 생겼음 → 등진 면은 고르게 그늘 */   /* 햇살 거실: 위 조명 대신 왼쪽 창 햇빛 (그림자 지도도 해 방향) */
   vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * sh * (dD > 0.0 ? gobo(P) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
-  if (dD > 0.0) c += diff * ao * dD * (mix(vec3(0.24, 0.19, 0.13), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z))   /* 형 12/14 '잔·접시 테두리 시커먼 선 — 가위로 오려 붙인 것 같아': 아래를 보는 면(접시 테 밑·잔 굽)에 밝은 나무 책상에서 튀어 오른 빛 */ + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x));   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
+  if (dD > 0.0) c += diff * ao * dD * (1.0 - 0.30 * smoothstep(0.0, 1.0, N.x) * step(P.x, -0.80) * 0.0 - 0.30 * smoothstep(0.0, 1.0, N.x) * (1.0 - step(P.x, -0.80)) - 0.25 * smoothstep(0.0, 1.0, N.y)) * (mix(vec3(0.24, 0.19, 0.13), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z))   /* 형 12/14 '잔·접시 테두리 시커먼 선 — 가위로 오려 붙인 것 같아': 아래를 보는 면(접시 테 밑·잔 굽)에 밝은 나무 책상에서 튀어 오른 빛 */ + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x) + vec3(0.42, 0.40, 0.36) * smoothstep(0.5, 1.0, N.x) * (1.0 - smoothstep(-0.93, -0.80, P.x)) * (0.75 + 0.25 * smoothstep(0.0, 1.0, P.z)));   /* 형 12/14 '윗쪽은 여전히': 창이 난 왼쪽 벽은 해는 못 받아도 햇빛 든 방에서 튀어 온 빛으로 밝음 → 모서리에서 칼같이 시커멓게 갈리지 않게 */   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * uLampC * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
   if (uScrB.y > 0.0 && P.y < uScrB.z - 0.0005) {      // 화면 빛: 화면을 4x3 조각으로 나눠 각 조각에서 오는 빛을 더함 · 앞판 구멍 밖으로 가리면 안 옴 → 자연히 번진 빛 웅덩이
