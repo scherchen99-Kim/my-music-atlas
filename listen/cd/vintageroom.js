@@ -4,8 +4,8 @@
    (앞서 만든 티크 수납장·잔꽃무늬 벽지 방은 vintageroom.teak-wallpaper-1214.js 에 보관 — TV 2 빈티지용 후보)
    o = { top: 수납장 윗면 높이(TV 바닥), wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=6';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=3';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=7';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=4';
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] };   /* 형 12/14 '조명·소품 먼저': 라디오 햇살 거실 한낮과 같은 해 + 나뭇잎 그림자 */
 
@@ -73,7 +73,7 @@ export class VintageRoom {
   /* 방: 벽·바닥·수납장 + 벽돌·러그 인쇄 (std 프로그램) */
   draw(base, u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m; if (!this.tex) this._tex();
     if (u.uCtA) { const has = !!(this.props && this.props.g), D = Math.PI / 180;   /* 닿는 그늘: TV · 화병 · 스탠드 받침 · 책 (라디오 방과 같은 장치) */
-      gl.uniform4fv(u.uCtA, [-0.0125, -0.01, 0.215, 0.13, ...(has ? [0.40, 0.21, 0.062, 0.062, -0.43, 0.10, 0.058, 0.058, 0.355, -0.035, 0.09, 0.07] : new Array(12).fill(0)), 0, 0, 0, 0]); if (u.uCtB) gl.uniform3fv(u.uCtB, [0, 0.02, 0.35, 0, 0.062, 0.8, 0, 0.058, 0.8, -0.5 * D, 0.004, 0.8, 0, 0, 0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
+      gl.uniform4fv(u.uCtA, [-0.0125, -0.01, 0.215, 0.13, ...(has ? [0.40, 0.21, 0.062, 0.062, -0.43, 0.10, 0.058, 0.058, 0.355, -0.035, 0.09, 0.07] : new Array(12).fill(0)), 0, 0, 0, 0]); if (u.uCtB) gl.uniform3fv(u.uCtB, [0, 0.02, 0.6, 0, 0.062, 1.0, 0, 0.058, 1.0, -0.5 * D, 0.004, 1.0, /* 형 12/15 '모던 방도 그림자 진하게' (전 0.35·0.8) */ 0, 0, 0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
     base.roomTex(u, { amp: 1 }); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
     for (const [mesh, col, ro, mode] of [[m.wall, WALLS[this.wi].base, WALLS[this.wi].ro, 0], [m.floor, FLOORS[this.fi].col, FLOORS[this.fi].ro, FLOORS[this.fi].mode]]) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     this._sideboard(gl, u);

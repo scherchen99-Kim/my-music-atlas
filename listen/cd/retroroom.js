@@ -3,8 +3,8 @@
    빛은 햇살 거실과 같은 낮빛 장치(uDay)를 씀 — 오른쪽 앞 위에서 부드럽게, 창 무늬 그림자 없음.
    o = { floor: 바닥 높이, wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=6';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=3';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=7';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=4';
 
 
 /* 형 12/14 '액자 테두리와 내용도 이것 참고' — 액자 자리(블렌더 tools/tv-props-retro-blender.py GALLERY 와 같게) + 속 그림 (사진 느낌, 코드로 그림) */

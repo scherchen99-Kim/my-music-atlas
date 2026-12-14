@@ -14,6 +14,8 @@ const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 /* 벽돌 (엇갈려 쌓기, 한 장 = 벽돌 2 × 4줄): 'mortar' 줄눈, 'blot' 벽돌 얼룩, 'face' 벽돌 면 */
 function bricks(kind, seed) { return (x, w, h) => { const R = rnd(seed); const bw = w / 2, bh = h / 4, mo = w * 0.012; x.fillStyle = '#fff';
+  if (kind === 'gshade') { for (let r = 0; r <= 4; r++) x.fillRect(0, r * bh - mo / 2 - 1, w, mo * 0.6 + 1); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx - mo / 2 - 1, r * bh, mo * 0.55 + 1, bh); } return; }   /* 형 12/15 '벽돌 홈 입체감': 줄눈 위쪽·왼쪽 = 벽돌 그늘 */
+  if (kind === 'ghi') { for (let r = 0; r < 4; r++) x.fillRect(0, r * bh + mo / 2, w, mo * 0.4); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx + mo / 2, r * bh, mo * 0.35, bh); } return; }   /* 줄눈 아래 벽돌 윗모서리·오른쪽 = 빛 받는 모서리 */
   if (kind === 'mortar') { for (let r = 0; r <= 4; r++) x.fillRect(0, r * bh - mo / 2, w, mo); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx - mo / 2, r * bh, mo, bh); } return; }
   for (let r = 0; r < 4; r++) for (let c = -1; c <= 2; c++) { const x0 = c * bw + (r % 2) * bw / 2 + mo, y0 = r * bh + mo, ww = bw - 2 * mo, hh = bh - 2 * mo;
     if (kind === 'face') { x.globalAlpha = 0.35 + R() * 0.65; x.fillRect(x0, y0, ww, hh); x.globalAlpha = 1; continue; }
@@ -42,8 +44,8 @@ function sprigs(layer) { return (x, w, h) => { const R = rnd(7);
 
 /* 목록: id · 이름 · 칸 색(단추) · 바탕 · 한 장 크기(m, 가로·세로) · 층 [그림, 색, 진하기] */
 export const WALLS = [
-  { id: 'brick', name: 'White brick', sw: '#e6e4df', base: [0.88, 0.87, 0.85], ro: 0.95, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('blot', 18), [0.60, 0.60, 0.59], 0.55], [bricks('mortar', 5), [0.62, 0.61, 0.60], 0.75]] },
-  { id: 'dark', name: 'Dark brick', sw: '#4a4a4d', base: [0.30, 0.30, 0.31], ro: 0.9, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.62, 0.62, 0.64], 0.75], [bricks('blot', 44), [0.08, 0.08, 0.09], 0.8], [bricks('mortar', 5), [0.70, 0.70, 0.70], 0.85]] },
+  { id: 'brick', name: 'White brick', sw: '#e6e4df', base: [0.88, 0.87, 0.85], ro: 0.95, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('blot', 18), [0.60, 0.60, 0.59], 0.55], [bricks('mortar', 5), [0.52, 0.51, 0.50], 0.85], [bricks('gshade', 5), [0.22, 0.21, 0.20], 0.70], [bricks('ghi', 5), [1.0, 1.0, 0.98], 0.55]] },   /* 형 12/15 줄눈 더 깊게 (전 mortar 0.62·0.75) */
+  { id: 'dark', name: 'Dark brick', sw: '#4a4a4d', base: [0.30, 0.30, 0.31], ro: 0.9, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.62, 0.62, 0.64], 0.75], [bricks('blot', 44), [0.08, 0.08, 0.09], 0.8], [bricks('mortar', 5), [0.70, 0.70, 0.70], 0.85], [bricks('gshade', 5), [0.04, 0.04, 0.045], 0.75], [bricks('ghi', 5), [0.62, 0.62, 0.64], 0.45]] },
   { id: 'stone', name: 'Stone', sw: '#a08664', base: [0.10, 0.085, 0.07], ro: 0.9, tile: [0.80, 0.80], cw: 1024, ch: 1024, L: [[stones(0), [0.52, 0.41, 0.27], 1], [stones(1), [0.33, 0.35, 0.37], 1], [stones(2), [0.44, 0.32, 0.27], 1], [stones(-1), [0.10, 0.08, 0.06], 0.7]] },
   { id: 'hound', name: 'Houndstooth', sw: '#8a3226', base: [0.52, 0.19, 0.14], ro: 0.95, tile: [0.36, 0.36], cw: 512, ch: 512, L: [[hound(), [0.32, 0.08, 0.06], 1]] },
   { id: 'cube', name: 'Cubes', sw: '#4d5d6d', base: [0.08, 0.11, 0.15], ro: 0.95, tile: [0.22, 0.38], cw: 512, ch: 886, L: [[cubes(0), [0.19, 0.24, 0.30], 1], [cubes(1), [0.13, 0.17, 0.22], 1]] },
