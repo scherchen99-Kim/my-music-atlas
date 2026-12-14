@@ -4,7 +4,7 @@
    (앞서 만든 티크 수납장·잔꽃무늬 벽지 방은 vintageroom.teak-wallpaper-1214.js 에 보관 — TV 2 빈티지용 후보)
    o = { top: 수납장 윗면 높이(TV 바닥), wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=5';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=6';
 import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=1';
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] };   /* 형 12/14 '조명·소품 먼저': 라디오 햇살 거실 한낮과 같은 해 + 나뭇잎 그림자 */
@@ -66,7 +66,7 @@ export class VintageRoom {
     for (const [mesh, M, col, ro, mode] of [[s.body, I, oak, 0.45, 40], [s.seam, I, [0.10, 0.07, 0.04], 0.9, 0], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), oak, 0.45, 40])]) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); } gl.uniformMatrix4fv(u.uM, false, I); }
   clear() { const d = this.k; this.gl.clearColor(0.004 + 0.6 * d, 0.004 + 0.59 * d, 0.005 + 0.57 * d, 1); }
-  uni(u) { const gl = this.gl; if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 3, 0.4, 0.6, performance.now() / 1000); }   /* 3 = 나뭇잎 */
+  uni(u) { const gl = this.gl; if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000); }   /* 3 = 나뭇잎 */
   _tex() { const gl = this.gl; this.wp = new WallPaper(gl, this.WY, this.F); this.fp = new FloorPaper(gl, this.F); this.tex = {};
     const F = this.F;
     const rx0 = -0.85, rx1 = 0.85, ry0 = -1.30, ry1 = -0.30, z = F + 0.0006; this.rq = quadVao(gl, [[[rx0, ry0, z], [0, 0]], [[rx1, ry0, z], [1, 0]], [[rx1, ry1, z], [1, 1]], [[rx0, ry1, z], [0, 1]]], [0, 0, 1]); }
@@ -82,5 +82,5 @@ export class VintageRoom {
         gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uCoat, a); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       gl.polygonOffset(0, 0); gl.depthFunc(gl.LESS); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1i(u.uJk, 7); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); }
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
-  end(progs) { if (this.k > 0) for (const q of progs) { this.gl.useProgram(q.p); if (q.u.uDay) this.gl.uniform4f(q.u.uDay, 0, 0, 0, 0); } }
+  end(progs) { if (this.k > 0) for (const q of progs) { this.gl.useProgram(q.p); if (q.u.uDay) this.gl.uniform4f(q.u.uDay, 0, 0, 0, 0); if (q.u.uFoc) this.gl.uniform4f(q.u.uFoc, 0, 0, 0, 0); } }
 }

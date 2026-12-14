@@ -47,6 +47,7 @@ export const WALLS = [
   { id: 'stone', name: 'Stone', sw: '#a08664', base: [0.10, 0.085, 0.07], ro: 0.9, tile: [0.80, 0.80], cw: 1024, ch: 1024, L: [[stones(0), [0.52, 0.41, 0.27], 1], [stones(1), [0.33, 0.35, 0.37], 1], [stones(2), [0.44, 0.32, 0.27], 1], [stones(-1), [0.10, 0.08, 0.06], 0.7]] },
   { id: 'hound', name: 'Houndstooth', sw: '#8a3226', base: [0.52, 0.19, 0.14], ro: 0.95, tile: [0.36, 0.36], cw: 512, ch: 512, L: [[hound(), [0.32, 0.08, 0.06], 1]] },
   { id: 'cube', name: 'Cubes', sw: '#4d5d6d', base: [0.08, 0.11, 0.15], ro: 0.95, tile: [0.22, 0.38], cw: 512, ch: 886, L: [[cubes(0), [0.19, 0.24, 0.30], 1], [cubes(1), [0.13, 0.17, 0.22], 1]] },
+  { id: 'sage', name: 'Sage green', sw: '#5b6e58', base: [0.30, 0.39, 0.30], ro: 0.9, tile: [1, 1], cw: 4, ch: 4, L: [] },   /* 형 12/14 '벽지 대신 이 색상 벽' (액자 참고 사진의 초록 칠 벽) */
   { id: 'floral', name: 'Floral', sw: '#cdb99c', base: [0.80, 0.74, 0.62], ro: 0.92, tile: [0.20, 0.20], cw: 512, ch: 512, L: [[sprigs(1), [0.36, 0.38, 0.24], 0.8], [sprigs(0), [0.55, 0.26, 0.28], 0.85]] },
 ];
 export const wallIx = (id, def) => { const i = WALLS.findIndex((w) => w.id === id); return i >= 0 ? i : WALLS.findIndex((w) => w.id === def); };

@@ -3,8 +3,37 @@
    빛은 햇살 거실과 같은 낮빛 장치(uDay)를 씀 — 오른쪽 앞 위에서 부드럽게, 창 무늬 그림자 없음.
    o = { floor: 바닥 높이, wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=5';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=6';
 import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=1';
+
+
+/* 형 12/14 '액자 테두리와 내용도 이것 참고' — 액자 자리(블렌더 tools/tv-props-retro-blender.py GALLERY 와 같게) + 속 그림 (사진 느낌, 코드로 그림) */
+const GALLERY = [[-0.78, 0.57, 0.10, 0.10, 'feather'], [-0.64, 0.59, 0.14, 0.11, 'script'], [-0.47, 0.61, 0.13, 0.18, 'field'], [-0.33, 0.61, 0.10, 0.12, 'stay'],
+  [-0.80, 0.37, 0.14, 0.15, 'forest'], [-0.62, 0.32, 0.16, 0.26, 'meadow'], [-0.47, 0.38, 0.08, 0.10, 'slice'], [-0.35, 0.42, 0.11, 0.12, 'boat'],
+  [-0.80, 0.19, 0.11, 0.10, 'logs'], [-0.47, 0.21, 0.11, 0.11, 'peaks'], [-0.33, 0.21, 0.09, 0.20, 'palm']];
+const gR = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+const vgrad = (x, w, h, stops) => { const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); };
+const ARTS = {
+  feather: (x, w, h) => { x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, w, h); x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-0.7); x.strokeStyle = '#2a2a2a'; x.lineWidth = w * 0.012; x.beginPath(); x.moveTo(-w * 0.30, 0); x.lineTo(w * 0.30, 0); x.stroke();
+    x.lineWidth = w * 0.006; for (let i = 0; i < 40; i++) { const t = -0.26 + i * 0.013, L = 0.16 * Math.sin((i / 40) * Math.PI) + 0.02; for (const sd of [-1, 1]) { x.globalAlpha = 0.75; x.beginPath(); x.moveTo(w * t, 0); x.lineTo(w * (t + 0.05), sd * w * L); x.stroke(); } } x.restore(); x.globalAlpha = 1; },
+  script: (x, w, h) => { x.fillStyle = '#f4f3ef'; x.fillRect(0, 0, w, h); x.fillStyle = '#1e1e1e'; x.textAlign = 'center'; x.font = `italic ${Math.round(h * 0.26)}px Georgia, serif`; x.fillText('Together', w * 0.5, h * 0.50); x.font = `${Math.round(h * 0.09)}px Helvetica, Arial, sans-serif`; x.fillText('MADE  AT  HOME', w * 0.5, h * 0.70); },
+  field: (x, w, h) => { vgrad(x, w, h, [[0, '#dfe2d8'], [0.45, '#cfd5c4'], [0.55, '#8b9a5c'], [1, '#5e6b33']]); const R = gR(9); x.strokeStyle = '#4a5528'; for (let i = 0; i < 220; i++) { x.globalAlpha = 0.25 + R() * 0.4; x.lineWidth = 1 + R(); const gx = R() * w, gy = h * (0.55 + R() * 0.45); x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + (R() - 0.5) * 6, gy - 8 - R() * 14); x.stroke(); }
+    x.globalAlpha = 1; x.fillStyle = '#6b4a2e'; x.beginPath(); x.ellipse(w * 0.52, h * 0.56, w * 0.16, h * 0.05, -0.15, 0, 6.29); x.fill(); x.fillRect(w * 0.40, h * 0.57, w * 0.02, h * 0.12); x.fillRect(w * 0.60, h * 0.57, w * 0.02, h * 0.12); x.beginPath(); x.ellipse(w * 0.34, h * 0.62, w * 0.05, h * 0.03, 0.9, 0, 6.29); x.fill();
+    x.strokeStyle = '#5a3f27'; x.lineWidth = w * 0.012; x.beginPath(); x.moveTo(w * 0.33, h * 0.58); x.lineTo(w * 0.28, h * 0.44); x.moveTo(w * 0.29, h * 0.47); x.lineTo(w * 0.22, h * 0.44); x.moveTo(w * 0.33, h * 0.58); x.lineTo(w * 0.38, h * 0.43); x.moveTo(w * 0.37, h * 0.46); x.lineTo(w * 0.43, h * 0.42); x.stroke(); },
+  stay: (x, w, h) => { x.fillStyle = '#f6f5f1'; x.fillRect(0, 0, w, h); x.textAlign = 'center'; x.fillStyle = '#222'; x.font = `bold ${Math.round(h * 0.13)}px Georgia, serif`; x.fillText('PRAY', w * 0.5, h * 0.32); x.fillStyle = '#b8902f'; x.font = `italic bold ${Math.round(h * 0.34)}px Georgia, serif`; x.fillText('Stay', w * 0.5, h * 0.70); },
+  forest: (x, w, h) => { vgrad(x, w, h, [[0, '#c9d3b0'], [0.6, '#7d8a55'], [1, '#3e4a26']]); const R = gR(3); for (let i = 0; i < 9; i++) { const tx = R() * w, tw = w * (0.03 + R() * 0.07); x.fillStyle = `rgba(${40 + R() * 30},${36 + R() * 20},${28},${0.55 + R() * 0.4})`; x.fillRect(tx, 0, tw, h); }
+    x.fillStyle = 'rgba(160,190,90,0.55)'; for (let i = 0; i < 30; i++) { x.beginPath(); x.ellipse(w * (0.55 + R() * 0.4), h * (0.45 + R() * 0.3), w * 0.03, h * 0.015, R() * 3, 0, 6.29); x.fill(); } x.fillStyle = '#f4f2ec'; x.fillRect(0, h * 0.86, w, h * 0.14); },
+  meadow: (x, w, h) => { vgrad(x, w, h, [[0, '#f1ede2'], [0.40, '#e9e4d6'], [0.40, '#2f4a22'], [0.62, '#41602c'], [0.64, '#c9b06a'], [1, '#a88b44']]); const R = gR(17); x.fillStyle = '#2b431f'; for (let i = 0; i < 26; i++) { x.beginPath(); x.arc(R() * w, h * (0.40 + R() * 0.08), w * (0.05 + R() * 0.07), 0, 6.29); x.fill(); }
+    x.strokeStyle = 'rgba(120,96,40,0.5)'; for (let i = 0; i < 260; i++) { x.lineWidth = 1; const gx = R() * w, gy = h * (0.64 + R() * 0.36); x.beginPath(); x.moveTo(gx, gy); x.lineTo(gx + (R() - 0.5) * 5, gy - 6 - R() * 10); x.stroke(); }
+    x.fillStyle = '#6a4528'; x.beginPath(); x.ellipse(w * 0.46, h * 0.68, w * 0.07, h * 0.022, 0, 0, 6.29); x.fill(); x.fillRect(w * 0.41, h * 0.68, w * 0.012, h * 0.06); x.fillRect(w * 0.50, h * 0.68, w * 0.012, h * 0.06); x.fillRect(w * 0.515, h * 0.62, w * 0.018, h * 0.06); x.beginPath(); x.ellipse(w * 0.53, h * 0.615, w * 0.022, h * 0.012, 0.3, 0, 6.29); x.fill();
+    x.fillStyle = '#b8963e'; x.textAlign = 'center'; x.font = `${Math.round(h * 0.045)}px Georgia, serif`; ['GREAT', 'MINDS', 'THINK', 'ALIKE'].forEach((t, i) => x.fillText(t, w * 0.5, h * (0.09 + i * 0.055))); },
+  slice: (x, w, h) => { x.fillStyle = '#f3f1ec'; x.fillRect(0, 0, w, h); const cx = w * 0.5, cy = h * 0.5, r = w * 0.32; x.fillStyle = '#c8b08a'; x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.fill(); x.strokeStyle = 'rgba(110,80,45,0.55)'; for (let i = 1; i < 12; i++) { x.lineWidth = 1 + (i % 3 === 0); x.beginPath(); x.arc(cx, cy, r * i / 12, 0, 6.29); x.stroke(); } x.lineWidth = w * 0.03; x.strokeStyle = '#7a5530'; x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.stroke(); },
+  boat: (x, w, h) => { vgrad(x, w, h, [[0, '#d9dcdc'], [0.55, '#c3c8c9'], [0.55, '#9aa3a6'], [1, '#c0c6c8']]); x.fillStyle = '#5a1c18'; x.fillRect(w * 0.22, h * 0.50, w * 0.56, h * 0.05); x.fillStyle = '#2b2b2b'; x.fillRect(w * 0.30, h * 0.36, w * 0.025, h * 0.14); x.fillRect(w * 0.55, h * 0.30, w * 0.025, h * 0.20); x.fillStyle = 'rgba(90,28,24,0.45)'; x.fillRect(w * 0.22, h * 0.56, w * 0.56, h * 0.04); x.fillStyle = 'rgba(40,40,40,0.25)'; x.fillRect(w * 0.55, h * 0.60, w * 0.025, h * 0.14); },
+  logs: (x, w, h) => { x.fillStyle = '#efe9de'; x.fillRect(0, 0, w, h); const R = gR(5); for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) { const cx = w * (0.16 + c * 0.23 + (r % 2) * 0.1), cy = h * (0.22 + r * 0.24), rad = w * (0.10 + R() * 0.02); x.fillStyle = '#6b4a2c'; x.beginPath(); x.arc(cx, cy, rad, 0, 6.29); x.fill(); x.fillStyle = '#d7b98a'; x.beginPath(); x.arc(cx, cy, rad * 0.82, 0, 6.29); x.fill(); x.strokeStyle = 'rgba(140,100,60,0.5)'; x.lineWidth = 1; for (let k = 1; k < 5; k++) { x.beginPath(); x.arc(cx, cy, rad * 0.82 * k / 5, 0, 6.29); x.stroke(); } } x.fillStyle = '#f4f2ec'; x.fillRect(0, h * 0.80, w, h * 0.2); x.fillStyle = '#333'; x.fillRect(w * 0.38, h * 0.88, w * 0.24, h * 0.02); },
+  peaks: (x, w, h) => { vgrad(x, w, h, [[0, '#f2f2f0'], [1, '#e2e3e1']]); const R = gR(41); for (const [base, col, amp] of [[0.62, '#9a9c9e', 0.22], [0.78, '#3a3b3d', 0.30]]) { x.fillStyle = col; x.beginPath(); x.moveTo(0, h); let y = h * base; x.lineTo(0, y); for (let i = 1; i <= 12; i++) { y = h * (base - amp * (0.3 + R() * 0.7) * (i % 2)); x.lineTo(w * i / 12, y); } x.lineTo(w, h); x.fill(); }
+    x.fillStyle = 'rgba(255,255,255,0.85)'; for (let i = 0; i < 18; i++) { x.beginPath(); x.moveTo(w * R(), h * (0.50 + R() * 0.2)); x.lineTo(w * R(), h * (0.55 + R() * 0.2)); x.lineTo(w * R(), h * (0.60 + R() * 0.2)); x.fill(); } },
+  palm: (x, w, h) => { x.fillStyle = '#2c3a2c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9dfcf'; x.lineWidth = w * 0.02; x.beginPath(); x.moveTo(w * 0.5, 0); x.lineTo(w * 0.5, h); x.stroke(); for (let i = 0; i < 26; i++) { const y = h * (i / 26); for (const sd of [-1, 1]) { const g = x.createLinearGradient(w * 0.5, y, w * (0.5 + sd * 0.55), y + h * 0.10); g.addColorStop(0, '#5f7a52'); g.addColorStop(1, '#1d2a1d'); x.fillStyle = g; x.beginPath(); x.moveTo(w * 0.5, y); x.lineTo(w * (0.5 + sd * 0.6), y + h * 0.10); x.lineTo(w * (0.5 + sd * 0.6), y + h * 0.125); x.lineTo(w * 0.5, y + h * 0.028); x.fill(); } } },
+};
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [2.3, 2.12, 1.80] };   /* 형 12/14 '레트로도 같게': 라디오 햇살 거실 한낮 해 + 나뭇잎 그림자 (전: 오른쪽 앞, 창 무늬 없음) */
 
@@ -53,11 +82,11 @@ export class RetroRoom {
     this.tex = null; this.lvp = null; }
   begin(st, baseLvp) { const k = Math.max(0, Math.min(1, st.vint || 0)), l = Math.hypot(...SUN.d), SD = SUN.d.map((x) => x / l);
     if (!this.lvp) { const c0 = [0, 0.0, this.TP + 0.05], eye = c0.map((v, i) => v + SD[i] * 1.6); this.lvp = G.mul(G.ortho(-1.0, 1.0, -1.0, 1.0, 0.2, 3.2), G.lookAt(eye, c0).m); }
-    this.wi = wallIx(st.vwall, 'floral'); this.fi = pick(FLOORS, st.vfloor, 'walnut'); this.ri = pick(RUGS, st.vrug, 'floral'); this.k = k; this.SD = SD; this.on = k > 0 && !window.__shotBare; return k > 0 ? this.lvp : baseLvp; }
+    this.wi = wallIx(st.vwall, 'sage'); this.fi = pick(FLOORS, st.vfloor, 'walnut'); this.ri = pick(RUGS, st.vrug, 'berber') /* 형 12/14 '카페트 색상도 통일': 초록 벽 + 크림·검정 (참고 사진 쿠션) */; this.k = k; this.SD = SD; this.on = k > 0 && !window.__shotBare; return k > 0 ? this.lvp : baseLvp; }
   /* 그림자를 드리우는 것들 (스탠드·액자) — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-retro.glb — tools/tv-props-retro-blender.py): 놋쇠 스탠드·주름 갓 · 액자 넷 · 화병과 꽃 · 책. 갓·전구 불빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=2', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=4', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP);
     if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || ''; if (/Brass|Gold/.test(nm)) mt.metal = 1;
       const em = /^Bulb$/.test(nm) ? [1.6 * k, 1.3 * k, 0.8 * k] : /Shade/.test(nm) ? [0.30 * k, 0.24 * k, 0.12 * k] : off;   /* 낮에도 갓 속 불빛이 은은히 */
@@ -67,10 +96,12 @@ export class RetroRoom {
     for (const [mesh, M, col, ro, mode] of [[s.top, I, teak, 0.35, 40], [s.body, I, teak, 0.45, 40], [s.seam, I, [0.05, 0.03, 0.02], 0.9, 0], [s.pull, I, [0.52, 0.24, 0.10], 0.4, 40], [s.rail, I, teak, 0.45, 40], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), teak, 0.4, 40])]) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); } gl.uniformMatrix4fv(u.uM, false, I); }
   clear() { const d = this.k; this.gl.clearColor(0.004 + 0.55 * d, 0.004 + 0.51 * d, 0.005 + 0.44 * d, 1); }
-  uni(u) { const gl = this.gl; if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 3, 0.4, 0.6, performance.now() / 1000); }   /* 3 = 나뭇잎 */
+  uni(u) { const gl = this.gl; if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000); }   /* 5 = 넓게 번지는 빛 한 줄기 (형 12/14, 전: 3 나뭇잎) */
   _tex() { const gl = this.gl; this.wp = new WallPaper(gl, this.WY, this.F); this.fp = new FloorPaper(gl, this.F); this.tex = {};
     const F = this.F;
-    const rx0 = -0.62, rx1 = 0.62, ry0 = -1.10, ry1 = -0.36, z = F + 0.0006; this.rq = quadVao(gl, [[[rx0, ry0, z], [0, 0]], [[rx1, ry0, z], [1, 0]], [[rx1, ry1, z], [1, 1]], [[rx0, ry1, z], [0, 1]]], [0, 0, 1]); }
+    const rx0 = -0.62, rx1 = 0.62, ry0 = -1.10, ry1 = -0.36, z = F + 0.0006; this.rq = quadVao(gl, [[[rx0, ry0, z], [0, 0]], [[rx1, ry0, z], [1, 0]], [[rx1, ry1, z], [1, 1]], [[rx0, ry1, z], [0, 1]]], [0, 0, 1]);   const TP = this.TP, ya = 0.34 - 0.026 + 0.008 - 0.0005;
+    this.gal = GALLERY.map(([gx, gz, w, h, art]) => { const t = 0.011, p = Math.min(w, h) * 0.13, x0 = gx - w / 2 + t + p, x1 = gx + w / 2 - t - p, z0 = TP + gz - h / 2 + t + p, z1 = TP + gz + h / 2 - t - p, cw = 384, ch = Math.round(cw * (z1 - z0) / (x1 - x0));
+      return [canvasTex(gl, cw, ch, ARTS[art], false), quadVao(gl, [[[x0, ya, z0], [0, 0]], [[x1, ya, z0], [1, 0]], [[x1, ya, z1], [1, 1]], [[x0, ya, z1], [0, 1]]], [0, -1, 0])]; }); }
   /* 방: 벽·바닥 + 벽지·러그 인쇄 (std 프로그램) */
   draw(base, u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m; if (!this.tex) this._tex();
     if (u.uCtA) { const has = !!(this.props && this.props.g), D = Math.PI / 180;   /* 닿는 그늘: TV · 화병 · 책 */
@@ -81,7 +112,8 @@ export class RetroRoom {
     if (u.uJk) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.depthFunc(gl.LEQUAL); gl.uniform1i(u.uMode, 31); gl.uniform1f(u.uAmb, 0.5); gl.uniform1f(u.uRough, 0.9); gl.activeTexture(gl.TEXTURE12); gl.uniform1i(u.uJk, 12);
       for (const [tex, vao, col, a] of [...this.wp.layers(this.wi), ...this.fp.floor(this.fi), ...this.fp.rug(this.ri, this.rq)]) {
         gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uCoat, a); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+      if (this.props && this.props.g) { gl.uniform3fv(u.uCol, [1, 1, 1]); gl.uniform1f(u.uCoat, 2); gl.uniform1f(u.uRough, 0.75); for (const [tex, vao] of this.gal) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 6); } }   /* 액자 속 그림 */
       gl.polygonOffset(0, 0); gl.depthFunc(gl.LESS); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1i(u.uJk, 7); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); }
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
-  end(progs) { if (this.k > 0) for (const q of progs) { this.gl.useProgram(q.p); if (q.u.uDay) this.gl.uniform4f(q.u.uDay, 0, 0, 0, 0); } }
+  end(progs) { if (this.k > 0) for (const q of progs) { this.gl.useProgram(q.p); if (q.u.uDay) this.gl.uniform4f(q.u.uDay, 0, 0, 0, 0); if (q.u.uFoc) this.gl.uniform4f(q.u.uFoc, 0, 0, 0, 0); } }
 }
