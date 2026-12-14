@@ -83,7 +83,7 @@ const N = L.length, st = document.getElementById('stack'), cap = document.getEle
 /* 한 장 = 등(앞, 글자 띠) + 판 면 두 장(왼쪽에서 보이는 면·오른쪽에서 보이는 면). 판은 앞(화면)에서 뒤로 뻗음 */
 /* 같은 분류 안의 번호 (형 12/14 '턴테이블 1 구분을 줘야, 같은 단어 여러 번 뜨면 버그 같아') — 감상실 모델 번호와 같음 */
 /* 재킷 위 한 단어 (형 12/14 '긴 것도 한 단어로, 아래가 LP면 위는 Modern') */
-const STY = Object.fromEntries(L.map((x) => [x[0], x[3] === 'Direct Drive' ? x[3] : x[3].split(' ')[0]]));   /* 형 12/14 '무조건 통일': 위 글자 = 아래 설명 첫 단어 (설명을 고치면 위도 따라감) */;
+const STY = { '01': 'Modern', '02': 'Vintage', '03': 'Modern', '04': 'Modern', '05': 'Modern', '06': 'Portable', '07': 'Vintage', '08': 'Vintage', '09': 'Vintage', '10': 'Modern', '11': 'Vintage', '12': 'Modern' };   /* 형 12/14: 위 글자는 세 가지로만 — 현대 디자인 Modern, 옛 디자인 Vintage, 휴대용 Portable. 판 가운데 이름은 그대로 */;
 const num = (i) => L.slice(0, i + 1).filter((e) => e[1] === L[i][1]).length;
 const cards = L.map(([n, , cat, mod], i) => { const c = document.createElement('div'); c.className = 'cd3'; c.dataset.i = i;
   c.innerHTML = '<div class="face r"><img alt="" src="sq/analog_play_' + n + '.webp?v=2"></div><div class="face l"><img alt="" src="sq/analog_play_' + n + '.webp?v=2"></div><div class="sp"><b>' + cat + ' ' + num(i) + '</b><i></i><span>' + mod + '</span></div>'; st.appendChild(c);
