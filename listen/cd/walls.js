@@ -53,7 +53,7 @@ export const WALLS = [
   { id: 'sage', name: 'Sage green', sw: '#5b6e58', base: [0.30, 0.39, 0.30], ro: 0.9, tile: [1, 1], cw: 4, ch: 4, L: [] },   /* 형 12/14 '벽지 대신 이 색상 벽' (액자 참고 사진의 초록 칠 벽) */
   { id: 'floral', name: 'Floral', sw: '#cdb99c', base: [0.80, 0.74, 0.62], ro: 0.92, tile: [0.20, 0.20], cw: 512, ch: 512, L: [[sprigs(1), [0.36, 0.38, 0.24], 0.8], [sprigs(0), [0.55, 0.26, 0.28], 0.85]] },
 ];
-export const wallIx = (id, def) => { const i = WALLS.findIndex((w) => w.id === id); return i >= 0 ? i : WALLS.findIndex((w) => w.id === def); };
+export const WHIDE = ['dark', 'stone'] /* 형 12/15 '이 두 개는 삭제': 단추·고르기에서 뺌 (그림 코드는 남김, 이 줄에서 지우면 되살아남) */, wallIx = (id, def) => { const i = WALLS.findIndex((w) => w.id === id && !WHIDE.includes(id)); return i >= 0 ? i : WALLS.findIndex((w) => w.id === def); };
 
 /* 벽지 인쇄 층 만들기 (처음 쓸 때 한 번) — 돌려주는 것: [[tex, vao, col, 진하기], ...] */
 export class WallPaper {

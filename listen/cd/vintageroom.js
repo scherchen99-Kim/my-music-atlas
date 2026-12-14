@@ -4,8 +4,8 @@
    (앞서 만든 티크 수납장·잔꽃무늬 벽지 방은 vintageroom.teak-wallpaper-1214.js 에 보관 — TV 2 빈티지용 후보)
    o = { top: 수납장 윗면 높이(TV 바닥), wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=8';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=5';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=9';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=6';
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] };   /* 형 12/14 '조명·소품 먼저': 라디오 햇살 거실 한낮과 같은 해 + 나뭇잎 그림자 */
 
