@@ -13,8 +13,9 @@ export function quadVao(gl, P, n) { const v = []; for (const i of [0, 1, 2, 0, 2
 const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 /* 벽돌 (엇갈려 쌓기, 한 장 = 벽돌 2 × 4줄): 'mortar' 줄눈, 'blot' 벽돌 얼룩, 'face' 벽돌 면 */
-function bricks(kind, seed) { return (x, w, h) => { const R = rnd(seed); const bw = w / 2, bh = h / 4, mo = w * 0.012; x.fillStyle = '#fff';
-  if (kind === 'gshade') { for (let r = 0; r <= 4; r++) x.fillRect(0, r * bh - mo / 2 - 1, w, mo * 0.6 + 1); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx - mo / 2 - 1, r * bh, mo * 0.55 + 1, bh); } return; }   /* 형 12/15 '벽돌 홈 입체감': 줄눈 위쪽·왼쪽 = 벽돌 그늘 */
+function bricks(kind, seed) { return (x, w, h) => { const R = rnd(seed); const bw = w / 2, bh = h / 4, mo = w * 0.016; x.fillStyle = '#fff';   /* 형 12/15 '홈 더 깊게': 줄눈 폭 0.012 → 0.016 */
+  if (kind === 'pit') { for (let k = 0; k < 900; k++) { x.globalAlpha = 0.25 + R() * 0.75; const r0 = 0.6 + R() * 1.8; x.beginPath(); x.arc(R() * w, R() * h, r0, 0, 6.29); x.fill(); } x.globalAlpha = 1; return; }   /* 벽돌 겉면 기공 (형 12/15 '벽돌 감 좀 더') */
+  if (kind === 'gshade') { const sh = (k, a) => { x.globalAlpha = a; for (let r = 0; r <= 4; r++) x.fillRect(0, r * bh - mo / 2 - 1, w, mo * k + 1); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx - mo / 2 - 1, r * bh, mo * k * 0.9 + 1, bh); } }; sh(1.0, 0.45); sh(0.75, 1.0); x.globalAlpha = 1; return; }   /* 형 12/15 '벽돌 홈 입체감': 줄눈 위쪽·왼쪽 = 벽돌 그늘 */
   if (kind === 'ghi') { for (let r = 0; r < 4; r++) x.fillRect(0, r * bh + mo / 2, w, mo * 0.4); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx + mo / 2, r * bh, mo * 0.35, bh); } return; }   /* 줄눈 아래 벽돌 윗모서리·오른쪽 = 빛 받는 모서리 */
   if (kind === 'mortar') { for (let r = 0; r <= 4; r++) x.fillRect(0, r * bh - mo / 2, w, mo); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx - mo / 2, r * bh, mo, bh); } return; }
   for (let r = 0; r < 4; r++) for (let c = -1; c <= 2; c++) { const x0 = c * bw + (r % 2) * bw / 2 + mo, y0 = r * bh + mo, ww = bw - 2 * mo, hh = bh - 2 * mo;
@@ -44,7 +45,7 @@ function sprigs(layer) { return (x, w, h) => { const R = rnd(7);
 
 /* 목록: id · 이름 · 칸 색(단추) · 바탕 · 한 장 크기(m, 가로·세로) · 층 [그림, 색, 진하기] */
 export const WALLS = [
-  { id: 'brick', name: 'White brick', sw: '#e6e4df', base: [0.88, 0.87, 0.85], ro: 0.95, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('blot', 18), [0.60, 0.60, 0.59], 0.55], [bricks('mortar', 5), [0.52, 0.51, 0.50], 0.85], [bricks('gshade', 5), [0.22, 0.21, 0.20], 0.70], [bricks('ghi', 5), [1.0, 1.0, 0.98], 0.55]] },   /* 형 12/15 줄눈 더 깊게 (전 mortar 0.62·0.75) */
+  { id: 'brick', name: 'White brick', sw: '#e6e4df', base: [0.88, 0.87, 0.85], ro: 0.95, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.74, 0.72, 0.69], 0.30], [bricks('blot', 18), [0.56, 0.56, 0.55], 0.70], [bricks('pit', 9), [0.42, 0.41, 0.40], 0.45], [bricks('mortar', 5), [0.46, 0.45, 0.44], 0.90], [bricks('gshade', 5), [0.14, 0.13, 0.12], 0.85], [bricks('ghi', 5), [1.0, 1.0, 0.98], 0.75]] },   /* 형 12/15 줄눈 더 깊게 (전 mortar 0.62·0.75) */
   { id: 'dark', name: 'Dark brick', sw: '#4a4a4d', base: [0.30, 0.30, 0.31], ro: 0.9, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.62, 0.62, 0.64], 0.75], [bricks('blot', 44), [0.08, 0.08, 0.09], 0.8], [bricks('mortar', 5), [0.70, 0.70, 0.70], 0.85], [bricks('gshade', 5), [0.04, 0.04, 0.045], 0.75], [bricks('ghi', 5), [0.62, 0.62, 0.64], 0.45]] },
   { id: 'stone', name: 'Stone', sw: '#a08664', base: [0.10, 0.085, 0.07], ro: 0.9, tile: [0.80, 0.80], cw: 1024, ch: 1024, L: [[stones(0), [0.52, 0.41, 0.27], 1], [stones(1), [0.33, 0.35, 0.37], 1], [stones(2), [0.44, 0.32, 0.27], 1], [stones(-1), [0.10, 0.08, 0.06], 0.7]] },
   { id: 'hound', name: 'Houndstooth', sw: '#8a3226', base: [0.52, 0.19, 0.14], ro: 0.95, tile: [0.36, 0.36], cw: 512, ch: 512, L: [[hound(), [0.32, 0.08, 0.06], 1]] },
