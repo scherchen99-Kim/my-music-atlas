@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform float uSpkRad; uniform vec4 uLedL;   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform float uSpkRad; uniform vec4 uLedL; uniform vec4 uDay; /* 형 12/14 라디오·TV 햇살 거실: xyz 해 방향, w 세기 (0 = 끔) */   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -28,10 +28,34 @@ float softbox(vec3 r, vec3 d, vec3 u, vec2 half_, float s) {
 }
 /* 형 12/12 '스탠드는 왼쪽 뒤인데 오른쪽에서 빛이 오는 거 같아, 바닥 반사가 옆면보다 밝아': 방 조명의 오른쪽 뒤 푸른 빛(RIM)과 왼쪽 띠(STRIP)는 무드에서 완전히 끔 — 스탠드와 같은 왼쪽 뒤 위 조명(KEY)만 아주 조금 남음 */
 float roomK() { return 1.0 - clamp(uDark * 1.25, 0.0, 1.0); }
+/* 형 12/14 햇살 거실: 왼쪽 벽 창(x = -0.95)을 지나 들어온 햇빛 — 창틀(가로 3·세로 2칸)의 그림자, 멀수록 경계가 흐려짐 */
+uniform vec3 uSunC; uniform vec4 uGobo; uniform vec4 uCtA[5]; uniform vec3 uCtB[5]; uniform float uCtZ;   /* 형 12/14 '그림자가 평면적': 물건 바로 밑 닿는 그늘 — A (가운데 x,y, 반폭, 반깊이), B (돌린 각, 모서리 둥글기), Z 윗판 높이 */
+float contactK(vec3 P) { if (abs(P.z - uCtZ) > 0.004) return 1.0; float k = 1.0;
+  for (int i = 0; i < 5; i++) { vec4 A = uCtA[i]; if (A.z <= 0.0) continue; float c = cos(uCtB[i].x), s = sin(uCtB[i].x); vec2 q = P.xy - A.xy; q = vec2(c * q.x + s * q.y, -s * q.x + c * q.y);
+    float r = uCtB[i].y; vec2 e = abs(q) - (A.zw - r); float d = max(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r, 0.0);
+    k *= 1.0 - uCtB[i].z * (0.36 * exp(-d / 0.004) + 0.12 * exp(-d / 0.018)); }   /* 형 12/14 '바로 아래는 그늘' → '너무 과해, 특히 라디오': 물건마다 진하기(B.z), 라디오는 발로 떠 있어 옅게 */
+  return k; }   /* 형 12/14 햇살 고르기: 해 색(시간대) / 창 그림자 x 종류(0 격자 1 가로 블라인드 2 세로 블라인드 3 나뭇잎 4 얇은 커튼) y 날 간격 z 열림 w 시간 */
+#define SUNC uSunC
+float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), f.x), f.y); }
+float gobo(vec3 P) { vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (-0.95 - P.x) / L.x; if (t <= 0.0) return 1.0; vec3 Q = P + L * t;
+  float ty = uGobo.x; vec2 w = vec2(Q.y, Q.z), lo = vec2(-1.05, -0.02), hi = vec2(0.30, 1.05); float b = (ty > 3.5 ? 0.03 : 0.002) + (ty > 3.5 ? 0.06 : 0.010) * t;
+  float inW = smoothstep(lo.x - b, lo.x + b, w.x) * smoothstep(hi.x + b, hi.x - b, w.x) * smoothstep(lo.y - b, lo.y + b, w.y) * smoothstep(hi.y + b, hi.y - b, w.y);
+  vec2 cs = (hi - lo) / vec2(3.0, 2.0), g = abs(fract((w - lo) / cs + 0.5) - 0.5) * cs; float bw = 0.016;
+  float grid = smoothstep(bw - b, bw + b, g.x) * smoothstep(bw - b, bw + b, g.y);
+  if (ty < 0.5) return inW * grid;
+  if (ty < 2.5) { float p = mix(0.022, 0.10, uGobo.y), hw = (1.0 - mix(0.10, 0.92, uGobo.z)) * p * 0.5, d = abs(fract((ty < 1.5 ? w.y : w.x) / p) - 0.5) * p;   /* 블라인드: 날 간격 p, 열림만큼 빛 */
+    return inW * smoothstep(hw - b * 0.7, hw + b * 0.7, d); }
+  if (ty < 3.5) { vec2 q = w * 7.0 + vec2(sin(uGobo.w * 0.7) * 0.25, sin(uGobo.w * 0.53 + 1.3) * 0.18) * smoothstep(-0.2, 1.0, w.y);   /* 나뭇잎: 창 너머 나무가 살랑 */
+    float n = gNoise(q) * 0.6 + gNoise(q * 2.3 + 4.1) * 0.4, lit = smoothstep(0.50 - b * 8.0 - 0.04, 0.50 + b * 8.0 + 0.04, n); return inW * grid * mix(0.12, 1.0, lit); }
+  return inW * mix(1.0, grid, 0.35) * (0.62 + 0.06 * sin(w.x * 55.0 + sin(w.x * 9.0) * 2.0)); }   /* 얇은 커튼: 흐리고 부드럽게, 주름 결만 살짝 */
 float gSil = 0.0;   /* 1 = 관 꼭대기 은막: 방에 없는 조명(스튜디오 조명판)을 비추지 않고 어두운 방의 은은한 명암만 (형 12/13 '문양 같은 허연 게 보기 싫어') */
 vec3 env(vec3 r, float rough) {                      // what a reflection sees: a dark room with softboxes
   float s = 0.02 + 0.9 * rough, k = 1.0 / (1.0 + 7.0 * rough * rough);
   vec3 c = vec3(0.010, 0.010, 0.013) + 0.022 * smoothstep(-0.3, 0.7, r.z);
+  if (uDay.w > 0.0) {   /* 햇살 거실: 밝은 벽·천장이 비치고, 왼쪽 창이 크게 밝게 */
+    vec3 d = mix(vec3(0.16, 0.15, 0.14), vec3(0.50, 0.48, 0.45), smoothstep(-0.4, 0.8, r.z)) + 6.0 * k * softbox(r, normalize(vec3(-1.0, -0.25, 0.35)), vec3(0.0, 1.0, 0.0), vec2(0.40, 0.32), s) * vec3(1.0, 0.95, 0.86);
+    c = mix(c + 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88), d, uDay.w); return c; }
   if (gSil > 0.5) return vec3(0.008, 0.008, 0.009) + vec3(0.085, 0.082, 0.080) * pow(smoothstep(-0.35, 1.0, r.z), 2.0);
   c += 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88);
   c += roomK() * 3.0 * k * softbox(r, LS, vec3(0.0, 1.0, 0.0), vec2(0.60, 0.07), s) * vec3(0.80, 0.88, 1.0);
@@ -145,7 +169,9 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   if (uToon > 0.5) return toonShade(P, N, alb * mix(1.0, 0.07, metal), ao); /* 금속(크롬 암·추)은 일러스트에선 반사가 없어 흰색처럼 튐 → 한 톤 낮춘 회색 (형 2026-12-01) */
   vec3 V = normalize(uEye - P), F0 = mix(vec3(0.04), alb, metal), diff = alb * (1.0 - metal);
   /* 형 12/12 '불 켜졌을 때 이 그림자 맞나': 무드엔 방 불이 꺼져 방 조명 그림자 없음 — 그림자는 탁상 조명·관 불빛 것만 */ float sh = mix(gShMin + (1.0 - gShMin) * shadow(P, N), 1.0, uDark), nv = max(dot(N, V), 1e-3);
-  vec3 c = brdf(N, V, L1, F0, diff, rough) * KEYC * sh * mix(pool(P), 1.0, gFlat) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
+  float dD = uDay.w; vec3 LK = dD > 0.0 ? uDay.xyz : L1;   /* 햇살 거실: 위 조명 대신 왼쪽 창 햇빛 (그림자 지도도 해 방향) */
+  vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * sh * (dD > 0.0 ? gobo(P) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
+  if (dD > 0.0) c += diff * ao * dD * (mix(vec3(0.09, 0.079, 0.065), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z)) + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x));   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   c += brdf(N, V, lp / ld, F0, diff, max(rough, 0.3)) * uLampC * uLamp.w * 1.6 / (1.0 + ld * ld / 0.0012);
   if (uScrB.y > 0.0 && P.y < uScrB.z - 0.0005) {      // 화면 빛: 화면을 4x3 조각으로 나눠 각 조각에서 오는 빛을 더함 · 앞판 구멍 밖으로 가리면 안 옴 → 자연히 번진 빛 웅덩이
@@ -305,6 +331,11 @@ void main() {
     float k = 1800.0, a1 = sin((vP.x + vP.y * 0.7 + vP.z) * k), a2 = sin((vP.x - vP.y * 0.7 - vP.z) * k * 1.1 + 1.3), w = max(smoothstep(0.1, 0.9, a1), smoothstep(0.1, 0.9, a2));
     float cu = smoothstep(0.55, 0.95, a2) * step(0.0, sin((vP.x + vP.y + vP.z) * 260.0));   /* 형 12/12 사진: 검정 엮음 사이로 구리색 실 무늬 */
     alb = mix(alb * (0.6 + 0.6 * w), vec3(0.30, 0.13, 0.055), cu * 0.85); rough = mix(0.70, 0.38, max(w, cu));
+  } else
+  if (uMode == 40) {   /* 형 12/14 햇살 거실 원목(수납장 윗판·바닥): 밝은 오크 — 주황기 빼고 결은 가로 */
+    vec2 wuv = abs(N.z) > 0.5 ? vec2(vP.y, vP.x) : (abs(N.x) > abs(N.y) ? vec2(vP.z, vP.y) : vec2(vP.z, vP.x));
+    vec3 wc = texture(uWood2, wuv / 0.9 + 0.5).rgb; float wl = dot(wc, vec3(0.299, 0.587, 0.114)); wc = mix(vec3(wl), wc, 0.35) * vec3(1.06, 1.0, 0.90);
+    alb = pow(wc, vec3(2.2)) * 0.95 * uCol * contactK(vP); rough = uRough;
   } else
   if (uMode == 12) {   /* 형 12/12 스피커 통: 체리 나무 사진, 결은 세로(옆·앞뒤), 윗면은 앞뒤로 */
     vec2 wuv = abs(N.z) > 0.5 ? vec2(vP.y, vP.x) : (abs(N.x) > abs(N.y) ? vec2(vP.z, vP.y) : vec2(vP.z, vP.x));

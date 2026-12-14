@@ -5,7 +5,7 @@
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=tn23';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy7';
 import { STATIONS, BAND } from '../radio/tuner.js?v=wh7';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
@@ -120,6 +120,30 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
   }
 }`;
 
+/* 형 12/14 책 샘플(커피테이블 책): 책등·표지 인쇄 — 블렌더 책(tools/radio-props-blender.py)과 같은 크기·자리 */
+const PS = 41 / 35, PSM = (() => { const m = G.ident(); m[0] = m[5] = m[10] = PS; return m; })();   /* 형 12/14 '라디오를 35cm로 보고 스케일': 라디오(41cm 모델)는 그대로 두고 소품을 41/35배 — 소품 기준 라디오 = 35cm */
+const SUNS = { morning: { d: [-0.80, -0.22, 0.42], c: [3.05, 3.10, 3.15] }, noon: { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] }, afternoon: { d: [-0.78, -0.50, 0.30], c: [3.7, 2.55, 1.45] } };   /* 아침 = 희고 낮게 / 한낮 = 처음 모습 / 늦은 오후 = 주황, 그림자 길게 */
+const SHADES = ['grid', 'hblind', 'vblind', 'leaf', 'sheer'];
+const BOOKS = [
+  { L: 0.290, W: 0.225, T: 0.030, x: -0.410, y: 0.075, z: 0, r: 6, ink: [0.93, 0.91, 0.85], a: 0.92, spine: (x, w, h) => { x.font = 'italic 400 ' + (h * 0.46) + 'px "Bodoni 72", Didot, Georgia, serif'; x.textAlign = 'left'; x.fillText('The Art of Listening', w * 0.06, h * 0.66); x.font = '600 ' + (h * 0.22) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; try { x.letterSpacing = (h * 0.06) + 'px'; } catch (e) {} x.textAlign = 'right'; x.fillText('SLOW SOUND', w * 0.94, h * 0.60); } },
+  { L: 0.262, W: 0.205, T: 0.026, x: -0.402, y: 0.068, z: 0.030, r: -3, ink: [0.97, 0.95, 0.92], a: 0.95, spine: (x, w, h) => { x.font = '400 ' + (h * 0.44) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.textAlign = 'left'; x.fillText('Morning Records', w * 0.05, h * 0.66); x.font = '500 ' + (h * 0.30) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.textAlign = 'right'; x.fillText('Ana Soler', w * 0.93, h * 0.62); } },
+  { L: 0.240, W: 0.180, T: 0.028, x: -0.398, y: 0.062, z: 0.056, r: 3, ink: [0.04, 0.04, 0.04], a: 0.88, spine: (x, w, h) => { x.font = '400 ' + (h * 0.42) + 'px Didot, "Bodoni 72", Georgia, serif'; try { x.letterSpacing = (h * 0.20) + 'px'; } catch (e) {} x.textAlign = 'center'; x.fillText('SUNDAY', w * 0.54, h * 0.66); x.font = '500 ' + (h * 0.16) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; try { x.letterSpacing = (h * 0.04) + 'px'; } catch (e) {} x.textAlign = 'left'; x.fillText('A QUIET AFTERNOON', w * 0.05, h * 0.58); x.beginPath(); x.arc(w * 0.88, h * 0.5, h * 0.17, 0, 6.2832); x.fill(); x.beginPath(); x.arc(w * 0.88 + h * 0.24, h * 0.5, h * 0.17, 0, 6.2832); x.fill(); },
+    cover: (x, w, h) => { x.font = '400 ' + (h * 0.075) + 'px Didot, "Bodoni 72", Georgia, serif'; try { x.letterSpacing = (h * 0.03) + 'px'; } catch (e) {} x.textAlign = 'center'; x.fillText('SUNDAY', w * 0.5, h * 0.16); x.font = '500 ' + (h * 0.028) + 'px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.fillText('A QUIET AFTERNOON', w * 0.5, h * 0.92);
+      x.lineWidth = h * 0.006; x.lineCap = 'round'; x.lineJoin = 'round'; const cx = w * 0.5, cy = h * 0.58, s = h * 0.22; x.beginPath(); x.moveTo(cx - s * 0.9, cy - s * 0.35); x.lineTo(cx - s * 0.7, cy + s * 0.6); x.quadraticCurveTo(cx, cy + s * 0.85, cx + s * 0.7, cy + s * 0.6); x.lineTo(cx + s * 0.9, cy - s * 0.35); x.closePath(); x.stroke();
+      x.beginPath(); x.ellipse(cx + s * 1.05, cy + s * 0.05, s * 0.28, s * 0.32, 0, -1.4, 1.4); x.stroke(); x.beginPath(); x.ellipse(cx, cy + s * 0.78, s * 1.5, s * 0.22, 0, 0, 3.1416); x.stroke();
+      for (const k of [-0.4, 0, 0.4]) { x.beginPath(); x.moveTo(cx + k * s, cy - s * 0.55); x.bezierCurveTo(cx + k * s + s * 0.25, cy - s * 0.85, cx + k * s - s * 0.25, cy - s * 1.05, cx + k * s, cy - s * 1.35); x.stroke(); } } },
+];
+function bookPrint(gl, G, FLOOR) {
+  const out = [], tx = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.fillStyle = x.strokeStyle = '#fff'; fn(x, w, h);
+    const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t; };
+  const quad = (P, n) => { const v = []; for (const i of [0, 1, 2, 0, 2, 3]) v.push(...P[i][0], ...n, ...P[i][1]); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW); [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([i, k, o]) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, 32, o); }); gl.bindVertexArray(null); return vao; };
+  for (const b of BOOKS) { const M = G.chain(G.T(0, 0, FLOOR), PSM, G.T(b.x, b.y, b.z), G.Rz(b.r * Math.PI / 180)), x0 = -b.L / 2 + 0.004, x1 = b.L / 2 - 0.004, y = -b.W / 2 - 0.0003, z0 = 0.0012, z1 = b.T - 0.0012;
+    out.push({ M, c: b.ink, a: b.a, n: 6, tex: tx(2048, Math.round(2048 * (z1 - z0) / (x1 - x0)), b.spine), vao: quad([[[x0, y, z0], [0, 0]], [[x1, y, z0], [1, 0]], [[x1, y, z1], [1, 1]], [[x0, y, z1], [0, 1]]], [0, -1, 0]) });
+    if (b.cover) { const cx0 = -b.L / 2 + 0.012, cx1 = b.L / 2 - 0.012, cy0 = -b.W / 2 + 0.014, cy1 = b.W / 2 - 0.012, z = b.T + 0.0003; out.push({ M, c: b.ink, a: b.a * 0.9, n: 6, tex: tx(1024, Math.round(1024 * (cy1 - cy0) / (cx1 - cx0)), b.cover), vao: quad([[[cx0, cy0, z], [0, 0]], [[cx1, cy0, z], [1, 0]], [[cx1, cy1, z], [1, 1]], [[cx0, cy1, z], [0, 1]]], [0, 0, 1]) }); } }
+  return out;
+}
+
 export class RadioRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
@@ -132,6 +156,12 @@ export class RadioRenderer {
     const knurl = (() => { const v = []; const n = 36; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), r0 = R.KR - 0.0029, w = 0.0006; v.push(G.box(-w / 2, -0.0004, 0.0048, w / 2, 0.0004, R.KD - 0.0022)); } return null; })();
     this.m = {
       floor: m(G.box(-60, -60, R.FLOOR - 0.02, 60, 60, R.FLOOR)),
+      /* 형 12/14 햇살 거실: 뒤 벽, 밝은 오크 윗판 + 미색 칠 수납장(문 세 짝), 방 바닥 */
+      dayWall: m(G.box(-4, 0.30, R.FLOOR - 0.95, 4, 0.33, R.FLOOR + 1.8)),
+      dayTop: m(G.box(-0.80, -0.30, R.FLOOR - 0.035, 0.80, 0.30, R.FLOOR)),
+      dayBody: m(G.box(-0.78, -0.285, R.FLOOR - 0.80, 0.78, 0.30, R.FLOOR - 0.035)),
+      daySeam: m(G.merge(...[-0.26, 0.26].map((x) => G.box(x - 0.0012, -0.2866, R.FLOOR - 0.785, x + 0.0012, -0.2846, R.FLOOR - 0.05)), G.box(-0.78, -0.2866, R.FLOOR - 0.0365, 0.78, -0.2846, R.FLOOR - 0.0345))),
+      dayFloor: m(G.box(-6, -6, R.FLOOR - 0.82, 6, 6, R.FLOOR - 0.80)),
       feet: m(G.rbox(R.X0 + 0.020, R.Y0 + 0.016, R.X1 - 0.020, R.Y1 - 0.016, R.FLOOR, R.BOTTOM + 0.001, 0.004, 0.0005)),
       sleeve: m(sleeve(R.X0, R.X1, R.BOTTOM, R.TOP, R.Y0, R.Y1, R.RAD, R.WALL, R.RADI)),
       slab: m(G.merge(                                                           // 앞판: 스피커·눈금창 자리만 뚫린 한 장
@@ -253,12 +283,17 @@ export class RadioRenderer {
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.020], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
+    this.steamAt = null; if ((st.day || 0) > 0.5 && !window.__shotBare) { const pr = (p) => { const v = cam.vp, x = v[0] * p[0] + v[4] * p[1] + v[8] * p[2] + v[12], y = v[1] * p[0] + v[5] * p[1] + v[9] * p[2] + v[13], w = v[3] * p[0] + v[7] * p[1] + v[11] * p[2] + v[15]; return [(x / w * 0.5 + 0.5) * c.clientWidth, (0.5 - y / w * 0.5) * c.clientHeight]; };   /* 형 12/14 '커피 김 모락모락': 잔 입구 자리를 화면 좌표로 (김은 listen.js가 그 위에 그림) */
+      const q = (x, y, z) => pr([x * PS, y * PS, R.FLOOR + z * PS]), a = q(-0.262, -0.168, 0.064), b = q(-0.262, -0.168, 0.164), ex = q(-0.262 + 0.034, -0.168, 0.062), ey = q(-0.262, -0.168 + 0.034, 0.062); this.steamAt = { x: a[0], y: a[1], s: Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.1, ex: [ex[0] - a[0], ex[1] - a[1]], ey: [ey[0] - a[0], ey[1] - a[1]] }; }   /* ex·ey: 커피 면 반지름(3.4cm)이 화면에서 차지하는 방향 — 김이 면 전체에서 오르게 */
+    const day = Math.max(0, Math.min(1, st.day || 0)), SUN = SUNS[(st.sun && st.sun.t) || 'noon'] || SUNS.noon, SD = (() => { const v = SUN.d, l = Math.hypot(...v); return v.map((x) => x / l); })(), GB = st.sun || {};   /* 형 12/14 시간대: 해 방향·색 */   /* 형 12/14 햇살 거실: 왼쪽 앞 위 창에서 드는 해 */
+    if (day > 0 && this._dayKey !== SUN) { this._dayKey = SUN; const c0 = [0, 0.08, -0.04], eye = c0.map((v, i) => v + SD[i] * 1.2); this._dayLvp = G.mul(G.ortho(-0.85, 0.85, -0.85, 0.85, 0.2, 2.6), G.lookAt(eye, c0).m); }
+    const LVP = day > 0 ? this._dayLvp : base.lvp;
     const F = RADIO_FIN[st.finish] || RADIO_FIN.walnut, off = [0, 0, 0], amb = [0.0, 0.9], on = !!st.on, glow = st.glow == null ? (on ? 1 : 0) : st.glow;
     const f = st.f || 93.9, vol = st.vol == null ? 0.5 : st.vol;
     const capM = G.T(R.SLD[0] + R.CAP_W / 2 + Math.max(0, Math.min(1, vol)) * (R.SLD[1] - R.SLD[0] - R.CAP_W), 0, 0), pressM = (i) => G.T(0, st.press === i ? 0.003 : 0, 0); /* 누르면 3mm 들어감 */
     const aVol = -0.5 * Math.PI - vol * 2 * Math.PI, /* 0 = 6시 */ aTune = -(f - BAND[0]) / (BAND[1] - BAND[0]) * Math.PI * 2 * 3;   // 튜닝 노브: 끝에서 끝까지 세 바퀴
     const items = [
-      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
+      ...(window.__shotBare || day > 0 ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
       'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */
       [m.wells, I, [0.012, 0.011, 0.010], 0.85, 0, 0, off],
       [m.needle, G.T(fx(f), 0, 0), [0.55, 0.04, 0.02], 0.4, 0, 0, on ? [0.9 * glow, 0.06 * glow, 0.02 * glow] : off],
@@ -270,19 +305,22 @@ export class RadioRenderer {
       ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.30, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
       'cloth', 'plate',
     ];
+    if (day > 0 && !window.__shotBare) {   /* 형 12/14 햇살 거실 소품 (아리 추천, 블렌더 tools/radio-props-blender.py): 커피잔·책 두 권·안경 — 무드를 처음 켤 때 한 번 읽음 */
+      if (!this._props) { this._props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../radio/props.glb?v=7', import.meta.url).href)).then((parts) => { this._props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('props', e)); }
+      const PM = G.chain(G.T(0, 0, R.FLOOR), PSM); if (this._props.g) for (const [mt, me] of this._props.g) items.push([me, PM, mt.col.slice(0, 3), mt.rough, mt.metal, 0, off, mt.metal > 0.5 ? null : [mt.rough < 0.3 ? 0.7 : 0, 0.4]]); }
     // 1. 그림자
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+    gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.filter((it) => it[0] !== m.floor)) { if (typeof it === 'string' && it !== 'sleeve') continue; const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     const OL = st.toon ? items.filter((it) => it[0] !== m.floor).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'cloth' ? [m.cloth, I] : it === 'plate' ? [m.plate, I] : typeof it === 'string' || it[0] === m.needle ? null : it[0] === m.wheel ? [it[0], it[1], 0, null, 48] : [it[0], it[1]]).filter(Boolean) /* 바늘은 가늘어서 선을 두르면 굵은 검은 막대가 됨 → 선 없이 빨간 바늘 그대로 */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.bVents, m.bScrews]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그리기
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
-    gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.clearColor(0.004 + 0.6 * day, 0.004 + 0.57 * day, 0.005 + 0.53 * day, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); if (u.uDay) gl.uniform4f(u.uDay, SD[0], SD[1], SD[2], day); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, SHADES.indexOf(GB.shade) < 0 ? 0 : SHADES.indexOf(GB.shade), GB.w == null ? 0.4 : GB.w, GB.o == null ? 0.6 : GB.o, performance.now() / 1000); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     const stdOn = () => { const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); gl.uniform1f(u.uWoodOn, 0); return u; };
     const mine = (kind) => { const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, kind); return pu; };
     let u = stdOn();
@@ -305,6 +343,15 @@ export class RadioRenderer {
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
+    if (day > 0 && !window.__shotBare) { const u2 = base.std.u; gl.useProgram(base.std.p); if (u2.uCtA) { const k = PS, D = Math.PI / 180, has = !!(this._props && this._props.g);   /* 닿는 그늘 자리: 라디오 · 책 세 권 · 받침 접시 */
+        gl.uniform4fv(u2.uCtA, [0, 0, R.X1 || 0.205, R.Y1 || 0.08, ...(has ? [-0.410 * k, 0.075 * k, 0.145 * k, 0.1125 * k, -0.402 * k, 0.068 * k, 0.131 * k, 0.1025 * k, -0.398 * k, 0.062 * k, 0.12 * k, 0.09 * k, -0.262 * k, -0.168 * k, 0.055 * k, 0.055 * k] : new Array(16).fill(0))]); gl.uniform3fv(u2.uCtB, [0, 0.02, 0.30, 6 * D, 0.002, 0.8, -3 * D, 0.002, 0.8, 3 * D, 0.002, 0.8, 0, 0.055 * k, 0.75]); gl.uniform1f(u2.uCtZ, R.FLOOR); } }
+    if (day > 0 && !window.__shotBare) { u = stdOn(); base.roomTex(u, { amp: 1 }); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);   /* 햇살 거실 (그림자를 받기만 함) */
+      for (const [mesh, col, ro, mode] of [[m.dayWall, [0.84, 0.78, 0.68], 0.92, 0], [m.dayTop, [1, 1, 1], 0.40, 40], [m.dayBody, [0.86, 0.82, 0.74], 0.6, 0], [m.daySeam, [0.10, 0.095, 0.09], 0.9, 0], [m.dayFloor, [0.85, 0.85, 0.85], 0.5, 40]]) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+      if (this._props && this._props.g && u.uJk) { if (!this._bk) this._bk = bookPrint(gl, G, R.FLOOR);   /* 책등·표지 인쇄: 책과 같은 빛·그늘을 받는 얇은 잉크 */
+        gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.uMode, 31); gl.uniform1f(u.uAmb, 0.5); gl.uniform1f(u.uRough, 0.5); gl.activeTexture(gl.TEXTURE12); gl.uniform1i(u.uJk, 12);
+        for (const d of this._bk) { gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniformMatrix4fv(u.uM, false, d.M); gl.uniform3fv(u.uCol, d.c); gl.uniform1f(u.uCoat, d.a); gl.bindVertexArray(d.vao); gl.drawArrays(gl.TRIANGLES, 0, d.n); }
+        gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1i(u.uJk, 7); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); }
+      gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
     // 3. 인쇄 글자: 앞판이 밝으면 검정, 어두우면 흰색
     { const pu = mine(6), dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
@@ -322,6 +369,7 @@ export class RadioRenderer {
     gl.bindVertexArray(m.glass.vao); gl.drawArrays(gl.TRIANGLES, 6, m.glass.count - 6);
     gl.uniform1f(u.uCoat, 0.35); gl.drawArrays(gl.TRIANGLES, 0, 6);
     gl.depthMask(true); gl.disable(gl.BLEND);
+    if (day > 0) for (const q of [base.std, this.prog]) { gl.useProgram(q.p); if (q.u.uDay) gl.uniform4f(q.u.uDay, 0, 0, 0, 0); }   /* 다른 기기로 가면 햇빛 끔 (같은 그리기 프로그램) */
     if (OL) base.outline(OL, cam.vp, st.toon);
     if (st.toon === 2) { const su = base.std.u, nd = items.find((it) => it[0] === m.needle); gl.useProgram(base.std.p); gl.uniformMatrix4fv(su.uVP, false, cam.vp); gl.uniformMatrix4fv(su.uM, false, nd[1]); gl.uniform4f(su.uFlat, 0.92, 0.92, 0.92, 1); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(m.needle.vao); gl.drawArrays(gl.TRIANGLES, 0, m.needle.count); gl.depthFunc(gl.LESS); gl.uniform4f(su.uFlat, 0, 0, 0, 0); } /* 선만: 고른 방송 자리 바늘을 흰 선으로 (형 2026-12-04) */
   }

@@ -769,9 +769,9 @@ html.phone .tunepop .tcol{max-height:52vh} html.phone .tunepop button i{width:64
 #modei button.dim{opacity:.22!important;cursor:default}   /* MOOD 없는 기기·일러스트 (형 12/12) */
 #tune,#moodi{display:inline-flex;align-items:center;gap:6px}
 #tune .tskins{display:inline-flex;align-items:center;gap:8px;padding-right:10px}
-#moodi button[data-ampk],#moodi button[data-lampopen],#moodi button[data-spkopen]{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);display:grid;place-items:center;color:#fff}   /* 다른 튜닝 단추와 같은 동그라미 */
-#moodi button[data-ampk] svg,#moodi button[data-lampopen] svg,#moodi button[data-spkopen] svg{fill:none;stroke:currentColor;stroke-width:1.5}   /* 켜짐 테 없음: 그림이 상태 */
-#moodi button[data-ampk] svg,#moodi button[data-lampopen] svg,#moodi button[data-spkopen] svg{width:15px;height:15px;vertical-align:0}
+#moodi button[data-sunopen],#moodi button[data-ampk],#moodi button[data-lampopen],#moodi button[data-spkopen]{width:22px;height:22px;min-width:0;padding:0;border-radius:50%;background:#1c1c1e;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);display:grid;place-items:center;color:#fff}   /* 다른 튜닝 단추와 같은 동그라미 */
+#moodi button[data-sunopen] svg,#moodi button[data-ampk] svg,#moodi button[data-lampopen] svg,#moodi button[data-spkopen] svg{fill:none;stroke:currentColor;stroke-width:1.5}   /* 켜짐 테 없음: 그림이 상태 */
+#moodi button[data-sunopen] svg,#moodi button[data-ampk] svg,#moodi button[data-lampopen] svg,#moodi button[data-spkopen] svg{width:15px;height:15px;vertical-align:0}
 .lbpop[data-k=lamp] button{outline:none} .lbpop[data-k=lamp]{flex-direction:row;align-items:stretch;gap:4px;padding:6px;max-height:none} .lbpop .lcs{display:flex;flex-direction:column;gap:2px} .lbpop .lts{display:flex;flex-direction:column;gap:2px;padding-right:5px;margin-right:1px;border-right:1px solid rgba(255,255,255,.14)} .lbpop[data-k=lamp] .lts button{width:34px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;opacity:.6} .lbpop[data-k=lamp] .lts button.on,.lbpop[data-k=lamp] .lts button:hover{opacity:1} .lbpop .lts svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round} .lbpop .lsl{width:24px;padding:12px 0;display:flex;justify-content:center;cursor:pointer;touch-action:none;outline:none} .lbpop .lsl b{position:relative;width:4px;border-radius:2px;background:linear-gradient(to top,#fff var(--v),rgba(255,255,255,.22) var(--v))} .lbpop .lsl u{position:absolute;left:50%;bottom:var(--v);width:14px;height:14px;margin:0 0 -7px -7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.6)} .lbpop .lsl:focus-visible u{box-shadow:0 0 0 2px #16161a,0 0 0 4px #fff} .lbpop[data-k=lamp] button{padding:4px} .lbpop[data-k=lamp] button i{width:22px;height:22px}   /* 스탠드 빛 색 목록: SET 색 목록과 같은 크기 */
 #moodi button[data-ampk],#moodi button[data-lampopen],#moodi button[data-spkopen]{opacity:1}
 .lbpop[data-k=spk]{flex-direction:row;gap:2px;padding:6px;max-height:none} .lbpop[data-k=spk] button{outline:none} .lbpop[data-k=spk] button i{width:30px;height:30px} .lbpop[data-k=spk] button:focus-visible{box-shadow:0 0 0 2px #fff}   /* 스피커 색 (형 12/12) */
@@ -987,6 +987,18 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 
 <style>/* 스피커 창: 위 모양 둘 · 아래 색 (형 12/13) */ .lbpop[data-k=spk]{flex-direction:column!important;align-items:stretch;gap:2px!important;padding:8px 10px!important} .lbpop[data-k=spk] .lts{flex-direction:row;justify-content:center;gap:6px;padding:0 0 5px;margin:0 0 3px;border-right:0;border-bottom:1px solid rgba(255,255,255,.14)} .lbpop[data-k=spk] .lts button{width:44px;height:38px;padding:0;display:flex;align-items:center;justify-content:center;opacity:.5} .lbpop[data-k=spk] .lts button.on,.lbpop[data-k=spk] .lts button:hover{opacity:1} .lbpop[data-k=spk] .lcs{flex-direction:row;justify-content:center;gap:4px}</style>
 <style>/* 형 12/14 '판 잡음은 LP만 → 아래 줄 맨 끝에 저번처럼': LP 데스크탑에서만 소리 칸을 다시 보임 + 바이닐일 때 잡음 크기 밀대 */html:not(.phone):not(.mini).deck-lp #sndi{display:flex!important;opacity:1;pointer-events:auto}html:not(.phone):not(.mini).deck-cd #sndi{display:none!important}#snd{position:relative}#snd .crk{display:none;position:absolute;right:7px;top:calc(100% + 9px);width:52px;height:10px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;cursor:pointer;opacity:.8}#snd .crk::-webkit-slider-runnable-track{height:2px;background:rgba(255,255,255,.35);border-radius:1px}#snd .crk::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-3.5px;border-radius:50%;background:#fff;border:0}#snd .crk::-moz-range-track{height:2px;background:rgba(255,255,255,.35)}#snd .crk::-moz-range-thumb{width:9px;height:9px;border-radius:50%;background:#fff;border:0}#snd.vin .crk{display:block}/* 형 12/14 '옆에 두면 전체 볼륨인 줄 착각 → VINYL 아래에 작게' */</style>
+<style>/* 형 12/14 햇살 거실(라디오·TV 무드): 밝은 바탕 → 글자 검정, 차이는 투명도로 */html.dayon #info,html.dayon #info *,html.dayon #rlist,html.dayon #rlist *,html.dayon .credit,html.dayon .credit a{color:#000!important}html.dayon #rlist button{border-color:rgba(0,0,0,.12)!important}html.dayon #rlist{visibility:hidden!important}html.dayon .jknp,html.dayon .jknp *{color:#000!important;text-shadow:none!important}html.dayon #albtn svg *{fill:#000!important}html.dayon #hpbtn svg *,html.dayon #uitog svg *,html.dayon #stbtn svg *{stroke:#000!important}</style><style>/* 형 12/14 햇살 고르기 창 */
+.lbpop[data-k=sun]{align-items:stretch;gap:8px;padding:8px 10px}
+.lbpop[data-k=sun] .srow{display:flex;gap:2px;justify-content:center}
+.lbpop[data-k=sun] .srow+.srow{border-top:1px solid rgba(255,255,255,.14);padding-top:8px}
+.lbpop[data-k=sun] button{border-radius:5px;padding:6px;opacity:.6}
+.lbpop[data-k=sun] button.on{opacity:1;background:rgba(255,255,255,.16)}
+.lbpop[data-k=sun] svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.lbpop[data-k=sun] .sbl{display:flex;flex-direction:column;gap:4px;border-top:1px solid rgba(255,255,255,.14);padding-top:6px}
+.lbpop[data-k=sun] .ssl{display:flex;align-items:center;gap:10px;color:#fff;font:500 12px system-ui,sans-serif}
+.lbpop[data-k=sun] .ssl span{width:64px;opacity:.7}
+.lbpop[data-k=sun] input[type=range]{flex:1;accent-color:#fff;height:16px}
+</style>
 </head>
 <body>
 <div id="mood"></div><canvas id="c"></canvas><div id="vig"></div>
@@ -1009,6 +1021,6 @@ html.phone #st .st-mi{min-height:46px}html.phone #st .st-g .st-row{min-height:46
 <div class="rot" id="rot"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.4"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg><b>Rotate your phone</b><button type="button" id="rot-x">Close</button></div>
 <div class="dnote" id="dnote"></div>
 <div class="err" id="err"></div>
-<script type="module" src="./listen.js?v=4a91072509"></script><script src="recent-search.js?v=1"></script>
+<script type="module" src="./listen.js?v=7a685edbb2"></script><script src="recent-search.js?v=1"></script>
 </body>
 </html>
