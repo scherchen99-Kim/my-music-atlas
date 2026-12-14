@@ -60,7 +60,8 @@ export class VintageRoom {
     if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=3', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP), PL = G.T(this.DL, 0, this.TP), PR = G.T(this.DR, 0, this.TP), pmOf = (nm) => /^Lamp|^Brass/.test(nm) ? PL : /^(CeramicMatte|Stone|Olive|OliveStem|Book|Pages)/.test(nm) ? PR : PM;
     if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || '', glaze = /^Ceramic$/.test(nm); if (/Brass/.test(nm)) mt.metal = 1;
-      items.push([me, pmOf(nm), mt.col.slice(0, 3), mt.rough, mt.metal, 0, off, mt.metal > 0.5 ? null : glaze ? [1.0, 0.08] : /Leaf/.test(nm) ? [0.5, 0.3] : [0, 0.4]]); }
+      const lf = /Leaf|^Olive$/.test(nm);   /* 형 12/15 '초록 잎인데 금속 같음': 잎은 코팅 빼고 거칠게 (전 rough 0.45~0.6 + 코팅 0.5) */
+      items.push([me, pmOf(nm), mt.col.slice(0, 3), lf ? 0.82 : mt.rough, lf ? 0 : mt.metal, 0, off, mt.metal > 0.5 && !lf ? null : glaze ? [1.0, 0.08] : lf ? [0.04, 0.7] : [0, 0.4]]); }
     items.push([this.m.bulb, G.T(-0.335 + this.DL, 0.08, this.TP + 0.357), [0.9, 0.85, 0.7], 0.3, 0, 0, [2.2 * k, 1.8 * k, 1.1 * k]]); }
   _sideboard(gl, u) { const s = this.sb, oak = [1.0, 0.95, 0.88], I = G.ident(); gl.uniform1f(u.uMetal, 0);
     for (const [mesh, M, col, ro, mode] of [[s.body, I, oak, 0.45, 40], [s.seam, I, [0.10, 0.07, 0.04], 0.9, 0], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), oak, 0.45, 40])]) {
