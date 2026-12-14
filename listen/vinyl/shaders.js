@@ -12,7 +12,7 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
-uniform vec4 uFoc; /* 형 12/14 'TV 방: 사방을 눌러 TV에 집중' — xyz 가운데, w 세기 */ uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform float uSpkRad; uniform vec4 uLedL; uniform vec4 uDay; /* 형 12/14 라디오·TV 햇살 거실: xyz 해 방향, w 세기 (0 = 끔) */   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
+uniform vec4 uFoc, uFlA, uFlB; /* 바닥 그늘 (형 12/14 '바닥에 그림자 넣어 입체감'): uFlA 수납장 바닥 자리 x0,y0,x1,y1 · uFlB 스탠드 받침 x,y,반지름,바닥 높이 */ /* 형 12/14 'TV 방: 사방을 눌러 TV에 집중' — xyz 가운데, w 세기 */ uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform float uSpkRad; uniform vec4 uLedL; uniform vec4 uDay; /* 형 12/14 라디오·TV 햇살 거실: xyz 해 방향, w 세기 (0 = 끔) */   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
 const vec3 L1 = ${v3(KEY)}, L2 = ${v3(FILL)}, L3 = ${v3(RIM)}, LS = ${v3(STRIP)};
 const vec3 KEYC = vec3(2.5, 2.38, 2.2), RIMC = vec3(0.55, 0.62, 0.75), FILLC = vec3(0.16, 0.16, 0.18); /* 보조 조명 올림 → 그림자 속이 덜 까맣게, 경계는 그대로 (형 2026-11-29) */
@@ -201,8 +201,10 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   }
   vec3 warm = ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) * gLmpK; warm = mix(warm, vec3(dot(warm, vec3(0.30, 0.60, 0.10))) * vec3(1.06, 1.0, 0.95), gNeu);
   if (gNeu > 0.0 && metal > 0.5 && uDark > 0.01) { float gz = mix(0.06, 1.0, smoothstep(0.05, 0.60, nv)), dk = min(uDark * 2.0, 1.0); warm *= gz; warm = warm / (1.0 + warm * 9.0); res = mix(res, res * gz / (1.0 + res * gz * 2.5), dk); }   /* 검정 톤암 봉의 맨 가장자리에 한 점 폭으로 튀던 흰 점선 (형 12/13): 스치는 각도의 반짝임만 눌러 줌 */
-  float fk = uFoc.w > 0.0 ? mix(1.0, 0.30, uFoc.w * smoothstep(0.30, 1.25, length((P - uFoc.xyz) / vec3(0.62, 1.2, 0.42)))) : 1.0;   /* TV에서 멀수록 빛을 눌러 줌 */
-  return ((res * dimK() * gRoomK + warm + lampCone(P, N, diff)) * contactSh(P, dot(gSN, gSN) > 0.5 ? gSN : N) + ledLight(P, N, V, F0, diff, rough)) * fk;
+  float flk = 1.0; if (uFlA.z > uFlA.x && N.z > 0.9 && P.z < uFlB.w + 0.004) { vec2 c = (uFlA.xy + uFlA.zw) * 0.5, h = (uFlA.zw - uFlA.xy) * 0.5, q = abs(P.xy - c) - h; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+    flk = 1.0 - 0.62 * (1.0 - smoothstep(-0.10, 0.10, d)); if (uFlB.z > 0.0) flk *= 1.0 - 0.55 * (1.0 - smoothstep(-0.02, 0.07, length(P.xy - uFlB.xy) - uFlB.z)); }
+  float fk = uFoc.w > 0.0 ? mix(1.0, 0.50, uFoc.w * smoothstep(0.40, 1.45, length((P - uFoc.xyz) / vec3(0.62, 1.2, 0.42)))) : 1.0;   /* TV에서 멀수록 빛을 눌러 줌 */
+  return ((res * dimK() * gRoomK + warm + lampCone(P, N, diff)) * contactSh(P, dot(gSN, gSN) > 0.5 ? gSN : N) + ledLight(P, N, V, F0, diff, rough)) * fk * flk;
 }
 vec3 tone(vec3 x) {
   x = clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);

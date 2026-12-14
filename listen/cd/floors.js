@@ -47,11 +47,21 @@ function kilim(layer) { return (x, w, h) => { x.fillStyle = '#fff'; if (layer ==
   for (let k = 0; k < bands; k++) { const g = [0, 2, 1, 2, 0, 2, 1, 2, 0][k]; if (g !== layer) continue; const Y = k * bh; x.fillRect(0, Y + bh * 0.15, w, bh * 0.7);
     if (layer === 2) continue; const n = 18, c = w / n; for (let i = 0; i < n; i++) { x.beginPath(); x.moveTo(i * c, Y + bh * 0.15); x.lineTo(i * c + c / 2, Y); x.lineTo(i * c + c, Y + bh * 0.15); x.fill(); x.beginPath(); x.moveTo(i * c, Y + bh * 0.85); x.lineTo(i * c + c / 2, Y + bh); x.lineTo(i * c + c, Y + bh * 0.85); x.fill(); } } }; }
 
+/* 초록 체크 (형 12/14 사진 둘째): 0 짙은 초록 바탕, 1 밝은 세이지 붓결 체크, 2 황토 잔점, 3 테 감침 */
+function gcheck(layer) { return (x, w, h) => { let sd = 5 + layer * 17; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), b = w * 0.012; x.fillStyle = x.strokeStyle = '#fff'; x.lineCap = 'round';
+  if (layer === 0) { x.fillRect(b, b, w - 2 * b, h - 2 * b); return; }
+  if (layer === 3) { x.lineWidth = b * 1.6; x.strokeRect(b, b, w - 2 * b, h - 2 * b); return; }
+  const c = w / 14;
+  for (let k = 0; k < (layer === 1 ? 60000 : 9000); k++) { const px = b * 2 + R() * (w - b * 4), py = b * 2 + R() * (h - b * 4), u = (px + py) / (c * 1.414), v = (px - py) / (c * 1.414), on = (Math.floor(u) + Math.floor(v)) % 2 === 0;
+    if (layer === 1 && !on && R() > 0.18) continue; const an = layer === 1 ? -0.785 + (R() - 0.5) * 0.9 : R() * 6.28, L = w * (layer === 1 ? 0.006 + R() * 0.008 : 0.004 + R() * 0.004);
+    x.globalAlpha = layer === 1 ? 0.25 + R() * 0.5 : 0.35 + R() * 0.5; x.lineWidth = w * (layer === 1 ? 0.0022 : 0.0018); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * L, py + Math.sin(an) * L); x.stroke(); } x.globalAlpha = 1; }; }
 export const RUGS = [
   { id: 'none', name: 'No rug', sw: 'transparent', L: [] },
   { id: 'jute', name: 'Jute', sw: '#b39a74', L: [[jute(0), [0.70, 0.60, 0.45], 1], [jute(1), [0.48, 0.38, 0.26], 0.8], [jute(2), [0.56, 0.46, 0.33], 0.9]] },
   { id: 'floral', name: 'Floral rug', sw: '#a8443c', L: [[floral(0), [0.66, 0.55, 0.40], 1], [floral(2), [0.30, 0.38, 0.24], 0.95], [floral(1), [0.55, 0.13, 0.13], 1], [floral(3), [0.36, 0.10, 0.09], 1]] },
   { id: 'berber', name: 'Berber', sw: '#e9e3d6', L: [[berber(0), [0.86, 0.83, 0.77], 1], [berber(1), [0.70, 0.66, 0.58], 0.6], [berber(2), [0.14, 0.13, 0.12], 0.85]] },
+  { id: 'gcheck', name: 'Green check', sw: '#2f5a3a', L: [[gcheck(0), [0.035, 0.15, 0.07], 1], [gcheck(1), [0.30, 0.48, 0.30], 0.9], [gcheck(2), [0.42, 0.34, 0.18], 0.75], [gcheck(3), [0.025, 0.10, 0.05], 1]] },
+  { id: 'shag', name: 'Green shag', sw: '#6f8f2e', round: 0.42, L: [] },   /* 형 12/14 사진: 둥근 초록 털 러그 — 방이 두께 있는 원판 + 털 결을 그림 */
   { id: 'kilim', name: 'Kilim', sw: '#b5532c', L: [[kilim(3), [0.82, 0.74, 0.60], 1], [kilim(0), [0.58, 0.14, 0.10], 1], [kilim(1), [0.78, 0.42, 0.14], 1], [kilim(2), [0.12, 0.16, 0.30], 1]] },
 ];
 export const pick = (list, id, def) => { const i = list.findIndex((o) => o.id === id); return i >= 0 ? i : list.findIndex((o) => o.id === def); };
