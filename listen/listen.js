@@ -22,7 +22,7 @@ import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './settings.js?v=67'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=127'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=128'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -2660,10 +2660,11 @@ function pop() {
   if (Math.random() < 0.3) setTimeout(() => { if (sndMode === 'vinyl') pop(); }, 1800 + Math.random() * 1800); // 한 바퀴쯤 뒤 같은 자국이 한 번 더
 }
 let crkLv = 50; try { const v = localStorage.getItem('apCrkLv'); if (v !== null && !isNaN(+v)) crkLv = Math.max(0, Math.min(100, +v)); } catch (e) {}
-function crkGain() { return crkLv <= 0 ? 0 : 4 * Math.pow(10, (crkLv - 50) / 50 * 0.6); }   /* 판 잡음 크기: 0 = 없음, 50 = 기본, 100 = 4배쯤 — 귀는 배수로 느껴서 밀대도 배수로 */
-window.__apCrkSet = (v) => { crkLv = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('apCrkLv', String(crkLv)); } catch (e) {} };   /* 설정 › 소리 › 잡음 크기 밀대가 부름 */
+function crkGain() { return crkLv <= 0 ? 0 : 4 * Math.pow(10, (crkLv - 100) / 50 * 0.6); }   /* 판 잡음 크기 (형 12/14 '지금의 50%를 100%로, 기본 50%'): 100 = 예전 50(×4), 50 = 그 1/4쯤, 0 = 없음 — 귀는 배수로 느껴서 밀대도 배수로 */
+window.__apCrkSet = (v) => { crkLv = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('apCrkLv', String(crkLv)); } catch (e) {} const r = document.getElementById('crk'); if (r && +r.value !== crkLv) r.value = String(crkLv); };
+{ const r = document.getElementById('crk'), si = document.getElementById('sndi'); if (si && si.parentNode) si.parentNode.appendChild(si); /* 아래 줄 맨 끝으로 */ if (r) { r.value = String(crkLv); r.addEventListener('input', () => window.__apCrkSet(r.value)); ['pointerdown', 'mousedown', 'click', 'wheel'].forEach((k) => r.addEventListener(k, (e) => e.stopPropagation())); } }   /* 설정 › 소리 › 잡음 크기 밀대가 부름 */
 function setSnd(m) { sndMode = PHONE ? 'orig' : m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
-  document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
+  document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); { const s = document.getElementById('snd'); if (s) s.classList.toggle('vin', sndMode === 'vinyl'); } if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
 const BCAST = (d) => d === 'radio' || d === 'dab' || d === 'tv'; /* 기기 두 묶음 (형 2026-12-05 '써보고 판단'): 음악 LP·CD·TAPE / 방송 RADIO·TV — 감상실 안에선 같은 묶음끼리만, 다른 묶음은 메인에서 */
 function setDeck(d) { if (!cd || MINI) d = 'lp'; if (d === 'tape' && !tape) d = 'lp'; /* 카세트도 공개 (형 2026-11-29: 숨기지 말고 다 하고 올리기) */ if (d === 'radio' && !radio) d = 'lp'; if (d === 'dab' && !dab) d = 'lp'; if (d === 'tv' && !tvR) d = 'lp'; const was = deck; deck = d === 'cd' || d === 'tape' || d === 'radio' || d === 'dab' || d === 'tv' ? d : 'lp'; { const h = document.documentElement, b = BCAST(deck); h.classList.toggle('grp-b', b); h.classList.toggle('grp-m', !b); } const wasR = was === 'radio' || was === 'dab', isR = deck === 'radio' || deck === 'dab';
