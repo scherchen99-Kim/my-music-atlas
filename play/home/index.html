@@ -179,7 +179,7 @@ let relT = []; const relay = () => { relT.forEach(clearTimeout); layout(); relT 
 const Sv = document.getElementById('s'), $ = (id) => document.getElementById(id);
 let seen = ''; try { seen = sessionStorage.getItem('apStackIntro') || ''; sessionStorage.setItem('apStackIntro', '1'); } catch (e) {}
 if (matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]back=1/.test(location.search)) return;
-const FULL = !seen || /[?&]intro=1/.test(location.search);
+const FULL = true;   /* 형 12/14 기준: 처음·새로고침은 늘 인트로 전부, 감상실에서 로고 눌러 돌아올 때(back=1)만 인트로 없이 메인 */
 const CX = 96.26, CY = 116.51, SHIFT = 142.7, R0 = 47.01;
 const cl = (x) => Math.max(0, Math.min(1, x)), seg = (t, a, b) => cl((t - a) / (b - a));
 const eo = (u) => 1 - Math.pow(1 - u, 3), eio = (u) => u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
