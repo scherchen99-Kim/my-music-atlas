@@ -1,0 +1,60 @@
+/* 형 12/14 TV 무드 방 벽지 여섯 (형 사진): 흰 벽돌 · 검은 벽돌 · 돌 · 하운드투스 · 입체 큐브 · 잔꽃무늬
+   벽 = 바탕색 상자 + 인쇄 층(무늬 그림 × 색 × 진하기). 방(모던·레트로)이 같이 씀. */
+import * as G from '../vinyl/gl-util.js';
+
+export function canvasTex(gl, w, h, fn, rep) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); fn(x, w, h);
+  const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); const wr = rep ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wr);
+  const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 8); return t;
+}
+export function quadVao(gl, P, n) { const v = []; for (const i of [0, 1, 2, 0, 2, 3]) v.push(...P[i][0], ...n, ...P[i][1]); const vao = gl.createVertexArray(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(v), gl.STATIC_DRAW);
+  [[0, 3, 0], [1, 3, 12], [2, 2, 24]].forEach(([a, s, o]) => { gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, s, gl.FLOAT, false, 32, o); }); gl.bindVertexArray(null); return vao; }
+const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
+
+/* 벽돌 (엇갈려 쌓기, 한 장 = 벽돌 2 × 4줄): 'mortar' 줄눈, 'blot' 벽돌 얼룩, 'face' 벽돌 면 */
+function bricks(kind, seed) { return (x, w, h) => { const R = rnd(seed); const bw = w / 2, bh = h / 4, mo = w * 0.012; x.fillStyle = '#fff';
+  if (kind === 'mortar') { for (let r = 0; r <= 4; r++) x.fillRect(0, r * bh - mo / 2, w, mo); for (let r = 0; r < 4; r++) for (let c = 0; c <= 2; c++) { const xx = c * bw + (r % 2) * bw / 2; x.fillRect(xx - mo / 2, r * bh, mo, bh); } return; }
+  for (let r = 0; r < 4; r++) for (let c = -1; c <= 2; c++) { const x0 = c * bw + (r % 2) * bw / 2 + mo, y0 = r * bh + mo, ww = bw - 2 * mo, hh = bh - 2 * mo;
+    if (kind === 'face') { x.globalAlpha = 0.35 + R() * 0.65; x.fillRect(x0, y0, ww, hh); x.globalAlpha = 1; continue; }
+    x.globalAlpha = 0.10 + R() * 0.35; for (let k = 0; k < 26; k++) { x.beginPath(); x.ellipse(x0 + R() * ww, y0 + R() * hh, ww * (0.05 + R() * 0.14), hh * (0.12 + R() * 0.3), 0, 0, 6.29); x.fill(); } x.globalAlpha = 0.18; x.fillRect(x0, y0 + hh - hh * 0.10, ww, hh * 0.10); } x.globalAlpha = 1; }; }
+/* 돌 쌓기: 줄마다 길이가 다른 돌, 돌마다 세 무리(황토·청회·적갈) 중 하나 — g = 무리 번호, -1 = 그늘(아랫변) */
+function stones(g) { return (x, w, h) => { const R = rnd(21), R2 = rnd(77);   /* R = 돌 배치(층마다 같게), R2 = 얼룩 */ x.fillStyle = '#fff'; const rows = [0.09, 0.05, 0.12, 0.07, 0.10, 0.06, 0.11, 0.08, 0.09, 0.05, 0.10, 0.08]; const tot = rows.reduce((a, b) => a + b, 0), gp = w * 0.006; let y = 0;
+  for (const rh of rows) { const hh = rh / tot * h; let xx = -R() * w * 0.1; while (xx < w) { const ww = w * (0.06 + R() * 0.16), gi = Math.floor(R() * 3), sh = 0.85 + R() * 0.15, it = hh * R() * 0.22, ib = hh * R() * 0.12, rr = Math.min(ww, hh) * 0.12;   /* 돌마다 높이·모서리 조금씩 다르게 */
+      for (const dx of [0, w]) { const x0 = xx - dx; if (g === -1) { x.globalAlpha = 0.8; x.fillRect(x0 + gp, y + hh - ib - gp * 2.2, ww - 2 * gp, gp * 1.4); x.globalAlpha = 0.45; x.fillRect(x0 + ww - gp * 2, y + it + gp, gp * 1.2, hh - it - ib - 2 * gp); } else if (gi === g) { x.globalAlpha = sh; x.beginPath(); x.roundRect(x0 + gp, y + it + gp, ww - 2 * gp, hh - it - ib - 2 * gp, rr); x.fill(); for (let k = 0; k < 6; k++) { x.globalAlpha = sh * (0.25 + R2() * 0.3); x.beginPath(); x.ellipse(x0 + gp + R2() * (ww - 2 * gp), y + it + R2() * (hh - it - ib), ww * 0.12, hh * 0.15, 0, 0, 6.29); x.fill(); } } }
+      xx += ww; } y += hh; } x.globalAlpha = 1; }; }
+/* 하운드투스: 한 칸 = 왼쪽 위 네모 + 양옆 이빨(삼각) */
+function hound() { return (x, w, h) => { x.fillStyle = '#fff'; const n = 8, s = w / n;
+  for (let j = -1; j <= n; j++) for (let i = -1; i <= n; i++) { const X = i * s, Y = j * s; x.fillRect(X, Y, s / 2, s / 2); x.beginPath(); x.moveTo(X + s, Y); x.lineTo(X + s, Y + s / 2); x.lineTo(X + s / 2, Y + s / 2); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(X, Y + s / 2); x.lineTo(X + s / 2, Y + s / 2); x.lineTo(X, Y + s); x.closePath(); x.fill();
+    x.beginPath(); x.moveTo(X + s * 0.5, Y); x.lineTo(X + s * 0.75, Y); x.lineTo(X + s * 0.5, Y + s * 0.25); x.closePath(); x.fill(); } }; }
+/* 입체 큐브(쌓은 상자 착시): f = 0 윗면, 1 왼면 (오른면 = 바탕) */
+function cubes(f) { return (x, w, h) => { x.fillStyle = '#fff'; const cw = w / 2, s = cw / Math.sqrt(3);
+  for (let r = -1; r <= 4; r++) for (let i = -1; i <= 2; i++) { const cx = i * cw + (r % 2 ? cw / 2 : 0), cy = r * 1.5 * s, P = f === 0 ? [[0, -s], [cw / 2, -s / 2], [0, 0], [-cw / 2, -s / 2]] : [[0, 0], [-cw / 2, -s / 2], [-cw / 2, s / 2], [0, s]];
+    x.beginPath(); P.forEach(([a, b], k) => (k ? x.lineTo : x.moveTo).call(x, cx + a, cy + b)); x.closePath(); x.fill(); } }; }
+/* 잔꽃무늬 (레트로): 0 꽃, 1 잎·줄기 */
+function sprigs(layer) { return (x, w, h) => { const R = rnd(7);
+  const pts = []; for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) pts.push([(i + 0.5 + (j % 2) * 0.5) / 4 * w + (R() - 0.5) * w * 0.05, (j + 0.5) / 4 * h + (R() - 0.5) * h * 0.05, R() * 6.28]);
+  for (const [cx, cy, a] of pts) for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { x.save(); x.translate(cx + dx, cy + dy); x.rotate(a); x.fillStyle = '#fff'; x.strokeStyle = '#fff';
+    if (layer === 0) { for (const [fx, fy, r] of [[0, 0, w * 0.020], [w * 0.035, -w * 0.022, w * 0.014], [-w * 0.030, w * 0.026, w * 0.012]]) { for (let k = 0; k < 5; k++) { const b = k * 1.2566; x.beginPath(); x.arc(fx + Math.cos(b) * r * 0.55, fy + Math.sin(b) * r * 0.55, r * 0.48, 0, 6.29); x.fill(); } } }
+    else { x.lineWidth = w * 0.004; x.beginPath(); x.moveTo(-w * 0.03, w * 0.03); x.quadraticCurveTo(0, 0, w * 0.035, -w * 0.022); x.stroke(); for (const [lx, ly, la] of [[-w * 0.012, w * 0.016, 0.9], [w * 0.014, -w * 0.006, -0.5], [-w * 0.040, w * 0.006, 2.2], [w * 0.010, w * 0.030, 1.9]]) { x.save(); x.translate(lx, ly); x.rotate(la); x.beginPath(); x.ellipse(0, 0, w * 0.016, w * 0.0065, 0, 0, 6.29); x.fill(); x.restore(); } }
+    x.restore(); } }; }
+
+/* 목록: id · 이름 · 칸 색(단추) · 바탕 · 한 장 크기(m, 가로·세로) · 층 [그림, 색, 진하기] */
+export const WALLS = [
+  { id: 'brick', name: 'White brick', sw: '#e6e4df', base: [0.88, 0.87, 0.85], ro: 0.95, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('blot', 18), [0.60, 0.60, 0.59], 0.55], [bricks('mortar', 5), [0.62, 0.61, 0.60], 0.75]] },
+  { id: 'dark', name: 'Dark brick', sw: '#4a4a4d', base: [0.30, 0.30, 0.31], ro: 0.9, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.62, 0.62, 0.64], 0.75], [bricks('blot', 44), [0.08, 0.08, 0.09], 0.8], [bricks('mortar', 5), [0.70, 0.70, 0.70], 0.85]] },
+  { id: 'stone', name: 'Stone', sw: '#a08664', base: [0.10, 0.085, 0.07], ro: 0.9, tile: [0.80, 0.80], cw: 1024, ch: 1024, L: [[stones(0), [0.52, 0.41, 0.27], 1], [stones(1), [0.33, 0.35, 0.37], 1], [stones(2), [0.44, 0.32, 0.27], 1], [stones(-1), [0.10, 0.08, 0.06], 0.7]] },
+  { id: 'hound', name: 'Houndstooth', sw: '#8a3226', base: [0.52, 0.19, 0.14], ro: 0.95, tile: [0.36, 0.36], cw: 512, ch: 512, L: [[hound(), [0.32, 0.08, 0.06], 1]] },
+  { id: 'cube', name: 'Cubes', sw: '#4d5d6d', base: [0.08, 0.11, 0.15], ro: 0.95, tile: [0.22, 0.38], cw: 512, ch: 886, L: [[cubes(0), [0.19, 0.24, 0.30], 1], [cubes(1), [0.13, 0.17, 0.22], 1]] },
+  { id: 'floral', name: 'Floral', sw: '#cdb99c', base: [0.80, 0.74, 0.62], ro: 0.92, tile: [0.20, 0.20], cw: 512, ch: 512, L: [[sprigs(1), [0.36, 0.38, 0.24], 0.8], [sprigs(0), [0.55, 0.26, 0.28], 0.85]] },
+];
+export const wallIx = (id, def) => { const i = WALLS.findIndex((w) => w.id === id); return i >= 0 ? i : WALLS.findIndex((w) => w.id === def); };
+
+/* 벽지 인쇄 층 만들기 (처음 쓸 때 한 번) — 돌려주는 것: [[tex, vao, col, 진하기], ...] */
+export class WallPaper {
+  constructor(gl, WY, F) { this.gl = gl; this.WY = WY - 0.0006; this.F = F; this.c = {}; }
+  layers(i) { if (this.c[i]) return this.c[i]; const gl = this.gl, W = WALLS[i], WY = this.WY, F = this.F, SX = 1 / W.tile[0], SZ = 1 / W.tile[1];
+    const q = quadVao(gl, [[[-4, WY, F], [0, 0]], [[4, WY, F], [8 * SX, 0]], [[4, WY, F + 2.6], [8 * SX, 2.6 * SZ]], [[-4, WY, F + 2.6], [0, 2.6 * SZ]]], [0, -1, 0]);
+    return (this.c[i] = W.L.map(([fn, col, a]) => [canvasTex(gl, W.cw, W.ch, fn, true), q, col, a])); }
+}

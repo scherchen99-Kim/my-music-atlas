@@ -3,7 +3,9 @@
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy17';
+import { VintageRoom } from './vintageroom.js?v=18';
+import { RetroRoom } from './retroroom.js?v=10';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy23';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -143,7 +145,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
 export const tvScreenProg = (gl) => G.program(gl, STD_VS, TV_FS);   /* TV 2도 같은 화면조정·눈발·켜짐 (형 2026-12-04 통일) */
 export class TvRenderer {
   constructor(base) {
-    this.base = base; const gl = this.gl = base.gl; this.prog = G.program(gl, STD_VS, TV_FS);
+    this.base = base; const gl = this.gl = base.gl; this.prog = G.program(gl, STD_VS, TV_FS); this.rooms = { modern: new VintageRoom(gl, { top: TV.BOTTOM, wallY: 0.34 }), retro: new RetroRoom(gl, { top: TV.BOTTOM, wallY: 0.34 }) }; this.vR = this.rooms.modern;   /* 형 12/14 TV 무드 = 빈티지 거실 */
     const m = (d) => G.mesh(gl, d), L = G.lathe, T = TV, FY = T.Y0 + T.INSET; this.FY = FY;
     const YE = T.Y1 + 0.14; const IX0 = T.X0 + T.WALL - 0.001, IX1 = T.X1 - T.WALL + 0.001, IZ0 = T.BOTTOM + T.WALL - 0.001, IZ1 = T.TOP - T.WALL + 0.001, /* 앞판을 몸통 벽 속으로 1mm 넣음: 같은 자리 두 면이 번갈아 보이던 줄무늬 없앰 */ [s0, sz0, s1, sz1] = T.SCR, bz = T.LIP, GY = FY + T.RECESS; this.GY = GY; const OPEN = this.OPEN = [s0 - bz, sz0 - bz, s1 + bz, sz1 + bz], BW = T.BOW, OPB = [OPEN[0] - BW, OPEN[1] - BW, OPEN[2] + BW, OPEN[3] + BW]; /* OPB = 휜 테두리까지 감싸는 앞판 구멍 */
     const leg = (x, y, dx, dy) => { const l = Math.hypot(dx, dy, T.BOTTOM - T.FLOOR); return { x, y, ax: Math.atan2(dx, T.BOTTOM - T.FLOOR), ay: Math.atan2(dy, T.BOTTOM - T.FLOOR), l }; };
@@ -183,7 +185,7 @@ export class TvRenderer {
       spkHoles: m(holeGrid(0.100, 0.0578, 0.174, 0.1055, 0.0032, 0.0008, FY - 0.0002, 0.004, 8, -1)),                      // 망의 작은 구멍
       legM: m(L([[0, 0], [0.0032, 0], [0.0032, 0.012], [0.0022, 0.02], [0.0060, 0.985], [0.0060, 1], [0, 1]], 24)), /* 위는 굵고(12mm) 아래로 갈수록 가늘게(4.4mm), 바닥엔 작은 캡 (형 2026-11-30) */
       antBase: m(L([[0, 0], [0.012, 0], [0.012, 0.006], [0.008, 0.012], [0, 0.012]], 32)),
-      antRod: m(L((() => { const o = [[0, 0]]; let z = 0; [0.0030, 0.0024, 0.0019, 0.0015].forEach((r) => { o.push([r + 0.0004, z], [r + 0.0004, z + 0.002], [r, z + 0.0025], [r, z + 0.048]); z += 0.045; }); /* 네 마디 · 약 18cm */ for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; o.push([0.003 * Math.sin(Math.max(a, 0.001)), z + 0.003 - 0.003 * Math.cos(a)]); } return o; })(), 20)),
+      antRod: m(L((() => { const o = [[0, 0]]; let z = 0; [0.0030, 0.0023, 0.0017].forEach((r) => { o.push([r + 0.0004, z], [r + 0.0004, z + 0.002], [r, z + 0.0025], [r, z + 0.048]); z += 0.045; }); /* 네 마디 · 약 18cm */ for (let i = 0; i <= 8; i++) { const a = Math.PI * i / 8; o.push([0.003 * Math.sin(Math.max(a, 0.001)), z + 0.003 - 0.003 * Math.cos(a)]); } return o; })(), 20)),
     };
     // 다이얼 판 숫자: 채널 1~10, 볼륨 0~10 눈금 (다이얼 좌표 x,y 평면)
     this.tex = { ch: gl.createTexture(), vol: gl.createTexture(), bl: gl.createTexture() };
@@ -215,7 +217,7 @@ export class TvRenderer {
     const DW = this.DW, dialM = (p, a) => G.chain(G.T(p[0], FY + DW - 0.0025, p[1]), FACE, G.Rz(a)), nch = st.nch || 10;
     const chA = TvRenderer.dialA(st.ch || 0, nch), volA = TvRenderer.dialA(Math.round((st.vol ?? 0.5) * 10), 11, Math.PI * 5 / 3, Math.PI / 6); /* 볼륨: 0 = 6시 → 10 = 4시 (형 2026-12-01) */ /* 볼륨: 0 = 6시 바로 옆, 5 = 12시 (형 2026-12-01) */
     const items = [
-      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
+      ...(window.__shotBare || st.vint > 0 ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
       [m.body, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2], [m.hood, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2] /* 몸통과 한 덩어리: 같은 색·같은 재질 */, [m.panel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]],
       [m.bezel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.funnel, I, blk, 1.0, 0, 0, off, [0.0, 0.15]], /* 무광: 아래 경사면 반사가 화면 감상에 방해 (형 2026-11-30) */ /* 경사면 = 앞판과 한 몸 (같은 검은 플라스틱·같은 재질, 형 2026-11-30) */ [m.spkHoles, I, [0.11, 0.11, 0.115], 0.8, 0, 0, off, [0.0, 1.0]], /* 판 없이 검은 앞판에 구멍만 (형 2026-11-30: 구멍은 살짝 밝게) */
       [m.dialFace, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.dialWall, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.dialFloor, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.plate, G.chain(G.T(T.CH[0], FY + DW, T.CH[1]), FACE), [0.035, 0.035, 0.037], 0.3, 0, 0, off, amb], [m.plateV, G.chain(G.T(T.VOL[0], FY + DW, T.VOL[1]), FACE), [0.035, 0.035, 0.037], 0.3, 0, 0, off, amb], /* 숫자판: 검은 바탕 · 흰 숫자 (형 참고 사진) */ /* 다이얼 판: 무광 은색 (숫자가 보이게) */
@@ -229,20 +231,25 @@ export class TvRenderer {
         ...(() => { const M = G.chain(G.T(-0.078, YE - 0.007, 0.107), BK); return [[m.inlet, M, [0.02, 0.02, 0.022], 0.55, 0, 0, off, amb], [m.inletIn, M, [0.006, 0.006, 0.007], 0.8, 0, 0, off], [m.inletPin, M, [0.72, 0.72, 0.74], 0.25, 1, 0, off]]; })(),   /* 그 아래 8자 전원 소켓 */
         ...[[-0.065, [0.78, 0.62, 0.04]], [-0.078, [0.78, 0.78, 0.75]], [-0.091, [0.62, 0.04, 0.04]]] /* 뒤에서 볼 때 왼쪽부터 노랑·흰색·빨강 */.flatMap(([x, col]) => { const M = G.chain(G.T(x, YE - 0.007, 0.0703), BK);
           return [[m.rcaS, M, [0.55, 0.55, 0.56], 0.3, 0, 0, off, amb], [m.rcaC, M, col, 0.45, 0, 0, off, amb], [m.rcaH, M, [0.01, 0.01, 0.01], 0.8, 0, 0, off]]; })); }
-    for (const lg of this.legs) items.push([m.legM, G.chain(G.T(lg.x, lg.y, T.FLOOR), Ry(-lg.ax), Rx(lg.ay), scaleZ(lg.l)), chrome, 0.2, 1, 0, off]); /* 크롬 다리 넷: 바닥에서 몸통 아래로 안쪽으로 모임 */
+    { const ax = (T.X0 + T.X1) / 2 - 0.02, ay = (T.Y0 + T.Y1) / 2 + 0.01, az = T.TOP, B = G.T(ax, ay, az);   /* 형 12/14 'TV 1은 안테나부터' — 토끼 귀: 위 가운데 둥근 받침 + 크롬 막대 둘이 V자로 벌어짐 */
+      items.push([m.antBase, B, [0.03, 0.03, 0.032], 0.35, 0, 0, off, [0.4, 0.6]]);
+      for (const sg of [-1, 1]) items.push([m.antRod, G.chain(G.T(ax + sg * 0.004, ay, az + 0.009), Ry(sg * 0.68), Rx(-0.22)), chrome, 0.18, 1, 0, off]); }
+    this.vR = this.rooms[st.vroom] || this.rooms.modern; const LVP = this.vR.begin(st, base.lvp); this.vR.items(items, off);
+    if (!(st.vint > 0.5)) for (const lg of this.legs) items.push([m.legM, G.chain(G.T(lg.x, lg.y, T.FLOOR), Ry(-lg.ax), Rx(lg.ay), scaleZ(lg.l)), chrome, 0.2, 1, 0, off]); /* 크롬 다리 넷: 바닥에서 몸통 아래로 안쪽으로 모임 */
     const SZ = base.shadowSize || 2048;
-    gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
     const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).filter((it) => !(st.toon === 2 && it[0] === m.spkHoles)).map((it) => [it[0], it[1], 0, [m.panel, m.dialFace, m.bezel].includes(it[0]) ? 997 : it[0] === m.funnel ? 996 : (it[0] === m.hood || it[0] === m.body) ? 995 : null, 0, it[0] === m.funnel || it[0] === m.hood]), [m.glass, I, 0, 996, 0, true]] : null; /* 화면 둘레는 앞판 구멍 선 하나만 */ /* 경사면·유리는 한 덩어리 — 화면 둘레 선이 겹겹이 생기지 않게 (형 2026-12-01) */ /* 앞판과 다이얼 판은 한 장 — 사이 세로선 없앰 (형 2026-12-01) */ /* 선만: 앞 스피커 망 구멍은 뺌 (형 2026-12-01) */ /* 화면 유리도 넣어야 뒤쪽 부품 선이 비치지 않음 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.spk, m.pocketW, m.pocketF, m.rcaS, m.rcaC, m.rcaH, m.vents]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     // 화면 빛 (형 2026-12-01): 화면이 내는 빛의 평균 색·밝기. 색 막대·눈발·켜질 때는 실제 그림의 평균, 영상은 유튜브 화면을 읽을 수 없어 중간 밝기 흰빛으로
     const sl = (() => { const K = 30, /* 형 2026-12-01: 50% 약하게 · 바닥 반사는 더 퍼지게(거칠기 0.7) */ b = st.boot || 0; if (b > 0) return [1, 1, 1, K * 0.35 * Math.min(1, b * 1.6)]; if (st.test) return [0.47, 0.45, 0.47, K * (st.test)];
       if (st.play) return [0.44, 0.46, 0.50, K * 0.9]; if (st.snow) return [0.30, 0.32, 0.36, K * st.snow]; return [0, 0, 0, 0]; })();
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ gl.uniform4f(u.uScrA, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform4f(u.uScrB, this.GY, sl[3], FY, 0); gl.uniform4f(u.uScrO, this.OPEN[0], this.OPEN[1], this.OPEN[2], this.OPEN[3]); gl.uniform3f(u.uScrC, sl[0], sl[1], sl[2]); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.vR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ gl.uniform4f(u.uScrA, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform4f(u.uScrB, this.GY, sl[3], FY, 0); gl.uniform4f(u.uScrO, this.OPEN[0], this.OPEN[1], this.OPEN[2], this.OPEN[3]); gl.uniform3f(u.uScrC, sl[0], sl[1], sl[2]); };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); { const wt = F.wood && base.woodTex ? base.woodTex(F.wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, 1, 1, 1, 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); } /* 나무: 원목 사진 */
     if (st.mono) monoItems(items, st.mono, m.floor, [m.body, m.hood], [], true, 1.7);   /* 한 색 모드 (형 2026-12-07) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    if (this.vR.on) { this.vR.draw(base, u, off); gl.uniform1f(u.uWoodOn, 0); }   /* 빈티지 거실: 벽·바닥·벽지·러그 */
     const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu);
     gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 12); gl.uniform4f(pu.uRect, T.SCR[0], T.SCR[1], T.SCR[2], T.SCR[3]); gl.uniform1f(pu.uTime, performance.now() / 1000); gl.uniform1f(pu.uSnow, st.snow || 0); gl.uniform1f(pu.uBoot, st.boot || 0); gl.uniform1f(pu.uTest, st.test || 0); gl.uniform2f(pu.uBow, T.BOW / ((T.SCR[2] - T.SCR[0]) / 2), T.BOW / ((T.SCR[3] - T.SCR[1]) / 2));
     gl.bindVertexArray(m.glass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.glass.count);
@@ -251,6 +258,7 @@ export class TvRenderer {
     { const s2 = G.ident(); s2[0] = 0.030; s2[5] = 0.00375; gl.uniformMatrix4fv(pu.uM, false, G.chain(G.T(0.137, FY - 0.0002, 0.1140), FACE, s2)); gl.bindTexture(gl.TEXTURE_2D, this.tex.bl); gl.uniform1f(pu.uGlow, 0.7); gl.bindVertexArray(m.label.vao); gl.drawArrays(gl.TRIANGLES, 0, m.label.count); } /* POWER · NEXT */
     gl.disable(gl.BLEND); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     gl.useProgram(base.std.p); gl.uniform4f(base.std.u.uScrB, 0, 0, 0, 0); /* 같이 쓰는 그리기 틀이라 다른 기기로 빛이 새지 않게 끔 */
+    this.vR.end([base.std, this.prog]);
     if (OL) base.outline(OL, cam.vp, st.toon);
     if (st.toon === 2) { const su = base.std.u; gl.useProgram(base.std.p); gl.uniformMatrix4fv(su.uVP, false, cam.vp); gl.uniformMatrix4fv(su.uM, false, I); gl.uniform4f(su.uFlat, 0.92, 0.92, 0.92, 0.12); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(m.spkHoles.vao); gl.drawArrays(gl.TRIANGLES, 0, m.spkHoles.count); gl.disable(gl.BLEND); gl.depthMask(true); gl.depthFunc(gl.LESS); gl.uniform4f(su.uFlat, 0, 0, 0, 0); } /* 선만: 앞 스피커 구멍을 카세트·라디오처럼 흰 점 12% (형 2026-12-01) */
   }
