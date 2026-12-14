@@ -415,7 +415,7 @@ void main() {
     o = vec4(C / max(A, 1e-3), A); return; }
   if (uGlass > 0.5) { vec3 V = normalize(uEye - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0); vec3 g = env(reflect(-V, N), 0.02) * (0.10 + 0.9 * fr) + vec3(0.85) * smoothstep(0.75, 1.0, 1.0 - nv); float a0 = 0.035;
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
-    o = vec4(tone(g * (1.0 - uDark)), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92)); return; }   /* 유리: 모서리일수록 진하고 밝게 */
+    o = vec4(tone(g * mix(1.0, 0.42, uDark) + lampLight(vP, N, V, vec3(0.04), vec3(0.0), 0.08) * uDark), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92) * mix(1.0, 0.70, uDark)); return; }   /* 형 12/14 'LP1 투명 — 안이 비치게 좀 밝게, 그림자에 묻혀 너무 어두워': 무드에서 유리가 검은 막처럼 덮였음 → 방 빛 16% 남기고 스탠드 불빛이 유리에 비치게, 유리는 더 맑게 */   /* 유리: 모서리일수록 진하고 밝게 */
   float und = 1.0; if (uDark > 0.01 && uEye.z < uDeckB0.z - 0.004) {   /* 바닥 반사를 그릴 때만 (눈이 바닥 아래로 뒤집힘). 형 12/12 'LP 4 아래 빨간 후광이?': 몸통에 바닥판이 없어 속의 윗판 안쪽이 비쳤음 → 뒤에서 본 면은 검게, 바닥에 붙은 밑면도 빛이 안 닿게 */
     und = smoothstep(-0.02, 0.02, dot(normalize(vN), normalize(uEye - vP))) * mix(1.0, 0.03, smoothstep(0.5, 0.9, -normalize(vN).z) * (1.0 - smoothstep(0.022, 0.050, vP.z - uDeckB0.z))); }
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) * und + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */

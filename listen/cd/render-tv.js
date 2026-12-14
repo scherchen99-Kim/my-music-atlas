@@ -4,8 +4,8 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { VintageRoom } from './vintageroom.js?v=18';
-import { RetroRoom } from './retroroom.js?v=10';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy25';
+import { RetroRoom } from './retroroom.js?v=11';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy27';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -52,7 +52,7 @@ function bowRing(pts, scr, bow, hf) { const cx = (scr[0] + scr[2]) / 2, cz = (sc
   return pts.map(([x, , z]) => { const u = Math.max(-1, Math.min(1, (x - cx) / hx)), w = Math.max(-1, Math.min(1, (z - cz) / hz)); return [x + Math.sign(x - cx) * bow * (1 - w * w) * Math.min(1, Math.abs(x - cx) / hx), hf(u, w), z + Math.sign(z - cz) * bow * (1 - u * u) * Math.min(1, Math.abs(z - cz) / hz)]; }); }
 const crtK = (u, w) => 1 - (u * u + w * w) / 2;   // 둥근 면 높이: 가운데 1 · 가장자리 가운데 0.5 · 모서리 0
 function loft(A, B, back = false) { const v = []; for (let i = 0; i < A.length; i++) { const j = (i + 1) % A.length, P = [A[i], A[j], B[j], B[i]];
-    const u = [P[1][0] - P[0][0], P[1][1] - P[0][1], P[1][2] - P[0][2]], w = [P[3][0] - P[0][0], P[3][1] - P[0][1], P[3][2] - P[0][2]]; let nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (back ? ny < 0 : ny > 0) { nx = -nx; ny = -ny; nz = -nz; } /* 앞(-y) 또는 뒤(+y)를 보게 */
+    const u = [P[2][0] - P[0][0], P[2][1] - P[0][1], P[2][2] - P[0][2]], w = [P[3][0] - P[1][0], P[3][1] - P[1][1], P[3][2] - P[1][2]]; /* 형 12/14 '브라운관 네 모서리가 왜 저래': 모서리는 한 점에 모인 면이라 옛 계산은 방향(법선)이 0 → 엉뚱한 색. 대각선으로 계산 */ let nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0]; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; if (back ? ny < 0 : ny > 0) { nx = -nx; ny = -ny; nz = -nz; } /* 앞(-y) 또는 뒤(+y)를 보게 */
     for (const q of [P[0], P[1], P[2], P[0], P[2], P[3]]) v.push(...q, nx, ny, nz); } return new Float32Array(v); }
 // 줄(전원선): 점들을 부드럽게 이은 관
 function tube(pts, r, sides = 10, seg = 8) { const C = []; for (let i = 0; i < pts.length - 1; i++) { const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];

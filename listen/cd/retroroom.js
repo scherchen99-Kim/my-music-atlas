@@ -6,7 +6,7 @@ import * as G from '../vinyl/gl-util.js';
 import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=5';
 import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=1';
 
-const SUN = { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] };   /* 형 12/14 '레트로도 같게': 라디오 햇살 거실 한낮 해 + 나뭇잎 그림자 (전: 오른쪽 앞, 창 무늬 없음) */
+const SUN = { d: [-0.74, -0.34, 0.58], c: [2.3, 2.12, 1.80] };   /* 형 12/14 '레트로도 같게': 라디오 햇살 거실 한낮 해 + 나뭇잎 그림자 (전: 오른쪽 앞, 창 무늬 없음) */
 
 /* 꽃무늬 러그 (한 장): 0 바탕, 1 장미, 2 잎, 3 테두리 */
 function rug(layer) { return (x, w, h) => { x.fillStyle = x.strokeStyle = '#fff'; let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647); const b = w * 0.05;
