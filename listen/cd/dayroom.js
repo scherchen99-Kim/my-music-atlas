@@ -28,7 +28,12 @@ export class DayRoom {
   constructor(gl, FLOOR, o) { const m = (d) => G.mesh(gl, d); this.gl = gl; this.F = FLOOR; this.o = o;
     const S = (() => { const k = o.ps, s = G.ident(); s[0] = s[5] = s[10] = k; return s; })(); this.PM = G.chain(G.T(o.dx || 0, 0, FLOOR), S);
     this.m = { wall: m(G.box(-4, 0.30, FLOOR - 0.95, 4, 0.33, FLOOR + 1.8)), top: m(G.box(-0.80, -0.30, FLOOR - 0.035, 0.80, 0.30, FLOOR)), body: m(G.box(-0.78, -0.285, FLOOR - 0.80, 0.78, 0.30, FLOOR - 0.035)),
-      seam: m(G.merge(...[-0.26, 0.26].map((x) => G.box(x - 0.0012, -0.2866, FLOOR - 0.785, x + 0.0012, -0.2846, FLOOR - 0.05)), G.box(-0.78, -0.2866, FLOOR - 0.0365, 0.78, -0.2846, FLOOR - 0.0345))), floor: m(G.box(-6, -6, FLOOR - 0.82, 6, 6, FLOOR - 0.80)) };
+      seam: m(G.merge(...[-0.26, 0.26].map((x) => G.box(x - 0.0012, -0.2866, FLOOR - 0.785, x + 0.0012, -0.2846, FLOOR - 0.05)), G.box(-0.78, -0.2866, FLOOR - 0.0365, 0.78, -0.2846, FLOOR - 0.0345))), floor: m(G.box(-6, -6, FLOOR - 0.82, 6, 6, FLOOR - 0.80)),
+      /* 형 12/14 '빛이 들어오는 쪽이 이 색깔로 비어 있어도 되나': 왼쪽에 창이 난 벽 — 해가 들어오는 창(밝게 날아간 유리) + 창틀·창살 */
+      side: m(G.merge(G.box(-1.63, -4, FLOOR - 0.95, -1.60, 0.33, FLOOR + 0.10), G.box(-1.63, -4, FLOOR + 1.25, -1.60, 0.33, FLOOR + 1.8), G.box(-1.63, -4, FLOOR + 0.10, -1.60, -1.60, FLOOR + 1.25), G.box(-1.63, -0.10, FLOOR + 0.10, -1.60, 0.33, FLOOR + 1.25))),
+      frame: m(G.merge(G.box(-1.625, -1.62, FLOOR + 0.08, -1.57, -0.08, FLOOR + 0.12), G.box(-1.625, -1.62, FLOOR + 1.23, -1.59, -0.08, FLOOR + 1.27), G.box(-1.625, -1.62, FLOOR + 0.08, -1.59, -1.58, FLOOR + 1.27), G.box(-1.625, -0.12, FLOOR + 0.08, -1.59, -0.08, FLOOR + 1.27),
+        G.box(-1.615, -0.87, FLOOR + 0.12, -1.595, -0.83, FLOOR + 1.23), ...[0.50, 0.88].map((z) => G.box(-1.615, -1.58, FLOOR + z - 0.015, -1.595, -0.12, FLOOR + z + 0.015)))),
+      glass: m(G.box(-1.70, -1.62, FLOOR + 0.08, -1.66, -0.08, FLOOR + 1.27)) };
     this.props = null; this.bk = null; this.key = null; this.lvp = null; }
   /* 매 장면 처음: 햇살 세기·방향, 그림자 지도 */
   begin(st, baseLvp) { const day = Math.max(0, Math.min(1, st.day || 0)), SUN = SUNS[(st.sun && st.sun.t) || 'noon'] || SUNS.noon, l = Math.hypot(...SUN.d), SD = SUN.d.map((x) => x / l);
@@ -36,7 +41,7 @@ export class DayRoom {
     this.day = day; this.SUN = SUN; this.SD = SD; this.GB = st.sun || {}; this.on = day > 0 && !window.__shotBare; return day > 0 ? this.lvp : baseLvp; }
   /* 소품 (블렌더 radio/props.glb) — 처음 켤 때 한 번 읽음 */
   items(items, off) { if (!this.on) return; const gl = this.gl;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../radio/props.glb?v=8', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('props', e)); }
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../radio/props.glb?v=19', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('props', e)); }
     if (this.props.g) for (const [mt, me] of this.props.g) { const cer = /Ceramic/.test(mt.name || ''); items.push([me, this.PM, cer ? mt.col.slice(0, 3).map((v) => v * 0.88) : mt.col.slice(0, 3), cer ? 0.30 : mt.rough, mt.metal, 0, off, mt.metal > 0.5 ? null : cer ? [1.0, 0.08] : [mt.rough < 0.3 ? 0.7 : 0, 0.4]]); } }   /* 도자기: 유약 한 겹(코팅 1) — 속은 살짝 무르게, 겉은 창·해가 또렷이 비침 (형 12/14) */
   clear() { const d = this.day; this.gl.clearColor(0.004 + 0.6 * d, 0.004 + 0.57 * d, 0.005 + 0.53 * d, 1); }
   uni(u) { const gl = this.gl, GB = this.GB; if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.day); if (u.uSunC) gl.uniform3fv(u.uSunC, this.SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, SHADES.indexOf(GB.shade) < 0 ? 0 : SHADES.indexOf(GB.shade), GB.w == null ? 0.4 : GB.w, GB.o == null ? 0.6 : GB.o, performance.now() / 1000); }
@@ -48,7 +53,8 @@ export class DayRoom {
     if (u.uCtA) { const k = this.o.ps, dx = this.o.dx || 0, D = Math.PI / 180, has = !!(this.props && this.props.g), X = (x) => x * k + dx;   /* 라디오 · 책 세 권 · 받침 접시 */
       gl.uniform4fv(u.uCtA, [0, 0, this.o.fx, this.o.fy, ...(has ? [X(-0.410), 0.075 * k, 0.145 * k, 0.1125 * k, X(-0.402), 0.068 * k, 0.131 * k, 0.1025 * k, X(-0.398), 0.062 * k, 0.12 * k, 0.09 * k, X(-0.262), -0.168 * k, 0.055 * k, 0.055 * k] : new Array(16).fill(0))]); gl.uniform3fv(u.uCtB, [0, 0.02, 0.30, 6 * D, 0.002, 0.8, -3 * D, 0.002, 0.8, 3 * D, 0.002, 0.8, 0, 0.055 * k, 0.75]); gl.uniform1f(u.uCtZ, this.F); }
     base.roomTex(u, { amp: 1 }); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);   /* 그림자를 받기만 함 */
-    for (const [mesh, col, ro, mode] of [[m.wall, [0.84, 0.78, 0.68], 0.92, 0], [m.top, [1, 1, 1], 0.40, 40], [m.body, [0.86, 0.82, 0.74], 0.6, 0], [m.seam, [0.10, 0.095, 0.09], 0.9, 0], [m.floor, [0.85, 0.85, 0.85], 0.5, 40]]) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const [mesh, col, ro, mode] of [[m.wall, [0.84, 0.78, 0.68], 0.92, 0], [m.top, [1, 1, 1], 0.40, 40], [m.body, [0.86, 0.82, 0.74], 0.6, 0], [m.seam, [0.10, 0.095, 0.09], 0.9, 0], [m.floor, [0.85, 0.85, 0.85], 0.5, 40], [m.side, [0.84, 0.78, 0.68], 0.92, 0], [m.frame, [0.93, 0.92, 0.89], 0.5, 0], [m.glass, [0, 0, 0], 1, 0, [2.6, 2.55, 2.4]]]) { gl.uniform3fv(u.uEmis, off); if (mesh === m.glass) gl.uniform3fv(u.uEmis, [2.6 * this.day, 2.55 * this.day, 2.4 * this.day]); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    gl.uniform3fv(u.uEmis, off);
     if (this.props && this.props.g && u.uJk) { if (!this.bk) this.bk = bookPrint(gl, this.F, this.PM);   /* 책등·표지 인쇄: 책과 같은 빛·그늘을 받는 얇은 잉크 */
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.uMode, 31); gl.uniform1f(u.uAmb, 0.5); gl.uniform1f(u.uRough, 0.5); gl.activeTexture(gl.TEXTURE12); gl.uniform1i(u.uJk, 12);
       for (const d of this.bk) { gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniformMatrix4fv(u.uM, false, d.M); gl.uniform3fv(u.uCol, d.c); gl.uniform1f(u.uCoat, d.a); gl.bindVertexArray(d.vao); gl.drawArrays(gl.TRIANGLES, 0, d.n); }

@@ -4,19 +4,19 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=41'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm46'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp403';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp407';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl22' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an96';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an100';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p41';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k71';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs44';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs48';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw36';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw49';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d81z';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t121m';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d82m';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t125m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
@@ -2600,8 +2600,8 @@ let vwood = (() => { try { const v = localStorage.getItem('alListenVWood'); retu
 let vplate = 'grey';   /* 빈티지 상판 = 회색 고정 (형 2026-12-07), 크림 되살리려면 VINT_DOTS 상판 단추와 이 줄 되돌림 */ /* 빈티지 상판 기본 = 회색, 아이폰은 회색 고정 (형 2026-11-30) */
 function setVint(k, v) { if (k === 'w') { vwood = v; try { localStorage.setItem('alListenVWood', v); } catch (e) {} } else { vplate = v; try { localStorage.setItem('alListenVPlate', v); } catch (e) {} } skinDots(); }
 const DAB_DOTS = '<button data-s="walnut" title="Walnut" style="--c:#5a3420"></button><button data-s="honey" title="Light Wood" style="--c:#c9a074"></button><button data-s="black" title="Black" style="--c:#1a1a1c"></button><button data-s="white" title="White" style="--c:#e8e8e4"></button>'; /* 디지털 라디오 통 색 (형 2026-11-30: 원목 통) */
-let dabFin = (() => { try { const v = localStorage.getItem('alListenDabFin'); return ['honey', 'black', 'white'].includes(v) ? v : 'walnut'; } catch (e) { return 'walnut'; } })();
-function setDabFin(v) { dabFin = ['honey', 'black', 'white'].includes(v) ? v : 'walnut'; try { localStorage.setItem('alListenDabFin', dabFin); } catch (e) {} skinDots(); }
+let dabFin = (() => { try { const v = localStorage.getItem('alListenDabFin'); return ['walnut', 'black', 'white'].includes(v) ? v : 'honey'; } catch (e) { return 'honey'; } })();   /* 형 12/14 RADIO 2 기본 색 = 밝은 나무(honey) */
+function setDabFin(v) { dabFin = ['walnut', 'black', 'white'].includes(v) ? v : 'honey'; try { localStorage.setItem('alListenDabFin', dabFin); } catch (e) {} skinDots(); }
 const TV2_DOTS = '<button data-s="red" title="Walnut · Cream" style="--c:#d7cba8"></button><button data-s="black" title="Walnut · Black" style="--c:#1a1a1c"></button><button data-s="steel" title="Walnut · Steel" style="--c:#c9ccd1"></button>'; /* TV 2 (형 2026-12-02) */
 const TV_DOTS = '<button data-s="wood" title="Wood" style="--c:#6b4a33"></button><button data-s="black" title="Black" style="--c:#1a1a1c"></button><button data-s="steel" title="Steel" style="--c:#c9ccd1"></button>'; /* 형 2026-11-30: 나무·검정·스틸·빨강 → 12-07 빨강 뺌 (검정·흰색·나무·스틸만) */
 let tvFin = (() => { try { const v = localStorage.getItem('alListenTvFin'); return ['wood', 'black', 'steel'].includes(v) ? v : 'red'; } catch (e) { return 'red'; } })();
@@ -2761,6 +2761,7 @@ function tick() {
     const ty = vol == null ? 0 : (FAD.lo + 0.008 + vol * (FAD.hi - FAD.lo - 0.016)) - FAD.y0; S.faderY = S.faderY == null ? ty : S.faderY + (ty - S.faderY) * Math.min(1, dt * 12); }
   { const PB = ({ lp: 0.76, cd: 0.80, tape: 0.66, radio: 0.60, tv: 0.62 }[deck] || 0.72), FX = PHONE && view && window.__focusOf ? ((window.__viewSaved && window.__viewSaved()) || window.__focusOf()) : null;   /* 저장한 고정 각도가 있으면 그 위치·크기 */ if (FX && pinchK >= 0.95 && !vMoved) S.pan = [S.pan[0] + (FX[0] - S.pan[0]) * 0.12, S.pan[1] + (FX[1] - S.pan[1]) * 0.12]; /* 아이폰 고정 각도(FRONT·TOP·R45·L45)도 조작부 크기로 (형 2026-12-02: 쥐똥만큼 작음) */
     const f0 = FX ? { k: PB * FX[2] * (/45$/.test(view || '') ? 1.15 : 1) /* 비스듬하면 폭이 넓어져 조금 뒤로 */, y: deck === 'cd' ? 0.06 : 0.02 } : VIEWS[view] || (PHONE ? { k: PB * freeK, y: deck === 'cd' ? 0.06 : 0.02 } : { k: FREE.k * freeK, y: FREE.y }), /* 아이폰 FREE: 화면에 꽉 차게 */ PH = !MINI && (innerWidth <= 760 || PHONE), /* 아이폰 가로(폭 844)도 휴대폰 규칙 */ f = PH ? { k: f0.k * (innerWidth < innerHeight ? 1.08 : 1.1 * (window.__landK || (window.__landKOf ? window.__landKOf() : 1.3)) /* 아이폰 사파리 가로는 주소·탭 막대 때문에 높이가 290pt뿐 → 더 뒤로 (2026-12-02 시뮬레이터) */ /* 가로: 높이가 모자라니 조금 뒤로 (형 2026-12-02) */) /* 세로: 기기를 최대한 크게 (형 2026-12-02: 위가 주인공) */ * (view ? pinchK : 1), y: innerWidth < innerHeight ? f0.y + 0.18 /* 아래 판이 두 줄로 낮아져 기기를 가운데로 (형 2026-12-03) */ : f0.y + (PHONE ? (window.__landY ?? (window.__landYOf ? window.__landYOf() : 0.03)) : -0.06) /* 세로: 기기를 위쪽 3분의 1에 (형 2026-12-02) */ } : view && pinchK !== 1 ? { k: f0.k * pinchK, y: f0.y } : f0; S.distK = S.distK == null ? f.k : S.distK + (f.k - S.distK) * 0.12; S.shiftY = S.shiftY == null ? f.y : S.shiftY + (f.y - S.shiftY) * 0.12; } // 휴대폰: 기계 전체가 화면 폭에 들어오게 조금 멀리, 위 정보 아래로
+  if (dayOn() && dayK > 0.5) { const P = Math.PI; S.az = ((S.az + P) % (2 * P) + 2 * P) % (2 * P) - P; S.az = Math.max(-0.75, Math.min(0.75, S.az)); S.el = Math.max(0.12, Math.min(1.25, S.el)); if (S.distK != null) S.distK = Math.min(1.7, S.distK); if (camT) { camT.az = Math.max(-0.75, Math.min(0.75, camT.az)); camT.el = Math.max(0.12, Math.min(1.25, camT.el)); } }   /* 형 12/14 '돌리니까 뒷면으로 — 막아야': 햇살 거실은 벽 앞쪽 반원 안에서만 돌림 (벽 뒤·책상 밑·너무 멀리 금지) */
   if (camT) { S.az += (camT.az - S.az) * 0.12; S.el += (camT.el - S.el) * 0.12; if (Math.abs(camT.az - S.az) < 1e-3 && Math.abs(camT.el - S.el) < 1e-3) { S.az = camT.az; S.el = camT.el; camT = null; } }
   const w = where(), playing = !!w && now.state === 'playing';
   sideSync(); /* 형 2026-12-09 '면이 끝나고 판이 뒤집히기 전 1~2초 다음 곡이 나왔다 사라짐': Roon은 면 마지막 곡이 끝나기 1초 전에 미리 멈추고 뒤집기 */
