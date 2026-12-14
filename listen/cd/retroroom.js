@@ -114,7 +114,7 @@ export class RetroRoom {
   /* 방: 벽·바닥 + 벽지·러그 인쇄 (std 프로그램) */
   draw(base, u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m; if (!this.tex) this._tex();
     if (u.uCtA) { const has = !!(this.props && this.props.g), D = Math.PI / 180;   /* 닿는 그늘: TV · 화병 · 책 */
-      gl.uniform4fv(u.uCtA, [-0.0125, -0.01, 0.215, 0.13, ...(has ? [-0.33, 0.12, 0.054, 0.054, 0.33, -0.03, 0.09, 0.07] : new Array(8).fill(0)), 0, 0, 0, 0, 0, 0, 0, 0]); if (u.uCtB) gl.uniform3fv(u.uCtB, [0, 0.02, 0.35, 0, 0.054, 0.8, -5 * D, 0.004, 0.8, 0, 0, 0, 0, 0, 0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
+      gl.uniform4fv(u.uCtA, [-0.0125, -0.01, 0.215, 0.13, ...(has ? [-0.33, 0.12, 0.054, 0.054, 0.33, -0.03, 0.09, 0.07] : new Array(8).fill(0)), 0, 0, 0, 0, 0, 0, 0, 0]); if (u.uCtB) gl.uniform3fv(u.uCtB, [0, 0.02, 0.6, 0, 0.054, 1.0, -5 * D, 0.004, 1.0, /* 형 12/15 '물체 아래 그림자 좀 더' (전 0.35·0.8·0.8) */ 0, 0, 0, 0, 0, 0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
     base.roomTex(u, { amp: 1 }); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
     for (const [mesh, col, ro, mode] of [[m.wall, WALLS[this.wi].base, WALLS[this.wi].ro, 0], [m.skirt, [0.80, 0.76, 0.68], 0.6, 0], [m.floor, FLOORS[this.fi].col, FLOORS[this.fi].ro, FLOORS[this.fi].mode]]) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     this._sideboard(gl, u, off);
