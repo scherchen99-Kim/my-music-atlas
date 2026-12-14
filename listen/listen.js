@@ -20,6 +20,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t110m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
+import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=1';
 import './settings.js?v=65'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=127'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
@@ -2620,23 +2621,15 @@ let AC = null, noiseG = null, wasDown = false;
 function audio() {
   if (AC) { if (AC.state === 'suspended') AC.resume(); return AC; }
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; }
-  return AC; // 형 2026-11-28: 판 잡음(쉬-, 타닥)은 음악 감상에 방해돼서 뺌 — 툭·틱만 남김
-  // 판 잡음 4초짜리 반복: 낮게 깔리는 쉬- 소리 + 가끔 탁탁 먼지 소리
-  const sr = AC.sampleRate, len = sr * 4, buf = AC.createBuffer(2, len, sr);
-  for (let ch = 0; ch < 2; ch++) {
-    const d = buf.getChannelData(ch); let b0 = 0, b1 = 0, b2 = 0;
-    for (let i = 0; i < len; i++) { const w = Math.random() * 2 - 1; b0 = 0.99765 * b0 + w * 0.099; b1 = 0.963 * b1 + w * 0.2965; b2 = 0.57 * b2 + w * 1.0527; d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.006; } // 쉬- 소리는 아주 작게 (형: 기본잡음 10% 수준)
-    const pops = 70 + Math.floor(Math.random() * 30);   // LP 특유의 잔잔한 '타닥': 작고 짧은 알갱이 소리 위주, 가끔 조금 큰 것
-    for (let k = 0; k < pops; k++) {
-      const at = Math.floor(Math.random() * (len - 200)), big = Math.random() < 0.06, amp = (big ? 0.09 : 0.025) * (Math.random() * 0.7 + 0.3), n = big ? 40 + Math.floor(Math.random() * 40) : 6 + Math.floor(Math.random() * 14), sgn = Math.random() < 0.5 ? -1 : 1;
-      for (let j = 0; j < n; j++) d[at + j] += sgn * amp * Math.exp(-j / (n / 4)) * (j < 1 ? 1 : (Math.random() * 2 - 1) * 0.6);
-    }
-  }
+  /* 형 12/14 'LP 잡음이 인상에 남아' → 판 잡음 다시 넣음 (11/28엔 방해된다고 뺐었음). 소리는 crackle.js가 숫자로 만듦: 쉬-·타닥·한 바퀴마다 틱·우르릉
+     A = 은은하게(기본), B = 옛날 판처럼. localStorage apCrackle = 'B' 로 바꿈. 다시 빼려면 아래 CRK_ON 을 false */
+  const CRK_ON = true; if (!CRK_ON) return AC;
+  let B = false; try { B = localStorage.getItem('apCrackle') === 'B'; } catch (e) {}
+  const sr = AC.sampleRate, [cl, cr] = genCrackle(sr, 9, B ? CRACKLE_CLASSIC : CRACKLE_SOFT, 7 + Math.floor(Math.random() * 1000)), buf = AC.createBuffer(2, cl.length, sr);
+  buf.getChannelData(0).set(cl); buf.getChannelData(1).set(cr);
   const src = AC.createBufferSource(); src.buffer = buf; src.loop = true;
-  const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
-  const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000;
   noiseG = AC.createGain(); noiseG.gain.value = 0;
-  src.connect(hp); hp.connect(lp); lp.connect(noiseG); noiseG.connect(AC.destination); src.start();
+  src.connect(noiseG); noiseG.connect(AC.destination); src.start();
   return AC;
 }
 /* 효과음 (형 2026-12-04): 소리 조각은 sfx.js, 아이폰도 냄. 음악 소리 요소와는 따로 */
@@ -2658,7 +2651,7 @@ function blip(kind) { // drop = 바늘이 툭, lift = 떼는 틱
 // 가끔 '탁' 튀는 소리 (형 2026-11-28): 바늘이 판 위에서 돌 때만, 불규칙하게 몇 초~십몇 초마다 하나
 let nextPop = 0;
 function pop() {
-  const ac = audio(); if (!ac) return; const t = ac.currentTime, big = Math.random() < 0.25;
+  const ac = audio(); if (!ac || noiseG) return;   /* 판 잡음에 타닥·틱이 이미 들어 있음 */ const t = ac.currentTime, big = Math.random() < 0.25;
   const n = Math.floor(ac.sampleRate * (big ? 0.006 : 0.003)), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0), sg = Math.random() < 0.5 ? -1 : 1;
   for (let i = 0; i < n; i++) d[i] = (i === 0 ? sg : (Math.random() * 2 - 1) * 0.5) * Math.exp(-i / (n / 4));
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
@@ -2715,7 +2708,7 @@ function soundTick() { if (MINI || deck !== 'lp') return;
   if (sndMode === 'vinyl' && AC && !AM) { /* Apple Music 곡엔 LP 잡음·바늘 소리 안 얹음 (형 2026-12-07, 약관 확인 전) */
     if (down && !wasDown) blip('drop'); else if (!down && wasDown) blip('lift');
     const nowMs = Date.now(); if (!down || (S.spd || 0) < 0.8) nextPop = 0; else if (!nextPop) nextPop = nowMs + 3000 + Math.random() * 9000; else if (nowMs > nextPop) { pop(); nextPop = nowMs + 3000 + Math.random() * 14000; }
-    if (noiseG) noiseG.gain.setTargetAtTime(down ? 0.6 * Math.min(1, S.spd || 0) : 0, AC.currentTime, 0.05);
+    if (noiseG) noiseG.gain.setTargetAtTime(down ? 4 * Math.min(1, S.spd || 0) : 0, AC.currentTime, 0.05);   /* 들려 준 시험 파일(×4)과 같은 크기 */
   } else if (noiseG && AC) noiseG.gain.setTargetAtTime(0, AC.currentTime, 0.05);
   wasDown = down;
 }
