@@ -4,19 +4,19 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=41'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm46'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp399';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp403';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl22' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an92';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an96';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
 import { Cd3Renderer } from './cd/render-cd3.js?v=p41';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k71';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs40';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs44';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw26';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw36';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d81q';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t117m';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d81z';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t121m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
@@ -2194,7 +2194,7 @@ function moodOff() {   /* 형 12/12 'CD랑 테이프는 난리났네': 무드는
   ampG = ampT = ampD = ampDT = ampDark = lampG = 0; document.documentElement.classList.remove('ampon'); if (renderer.moodOff) renderer.moodOff();
   const m = document.getElementById('mood'), g = document.getElementById('ampglow'); if (m) m.style.opacity = '0'; if (g) g.style.display = 'none'; }
 const moodDeck = () => deck === 'lp' || deck === 'cd' || (deck === 'tape' && tapeModel !== 3);
-const dayDeck = () => deck === 'radio'; const sunS = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('apSun') || '{}') || {}; } catch (e) {} return { t: o.t || 'noon', shade: o.shade || 'grid', w: o.w == null ? 0.4 : +o.w, o: o.o == null ? 0.6 : +o.o }; })(), sunKeep = () => { try { localStorage.setItem('apSun', JSON.stringify(sunS)); } catch (e) {} };   /* 형 12/14 햇살 거실 분위기: 시간대 + 창 그림자(블라인드 간격·열림) */   /* 형 12/14 라디오·TV 무드 = 밝은 햇살 거실 (LP·CD·TAPE의 어두운 방과 반대). 지금은 RADIO 1 */
+const dayDeck = () => deck === 'radio' || deck === 'dab';   /* 형 12/14 RADIO 2도 햇살 거실 */ const sunS = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('apSun') || '{}') || {}; } catch (e) {} return { t: o.t || 'noon', shade: o.shade || 'grid', w: o.w == null ? 0.4 : +o.w, o: o.o == null ? 0.6 : +o.o }; })(), sunKeep = () => { try { localStorage.setItem('apSun', JSON.stringify(sunS)); } catch (e) {} };   /* 형 12/14 햇살 거실 분위기: 시간대 + 창 그림자(블라인드 간격·열림) */   /* 형 12/14 라디오·TV 무드 = 밝은 햇살 거실 (LP·CD·TAPE의 어두운 방과 반대). 지금은 RADIO 1 */
 const dayOn = () => lpJk && dayDeck() && !PHONE && !toon; let dayK = 0, dayT = 0;
 const dayV = () => { const t = performance.now(), dt = dayT ? Math.min(0.1, (t - dayT) / 1000) : 0, g = dayOn() ? 1 : 0; dayT = t; if (!!g !== !!window.__apDay) { window.__apDay = !!g; if (g) window.__apDayAt = performance.now(); document.documentElement.classList.toggle('dayon', !!g); try { monoCss(); } catch (e) {} } dayK += (g - dayK) * Math.min(1, dt * 5); if (Math.abs(g - dayK) < 0.003) dayK = g; return dayK; };   /* 무드 방이 있는 기기 — TAPE 3(숨김)만 빠짐 */
 const moodSt = () => { const amp = ampSt(), k = deck === 'tape' || (deck === 'cd' && cdModel === 3) ? 0.86 : 1; return { amp, spk: spkC, spkT, dark: ampDark * k, lamp: lampK() / k, lampC: lampCol(), lampT, lampA: lampAim() }; };   /* TAPE는 진공관 불빛이 없어 앞면이 너무 어두움 → 방을 조금 덜 끔, 스탠드 밝기는 그대로 */
@@ -2738,7 +2738,7 @@ let last = performance.now(), frame = 0;
 let miniPaused = false; if (MINI) addEventListener('message', (e) => { if (e.data && e.data.alMini) miniPaused = e.data.alMini === 'pause'; }); // 메인 칸이 화면 밖이면 그리기 쉼
 let lastDraw = 0, snapReq = null;   /* 잠금화면 그림: 다 그린 바로 그 순간 화면을 찍음 */
 function steamTick() {   /* 형 12/14 '커피는 김이 모락모락' — '너무 버벅거린다': 화면 전체 대신 잔 위 작은 칸만, 흐림은 CSS로, 초당 30번 */
-  let cv = document.getElementById('steam'); const A = deck === 'radio' && dayOn() && dayK > 0.6 && radio && radio.steamAt ? radio.steamAt : null;
+  let cv = document.getElementById('steam'); const RR = RAD(), A = dayOn() && dayK > 0.6 && RR && RR.steamAt ? RR.steamAt : null;
   const hot = A ? Math.max(0, Math.min(1, 1 - ((performance.now() - (window.__apDayAt || performance.now())) / 60000 - 12) / 8)) : 0;   /* 형 12/14 '커피 식게 해': 무드를 켜고 12분까지 그대로, 20분이면 다 식음 (다시 켜면 새 커피) */
   if (!A || hot <= 0) { if (cv && cv.style.display !== 'none') cv.style.display = 'none'; return; }
   const now = performance.now(); if (steamTick.at && now - steamTick.at < 33) return; steamTick.at = now;
@@ -2799,8 +2799,8 @@ function tick() {
     if (moodDeck()) ampBloom(); if (frame++ % 15 === 0) hud(); return; }
   if (deck === 'dab' && dab) { tuner.tick(); const s = tuner.station(); /* 디지털 화면: 방송국·주파수·곡 제목 */
     const di = dabIntroAt(); let xi = null; try { xi = window.__rdExtInfo && window.__rdExtInfo(); } catch (e) {}
-    try { dab.draw({ mono: MONO(), toon, lit: di ? di.lit : null, ant: antA('dab', dab), antExt: antSt.dab.ext, finish: MONOF() ? 'black' : dabFin, on: tuner.on || !!xi, vol: xi ? xi.vol : tuner.on ? tuner.vol : 0, press: dPress && Date.now() < dPress.until ? dPress.i : -1, disp: xi ? { msg: di ? di.msg : '', on: true, name: xi.name, freq: '', title: xi.title, note: '' } : { msg: di ? di.msg : '', on: tuner.on, name: s ? s.name : 'FM ' + tuner.f.toFixed(1), freq: tuner.f.toFixed(1), title: tuner.on && !tuner.hold && s && tuner.sig >= 0.5 ? (tuner.title || '') : '', note: tuner.on ? (tuner.hold ? '■ Paused' : s && tuner.sig < 0.5 ? 'Connecting' : 'VOL ' + Math.round(tuner.vol * 100)) : '' }, /* 형 12/11: Roon·Apple 방송 중이면 화면에 그 방송·곡 */
-      distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 0.95, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
+    try { dab.draw({ mono: MONO(), toon, day: dayV(), sun: sunS, lit: di ? di.lit : null, ant: antA('dab', dab), antExt: antSt.dab.ext, finish: MONOF() ? 'black' : dabFin, on: tuner.on || !!xi, vol: xi ? xi.vol : tuner.on ? tuner.vol : 0, press: dPress && Date.now() < dPress.until ? dPress.i : -1, disp: xi ? { msg: di ? di.msg : '', on: true, name: xi.name, freq: '', title: xi.title, note: '' } : { msg: di ? di.msg : '', on: tuner.on, name: s ? s.name : 'FM ' + tuner.f.toFixed(1), freq: tuner.f.toFixed(1), title: tuner.on && !tuner.hold && s && tuner.sig >= 0.5 ? (tuner.title || '') : '', note: tuner.on ? (tuner.hold ? '■ Paused' : s && tuner.sig < 0.5 ? 'Connecting' : 'VOL ' + Math.round(tuner.vol * 100)) : '' }, /* 형 12/11: Roon·Apple 방송 중이면 화면에 그 방송·곡 */
+      distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 0.95 * (1 + 0.32 * dayK) /* 햇살 거실: 소품까지 */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }
     if (moodDeck()) ampBloom(); if (frame++ % 15 === 0) hud(); return; }
   if (deck === 'radio' && radio) { tuner.tick(); S.rGlow = (S.rGlow || 0) + ((tuner.on || rIntro.keep || (window.__amSt && window.__amSt.id === 'disc') /* 형 12/12 'Discovery는 불이 항상 꺼져 있어' */ ? 1 : 0) - (S.rGlow || 0)) * Math.min(1, dt * 2.5); S.rSig = (S.rSig || 0) + (tuner.sig - (S.rSig || 0)) * Math.min(1, dt * 6); /* 전구는 천천히 켜지고 꺼짐 */ const ri = radioIntroAt(); if (ri) { S.rGlow = ri.glow; S.rSig = ri.sig; }
     try { radio.draw({ mono: MONO(), toon, day: dayV(), sun: sunS, ant: antA('radio', radio), antExt: antSt.radio.ext, finish: MONOF() ? 'grey' : tapeFin === 'clear' ? 'walnut' : tapeFin /* 투명은 TAPE 1만 */, f: ri ? ri.f : tuner.f, vol: tuner.vol, /* 형 12/11 '볼륨 50이랬는데 끝에 가 있네': 전원 단추가 따로라 꺼져 있어도 밀대는 제 자리 */ press: rPress && Date.now() < rPress.until ? rPress.i : -1, on: tuner.on, glow: S.rGlow, sig: S.rSig, distK: (S.distK || 1) * (PHONE ? 0.8 : innerWidth <= 760 ? 0.7 : 0.6) / 0.693 * 1.22 * (1 + 0.17 * dayK) /* 형 12/14 '무드는 포커스와 달라': 햇살 거실은 뒤로 빼서 방·소품까지 */, shiftY: S.shiftY || 0, pan: S.pan, az: S.az, el: S.el, shift: (L - Rr) / W, aspEff: Math.max(0.5, (W - L - Rr) / H) }); } catch (e) { const em = String(e && e.stack || e); if (!frame || em !== window.__drawErr) { window.__drawErr = em; console.error(e); try { apT('draw err ' + em.slice(0, 300)); } catch (x) {} } }

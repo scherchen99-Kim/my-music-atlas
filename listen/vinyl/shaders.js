@@ -54,7 +54,7 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
   float s = 0.02 + 0.9 * rough, k = 1.0 / (1.0 + 7.0 * rough * rough);
   vec3 c = vec3(0.010, 0.010, 0.013) + 0.022 * smoothstep(-0.3, 0.7, r.z);
   if (uDay.w > 0.0) {   /* 햇살 거실: 밝은 벽·천장이 비치고, 왼쪽 창이 크게 밝게 */
-    vec3 d = mix(vec3(0.16, 0.15, 0.14), vec3(0.50, 0.48, 0.45), smoothstep(-0.4, 0.8, r.z)) + 6.0 * k * softbox(r, normalize(vec3(-1.0, -0.25, 0.35)), vec3(0.0, 1.0, 0.0), vec2(0.40, 0.32), s) * vec3(1.0, 0.95, 0.86);
+    vec3 d = mix(vec3(0.62, 0.47, 0.30), vec3(0.50, 0.48, 0.45), smoothstep(-0.10, 0.25, r.z)) * mix(1.0, 0.55, smoothstep(0.2, 0.9, r.x)) + 30.0 * k * softbox(r, normalize(vec3(-1.0, 0.10, 0.02)), vec3(0.0, 1.0, 0.0), vec2(0.55, 0.50), s) * vec3(1.0, 0.95, 0.86);   /* 형 12/14 '도자기 반사': 아래는 나무 탁자, 오른쪽은 그늘진 방, 왼쪽 창은 밝게 — 유약에 비치는 명암 */
     c = mix(c + 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88), d, uDay.w); return c; }
   if (gSil > 0.5) return vec3(0.008, 0.008, 0.009) + vec3(0.085, 0.082, 0.080) * pow(smoothstep(-0.35, 1.0, r.z), 2.0);
   c += 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88);
@@ -191,7 +191,8 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   }
   if (gCoat > 0.0) {                                  // 투명 코팅 한 겹: 또렷한 조명 반사와 모서리 반짝임
     float Fc = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-    vec3 coat = brdf(N, V, L1, vec3(0.04), vec3(0.0), 0.09) * KEYC * sh * mix(pool(P), 1.0, gFlat) * (1.0 - 0.85 * gFlat) + brdf(N, V, L3, vec3(0.04), vec3(0.0), 0.12) * RIMC * roomK()
+    vec3 coat = uDay.w > 0.0 ? brdf(N, V, uDay.xyz, vec3(0.04), vec3(0.0), 0.035) * SUNC * 3.0 * sh * gobo(P) * uDay.w   /* 형 12/14 '도자기라 반사·역광': 햇살 거실에선 코팅이 해(창)를 또렷이 비춤 */
+              : brdf(N, V, L1, vec3(0.04), vec3(0.0), 0.09) * KEYC * sh * mix(pool(P), 1.0, gFlat) * (1.0 - 0.85 * gFlat) + brdf(N, V, L3, vec3(0.04), vec3(0.0), 0.12) * RIMC * roomK()
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
