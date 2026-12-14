@@ -138,7 +138,7 @@ const up = (e, cancel) => { if (sx === null) return; sx = null;
   if (moved) { vel = performance.now() - pt < 100 ? Math.max(-30, Math.min(30, v)) : 0; if (Math.abs(vel) > 0.6) coast(); else snap(); return; }
   if (cancel) return; const hit = document.elementsFromPoint(e.clientX, e.clientY).map((n) => n.closest && n.closest('.cd3')).find(Boolean);
   /* 형 12/14: 한 번 누르면 정면으로 보여 주고, 정면 판을 다시 눌러야 들어감. 다른 곳·다른 판을 누르면 정면 판은 제자리로 */
-  const shown = shownCard(); if (shown && hit === shown) { enter(L[+hit.dataset.i], hit); return; }
+  const shown = shownCard(); const inShown = shown && (() => { const b = shown.querySelector('.face.r').getBoundingClientRect(); return e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom; })();   /* 형 12/14 '데스크탑 메인에서 안 들어가': 크롬은 정면으로 돌린 판 앞면을 눌러도 못 잡음 → 앞면 네모 안이면 들어감 */ if (shown && (hit === shown || inShown)) { enter(L[+shown.dataset.i], shown); return; }
   if (shown) show(shown, false);
   if (hit && hit !== shown) { show(hit, true); try { window.webkit.messageHandlers.apHaptic.postMessage(1); } catch (x) {} }
   draw(); };
