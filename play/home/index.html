@@ -75,15 +75,15 @@ const LOGO1 = (() => { const S = document.getElementById('s'), NS = 'http://www.
   const fade = (u) => { put(1); L.style.opacity = Rt.style.opacity = u < 1 ? (u * u * (3 - 2 * u)).toFixed(3) : ''; };
   put(1); mode('emb'); return { put, fade, mode }; })();
 /* 형 사진 12장 = 앨범 12장. 순서는 사진 번호(LP→CD→TAPE→RADIO→TV). 이름은 지금 첫 화면 글자 그대로 */
-const L = [['01', 'lp', 'TURNTABLE', 'Modern Direct Drive', ['alListenModel', 'modern']], ['02', 'lp', 'TURNTABLE', 'Vintage Style', ['alListenModel', 'vintage']], ['03', 'lp', 'TURNTABLE', 'DJ Style', ['alListenModel', 'dj']],
+const L = [['01', 'lp', 'TURNTABLE', 'Modern Direct Drive', ['alListenModel', 'modern']], ['02', 'lp', 'TURNTABLE', 'Vintage', ['alListenModel', 'vintage']], ['03', 'lp', 'TURNTABLE', 'Direct Drive', ['alListenModel', 'dj']],
   ['04', 'cd', 'CD PLAYER', 'Modern Top-Loading', ['alListenCdModel', '1']], ['05', 'cd', 'CD PLAYER', 'FullSize CD PLAYER', ['alListenCdModel', '2']], ['06', 'cd', 'CD PLAYER', 'Portable CD', ['alListenCdModel', '3']],
-  ['07', 'tape', 'CASSETTE DECK', 'Analog Dial Wood', ['alListenTapeModel', '1']], ['08', 'tape', 'CASSETTE DECK', '70s Front-Loading Deck', ['alListenTapeModel', '2']],
-  ['09', 'radio', 'RADIO', '60s Retro Dial', null], ['10', 'radio', 'RADIO', 'Modern Digital', null], ['11', 'tv', 'TELEVISION', '70s Color TV', ['alListenTvModel', '1']], ['12', 'tv', 'TELEVISION', 'Modern Retro Wood', ['alListenTvModel', '2']]];
+  ['07', 'tape', 'CASSETTE DECK', 'Analog', ['alListenTapeModel', '1']], ['08', 'tape', 'CASSETTE DECK', '70s Front-Loading Deck', ['alListenTapeModel', '2']],
+  ['09', 'radio', 'RADIO', '60s', null], ['10', 'radio', 'RADIO', 'Modern Digital', null], ['11', 'tv', 'TELEVISION', '70s Color TV', ['alListenTvModel', '1']], ['12', 'tv', 'TELEVISION', 'Modern', ['alListenTvModel', '2']]];
 const N = L.length, st = document.getElementById('stack'), cap = document.getElementById('cap'), sty = document.getElementById('sty');
 /* 한 장 = 등(앞, 글자 띠) + 판 면 두 장(왼쪽에서 보이는 면·오른쪽에서 보이는 면). 판은 앞(화면)에서 뒤로 뻗음 */
 /* 같은 분류 안의 번호 (형 12/14 '턴테이블 1 구분을 줘야, 같은 단어 여러 번 뜨면 버그 같아') — 감상실 모델 번호와 같음 */
 /* 재킷 위 한 단어 (형 12/14 '긴 것도 한 단어로, 아래가 LP면 위는 Modern') */
-const STY = Object.fromEntries(L.map((x) => [x[0], x[3].split(' ')[0]]));   /* 형 12/14 '무조건 통일': 위 글자 = 아래 설명 첫 단어 (설명을 고치면 위도 따라감) */;
+const STY = Object.fromEntries(L.map((x) => [x[0], x[3] === 'Direct Drive' ? x[3] : x[3].split(' ')[0]]));   /* 형 12/14 '무조건 통일': 위 글자 = 아래 설명 첫 단어 (설명을 고치면 위도 따라감) */;
 const num = (i) => L.slice(0, i + 1).filter((e) => e[1] === L[i][1]).length;
 const cards = L.map(([n, , cat, mod], i) => { const c = document.createElement('div'); c.className = 'cd3'; c.dataset.i = i;
   c.innerHTML = '<div class="face r"><img alt="" src="sq/analog_play_' + n + '.webp?v=2"></div><div class="face l"><img alt="" src="sq/analog_play_' + n + '.webp?v=2"></div><div class="sp"><b>' + cat + ' ' + num(i) + '</b><i></i><span>' + mod + '</span></div>'; st.appendChild(c);
