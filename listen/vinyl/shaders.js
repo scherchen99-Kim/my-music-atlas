@@ -68,6 +68,7 @@ float ampBox(vec3 o, vec3 d, vec3 b0, vec3 b1) {   /* 선분 o→o+d 가 상자�
   float a = max(max(tn.x, tn.y), tn.z), b = min(min(tf.x, tf.y), tf.z); return (a < b && b > 1e-3 && a < 0.999) ? 1.0 : 0.0;
 }
 float skinBox(vec3 o, vec3 d, vec3 b0, vec3 b1) { vec3 q = min(o - b0, b1 - o); float dp = min(q.x, min(q.y, q.z)); return dp > 0.0 && dp < 0.0031 ? 0.0 : ampBox(o, d, b0, b1); }   /* 형 12/14 'TAPE 1 귀퉁이 조명이 말이 안 돼': 둥근 모서리 면은 기기 상자 안쪽(최대 3.5mm)에 있어 상자에 가린 걸로 잘못 계산돼 띠처럼 어두웠음 → 상자 겉 3mm 안쪽의 겉면은 제 상자에 안 가림 */
+float skinBox2(vec3 o, vec3 d, vec3 b0, vec3 b1) { vec3 q = min(o - b0, b1 - o); return min(q.x, min(q.y, q.z)) > 0.0 ? 0.0 : ampBox(o, d, b0, b1); }   /* 스피커: 그 상자 안은 전부 스피커 제 겉면 → 제 상자에 안 가림 (형 12/14 무드 방 스피커 3 둥근 모서리) */
 float rectD(vec2 p, vec2 b0, vec2 b1) { vec2 q = abs(p - (b0 + b1) * 0.5) - (b1 - b0) * 0.5; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); }   /* 바닥 점에서 기기 바닥 사각형까지 거리 */
 /* 무드 불빛의 진짜 그림자 (형 12/12 '제일 중요한 암이랑 바늘이 그림자가 없어 붕 뜬 느낌'): 위에서 본 깊이 그림 하나. 처음엔 스탠드·관·바로 위 셋이었는데 암 그림자가 두 갈래, 옆면에 얼룩 → 하나만 (형 '두 갈래로 나누었넹'). 가리는 것이 가까우면 또렷하고 멀면 불빛 크기만큼 퍼짐. K = 가까운 끝, 먼 끝, 화각, 불빛 반지름(0 = 끔) */
 uniform sampler2D uLsT; uniform mat4 uLsV; uniform vec4 uLsK; uniform float uLsG;
@@ -123,7 +124,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   if (dot(uLampD.xyz, uLampD.xyz) > 0.0) { float c = dot(-lp * inversesqrt(d2), uLampD.xyz); sp = smoothstep(uLampD.w, 0.93, c); if (sp <= 0.0) return vec3(0.0); }   /* 책상 스탠드: 갓이 막아 앞쪽으로만 */
   if (uLampB.y > 0.0 && P.z < uLampF.x + 0.004) sp *= mix(1.0, smoothstep(uLampB.x, uLampB.y, length(P.xy - uLampL.xy)), uLampB.z);   /* 받침 그늘 */
   float jn = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), jm = fract(jn * 7.137 + 0.31);
-  for (int i = 0; i < 16; i++) { float gx = (float(i - (i / 4) * 4) + jn) / 4.0 - 0.5, gy = (float(i / 4) + jm) / 4.0 - 0.5; vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (gx * 2.0) : LC) + vec3(gx * 0.10, gy * 0.10, 0.0); vis += 1.0 - max(skinBox(o, L - o, uDeckB0, uDeckB1), skinBox(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자. 형 12/13 '바닥 그림자 이상해, 군데군데': 빛 점 4개 → 경계가 직선 4단 계단으로 끊겼음 → 4×4 = 16개 + 점마다 살짝 흩어서 부드럽게 번지게 */
+  for (int i = 0; i < 16; i++) { float gx = (float(i - (i / 4) * 4) + jn) / 4.0 - 0.5, gy = (float(i / 4) + jm) / 4.0 - 0.5; vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (gx * 2.0) : LC) + vec3(gx * 0.10, gy * 0.10, 0.0); vis += 1.0 - max(skinBox(o, L - o, uDeckB0, uDeckB1), skinBox2(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자. 형 12/13 '바닥 그림자 이상해, 군데군데': 빛 점 4개 → 경계가 직선 4단 계단으로 끊겼음 → 4×4 = 16개 + 점마다 살짝 흩어서 부드럽게 번지게 */
   vis *= sp / 16.0; if (vis <= 0.0) return vec3(0.0);
   return vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3((1.0 - gPic) * mix(0.008, 0.05, smoothstep(0.0048, 0.0075, max(diff.r, max(diff.g, diff.b))) * (1.0 - gBlk)))) /* 아주 검은 스탠드 몸통은 불빛 아래서도 검게 (형 12/12 'LP 기기 검은색에 가깝게'). 앰프 몸통(33)도 — 형 12/13 '앰프 블랙으로 바꿨는데 왜 또 돌아갔지': 스탠드를 키운 뒤 이 바닥값(0.05) 때문에 갈색으로 떴음 */, max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
 }
