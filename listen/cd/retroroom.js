@@ -90,7 +90,7 @@ export class RetroRoom {
   /* 그림자를 드리우는 것들 (스탠드·액자) — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-retro.glb — tools/tv-props-retro-blender.py): 놋쇠 스탠드·주름 갓 · 액자 넷 · 화병과 꽃 · 책. 갓·전구 불빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=9', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=12', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP);
     this.vase = []; if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || ''; if (/^(VaseGlass|Water)$/.test(nm)) { this.vase.push([me, PM, nm === 'Water']); continue; }   /* 형 12/14 '화병 너무 튀어, 투명': 유리로 — end()에서 맨 나중에 겹쳐 그림 */ if (/Brass|Gold/.test(nm)) mt.metal = 1;
       const em = /^Bulb$/.test(nm) ? [1.6 * k, 1.3 * k, 0.8 * k] : /Shade/.test(nm) ? [0.30 * k, 0.24 * k, 0.12 * k] : off;   /* 낮에도 갓 속 불빛이 은은히 */
