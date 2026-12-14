@@ -35,7 +35,7 @@ const ARTS = {
   palm: (x, w, h) => { x.fillStyle = '#2c3a2c'; x.fillRect(0, 0, w, h); x.strokeStyle = '#d9dfcf'; x.lineWidth = w * 0.02; x.beginPath(); x.moveTo(w * 0.5, 0); x.lineTo(w * 0.5, h); x.stroke(); for (let i = 0; i < 26; i++) { const y = h * (i / 26); for (const sd of [-1, 1]) { const g = x.createLinearGradient(w * 0.5, y, w * (0.5 + sd * 0.55), y + h * 0.10); g.addColorStop(0, '#5f7a52'); g.addColorStop(1, '#1d2a1d'); x.fillStyle = g; x.beginPath(); x.moveTo(w * 0.5, y); x.lineTo(w * (0.5 + sd * 0.6), y + h * 0.10); x.lineTo(w * (0.5 + sd * 0.6), y + h * 0.125); x.lineTo(w * 0.5, y + h * 0.028); x.fill(); } } },
 };
 
-const SUN = { d: [-0.74, -0.34, 0.58], c: [2.3, 2.12, 1.80] };   /* 형 12/14 '레트로도 같게': 라디오 햇살 거실 한낮 해 + 나뭇잎 그림자 (전: 오른쪽 앞, 창 무늬 없음) */
+const SUN = { d: [-0.50, -0.72, 0.48], c: [2.3, 2.12, 1.80] };   /* 형 12/14 '액자 그림자가 30cm': 해가 벽을 거의 스치듯 와서 그늘이 길게 늘어짐 → 앞쪽에서 오게 (전 d [-0.74, -0.34, 0.58]) */   /* 형 12/14 '레트로도 같게': 라디오 햇살 거실 한낮 해 + 나뭇잎 그림자 (전: 오른쪽 앞, 창 무늬 없음) */
 
 /* 꽃무늬 러그 (한 장): 0 바탕, 1 장미, 2 잎, 3 테두리 */
 function rug(layer) { return (x, w, h) => { x.fillStyle = x.strokeStyle = '#fff'; let s = 11; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647); const b = w * 0.05;
@@ -86,7 +86,7 @@ export class RetroRoom {
   /* 그림자를 드리우는 것들 (스탠드·액자) — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-retro.glb — tools/tv-props-retro-blender.py): 놋쇠 스탠드·주름 갓 · 액자 넷 · 화병과 꽃 · 책. 갓·전구 불빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=4', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=5', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP);
     if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || ''; if (/Brass|Gold/.test(nm)) mt.metal = 1;
       const em = /^Bulb$/.test(nm) ? [1.6 * k, 1.3 * k, 0.8 * k] : /Shade/.test(nm) ? [0.30 * k, 0.24 * k, 0.12 * k] : off;   /* 낮에도 갓 속 불빛이 은은히 */
@@ -99,7 +99,7 @@ export class RetroRoom {
   uni(u) { const gl = this.gl; if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000); }   /* 5 = 넓게 번지는 빛 한 줄기 (형 12/14, 전: 3 나뭇잎) */
   _tex() { const gl = this.gl; this.wp = new WallPaper(gl, this.WY, this.F); this.fp = new FloorPaper(gl, this.F); this.tex = {};
     const F = this.F;
-    const rx0 = -0.62, rx1 = 0.62, ry0 = -1.10, ry1 = -0.36, z = F + 0.0006; this.rq = quadVao(gl, [[[rx0, ry0, z], [0, 0]], [[rx1, ry0, z], [1, 0]], [[rx1, ry1, z], [1, 1]], [[rx0, ry1, z], [0, 1]]], [0, 0, 1]);   const TP = this.TP, ya = 0.34 - 0.026 + 0.008 - 0.0005;
+    const rx0 = -0.62, rx1 = 0.62, ry0 = -1.10, ry1 = -0.36, z = F + 0.0006; this.rq = quadVao(gl, [[[rx0, ry0, z], [0, 0]], [[rx1, ry0, z], [1, 0]], [[rx1, ry1, z], [1, 1]], [[rx0, ry1, z], [0, 1]]], [0, 0, 1]);   const TP = this.TP, ya = 0.34 - 0.016 + 0.006 - 0.0005;
     this.gal = GALLERY.map(([gx, gz, w, h, art]) => { const t = 0.011, p = Math.min(w, h) * 0.13, x0 = gx - w / 2 + t + p, x1 = gx + w / 2 - t - p, z0 = TP + gz - h / 2 + t + p, z1 = TP + gz + h / 2 - t - p, cw = 384, ch = Math.round(cw * (z1 - z0) / (x1 - x0));
       return [canvasTex(gl, cw, ch, ARTS[art], false), quadVao(gl, [[[x0, ya, z0], [0, 0]], [[x1, ya, z0], [1, 0]], [[x1, ya, z1], [1, 1]], [[x0, ya, z1], [0, 1]]], [0, -1, 0])]; }); }
   /* 방: 벽·바닥 + 벽지·러그 인쇄 (std 프로그램) */
