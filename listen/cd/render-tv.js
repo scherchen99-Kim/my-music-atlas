@@ -5,7 +5,7 @@ import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { VintageRoom } from './vintageroom.js?v=24';
 import { RetroRoom } from './retroroom.js?v=21';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy31';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy33';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -115,7 +115,7 @@ void mainK() {
   vec3 N = normalize(vN), c;
   if (uKind == 12) {                                  // 브라운관: 꺼지면 검은 회녹색 유리, 켜질 때 가로줄이 위아래로 펴짐, 채널 바꿀 때 눈발
     vec2 h = (uRect.zw - uRect.xy) * 0.5, ctr = (uRect.xy + uRect.zw) * 0.5, p = vec2(vO.x, vO.z) - ctr, s0 = p / h; vec2 q = vec2(p.x / (1.0 + uBow.x * (1.0 - min(s0.y * s0.y, 1.0))), p.y / (1.0 + uBow.y * (1.0 - min(s0.x * s0.x, 1.0)))); if (rr(q, h, uBow.x > 0.0 ? 0.0286 : 0.002) > 0.0012) discard; /* 형 12/14 '각진 거': 오려낸 끝이 경사면 끝과 딱 맞아 사이로 계단·흰 점선 → 유리를 1.2mm 더 남겨 경사면 밑으로 숨김 */ p = q;   // 테두리 선이 바깥으로 휜 화면
-    vec2 uv = p / h; vec3 glass = vec3(0.075, 0.085, 0.080); /* 꺼진 브라운관: 회녹색 */
+    vec2 uv = p / h; vec3 glass = vec3(0.030, 0.036, 0.034); /* 형 12/14 '화면 더 까맣게' */ /* 꺼진 브라운관: 회녹색 */
     float boot = 0.0; if (uBoot > 0.0) { float open = clamp((uBoot - 0.25) / 0.75, 0.0, 1.0), wide = clamp(uBoot / 0.25, 0.0, 1.0); boot = (1.0 - smoothstep(0.0, 0.02 + open, abs(uv.y))) * (1.0 - smoothstep(wide * 0.98, wide, abs(uv.x))) * (1.6 - open * 0.6); }
     float sn = 0.0; if (uSnow > 0.0) { vec2 q = floor(gl_FragCoord.xy / 2.0); sn = hash(q + floor(uTime * 60.0) * 13.1) * uSnow; sn *= 0.75 + 0.25 * sin(uv.y * 240.0 + uTime * 40.0); }
     float vig = 1.0 - 0.45 * dot(uv * uv, vec2(0.6, 0.8));
@@ -126,7 +126,7 @@ void mainK() {
       bars *= uTest * (0.92 + 0.08 * sin(gl_FragCoord.y * 3.14159)); }
     bars = mix(bars, vec3(dot(bars, vec3(0.333))), 0.35) * 0.55;   // 화면조정 색 덜 세게 (형 2026-12-06: 너무 쎄)
     float icon = 0.0; if (uIcon > 0.0) { vec2 a = p / h.y; float d = length(a); icon = 1.0 - smoothstep(0.012, 0.022, abs(d - 0.32)); float x = a.x, tri = smoothstep(0.0, 0.012, x + 0.09) * smoothstep(0.0, 0.012, 0.14 * (0.16 - x) / 0.25 - abs(a.y)); icon = max(icon, tri) * uIcon; }   // TV 2: 화면이 곧 재생 단추 (형 2026-12-06)
-    gCoat = 0.9; c = shade(vP, N, glass, 0.08, 0.0, 1.0) + vec3(0.85, 0.92, 1.0) * (sn * 0.55 + boot) * vig + bars * 1.15 * vig + vec3(icon * 0.3);
+    gCoat = 0.5; vec2 hp = (uv - vec2(-0.32, 0.40)) * vec2(1.2, 1.7); float rim = smoothstep(0.55, 1.05, max(abs(uv.x), abs(uv.y))); c = shade(vP, N, glass, 0.08, 0.0, 1.0) * (1.0 - 0.45 * rim) + vec3(0.80, 0.86, 0.90) * 0.045 * exp(-dot(hp, hp) * 2.2) * (1.0 - uDark * 0.7)   /* 형 12/14 '볼록한 느낌의 은은한 빛 퍼짐': 왼쪽 위로 부드럽게 번진 빛 + 가장자리로 갈수록 어둡게 */ + vec3(0.85, 0.92, 1.0) * (sn * 0.55 + boot) * vig + bars * 1.15 * vig + vec3(icon * 0.3);
     /* 가짜 반사·덧칠 뺌 (형 2026-11-30): 유리 모양이 진짜로 둥글고, 빛은 장면 조명만 */
     o = vec4(tone(c), 1.0); return;
   }
@@ -213,14 +213,14 @@ export class TvRenderer {
     if (this._rings) { this._upload(this.tex.ch, this._rings[0]); this._upload(this.tex.vol, this._rings[1]); this._upload(this.tex.bl, this._blLabel); this._rings = null; }
     const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.13], el: Math.min(st.el, 1.5) }); /* TV: 각도 버튼 그대로 (형 2026-11-30) */ this.cam = cam;
-    const silver = [0.62, 0.62, 0.64], F = TV_FIN[st.finish] || TV_FIN.red, off = [0, 0, 0], amb = [0.35, 0.9], blk = [0.025, 0.025, 0.027], chrome = [0.92, 0.92, 0.94];
+    const silver = [0.62, 0.62, 0.64], F = TV_FIN[st.finish] || TV_FIN.red, off = [0, 0, 0], amb = [0.35, 0.9], blk = [0.025, 0.025, 0.027], chrome = [0.92, 0.92, 0.94]; const dialC = [0.42, 0.37, 0.28], dialE = [0.25, 0.12];   /* 형 12/14 '채널 부분 허연 거 그림자·입체': 검은 판이 방 주변광(0.9)에 떠서 허옇고 납작 → 크림색 판 + 주변광 줄여 해·그늘이 보이게 */
     const DW = this.DW, dialM = (p, a) => G.chain(G.T(p[0], FY + DW - 0.0025, p[1]), FACE, G.Rz(a)), nch = st.nch || 10;
     const chA = TvRenderer.dialA(st.ch || 0, nch), volA = TvRenderer.dialA(Math.round((st.vol ?? 0.5) * 10), 11, Math.PI * 5 / 3, Math.PI / 6); /* 볼륨: 0 = 6시 → 10 = 4시 (형 2026-12-01) */ /* 볼륨: 0 = 6시 바로 옆, 5 = 12시 (형 2026-12-01) */
     const items = [
       ...(window.__shotBare || st.vint > 0 ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */
       [m.body, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2], [m.hood, I, F.col, F.rough, F.metal, F.mode, F.col.map((v) => v * (F.emis || 0)), F.e2] /* 몸통과 한 덩어리: 같은 색·같은 재질 */, [m.panel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]],
       [m.bezel, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.funnel, I, blk, 1.0, 0, 0, off, [0.0, 0.15]], /* 무광: 아래 경사면 반사가 화면 감상에 방해 (형 2026-11-30) */ /* 경사면 = 앞판과 한 몸 (같은 검은 플라스틱·같은 재질, 형 2026-11-30) */ [m.spkHoles, I, [0.11, 0.11, 0.115], 0.8, 0, 0, off, [0.0, 1.0]], /* 판 없이 검은 앞판에 구멍만 (형 2026-11-30: 구멍은 살짝 밝게) */
-      [m.dialFace, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.dialWall, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.dialFloor, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.plate, G.chain(G.T(T.CH[0], FY + DW, T.CH[1]), FACE), [0.035, 0.035, 0.037], 0.3, 0, 0, off, amb], [m.plateV, G.chain(G.T(T.VOL[0], FY + DW, T.VOL[1]), FACE), [0.035, 0.035, 0.037], 0.3, 0, 0, off, amb], /* 숫자판: 검은 바탕 · 흰 숫자 (형 참고 사진) */ /* 다이얼 판: 무광 은색 (숫자가 보이게) */
+      [m.dialFace, I, blk, 0.55, 0, 0, off, [0.2, 0.3]], [m.dialWall, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.dialFloor, I, blk, 0.7, 0, 0, off, [0.1, 0.2]], [m.plate, G.chain(G.T(T.CH[0], FY + DW, T.CH[1]), FACE), dialC, 0.5, 0, 0, off, dialE], [m.plateV, G.chain(G.T(T.VOL[0], FY + DW, T.VOL[1]), FACE), dialC, 0.5, 0, 0, off, dialE], /* 숫자판: 검은 바탕 · 흰 숫자 (형 참고 사진) */ /* 다이얼 판: 무광 은색 (숫자가 보이게) */
       [m.knob, dialM(T.CH, chA), chrome, 0.22, 0.75, 1, off, [0.6, 0.6]], [m.wing, dialM(T.CH, chA), chrome, 0.22, 0.75, 0, off, [0.6, 0.6]],
       [m.knob, dialM(T.VOL, volA), chrome, 0.22, 0.75, 1, off, [0.6, 0.6]], [m.wing, dialM(T.VOL, volA), chrome, 0.22, 0.75, 0, off, [0.6, 0.6]], /* 크롬 날개 노브 (위아래 같은 크기, 형 2026-11-30: 플라스틱처럼 보임 → 크롬) */
       ...T.BTN.map((b, i) => [m.btn, G.chain(G.T(b[0], FY - 0.0003 + (st.press === i ? 0.002 : 0), b[1]), FACE), i === 0 ? [0.5, 0.05, 0.04] : [0.45, 0.45, 0.46], 0.4, 0, 0, i === 0 && st.on ? [0.6, 0.05, 0.03] : off, amb]),

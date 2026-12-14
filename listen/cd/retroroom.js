@@ -39,6 +39,7 @@ const ARTS = {
 function shag(layer) { return (x, w, h) => { let sd = layer ? 91 : 37; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647), cx = w / 2, cy = h / 2, rad = w * 0.47; x.strokeStyle = '#fff'; x.lineCap = 'round';
   for (let k = 0; k < 26000; k++) { const a = R() * 6.2832, rr = Math.sqrt(R()) * rad * 1.02, px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr, an = R() * 6.2832, L = w * (0.006 + R() * 0.012); if (rr > rad * 0.985 && R() < 0.5) continue;
     x.globalAlpha = layer ? 0.10 + R() * 0.25 : 0.12 + R() * 0.35; x.lineWidth = w * (layer ? 0.0028 : 0.0018); x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(an) * L, py + Math.sin(an) * L); x.stroke(); } x.globalAlpha = 1; }; }
+const NOFLOWER = true;   /* 형 12/14 '튤립 빼자': 유리병·튤립 숨김 (모델은 glb에 남김, false면 다시 보임) */
 const SUN = { d: [-0.50, -0.72, 0.48], c: [2.3, 2.12, 1.80] };   /* 형 12/14 '액자 그림자가 30cm': 해가 벽을 거의 스치듯 와서 그늘이 길게 늘어짐 → 앞쪽에서 오게 (전 d [-0.74, -0.34, 0.58]) */   /* 형 12/14 '레트로도 같게': 라디오 햇살 거실 한낮 해 + 나뭇잎 그림자 (전: 오른쪽 앞, 창 무늬 없음) */
 
 /* 꽃무늬 러그 (한 장): 0 바탕, 1 장미, 2 잎, 3 테두리 */
@@ -86,15 +87,15 @@ export class RetroRoom {
     this.tex = null; this.lvp = null; }
   begin(st, baseLvp) { const k = Math.max(0, Math.min(1, st.vint || 0)), l = Math.hypot(...SUN.d), SD = SUN.d.map((x) => x / l);
     if (!this.lvp) { const c0 = [0, 0.0, this.TP + 0.05], eye = c0.map((v, i) => v + SD[i] * 1.6); this.lvp = G.mul(G.ortho(-1.0, 1.0, -1.0, 1.0, 0.2, 3.2), G.lookAt(eye, c0).m); }
-    this.wi = wallIx(st.vwall, 'sage'); this.fi = pick(FLOORS, st.vfloor, 'walnut'); this.ri = pick(RUGS, st.vrug, 'shag') /* 형 12/14 '카페트 색상도 통일': 초록 벽 + 크림·검정 (참고 사진 쿠션) */; this.k = k; this.SD = SD; this.on = k > 0 && !window.__shotBare; return k > 0 ? this.lvp : baseLvp; }
+    this.wi = wallIx(st.vwall, 'sage'); this.fi = pick(FLOORS, st.vfloor, 'walnut'); this.ri = pick(RUGS, st.vrug, 'gcheck') /* 형 12/14 '카페트 색상도 통일': 초록 벽 + 크림·검정 (참고 사진 쿠션) */; this.k = k; this.SD = SD; this.on = k > 0 && !window.__shotBare; return k > 0 ? this.lvp : baseLvp; }
   /* 그림자를 드리우는 것들 (스탠드·액자) — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-retro.glb — tools/tv-props-retro-blender.py): 놋쇠 스탠드·주름 갓 · 액자 넷 · 화병과 꽃 · 책. 갓·전구 불빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=12', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-retro.glb?v=14', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP);
-    this.vase = []; if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || ''; if (/^(VaseGlass|Water)$/.test(nm)) { this.vase.push([me, PM, nm === 'Water']); continue; }   /* 형 12/14 '화병 너무 튀어, 투명': 유리로 — end()에서 맨 나중에 겹쳐 그림 */ if (/Brass|Gold/.test(nm)) mt.metal = 1;
+    this.vase = []; if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || ''; if (NOFLOWER && /^(VaseGlass|Water|FlowerStem|Leaf)$|^Bloom/.test(nm)) continue; if (/^(VaseGlass|Water)$/.test(nm)) { this.vase.push([me, PM, nm === 'Water']); continue; }   /* 형 12/14 '화병 너무 튀어, 투명': 유리로 — end()에서 맨 나중에 겹쳐 그림 */ if (/Brass|Gold|Chrome/.test(nm)) mt.metal = 1;
       const em = /^Bulb$/.test(nm) ? [1.6 * k, 1.3 * k, 0.8 * k] : /Shade/.test(nm) ? [0.30 * k, 0.24 * k, 0.12 * k] : off;   /* 낮에도 갓 속 불빛이 은은히 */
-      items.push([me, PM, mt.col.slice(0, 3), mt.rough, mt.metal, 0, em, mt.metal > 0.5 ? null : /^Ceramic$/.test(nm) ? [1.0, 0.08] : /FrameGlass/.test(nm) ? [1.0, 0.03] : /Bloom|Leaf|FlowerStem/.test(nm) ? [0, 0.9] : [0, 0.4]]); } }
+      items.push([me, PM, mt.col.slice(0, 3), mt.rough, mt.metal, 0, em, mt.metal > 0.5 ? null : /^Ceramic$/.test(nm) ? [1.0, 0.08] : /FrameGlass/.test(nm) ? [1.0, 0.03] : /ClockCream/.test(nm) ? [0.8, 0.06]: /Bloom|Leaf|FlowerStem/.test(nm) ? [0, 0.9] : [0, 0.4]]); } }
   /* 수납장 (나무 결: 원목 모드) — 방과 같이 그림 */
   _sideboard(gl, u, off) { const s = this.sb, teak = [0.46, 0.20, 0.085], I = G.ident(); gl.uniform1f(u.uMetal, 0);
     for (const [mesh, M, col, ro, mode] of [[s.top, I, teak, 0.35, 40], [s.body, I, teak, 0.45, 40], [s.seam, I, [0.05, 0.03, 0.02], 0.9, 0], [s.pull, I, [0.52, 0.24, 0.10], 0.4, 40], [s.rail, I, teak, 0.45, 40], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), teak, 0.4, 40])]) {

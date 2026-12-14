@@ -39,7 +39,7 @@ float contactK(vec3 P) { if (abs(P.z - uCtZ) > 0.004) return 1.0; float k = 1.0;
 #define SUNC uSunC
 float gHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float gNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gHash(i), gHash(i + vec2(1, 0)), f.x), mix(gHash(i + vec2(0, 1)), gHash(i + vec2(1, 1)), f.x), f.y); }
-float gobo(vec3 P) { vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (-0.95 - P.x) / L.x; if (t <= 0.0) return 1.0; vec3 Q = P + L * t;
+float gobo(vec3 P) { vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (-0.95 - P.x) / L.x; if (t <= 0.0) return 0.0; vec3 Q = P + L * t;   /* 형 12/14 '이거 언제 고침': 창 면보다 바깥(왼쪽 벽·그 앞 바닥)이 햇빛 다 받아 경계가 칼같이 갈렸음 → 창 밖은 햇빛 없음 */
   float ty = uGobo.x; vec2 w = vec2(Q.y, Q.z), lo = vec2(-1.05, -0.02), hi = vec2(0.30, 1.05); float b = (ty > 3.5 ? 0.03 : 0.002) + (ty > 3.5 ? 0.06 : 0.010) * t;
   if (ty > 4.5) { float bb = 0.07 + 0.14 * t; return smoothstep(lo.x - bb, lo.x + bb, w.x) * smoothstep(hi.x + bb, hi.x - bb, w.x) * smoothstep(lo.y - bb, lo.y + bb, w.y) * smoothstep(hi.y + bb, hi.y - bb, w.y); }   /* 5 = 큰 창 하나로 넓게 번지는 빛만 (형 12/14 '라디오처럼 자잘하게 말고 심플하게 빛 들어온다는 느낌') */
   float inW = smoothstep(lo.x - b, lo.x + b, w.x) * smoothstep(hi.x + b, hi.x - b, w.x) * smoothstep(lo.y - b, lo.y + b, w.y) * smoothstep(hi.y + b, hi.y - b, w.y);
@@ -194,7 +194,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   }
   if (gCoat > 0.0) {                                  // 투명 코팅 한 겹: 또렷한 조명 반사와 모서리 반짝임
     float Fc = 0.04 + 0.96 * pow(1.0 - nv, 5.0);
-    vec3 coat = uDay.w > 0.0 ? brdf(N, V, uDay.xyz, vec3(0.04), vec3(0.0), 0.035) * SUNC * 3.0 * sh * gobo(P) * uDay.w + env(reflect(-V, N), 0.05) * Fc * ao   /* 형 12/14 '테두리 시커먼 선': 햇살 거실 코팅에 방 반사가 빠져 있어 비스듬한 가장자리가 까맣게 됨 → 밝은 방이 비치게 */   /* 형 12/14 '도자기라 반사·역광': 햇살 거실에선 코팅이 해(창)를 또렷이 비춤 */
+    vec3 coat = uDay.w > 0.0 ? brdf(N, V, uDay.xyz, vec3(0.04), vec3(0.0), 0.035) * SUNC * 3.0 * sh * gobo(P) * uDay.w + env(reflect(-V, N), 0.05) * Fc * ao * mix(0.35, 1.0, smoothstep(-0.3, 0.3, dot(N, uDay.xyz)))   /* 형 12/14 'TV 옆면 그림자 져야 하는데 밝아': 창을 등진 면은 방 반사도 줄임 */   /* 형 12/14 '테두리 시커먼 선': 햇살 거실 코팅에 방 반사가 빠져 있어 비스듬한 가장자리가 까맣게 됨 → 밝은 방이 비치게 */   /* 형 12/14 '도자기라 반사·역광': 햇살 거실에선 코팅이 해(창)를 또렷이 비춤 */
               : brdf(N, V, L1, vec3(0.04), vec3(0.0), 0.09) * KEYC * sh * mix(pool(P), 1.0, gFlat) * (1.0 - 0.85 * gFlat) + brdf(N, V, L3, vec3(0.04), vec3(0.0), 0.12) * RIMC * roomK()
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
