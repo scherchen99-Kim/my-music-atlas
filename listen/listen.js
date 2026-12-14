@@ -20,7 +20,7 @@ import { TvRenderer, TV } from './cd/render-tv.js?v=t111m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
-import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=3';
+import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './settings.js?v=67'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=127'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';

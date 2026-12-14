@@ -40,5 +40,5 @@ export function genCrackle(sr, secs, lv, seed) {
   return [L.subarray(0, N - X), Rr.subarray(0, N - X)];
 }
 /* 형 12/14 '쏴 하는 소리만 없어도 될 것 같은데': 쏴(바탕 잡음) 없앰 — 타닥 소리만 */
-export const CRACKLE_SOFT = { hiss: 0, rumble: 1.0, rate: 18, crk: 1.0, tick: 0.6, big: 0.06 };
+export const CRACKLE_SOFT = { hiss: 0, rumble: 0.5, rate: 5, crk: 0.7, tick: 0.25, big: 0.02 };   /* 형 12/14 "튀는 소리 너무 많음": 타닥 18→5번/초, 크기 0.7, 큰 튐·한 바퀴 틱 줄임 */
 export const CRACKLE_CLASSIC = { hiss: 0, rumble: 1.3, rate: 45, crk: 1.6, tick: 1.0, big: 0.15 };
