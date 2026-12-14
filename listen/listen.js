@@ -21,7 +21,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v26m';
 import { TvOverlay } from './tv/overlay.js?v=t19';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=1';
-import './settings.js?v=65'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=67'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=127'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -2659,6 +2659,9 @@ function pop() {
   s.connect(f); f.connect(g); g.connect(ac.destination); s.start(t);
   if (Math.random() < 0.3) setTimeout(() => { if (sndMode === 'vinyl') pop(); }, 1800 + Math.random() * 1800); // 한 바퀴쯤 뒤 같은 자국이 한 번 더
 }
+let crkLv = 50; try { const v = localStorage.getItem('apCrkLv'); if (v !== null && !isNaN(+v)) crkLv = Math.max(0, Math.min(100, +v)); } catch (e) {}
+function crkGain() { return crkLv <= 0 ? 0 : 4 * Math.pow(10, (crkLv - 50) / 50 * 0.6); }   /* 판 잡음 크기: 0 = 없음, 50 = 기본, 100 = 4배쯤 — 귀는 배수로 느껴서 밀대도 배수로 */
+window.__apCrkSet = (v) => { crkLv = Math.max(0, Math.min(100, +v || 0)); try { localStorage.setItem('apCrkLv', String(crkLv)); } catch (e) {} };   /* 설정 › 소리 › 잡음 크기 밀대가 부름 */
 function setSnd(m) { sndMode = PHONE ? 'orig' : m === 'vinyl' ? 'vinyl' : 'orig'; try { localStorage.setItem('alListenSound', sndMode); } catch (e) {}
   document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode)); if (sndMode === 'vinyl') audio(); }
 // LP / CD 고르기
@@ -2708,7 +2711,7 @@ function soundTick() { if (MINI || deck !== 'lp') return;
   if (sndMode === 'vinyl' && AC && !AM) { /* Apple Music 곡엔 LP 잡음·바늘 소리 안 얹음 (형 2026-12-07, 약관 확인 전) */
     if (down && !wasDown) blip('drop'); else if (!down && wasDown) blip('lift');
     const nowMs = Date.now(); if (!down || (S.spd || 0) < 0.8) nextPop = 0; else if (!nextPop) nextPop = nowMs + 3000 + Math.random() * 9000; else if (nowMs > nextPop) { pop(); nextPop = nowMs + 3000 + Math.random() * 14000; }
-    if (noiseG) noiseG.gain.setTargetAtTime(down ? 4 * Math.min(1, S.spd || 0) : 0, AC.currentTime, 0.05);   /* 들려 준 시험 파일(×4)과 같은 크기 */
+    if (noiseG) noiseG.gain.setTargetAtTime(down ? crkGain() * Math.min(1, S.spd || 0) : 0, AC.currentTime, 0.05);   /* 크기는 VINYL 옆 밀대 (형 12/14) */
   } else if (noiseG && AC) noiseG.gain.setTargetAtTime(0, AC.currentTime, 0.05);
   wasDown = down;
 }
