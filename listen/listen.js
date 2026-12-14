@@ -2703,6 +2703,7 @@ if (!PHONE && !MINI && $('mdl')) { /* 데스크탑 (형 2026-12-03): 윗줄은 �
 for (const id of ['deck', 'mdl']) if ($(id)) $(id).addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b || b.closest('#one')) return; e.stopPropagation(); // 기기 섬 (형 2026-11-29): LP(1·2) · CD · TAPE · (아이폰) 표지
   if (b.id === 'dcov') { try { localStorage.setItem('atlasDeckMode', 'cover'); AP() && AP().postMessage({ alDeckCover: true }, O); } catch (x) {} return; }
   if (b.dataset.vm) { setTvModel(+b.dataset.vm); setDeck('tv'); if (!PHONE && !view) camT = TV_FREE; /* 데스크탑: TV 1↔2 바꾸면 그 모델 정면으로 */ } else if (b.dataset.tm) { const ch = deck === 'tape' && tapeModel !== +b.dataset.tm; setTapeModel(+b.dataset.tm); setDeck('tape'); if (ch) tapeIntro(); /* 모델 바꿔도 시작 장면 */ } else if (b.dataset.cm) { setCdModel(+b.dataset.cm); setDeck('cd'); } else if (b.dataset.m) { setModel(b.dataset.m); setDeck('lp'); } else if (b.dataset.d) setDeck(b.dataset.d);
+  if (!PHONE && !view) setView('free');   /* 형 12/14 'CD3에서 고정 눌렀더니 CD 3개가 같은 각도': 모델 바꾸면 보던 각도를 그대로 끌고 가던 것 → 그 모델의 고정 각도(없으면 처음 각도)로 */
   try { localStorage.setItem('atlasDeckMode', deck); } catch (x) {} });
 $('snd').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) setSnd(b.dataset.m); });
 document.querySelectorAll('#snd button').forEach((b) => b.classList.toggle('on', b.dataset.m === sndMode));
