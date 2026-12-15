@@ -14,7 +14,7 @@ export const POPS = {
   corner: { back: [0.56, 0.13, 0.03], side: [0.86, 0.62, 0.18], floor: [0.56, 0.13, 0.03], fr: 0.85, plinth: [0.86, 0.62, 0.18], lamp: [0.86, 0.80, 0.70], clr: [0.76, 0.42, 0.20] },
   mint: { back: [0.18, 0.52, 0.42], side: [0.24, 0.58, 0.48], floor: [0.18, 0.52, 0.42], fr: 0.85, plinth: [0.64, 0.64, 0.62], lamp: [0.88, 0.88, 0.86], clr: [0.46, 0.72, 0.64] },
 };
-export const POP0 = 'duo';
+export const POP0 = 'lichen';
 /* 스피커 앞판: 네모에 둥근 구멍 + 구멍 안쪽 벽(깊이 dp) + 옆·위 두께 — 우퍼가 안으로 들어가 앉게 (형 12/16 '우퍼는 들어간 것처럼') */
 function frontPlate(h, zc, r, dp, n = 96, sides = true) { const v = [], P = (x, y, z, nx, ny, nz) => v.push(x, y, z, nx, ny, nz), y0 = -h;
   for (let i = 0; i < n; i++) { const a0 = i / n * 2 * Math.PI, a1 = (i + 1) / n * 2 * Math.PI, C = (a) => [r * Math.cos(a), r * Math.sin(a)], Q = (a) => { const c = Math.cos(a), s = Math.sin(a), k = h / Math.max(Math.abs(c), Math.abs(s)); return [c * k, s * k]; };

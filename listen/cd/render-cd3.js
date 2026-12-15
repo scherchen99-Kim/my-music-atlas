@@ -2,7 +2,7 @@
 // 앞면: 왼쪽 표시창 · 단추 넷(◀◀ ▶❚❚ ■ ▶▶) · 전원. 오른쪽 옆면 볼륨 단추·헤드폰 구멍. 상표·모델명 없음.
 // 판 그림·표시창·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2와 같은 방식).
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=37';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
@@ -73,7 +73,7 @@ const sideX = (y) => T.A * Math.max(0, 1 - Math.abs(y / T.B) ** T.N) ** (1 / T.N
 
 export class Cd3Renderer {
   constructor(base, cd1) {
-    this.base = base; this.cd1 = cd1; const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = -T.B, { BOTTOM: B0, MID, TOP, WELL, RIM, WIN } = T;
+    this.base = base; this.cd1 = cd1; this.popR = new PopRoom(base.gl, T.FLOOR, { fx: T.A, fy: T.B });   /* 형 12/16 CD 2·3도 컬러 방 */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = -T.B, { BOTTOM: B0, MID, TOP, WELL, RIM, WIN } = T;
     this.KNOB_R = T.KNOB_R; this.BTN_W = T.BTN_W;
     const btn = L([[0, 0], [T.BTN_R, 0], [T.BTN_R, 0.0018], [T.BTN_R - 0.0006, 0.0024], [0, 0.0025]], 40);
     const kx = sideX(T.KNOB[0]) - T.KNOB_R + 0.0030, /* 형 2026-12-07: 휠은 축이 앞뒤 — 테두리만 옆면 밖으로 3mm */ jx = sideX(T.JACK[0]);
@@ -205,8 +205,9 @@ export class Cd3Renderer {
     const spin = G.chain(G.T(0, 0, WELL + 0.0068 + (st.discUp || 0)), G.Rz(-(st.spin || 0)), S3(T.DISC_S));
     const VM = (k) => { const [y, z] = T.VOL[k]; return G.T(sideX(y) - 0.0004 - (st.press === 5 + k ? 0.0010 : 0), y, z); };
     const P = (i) => { const [x, z] = T.BTN[i]; return G.chain(G.T(x, surfY(x) + 0.0006, z), FACE, G.T(0, 0, i === st.press ? -0.0012 : 0)); };
+    const LVP = this.popR.begin(st, (st.amp && this.base.lvpAt ? this.base.lvpAt(0.10) : this.base.lvp)), POP = this.popR.on;   /* 컬러 방 */
     const items = [
-      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), [m.feet, I, DARK, 0.7, 0, 0, off],
+      ...(window.__shotBare || POP ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), [m.feet, I, DARK, 0.7, 0, 0, off],
       [m.shell, I, ...SH], [m.seam, I, [0.006, 0.006, 0.007], 0.8, 0, 0, off], [m.well, I, ...SH], [m.wfloor, I, ...SH], [m.plate, I, [0.88, 0.87, 0.84], 0.45, 0, 0, off, [0.3, 1.2]], [m.hub, I, [0.90, 0.89, 0.86], 0.4, 0, 0, off, [0.3, 1.2]], [m.hubPins, I, ORG, 0.35, 0, 0, off, [0.4, 1.2]],
       ...(() => { // 픽업 (CD 1 것을 판 크기 비율로)
         const C1 = cd.CD, [dx, dy] = C1.D, k = T.DISC_S, zf = C1.BODY_TOP + 0.0002, MM = G.chain(G.T(0, 0, WELL + 0.0004), S3(k), G.T(-dx, -dy, -zf));
@@ -225,20 +226,20 @@ export class Cd3Renderer {
       [cd.m.edge, spin, [0.55, 0.56, 0.58], 0.2, 1, 0, off],
     ];
     const toon = +(st.toon || 0);
-    const LV = st.amp && base.lvpAt ? base.lvpAt(0.10) : base.lvp;   /* 무드: 그림자 지도를 오른쪽으로 옮겨 헤드폰 그림자가 끝에서 안 잘리게 */
+    const LV = LVP;   /* 무드: 그림자 지도를 오른쪽으로 옮겨 헤드폰 그림자가 끝에서 안 잘리게 */
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LV);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     const CX = st.amp ? [-0.182, -0.030] /* 케이스는 CD보다 살짝 뒤 */ : -0.20;
-    base.roomFor(items, st, { key: 'cd3', fz: T.FLOOR, box: [-T.A, -T.B, T.BOTTOM, T.A, T.B, T.TOP], noAmp: true, noSpk: true, lk: 0.72, lx: -0.005, ly: 0.085 /* 형 12/12 '스탠드 20% 줄이고 뒤로, CD가 주인공' */ });   /* 무드: 휴대용이라 스탠드 + 케이스만 (형 12/12) */
+    base.roomFor(items, POP ? { ...st, amp: 0 } : st, { key: 'cd3', fz: T.FLOOR, box: [-T.A, -T.B, T.BOTTOM, T.A, T.B, T.TOP], noAmp: true, noSpk: true, lk: 0.72, lx: -0.005, ly: 0.085 /* 형 12/12 '스탠드 20% 줄이고 뒤로, CD가 주인공' */ });   /* 무드: 휴대용이라 스탠드 + 케이스만 (형 12/12) */
     if (st.amp && base._lampP && !(st.amp.ph && base.canvas.clientWidth < base.canvas.clientHeight)) items.push(...this._hpItems()); /* 형 12/13 '헤드폰이 안 보이고 선만 보여': 아이폰 세로 무드에선 헤드폰·선 빼기 (화면 밖이라) */   /* 헤드폰 (형 12/12) */
     items.push(...cd.caseItems(st, CX, T.FLOOR, cd.CD.R * T.DISC_S / 0.060));
-    for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin]]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], ...this.popR.shadowItems()]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); if (POP) this.popR.clear(); else gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LV); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LV); this.popR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0); base.roomTex(u, st); if (st.amp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, base.woodTex('walnut')); gl.activeTexture(gl.TEXTURE0); } gl.uniform4f(u.uFoot, 0, 0, T.A, T.B);
     gl.uniform1f(u.uWoodOn, 0); gl.activeTexture(gl.TEXTURE3);
     if (st.mono) monoItems(items, st.mono, m.floor, [m.shell, m.well, m.wfloor], []);
@@ -246,6 +247,7 @@ export class Cd3Renderer {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
+    if (POP) (this.popR.dev = { c: SH[0], r: SH[1], m: SH[2] }, this.popR.cs = st.cdCase !== 'digipak' && cd.caseItems(st, CX, T.FLOOR, cd.CD.R * T.DISC_S / 0.060).length ? { x: CX.length ? CX[0] : CX, y: CX.length ? CX[1] : -0.03, k: cd.CD.R * T.DISC_S / 0.060 } : null, this.popR.draw(u, off));   /* 컬러 방 */
     // 판 그림 · 표시창 · 기호 (CD 1 셰이더)
     const pu = cd.prog.u; gl.useProgram(cd.prog.p); common(pu); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
     if ((st.discUp || 0) < 0.6) { gl.bindTexture(gl.TEXTURE_2D, cd.tex.art); gl.uniform1i(pu.uKind, 0); gl.uniform1i(pu.uPr, cd.prCode); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepPr ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]); gl.uniform1f(pu.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(pu.uM, false, spin); gl.bindVertexArray(cd.m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, cd.m.disc.count); }
@@ -276,6 +278,7 @@ export class Cd3Renderer {
         gl.uniform3fv(u.uCol, [0.55, 0.56, 0.58]); gl.uniform3fv(u.uEmis, dk ? [0.014, 0.014, 0.015] : [0.024, 0.024, 0.026]); gl.uniform1f(u.uRough, 0.06); gl.uniform1f(u.uCoat, 1.0);
         gl.blendColor(0, 0, 0, dk ? 0.26 : 0.33); /* 형 2026-12-07: 더 가늘고 약하게 */ gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); gl.bindVertexArray(m.lidEdge.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lidEdge.count); }
       gl.depthMask(true); gl.disable(gl.BLEND); }
+    this.popR.end([base.std, cd.prog]);
     if (toon) { const OL = [...items.filter((it) => it[0] !== m.floor).map((it) => [it[0], it[1], 0, null, 0, false, null, it[0] === m.btn, it[0] === m.shell]), [cd.m.disc, spin, 1], [m.lidOut, lidM]]; base.outline(OL, cam.vp, toon); }
   }
 }
