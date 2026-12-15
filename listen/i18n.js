@@ -94,7 +94,7 @@ const D = {
   'Smart light': ['스마트 조명', 'スマート照明', '智能灯光', 'Luz inteligente'],
   'Speaker colour': ['스피커 색상', 'スピーカーの色', '音箱颜色', 'Color de los altavoces'],
   'Wood': ['나무', '木目', '木纹', 'Madera'],
-  'Lamp colour': ['조명 색상', '照明の色', '灯光颜色', 'Color de la lámpara'],
+  'Lamp colour': ['조명 색상', '照明の色', '灯光颜色', 'Color de la lámpara'], 'Room colour': ['방 색상', '部屋の色', '房间颜色', 'Color de la sala'],
   'Mood': ['무드', 'ムード', '氛围', 'Ambiente'],
   'Record colour': ["판 색상", "レコードの色", "唱片颜色", "Color del disco"],
   'Yellow': ['노랑', '黄', '黄色', 'Amarillo'], 'Off': ["끔", "オフ", "关", "Desactivado"], 'Set one colour for everything': ['한 색으로 통일', '一色にそろえる', '统一为一种颜色', 'Un solo color para todo'],
