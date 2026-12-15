@@ -9,7 +9,7 @@ import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } f
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an125';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p46';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k72';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k73';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
 import { CdRenderer, CD } from './cd/render-cd.js?v=cs111';
 import { POPS } from './cd/poproom.js?v=41';
