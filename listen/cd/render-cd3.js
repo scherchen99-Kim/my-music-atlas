@@ -2,7 +2,7 @@
 // 앞면: 왼쪽 표시창 · 단추 넷(◀◀ ▶❚❚ ■ ▶▶) · 전원. 오른쪽 옆면 볼륨 단추·헤드폰 구멍. 상표·모델명 없음.
 // 판 그림·표시창·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2와 같은 방식).
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=38';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=40';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
@@ -73,7 +73,7 @@ const sideX = (y) => T.A * Math.max(0, 1 - Math.abs(y / T.B) ** T.N) ** (1 / T.N
 
 export class Cd3Renderer {
   constructor(base, cd1) {
-    this.base = base; this.cd1 = cd1; this.popR = new PopRoom(base.gl, T.FLOOR, { fx: T.A, fy: T.B });   /* 형 12/16 CD 2·3도 컬러 방 */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = -T.B, { BOTTOM: B0, MID, TOP, WELL, RIM, WIN } = T;
+    this.base = base; this.cd1 = cd1; this.popR = new PopRoom(base.gl, T.FLOOR, { fx: T.A, fy: T.B, spx: 0.25, spy: 0.16 });   /* 형 12/16 CD 2·3도 컬러 방 */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = -T.B, { BOTTOM: B0, MID, TOP, WELL, RIM, WIN } = T;
     this.KNOB_R = T.KNOB_R; this.BTN_W = T.BTN_W;
     const btn = L([[0, 0], [T.BTN_R, 0], [T.BTN_R, 0.0018], [T.BTN_R - 0.0006, 0.0024], [0, 0.0025]], 40);
     const kx = sideX(T.KNOB[0]) - T.KNOB_R + 0.0030, /* 형 2026-12-07: 휠은 축이 앞뒤 — 테두리만 옆면 밖으로 3mm */ jx = sideX(T.JACK[0]);
