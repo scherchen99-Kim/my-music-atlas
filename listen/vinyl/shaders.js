@@ -224,6 +224,7 @@ layout(location=0) in vec3 aP; layout(location=1) in vec3 aN; layout(location=2)
 uniform mat4 uVP, uM; out vec3 vP, vN, vO; out vec2 vT;
 void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN; vO = aP; vT = aT; gl_Position = uVP * w; }`;
 
+const STROBE_ON = new URLSearchParams(location.search).get('phone') === '1' ? 'false' : 'true';   /* 형 12/16 '아이폰에선 빼줘': 판받침 옆 스트로보 점이 작은 화면에선 그림자 가장자리 점선처럼 보임 → 아이폰만 없앰 */
 export const DEPTH_FS = `#version 300 es
 precision mediump float;
 void main() {}`;
@@ -254,7 +255,7 @@ void main() {
     float b = hash(vec2(floor(ro * 5000.0), 3.0)) - 0.5, fade = 1.0 - smoothstep(1e-4, 6e-4, px);
     if (abs(N.z) > 0.5) { N = normalize(N + mat3(uM) * vec3(vO.xy / max(ro, 1e-4), 0.0) * b * 0.10 * fade); rough += b * 0.10 * fade; }
   }
-  if (uMode == 3 && ro > 0.160 && abs(N.z) < 0.4) {     // strobe dots around the platter rim
+  if (${STROBE_ON} && uMode == 3 && ro > 0.160 && abs(N.z) < 0.4) {     // strobe dots around the platter rim
     float row = clamp(floor((vO.z + 0.0200) / 0.003125), 0.0, 3.0), n = 180.0 - 6.0 * row;
     vec2 cell = vec2((fract(atan(vO.y, vO.x) / 6.2831853 * n) - 0.5) * 1.0336 / n, (fract((vO.z + 0.0200) / 0.003125) - 0.5) * 0.003125);
     float dot_ = 1.0 - smoothstep(0.0008, 0.0010 + px, length(cell));
