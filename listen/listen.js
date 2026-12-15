@@ -4,20 +4,20 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm46'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp447';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp448';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an124';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an125';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p46';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k71';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k72';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs110';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs111';
 import { POPS } from './cd/poproom.js?v=41';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw74';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw75';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d101s';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t257m';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d102s';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t258m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v78m';
 import { TvOverlay } from './tv/overlay.js?v=t20';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
@@ -2254,7 +2254,7 @@ const moodDeck = () => deck === 'lp' || deck === 'cd' || (deck === 'tape' && tap
 const dayDeck = () => deck === 'radio' || deck === 'dab';   /* 형 12/14 RADIO 2도 햇살 거실 */ const sunS = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('apSun') || '{}') || {}; } catch (e) {} return { t: o.t || 'noon', shade: o.shade || 'grid', w: o.w == null ? 0.4 : +o.w, o: o.o == null ? 0.6 : +o.o }; })(), sunKeep = () => { try { localStorage.setItem('apSun', JSON.stringify(sunS)); } catch (e) {} };   /* 형 12/14 햇살 거실 분위기: 시간대 + 창 그림자(블라인드 간격·열림) */   /* 형 12/14 라디오·TV 무드 = 밝은 햇살 거실 (LP·CD·TAPE의 어두운 방과 반대). 지금은 RADIO 1 */
 const dayOn = () => lpJk && dayDeck() && !PHONE && !toon; const vintOn = () => lpJk && deck === 'tv' && !PHONE && !toon; /* 형 12/15 TV 2도 무드 방 */ let vintK = 0; let tvRoom = 'modern', tvWall = '', tvFloor = '', tvRug = ''; try { /* 형 12/15 '처음부터 분리': 방은 TV 모델로 정해짐 (TV 1 = 초록 방, TV 2 = 흰 벽돌 방) — 아래 그릴 때 정함 */ if (!localStorage.getItem('apTvRef1216c')) { localStorage.removeItem('apTvWall'); localStorage.removeItem('apTvFloor'); localStorage.setItem('apTvRef1216c', '1'); } /* 12/16 오후 TV 방 하나로: 한 번 더 비움 */ /* 형 12/16 새 기본(청록 회벽·쉐브론) 보이게 예전 고른 것 한 번 비움 */ tvWall = localStorage.getItem('apTvWall') || ''; if (!/^(green|conc|hound)$/.test(tvWall)) tvWall = ''; /* 세트 셋 말고 예전 벽지면 기본(그린) */ tvFloor = localStorage.getItem('apTvFloor') || ''; tvRug = ''; /* 카펫 단추 뺌(12/15): 예전에 고른 카펫 무시, 방 기본 */ } catch (e) {}   /* 방 고르기 (빈 벽지 = 그 방 기본: 모던=흰 벽돌, 레트로=꽃무늬) */   /* 형 12/14 TV 1 무드 = 빈티지 거실 (형 사진) */ let dayK = 0, dayT = 0;
 const dayV = () => { const t = performance.now(), dt = dayT ? Math.min(0.1, (t - dayT) / 1000) : 0, g = dayOn() ? 1 : 0; dayT = t; if (!!g !== !!window.__apDay) { window.__apDay = !!g; if (g) window.__apDayAt = performance.now(); document.documentElement.classList.toggle('dayon', !!g); try { monoCss(); } catch (e) {} } dayK += (g - dayK) * Math.min(1, dt * 5); if (Math.abs(g - dayK) < 0.003) dayK = g; return dayK; };   /* 무드 방이 있는 기기 — TAPE 3(숨김)만 빠짐 */
-const moodSt = () => { if (deck === 'cd' && jkFloor()) { let c = 'blush'; try { c = localStorage.getItem('apPop') || c; } catch (e) {} if (c === 'keys' || c === 'pop') c = 'blush';   /* 형 12/16 뺀 색: 저장돼 있으면 기본으로 */ return { amp: 0, spk: spkC, spkT, dark: 0, lamp: 0, lampC: lampCol(), lampT, lampA: lampAim(), pop: { c }, popK: 1 }; }   /* 형 12/16 'CD는 영하고 컬러풀한 방': 데스크탑 CD 무드 = 컬러 방(cd/poproom.js) — 앰프·스피커·스탠드 없음. CD 1·2·3 모두 (형 12/16 '나머지 2개에도 적용'), 기본 색 = lichen (형 12/16 '이 색상이 메인으로 맨 앞에') */ const amp = ampSt(), k = deck === 'tape' || (deck === 'cd' && cdModel === 3) ? 0.86 : 1; return { amp, spk: spkC, spkT, dark: ampDark * k, lamp: lampK() / k, lampC: lampCol(), lampT, lampA: lampAim() }; };   /* TAPE는 진공관 불빛이 없어 앞면이 너무 어두움 → 방을 조금 덜 끔, 스탠드 밝기는 그대로 */
+const moodSt = () => { if (deck === 'cd' && jkFloor()) { let c = 'blush'; try { c = localStorage.getItem('apPop') || c; } catch (e) {} if (c === 'keys' || c === 'pop') c = 'blush';   /* 형 12/16 뺀 색: 저장돼 있으면 기본으로 */ return { amp: 0, spk: spkC, spkT, dark: 0, lamp: 0, lampC: lampCol(), lampT, lampA: lampAim(), pop: { c }, popK: 1 }; }   /* 형 12/16 'CD는 영하고 컬러풀한 방': 데스크탑 CD 무드 = 컬러 방(cd/poproom.js) — 앰프·스피커·스탠드 없음. CD 1·2·3 모두 (형 12/16 '나머지 2개에도 적용'), 기본 색 = lichen (형 12/16 '이 색상이 메인으로 맨 앞에') */ const amp = ampSt(), k = deck === 'tape' ? 0.5 /* 형 12/16 '뒤가 너무 어두워': 나무 책상 바닥이 멀리까지 보이게 방을 더 밝게 */ : deck === 'cd' && cdModel === 3 ? 0.86 : 1; return { amp, spk: spkC, spkT, dark: ampDark * k, lamp: lampK() / k, lampC: lampCol(), lampT, lampA: lampAim() }; };   /* TAPE는 진공관 불빛이 없어 앞면이 너무 어두움 → 방을 조금 덜 끔, 스탠드 밝기는 그대로 */
 const roomK = (k) => jkFloor() && moodDeck() ? 1.22 : k;   /* 무드에선 모든 기기를 LP와 같은 거리에서 봄 → 앰프·스피커·스탠드 크기가 기기를 바꿔도 같음 (형 12/12 '스케일도 맞춰야') */
 function ampBloom() {   /* 번지는 빛 (형 12/12 'LED 번지는 느낌'): 관 속 뜨거운 자리를 화면에 맞춰 부드러운 주황 빛무리로 */
   let box = document.getElementById('ampglow'); const S = renderer.ampSpots, g = ampG * ampG * (3 - 2 * ampG);

@@ -227,7 +227,7 @@ export class Tape2Renderer {
     const knobM = G.chain(G.T(T.KNOB[0], FY, T.KNOB[1]), FACE, G.Rz((st.knob || 0) - Math.PI / 2)), selM = G.chain(G.T(T.SEL[0], FY, T.SEL[1]), FACE, G.Rz(st.sel ? -0.6 : 0.6));   /* NORMAL(왼쪽) · CrO2(오른쪽) — 재미로 돌아감 (형 2026-12-02) */
     const pwrM = G.chain(G.T(T.PWR[0], FY, T.PWR[1]), FACE, Rx(st.power === false ? 0.45 : -0.45)) /* 켜짐 = 위(ON) (형 2026-12-02: 반대였음) */, togM = (i, on) => G.chain(G.T(T.TOG[i][0], FY, T.TOG[i][1]), FACE, Rx(on ? 0.4 : -0.4));
     const items = [
-      ...(window.__shotBare ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, DARK, 0.7, 0, 0, off],
+      ...(window.__shotBare ? [] : [[m.floor, I, st.amp ? [-1, -1, -1] /* 형 12/16 무드 = 나무 바닥 (셰이더가 음수를 나무로 읽음) */ : [0.020, 0.020, 0.022], st.amp ? 0.5 : 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, DARK, 0.7, 0, 0, off],
       [m.wood, I, black ? [0.03, 0.03, 0.032] : [0.18, 0.09, 0.05], 0.5, 0, wood ? 7 : 0, off, [0.3, 0.9]],
       [m.chassis, I, DARK, 0.6, 0.2, 0, off], [m.back, I, [0.02, 0.02, 0.022], 0.55, 0.2, 0, off, [0.2, 0.6]],
       [m.panel, I, ...PNL, [0.5, 1.6]], [m.keyBed, I, DARK, 0.5, 0, 0, off], [m.bay, I, [0.008, 0.008, 0.009], 0.85, 0, 0, off],
