@@ -5,7 +5,7 @@ import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { VintageRoom } from './vintageroom.js?v=73';
 import { RetroRoom } from './retroroom.js?v=55';
-import { TvPhoto } from './tvphoto.js?v=3';
+import { TvPhoto } from './tvphoto.js?v=4';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy54';
 
 export const TV = {
