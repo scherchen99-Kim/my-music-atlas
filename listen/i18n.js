@@ -41,6 +41,7 @@ const D = {
   'Vintage label · Blue and gold': ["빈티지 라벨 · 파랑과 금색", "ヴィンテージレーベル · 青と金", "复古标签 · 蓝与金", "Etiqueta vintage · Azul y oro"],
   'Vintage label · Red': ["빈티지 라벨 · 빨강", "ヴィンテージレーベル · 赤", "复古标签 · 红", "Etiqueta vintage · Rojo"],
   'Label': ['라벨', 'レーベル', '标签', 'Etiqueta'],
+  'Record': ['판', 'レコード', '唱片', 'Disco'],   /* 아이폰 꾸욱 판 창 탭 (형 12/16) */
   'Album cover': ['앨범 표지', 'アルバムジャケット', '专辑封面', 'Portada'],
   'Vintage labels': ["빈티지 라벨", "ヴィンテージレーベル", "复古标签", "Etiquetas vintage"],
   'Genre labels': ['장르 라벨', 'ジャンルレーベル', '流派标签', 'Etiquetas por género'],
@@ -370,7 +371,7 @@ const D = {
   'Vintage TV': ['빈티지 TV', 'ヴィンテージテレビ', '复古电视', 'TV vintage'], 'Modern TV': ['모던 TV', 'モダンテレビ', '现代电视', 'TV moderna'], '70s TV': ['70년대 TV', '70年代テレビ', '70年代电视', 'TV de los 70'], 'Retro Modern TV': ['레트로 모던 TV', 'レトロモダンテレビ', '复古现代电视', 'TV retro moderna'],
   'One model': ['모델 하나', '1モデル', '单一型号', 'Un modelo'], 'Model 1': ['모델 1', 'モデル 1', '型号 1', 'Modelo 1'], 'Model 2': ['모델 2', 'モデル 2', '型号 2', 'Modelo 2'],
   'Back to the starting view · drag to rotate freely': ["처음 각도로 · 끌어서 자유롭게 돌리기", "最初の視点に戻る · ドラッグで自由に回転", "回到初始视角 · 拖动自由旋转", "Volver a la vista inicial · arrastra para girar"],
-  'Background': ['배경', '背景', '背景', 'Fondo'], 'Black': ['검정', '黒', '黑色', 'Negro'], 'Navy': ["네이비", "ネイビー", "藏青色", "Azul marino"], 'Blue': ['파랑', '青', '蓝色', 'Azul'], 'Clear': ['투명', 'クリア', '透明', 'Transparente'],
+  'Background': ['바탕', '背景', '背景', 'Fondo'], 'Black': ['검정', '黒', '黑色', 'Negro'], 'Navy': ["네이비", "ネイビー", "藏青色", "Azul marino"], 'Blue': ['파랑', '青', '蓝色', 'Azul'], 'Clear': ['투명', 'クリア', '透明', 'Transparente'],
   'Pink': ['분홍', 'ピンク', '粉色', 'Rosa'],
   'Green': ['초록', '緑', '绿色', 'Verde'], 'Orange': ['주황', 'オレンジ', '橙色', 'Naranja'], 'Purple': ['보라', '紫', '紫色', 'Morado'], 'White': ['흰색', '白', '白色', 'Blanco'],
   'Realistic': ['실사', 'リアル', '写实', 'Realista'], 'Illustration (fill + line)': ['일러스트(색 + 선)', 'イラスト（塗り + 線）', '插画（填色 + 线条）', 'Ilustración (relleno + línea)'], 'Lines only': ['선만', '線のみ', '仅线条', 'Solo líneas'],
