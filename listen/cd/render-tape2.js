@@ -4,7 +4,7 @@
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { bindPost } from '../vinyl/post.js?v=2';
+import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=20';
 import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an59m';
 
 export const TAPE2 = {
@@ -45,7 +45,7 @@ const keyX = (i) => T.KEY.x0 + i * (T.KEY.w + T.KEY.gap) + T.KEY.w / 2;
 /* 스피커 출력 (형 12/12): 뒤에서 볼 때 왼쪽부터 R+ R- L+ L- */
 const SPKZ = -0.012, SPK = { r: [[0.150, SPKZ], [0.125, SPKZ]], l: [[0.095, SPKZ], [0.070, SPKZ]] };
 export class Tape2Renderer {
-  constructor(base, tape1, cd1) {
+  constructor(base, tape1, cd1) { this.dayR = new DayRoom(base.gl, TAPE2.FLOOR, { ps: 41 / 35, dx: 0, fx: TAPE2.X1, fy: TAPE2.Y1 }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
     this.base = base; this.t1 = tape1; this.cd1 = cd1; const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe;
     const FY = this.FY = T.Y0 + T.INSET, PX0 = T.X0 + T.WOOD, PX1 = T.X1 - T.WOOD, PZ0 = T.BOTTOM + 0.004, PZ1 = T.TOP - T.WOOD, [bx0, bz0, bx1, bz1] = T.BAY;
     const foot = L([[0, T.FLOOR], [0.016, T.FLOOR], [0.018, T.FLOOR + 0.002], [0.018, T.BOTTOM + 0.001], [0, T.BOTTOM + 0.001]], 28);
@@ -227,7 +227,7 @@ export class Tape2Renderer {
     const knobM = G.chain(G.T(T.KNOB[0], FY, T.KNOB[1]), FACE, G.Rz((st.knob || 0) - Math.PI / 2)), selM = G.chain(G.T(T.SEL[0], FY, T.SEL[1]), FACE, G.Rz(st.sel ? -0.6 : 0.6));   /* NORMAL(왼쪽) · CrO2(오른쪽) — 재미로 돌아감 (형 2026-12-02) */
     const pwrM = G.chain(G.T(T.PWR[0], FY, T.PWR[1]), FACE, Rx(st.power === false ? 0.45 : -0.45)) /* 켜짐 = 위(ON) (형 2026-12-02: 반대였음) */, togM = (i, on) => G.chain(G.T(T.TOG[i][0], FY, T.TOG[i][1]), FACE, Rx(on ? 0.4 : -0.4));
     const items = [
-      ...(window.__shotBare ? [] : [[m.floor, I, st.amp ? [-1, -1, -1] /* 형 12/16 무드 = 나무 바닥 (셰이더가 음수를 나무로 읽음) */ : [0.020, 0.020, 0.022], st.amp ? 0.5 : 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, DARK, 0.7, 0, 0, off],
+      ...(window.__shotBare || st.day > 0 /* 햇살 거실: 라디오처럼 바닥 대신 나무 장 */ ? [] : [[m.floor, I, st.amp && !st.day ? [-1, -1, -1] /* 형 12/16 무드 = 나무 바닥 (셰이더가 음수를 나무로 읽음) */ : [0.020, 0.020, 0.022], st.amp ? 0.5 : 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, DARK, 0.7, 0, 0, off],
       [m.wood, I, black ? [0.03, 0.03, 0.032] : [0.18, 0.09, 0.05], 0.5, 0, wood ? 7 : 0, off, [0.3, 0.9]],
       [m.chassis, I, DARK, 0.6, 0.2, 0, off], [m.back, I, [0.02, 0.02, 0.022], 0.55, 0.2, 0, off, [0.2, 0.6]],
       [m.panel, I, ...PNL, [0.5, 1.6]], [m.keyBed, I, DARK, 0.5, 0, 0, off], [m.bay, I, [0.008, 0.008, 0.009], 0.85, 0, 0, off],
@@ -247,16 +247,16 @@ export class Tape2Renderer {
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */ ...(st.amp && !window.__shotBare ? [[m.bCordL, I, [0.010, 0.010, 0.011], 0.62, 0, 22, off]] : []), /* 무드에선 바닥까지 이어진 긴 전원선 (형 12/16) */
       ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
-    base.roomFor(items, st, { key: 'tape2', sr: 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 });   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
+    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape2', sr: 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 }); this.dayR.items(items, off);   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
     // 1. 그림자
-    const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, base.lvp);
+    const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.filter((it) => it[0] !== m.floor && !it[0].noSh)) { if (typeof it === 'string') continue; gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); if (this.dayR.on) this.dayR.clear(); else gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, base.lvp); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
     let u = base.std.u; const stdOn = () => { gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1);
       const wt = wood && base.woodTex ? base.woodTex(wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, ...(wood === 'honey' ? [1.0, 0.86, 0.78] : [1, 1, 1]), wood === 'honey' ? 0.75 : 0); gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); };
     stdOn(); base.roomTex(u, st); gl.activeTexture(gl.TEXTURE3);
@@ -287,12 +287,14 @@ export class Tape2Renderer {
     gl.uniformMatrix4fv(pu.uM, false, D); gl.bindTexture(gl.TEXTURE_2D, this.tex.keyPrint); gl.uniform4f(pu.uRect, T.BAY[0] + 0.0015, T.BAY[1] + 0.003, T.BAY[2] - 0.0015, T.BAY[1] + 0.0175); gl.bindVertexArray(m.keyPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.keyPrint.count); gl.uniformMatrix4fv(pu.uM, false, I);
     gl.uniform1i(pu.uKind, 5); gl.bindTexture(gl.TEXTURE_2D, this.tex.rear); gl.uniform4f(pu.uRect, T.X0 + T.WOOD, T.BOTTOM + 0.004, T.X1 - T.WOOD, T.TOP - T.WOOD); gl.uniform4f(pu.uInk, 0.82, 0.82, 0.82, 0.8); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
     gl.depthMask(true); gl.disable(gl.BLEND);
+    if (this.dayR.on) { stdOn(); this.dayR.draw(base, base.std.u, off); }   /* 햇살 거실 */
     base._ampGlass(st, common);   /* 선 그림자 */
     this._caseClear(st, common);   /* 카세트 케이스 투명 플라스틱 (형 2026-12-07) */
     // 미터 유리: 반사만 더함
     if (toon !== 2) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.05); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0.6); gl.uniform1f(u.uAmb, 0);
       gl.bindVertexArray(m.vuGlass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.vuGlass.count); gl.depthMask(true); gl.disable(gl.BLEND); }
+    this.dayR.end([base.std]);
     if (toon) { const REAR = new Set([m.bSpR, m.bSpK, m.bSpG, m.bSpH, m.bRca, m.bRcaHole, m.bInsW, m.bInsR, m.bDin, m.bDinPins, m.bScrews, m.bGrom, m.jacks, m.jackHoles]); const OL = [...items.filter((it) => it[0] !== m.floor).filter((it) => typeof it !== 'string').map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.panel || it[0] === m.wood]), ...(tapeIn ? [[m.casFace, Cm]] : [])]; base.outline(OL, cam.vp, toon); }
     this.cam = cam; return cam;
   }
