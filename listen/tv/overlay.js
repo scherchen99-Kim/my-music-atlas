@@ -78,7 +78,7 @@ export class TvOverlay {
     if (c.amv) { clearInterval(this._wt); try { if (this._pl) this._pl.stopVideo(); } catch (e) {} this._fstop(); this._amplay(0); return; } /* Apple Music 영상 칸 */
     this._amstop();
     if (c.file) { clearInterval(this._wt); try { if (this._pl) this._pl.stopVideo(); } catch (e) {} this._fplay(0); return; } /* 내 영상 칸: 유튜브는 멈추고 파일 재생 */
-    this._fstop(); this.wrap.classList.remove('file', 'pick'); if (this._pl) { this._play(0); return; } /* 준비돼 있으면 누른 그 순간에 바로 */ const pl = await this._player(); if (this.cur !== i) return; this._play(0); }
+    this._fstop(); this.wrap.classList.remove('file', 'pick'); const r0 = Math.floor(Math.random() * (c.videos.length || 1)); /* 형 12/16 '매번 같은 영상 말고 랜덤으로': 채널마다 시작 영상 무작위 */ if (this._pl) { this._play(r0); return; } /* 준비돼 있으면 누른 그 순간에 바로 */ const pl = await this._player(); if (this.cur !== i) return; this._play(r0); }
   _play(k) { if (this._file()) { this._fplay(k); return; } const pl = this._pl, c = this.ch[this.cur]; if (!pl || !c) return; this.idx = ((k % c.videos.length) + c.videos.length) % c.videos.length; this.want = c.videos[this.idx].id; this.loadAt = Date.now();
     this.title = ''; this.playing = false; this.paused = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(this.vol); this._watch(); }
   _skip() { const c = this.ch[this.cur]; this.errs = (this.errs || 0) + 1; if (!c || this.errs >= c.videos.length) { this.dead = true; clearInterval(this._wt); try { this._pl.stopVideo(); } catch (e) {} return; } this._play(this.idx + 1); }
