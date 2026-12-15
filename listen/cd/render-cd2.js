@@ -2,7 +2,7 @@
 // 윗면은 은색 판에 뒤로 젖혀 여는 탑로딩 뚜껑 (뚜껑 안쪽에 누름쇠). CD 1이 현대식이라 이건 아날로그 느낌.
 // CD 1 렌더러의 판 그림·표시창·셰이더를 같이 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=37';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=38';
 
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
