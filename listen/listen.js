@@ -4,7 +4,7 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=41'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm46'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp431';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp432';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an115';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
@@ -16,8 +16,8 @@ import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw66';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d93s';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t225m';
-import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v54m';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t226m';
+import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v55m';
 import { TvOverlay } from './tv/overlay.js?v=t20';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
@@ -2744,7 +2744,7 @@ function soundTick() { if (MINI || deck !== 'lp') return;
 // ---------- frame loop ----------
 let last = performance.now(), frame = 0;
 let miniPaused = false; if (MINI) addEventListener('message', (e) => { if (e.data && e.data.alMini) miniPaused = e.data.alMini === 'pause'; }); // 메인 칸이 화면 밖이면 그리기 쉼
-let lastDraw = 0, snapReq = null;   /* 잠금화면 그림: 다 그린 바로 그 순간 화면을 찍음 */
+let lastDraw = 0, snapReq = null; if (PHONE) for (const ev of ['pointerdown', 'pointermove', 'wheel', 'keydown', 'touchstart']) addEventListener(ev, () => { window.__apTouchT = performance.now(); }, { capture: true, passive: true });   /* 손댄 시각 (멈춤 때 그리기 쉼) */   /* 잠금화면 그림: 다 그린 바로 그 순간 화면을 찍음 */
 function steamTick() {   /* 형 12/14 '커피는 김이 모락모락' — '너무 버벅거린다': 화면 전체 대신 잔 위 작은 칸만, 흐림은 CSS로, 초당 30번 */
   let cv = document.getElementById('steam'); const RR = RAD(), A = dayOn() && dayK > 0.6 && RR && RR.steamAt ? RR.steamAt : null;
   const hot = A ? Math.max(0, Math.min(1, 1 - ((performance.now() - (window.__apDayAt || performance.now())) / 60000 - 12) / 8)) : 0;   /* 형 12/14 '커피 식게 해': 무드를 켜고 12분까지 그대로, 20분이면 다 식음 (다시 켜면 새 커피) */
@@ -2760,7 +2760,7 @@ function steamTick() {   /* 형 12/14 '커피는 김이 모락모락' — '너�
 function tick() {
   requestAnimationFrame(tick); try { steamTick(); } catch (e) {} if (window.__apDay && !dayDeck()) dayV();   /* 햇살 거실에서 다른 기기로 가면 글자색 되돌림 */
   if (miniPaused) { last = performance.now(); return; }
-  if (PHONE) { const n = performance.now(); if (n - lastDraw < 31) return; lastDraw = n; } // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
+  if (PHONE) { const n = performance.now(), idle = !(now && now.state === 'playing') && !(S.spd > 0.01) && !drag && !cue && !flip && !camT && Math.abs(S.zoomT - S.zoom) < 1e-3 && n - (window.__apTouchT || 0) > 3000; if (n - lastDraw < (idle ? 250 : 31)) return; lastDraw = n; window.__apFrame = (window.__apFrame || 0) + 1; } /* 형 12/16 '폰 뜨뜻·밧데리': 멈춰 있고 3초간 손 안 대면 초당 4장만 */ // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
   const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t;
   if (monoK === 'cycle') { MONOS.cycle = cycNow(Date.now()); if (t - cycCss > 250) { cycCss = t; monoCss(); } }   /* 색 흐름: 매 장면 색 새로, 아래 단추 줄 색은 0.25초마다 */
   if (window.__ppSnap) window.__ppSnap();
