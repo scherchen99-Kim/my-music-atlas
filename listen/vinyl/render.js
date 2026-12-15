@@ -470,7 +470,7 @@ export class Renderer {
     /* 아래(x0,x1,y,z) 위(x0,x1,y,z) — 뒤x·앞x·반폭·높이 */
     const HX = (bx0, bx1, by, bz, tx0, tx1, ty, tz) => HEX([[bx0, -by, bz], [bx1, -by, bz], [bx1, by, bz], [bx0, by, bz], [tx0, -ty, tz], [tx1, -ty, tz], [tx1, ty, tz], [tx0, ty, tz]]);
     this.carts = {
-      orig: [[m(G.box(-0.0225, -0.0068, -0.0246, 0.0035, 0.0068, -0.0142)), [0.014, 0.014, 0.015], 0.4, 0.2], [this.m.holder, [0.80, 0.36, 0.05], 0.42, 0]],
+      orig: [[m(G.box(-0.0225, -0.0068, -0.0246, 0.0035, 0.0068, -0.0142)), [0.004, 0.004, 0.0045], 0.2, 0.4] /* 형 12/16 블랙 */, [this.m.holder, [0.80, 0.36, 0.05], 0.42, 0]],
       blue: [   /* 형 2026-12-10 사진 3 느낌: 검정 윗덩어리 + 아래로 좁아지며 앞뒤가 비스듬히 깎인 파란 몸통 */
         [m(G.box(-0.0215, -0.0074, -0.0176, 0.0038, 0.0074, -0.0142)), [0.022, 0.022, 0.026], 0.36, 0, [0.4, 0.5]],
         [m(HX(-0.0140, 0.0016, 0.0030, -0.0262, -0.0212, 0.0040, 0.0074, -0.0176)), [0.020, 0.075, 0.48], 0.10, 0, [1.0, 0.7]]],
@@ -1237,7 +1237,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       [m.bLed3, st.press === 2 ? G.chain(D, G.T(0, 0, -0.0018)) : D, [0.62, 0.62, 0.62], 0.3, 0, 0, glow(r45 ? 1 : 0, [1.0, 0.10, 0.07])], [m.ledPitch, D, [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(st.faderY || 0, 0, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
       [m.postM, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off], [m.cueLever, cueM, CHROME, 0.16, 1, 0, off],
       [m.tube, arm, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.rear, armS, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.weight, armS, [0.022, 0.022, 0.024], 0.42, 0.7, 0, off], [m.dial, armS, CHROME, 0.28, 1, 0, off],
-      [m.collar, headS, CHROME, 0.2, 1, 0, off], [m.shell, headS, [0.014, 0.014, 0.015], 0.4, 0.2, 0, off], ...cartItems(headS),
+      [m.collar, headS, CHROME, 0.2, 1, 0, off], [m.shell, headS, [0.004, 0.004, 0.0045], 0.2, 0.4, 0, off] /* 형 12/16 '카트리지가 기기 색이랑 같아 못 찾음 → 암 관처럼 블랙': 짙은 검정 + 살짝 광택 */, ...cartItems(headS),
     ];
     const armV = G.chain(arm, G.Rz(VANG)); // 빈티지: 뒤쪽 추를 일자 관과 한 줄로
     if (st.model === 'dj') { /* LP 3 DJ 턴테이블: LP 1 몸체·버튼 + 알루미늄 플래터(옆 스트로브 점)·펠트 매트·S자 톤암·세로 볼륨 */
