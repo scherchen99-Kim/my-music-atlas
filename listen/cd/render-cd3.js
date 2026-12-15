@@ -2,7 +2,7 @@
 // 앞면: 왼쪽 표시창 · 단추 넷(◀◀ ▶❚❚ ■ ▶▶) · 전원. 오른쪽 옆면 볼륨 단추·헤드폰 구멍. 상표·모델명 없음.
 // 판 그림·표시창·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2와 같은 방식).
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=40';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=41';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
@@ -73,7 +73,7 @@ const sideX = (y) => T.A * Math.max(0, 1 - Math.abs(y / T.B) ** T.N) ** (1 / T.N
 
 export class Cd3Renderer {
   constructor(base, cd1) {
-    this.base = base; this.cd1 = cd1; this.popR = new PopRoom(base.gl, T.FLOOR, { fx: T.A, fy: T.B, spx: 0.25, spy: 0.16 });   /* 형 12/16 CD 2·3도 컬러 방 */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = -T.B, { BOTTOM: B0, MID, TOP, WELL, RIM, WIN } = T;
+    this.base = base; this.cd1 = cd1; this.popR = new PopRoom(base.gl, T.FLOOR, { fx: T.A, fy: T.B, noSpk: true }   /* 형 12/16 'CD 3은 스피커 지우고 헤드폰' */);   /* 형 12/16 CD 2·3도 컬러 방 */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = -T.B, { BOTTOM: B0, MID, TOP, WELL, RIM, WIN } = T;
     this.KNOB_R = T.KNOB_R; this.BTN_W = T.BTN_W;
     const btn = L([[0, 0], [T.BTN_R, 0], [T.BTN_R, 0.0018], [T.BTN_R - 0.0006, 0.0024], [0, 0.0025]], 40);
     const kx = sideX(T.KNOB[0]) - T.KNOB_R + 0.0030, /* 형 2026-12-07: 휠은 축이 앞뒤 — 테두리만 옆면 밖으로 3mm */ jx = sideX(T.JACK[0]);
@@ -176,7 +176,7 @@ export class Cd3Renderer {
       import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../amp/headphone.glb?v=4', import.meta.url).href)).then((parts) => { this._hp.g = parts.map((p) => [p.mat.name, G.mesh(gl, p.data)]); }).catch((e) => console.warn('headphone', e)); }
     if (!this._hp.g) return [];
     const M = this._hp.M = this._hp.M || G.chain(G.T(0.228, 0.015, Z), G.Rz(-62 * Math.PI / 180)), w = (q) => [M[0] * q[0] + M[4] * q[1] + M[12], M[1] * q[0] + M[5] * q[1] + M[13], q[2] + Z];
-    if (!this._hp.c) { const { smoothPath, ribbon, loose } = base.wire, rb = 0.0012, rm = 0.0021 /* 형 12/12 '나뉘면 이어폰 쪽이 가늘던지 본체 쪽이 굵던지': 갈라진 선 지름 2.4mm, 합친 선 4.2mm */, fb = Z + rb + 0.0001, fm = Z + rm + 0.0001, jy = T.JACK[0], jz = T.JACK[1], jx = this._jx, Lp = base._lampP;
+    if (!this._hp.c) { const { smoothPath, ribbon, loose } = base.wire, rb = 0.0012, rm = 0.0021 /* 형 12/12 '나뉘면 이어폰 쪽이 가늘던지 본체 쪽이 굵던지': 갈라진 선 지름 2.4mm, 합친 선 4.2mm */, fb = Z + rb + 0.0001, fm = Z + rm + 0.0001, jy = T.JACK[0], jz = T.JACK[1], jx = this._jx, Lp = base._lampP || [-0.30, 0.30];
       const a = w([0.05475, -0.0665, 0.0685]), a2 = w([0.05383, -0.0769, 0.0710]), b = w([-0.05475, -0.0665, 0.0685]), b2 = w([-0.05383, -0.0769, 0.0710]), D = [-0.170, 0.985], B0 = [0.1350, 0.1120], BL = 0.0230, BR = 0.0040, zb = Z + BR + 0.0001, ax = (t, o = 0, z = zb) => [B0[0] + D[0] * t + D[1] * o, B0[1] + D[1] * t - D[0] * o, z];   /* Y 스플리터 (형 12/12 '나뉘는 부분 어색, 장치 같은 거, 고급스럽게'): 형이 보낸 사진처럼 곧은 회색 알루미늄 통 + 굵은 쪽 검은 고무 목, 얇은 두 가닥은 나란히 바로 나옴. 축 D 위에 t(앞뒤)·o(옆) */
       const pa = smoothPath([a, a2, [0.168, -0.0745, Z + 0.067], [0.152, -0.0750, Z + 0.048], [0.137, -0.067, Z + 0.021], [0.125, -0.049, Z + 0.005], [0.120, -0.022, fb], [0.121, 0.010, fb], [0.1255, 0.043, fb], [0.1345, 0.073, fb], ax(-0.0170, 0.0023, fb + 0.0005), ax(-0.0060, 0.0014, zb - 0.0004), ax(0.0030, 0.0014)], 14, fb);
       const pb = smoothPath([b, b2, [b2[0] - 0.010, b2[1] - 0.001, Z + 0.067], [b2[0] - 0.018, b2[1] + 0.005, Z + 0.046], [b2[0] - 0.021, b2[1] + 0.018, Z + 0.018], [b2[0] - 0.018, b2[1] + 0.036, Z + 0.004], [0.1235, 0.078, fb], ax(-0.0170, -0.0023, fb + 0.0005), ax(-0.0060, -0.0014, zb - 0.0004), ax(0.0030, -0.0014)], 14, fb);
@@ -232,7 +232,7 @@ export class Cd3Renderer {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     const CX = st.amp ? [-0.182, -0.030] /* 케이스는 CD보다 살짝 뒤 */ : -0.20;
     base.roomFor(items, POP ? { ...st, amp: 0 } : st, { key: 'cd3', fz: T.FLOOR, box: [-T.A, -T.B, T.BOTTOM, T.A, T.B, T.TOP], noAmp: true, noSpk: true, lk: 0.72, lx: -0.005, ly: 0.085 /* 형 12/12 '스탠드 20% 줄이고 뒤로, CD가 주인공' */ });   /* 무드: 휴대용이라 스탠드 + 케이스만 (형 12/12) */
-    if (st.amp && base._lampP && !(st.amp.ph && base.canvas.clientWidth < base.canvas.clientHeight)) items.push(...this._hpItems()); /* 형 12/13 '헤드폰이 안 보이고 선만 보여': 아이폰 세로 무드에선 헤드폰·선 빼기 (화면 밖이라) */   /* 헤드폰 (형 12/12) */
+    if (((st.amp && base._lampP) || POP) && !(st.amp && st.amp.ph && base.canvas.clientWidth < base.canvas.clientHeight)) items.push(...this._hpItems()); /* 형 12/13 '헤드폰이 안 보이고 선만 보여': 아이폰 세로 무드에선 헤드폰·선 빼기 (화면 밖이라) */   /* 헤드폰 (형 12/12) */
     items.push(...cd.caseItems(st, CX, T.FLOOR, cd.CD.R * T.DISC_S / 0.060));
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], ...this.popR.shadowItems()]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
