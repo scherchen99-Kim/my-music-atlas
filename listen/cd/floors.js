@@ -82,9 +82,10 @@ export const pick = (list, id, def) => { const i = list.findIndex((o) => o.id ==
 
 /* 처음 쓸 때 한 번 그림 — 돌려주는 것: [[tex, vao, col, 진하기], ...] */
 export class FloorPaper {
-  constructor(gl, F) { this.gl = gl; this.F = F; this.f = {}; this.r = {}; }
+  constructor(gl, F, WY = null) { this.gl = gl; this.F = F; this.WY = WY; this.f = {}; this.r = {}; }
   floor(i) { if (this.f[i]) return this.f[i]; const gl = this.gl, D = FLOORS[i]; if (!D.L.length) return (this.f[i] = []); const z = this.F + 0.0003, S = 1 / D.tile, E = 6;
-    const q = quadVao(gl, [[[-E, -E, z], [0, 0]], [[E, -E, z], [2 * E * S, 0]], [[E, E, z], [2 * E * S, 2 * E * S]], [[-E, E, z], [0, 2 * E * S]]], [0, 0, 1]);
+    const y0 = this.WY == null ? -E : this.WY - 2 * E, y1 = y0 + 2 * E, u = (x) => (this.WY == null ? x + E : x) * S, v = (y) => (this.WY == null ? y + E : y - this.WY) * S;   /* 형 12/16 '벽에서 애매하게 시작하지 말고 딱 맞혀서, 짜투리 없게': 벽선(WY)에서 무늬 한 칸이 시작, 가운데(x=0)가 이음선 */
+    const q = quadVao(gl, [[[-E, y0, z], [u(-E), v(y0)]], [[E, y0, z], [u(E), v(y0)]], [[E, y1, z], [u(E), v(y1)]], [[-E, y1, z], [u(-E), v(y1)]]], [0, 0, 1]);
     return (this.f[i] = D.L.map(([fn, col, a]) => [canvasTex(gl, D.cw, D.cw, fn, true), q, col, a])); }
   rug(j, rq) { if (!this.r[j]) this.r[j] = RUGS[j].L.map(([fn, col, a]) => [canvasTex(this.gl, 1024, 704, fn, false), col, a]); return this.r[j].map(([t, col, a]) => [t, rq, col, a]); }
 }

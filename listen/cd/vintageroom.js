@@ -5,7 +5,7 @@
    o = { top: 수납장 윗면 높이(TV 바닥), wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
 import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=10';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=10';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=11';
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [2.3, 2.15, 1.9] };   /* 형 12/16 '사진처럼 조명 부드럽게': 해 세기 2/3 (전 3.4, 3.12, 2.6) */   /* 형 12/14 '조명·소품 먼저': 라디오 햇살 거실 한낮과 같은 해 + 나뭇잎 그림자 */
 
@@ -134,7 +134,7 @@ export class VintageRoom {
   uni(u) { const gl = this.gl; if (u.uFlA) gl.uniform4f(u.uFlA, -this.SX, -0.20, this.SX, this.WY - 0.012); if (u.uFlB) gl.uniform4f(u.uFlB, 0.76, 0.14, 0.14, this.F); /* 형 12/15 "화분 그림자가 너무 없음": 바닥 화분 밑 (12/16 사각 화분 자리) */ if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.o.focZ != null ? this.o.focZ : this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000);
     if (u.uLampL) { const c = this.CL; gl.uniform4f(u.uLampL, c.x, c.y, this.TP + 0.19 * c.s, this.on ? 5.0 * this.k : 0); if (u.uLampH) gl.uniform3fv(u.uLampH, [0.84, 0.76, 0.66]); if (u.uLampF) gl.uniform2f(u.uLampF, this.TP, 0); if (u.uLampE) gl.uniform3fv(u.uLampE, [0, 0, 0.09]); if (u.uLampB) gl.uniform3fv(u.uLampB, [0.060 * c.s, 0.12 * c.s, 0.7]); if (u.uLampD) gl.uniform4fv(u.uLampD, [0, 0, 0, 0]);
       for (const n of ['uDeckB0', 'uDeckB1', 'uSpk0', 'uSpk1']) if (u[n]) gl.uniform3fv(u[n], [9, 9, 9]); } }   /* 형 12/16 원통 무드 조명 빛이 벽·윗판에 은은히 */   /* 3 = 나뭇잎 */
-  _tex() { const gl = this.gl; this.wp = new WallPaper(gl, this.WY, this.F); this.fp = new FloorPaper(gl, this.F); this.tex = {};
+  _tex() { const gl = this.gl; this.wp = new WallPaper(gl, this.WY, this.F); this.fp = new FloorPaper(gl, this.F, this.WY); this.tex = {};
     const F = this.F;
     { const [x0, x1, z0, z1] = this.ART, y = this.WY - 0.0115, q = quadVao(gl, [[[x0, y, z0], [0, 0]], [[x1, y, z0], [1, 0]], [[x1, y, z1], [1, 1]], [[x0, y, z1], [0, 1]]], [0, -1, 0]);
       this.art = [[0, [0.60, 0.55, 0.47], 0.6], [4, [0.52, 0.50, 0.47], 0.35], [1, [0.14, 0.13, 0.125], 0.9], [2, [0.44, 0.38, 0.35], 0.85], [3, [0.50, 0.35, 0.10], 0.88]].map(([l, col, a]) => [canvasTex(gl, 512, 640, art(l), false), q, col, a]); }   /* 형 12/16 벽 추상화 인쇄 */
