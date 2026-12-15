@@ -247,7 +247,7 @@ export class Tape2Renderer {
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */ ...(st.amp && !window.__shotBare ? [[m.bCordL, I, [0.010, 0.010, 0.011], 0.62, 0, 22, off]] : []), /* 무드에선 바닥까지 이어진 긴 전원선 (형 12/16) */
       ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
-    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape2', sr: 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 }); this.dayR.items(items, off);   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
+    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape2', sr: 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 }); /* 형 12/16 '커피랑 책은 여기 쓰지 마, 햇살 분위기만': 소품 안 넣음 */   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);

@@ -558,7 +558,7 @@ export class TapeRenderer {
         SV(m.iPcb), CH(m.iCaps), SV(m.iSink), DK(m.iChips), SV(m.iCans), SV(m.iJack), SV(m.iAnt), SV(m.iKeys), DK(m.iWires));
       if (tapeIn) items.push(TP(m.cPack, G.chain(Cm, G.T(RL[0], 0, RL[1]), S3(cl, 1, cl))), TP(m.cPack, G.chain(Cm, G.T(RR[0], 0, RR[1]), S3(cr, 1, cr))), WP(m.cHub, G.chain(Cm, G.T(RL[0], 0, RL[1]), Ry(aL))), WP(m.cHub, G.chain(Cm, G.T(RR[0], 0, RR[1]), Ry(aR))), WP(m.cRoll, Cm),
         TP(m.cTape, sp([RL[0] - cl * 0.6, RL[1] - cl * 0.8], [GRL[0] - GR * 0.7, GRL[1] - GR * 0.7])), TP(m.cTape, sp([GRL[0], TZ], [GRR[0], TZ])), TP(m.cTape, sp([GRR[0] + GR * 0.7, GRR[1] - GR * 0.7], [RR[0] + cr * 0.6, RR[1] - cr * 0.8]))); }   /* 투명 카세트 속: 감긴 테이프 둘 · 허브 · 롤러 · 풀려 지나가는 테이프 */
-    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape1', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - T.INSET, out: this._rca, noAmp: true, noSpk: true }); this.dayR.items(items, off);   /* 무드 방: 자체 스피커가 있으니 스탠드만 + 바닥에 카세트 케이스 (형 12/12) */
+    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape1', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - T.INSET, out: this._rca, noAmp: true, noSpk: true }); /* 형 12/16 '커피랑 책은 여기 쓰지 마, 햇살 분위기만': 소품 안 넣음 */   /* 무드 방: 자체 스피커가 있으니 스탠드만 + 바닥에 카세트 케이스 (형 12/12) */
     const CO = st.jacket && st.amp && this.caseOf && st.toon !== 2 ? this.caseOf : null, cst = { ...st, caseAt: [-0.270, -0.060] }; if (CO) items.push(...CO._caseItems(cst, off));
     // 1. shadow map
     const SZ = base.shadowSize || 2048;
