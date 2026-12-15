@@ -74,7 +74,7 @@ float shadow(vec3 P, vec3 N) {
   if (s.x < 0.0 || s.x > 1.0 || s.y < 0.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
   float a = 0.0, t = 1.4 / 4096.0; /* 그림자 지도 4096 (형 2026-12-09) */   /* 원래 그림자로 되돌림 (형 2026-11-29: 부드럽게 하니 제품 표면이 뭉개짐) */
   if (uShSoft > 0.5) { float b = 0.0, w = 5.0 / 4096.0; for (int i = -3; i <= 3; i++) for (int j = -3; j <= 3; j++) b += texture(uShadow, vec3(s.xy + vec2(float(i) + 0.5 * float(j & 1), float(j)) * w, s.z - 0.0012)); return mix(1.0, b / 49.0, 0.55); }
-  float tz = float(textureSize(uShadow, 0).x); if (tz < 2000.0) { float u = 1.0 / tz; for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a += texture(uShadow, vec3(s.xy + (vec2(float(i), float(j)) - 1.5) * u * 1.1, s.z - 0.0028)); return a / 16.0; }   /* 형 12/16 '1024로 줄이니 그림자 깨짐, 줄 모양 안 생기게': 작은 그림자 지도(아이폰)는 4×4칸을 칸 간격으로 읽어 경계를 부드럽게 + 줄무늬(자기 그림자) 막게 띄움 */
+  float tz = float(textureSize(uShadow, 0).x); if (tz < 4000.0) { float u = 1.0 / tz; /* 형 12/16 '밝은 색에서 그림자 계단 흉함': 아이폰 2048 지도에 4096용 좁은 3×3을 쓰던 것 → 4×4 넓게 */ for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) a += texture(uShadow, vec3(s.xy + (vec2(float(i), float(j)) - 1.5) * u * 1.1, s.z - 0.0028)); return a / 16.0; }   /* 형 12/16 '1024로 줄이니 그림자 깨짐, 줄 모양 안 생기게': 작은 그림자 지도(아이폰)는 4×4칸을 칸 간격으로 읽어 경계를 부드럽게 + 줄무늬(자기 그림자) 막게 띄움 */
   for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) a += texture(uShadow, vec3(s.xy + vec2(float(i), float(j)) * t, s.z - 0.0009));
   return a / 9.0;
 }

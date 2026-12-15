@@ -4,19 +4,19 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm46'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp442';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp443';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an119';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an120';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs15';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p41';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k71';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs66';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs67';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw69';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw70';
 import { Tuner, STATIONS } from './radio/tuner.js?v=wh7';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d96s';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t252m';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d97s';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t253m';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v78m';
 import { TvOverlay } from './tv/overlay.js?v=t20';
 import { createSfx, sfxLevel } from './sfx.js?v=7';
