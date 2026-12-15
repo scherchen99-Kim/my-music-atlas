@@ -41,7 +41,7 @@ const D = {
   'Vintage label · Blue and gold': ["빈티지 라벨 · 파랑과 금색", "ヴィンテージレーベル · 青と金", "复古标签 · 蓝与金", "Etiqueta vintage · Azul y oro"],
   'Vintage label · Red': ["빈티지 라벨 · 빨강", "ヴィンテージレーベル · 赤", "复古标签 · 红", "Etiqueta vintage · Rojo"],
   'Label': ['라벨', 'レーベル', '标签', 'Etiqueta'],
-  'Record': ['판', 'レコード', '唱片', 'Disco'],   /* 아이폰 꾸욱 판 창 탭 (형 12/16) */
+  'Record': ['판', 'レコード', '唱片', 'Disco'], 'Player': ['기기', 'プレーヤー', '播放器', 'Reproductor'],   /* 아이폰 꾸욱 판 창 탭 (형 12/16) */
   'Album cover': ['앨범 표지', 'アルバムジャケット', '专辑封面', 'Portada'],
   'Vintage labels': ["빈티지 라벨", "ヴィンテージレーベル", "复古标签", "Etiquetas vintage"],
   'Genre labels': ['장르 라벨', 'ジャンルレーベル', '流派标签', 'Etiquetas por género'],
