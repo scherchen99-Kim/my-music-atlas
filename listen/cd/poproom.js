@@ -55,7 +55,7 @@ export class PopRoom {
       spkRim: m(G.merge(G.box(-0.088, -0.1035, 0.010, 0.088, -0.0995, 0.016), G.box(-0.088, -0.1035, 0.184, 0.088, -0.0995, 0.190), G.box(-0.088, -0.1035, 0.010, -0.082, -0.0995, 0.190), G.box(0.082, -0.1035, 0.010, 0.088, -0.0995, 0.190))),
       wSur: m(G.lathe(Array.from({ length: 17 }, (_, i) => { const t = i / 16 * Math.PI; return [0.058 + 0.0115 * Math.cos(t), 0.0115 * Math.sin(t)]; }), 72)),
       wCone: m(G.lathe([[0.047, 0], [0.038, -0.008], [0.028, -0.016], [0.020, -0.021]], 72)),
-      wCap: m(G.lathe(Array.from({ length: 9 }, (_, i) => { const t = i / 8 * Math.PI / 2; return [0.020 * Math.cos(t), -0.016 + 0.020 * Math.sin(t)]; }), 48)),
+      wCap: m(G.lathe(Array.from({ length: 25 }, (_, i) => { const r = 0.020 * (1 - i / 24), R = 0.029, h = 0.008; return [r, -0.021 + Math.sqrt(R * R - r * r) - (R - h)]; }), 96)),   /* 형 12/16 '요기 너무 튀어나왔다, 다른 스피커 모양 참조': 반구 → 콘 안에 얕게 앉은 납작한 돔 (높이 8mm, 콘 입구보다 안쪽), 결 안 보이게 촘촘히 */
       screw: m(G.lathe(Array.from({ length: 7 }, (_, i) => { const t = i / 6 * Math.PI / 2; return [0.0085 * Math.cos(t), 0.004 * Math.sin(t)]; }), 32)) };
     this.on = false; this.lvp = null; }
   begin(st, baseLvp) { { /* 형 12/16 '소리 날 때 우퍼 앞뒤로': Roon·Apple Music은 소리를 안 주니 판이 돌 때(재생 중) 박자 꿍 — 120bpm, 켜고 끌 때 부드럽게 */
@@ -70,7 +70,9 @@ export class PopRoom {
   spkBase() { const S = this.SP, a = -0.32, c = Math.cos(a), n = Math.sin(a), r = G.ident(); r[0] = c; r[1] = n; r[4] = -n; r[5] = c; return G.chain(G.T(S[0], S[1], S[2]), r); }   /* 형 12/16 '스피커 자연스럽게 각도 틀어, 앰프(CD)랑 같은 각도 말고': 약 18° 안쪽(CD 쪽)으로 */
   shadowItems() { if (!this.on) return []; const S = this.SP, sc = (r) => { const k = G.ident(); k[0] = k[5] = k[10] = r; return k; }; return [[this.m.spk, G.chain(this.spkBase(), G.T(0, 0, 0.002))]]; }
   draw(u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m, P = this.P, M = G.T(...this.LP);
-    if (u.uCtA) { gl.uniform4fv(u.uCtA, [0, 0, this.o.fx, this.o.fy, ...new Array(16).fill(0)]); gl.uniform3fv(u.uCtB, [0, 0.02, 0.30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]); gl.uniform1f(u.uCtZ, this.F); }   /* 기기 바로 밑 닿는 그늘만 */
+    if (u.uCtA) { const S = this.SP, cs = this.cs, w = 0.024, A = [0, 0, this.o.fx, this.o.fy, 0, 0, this.o.fx + w, this.o.fy + w, S[0], S[1], 0.10, 0.10, S[0], S[1], 0.10 + w, 0.10 + w], B = [0, 0.02, 1.2, 0, 0.02 + w, 0.75, -0.32, 0.024, 1.2, -0.32, 0.024 + w, 0.75];
+      if (cs) A.push(cs.x, cs.y, 0.071 * cs.k, 0.0625 * cs.k), B.push(0.30, 0.004, 1.1); else A.push(0, 0, 0, 0), B.push(0, 0, 0);
+      gl.uniform4fv(u.uCtA, A); gl.uniform3fv(u.uCtB, B); gl.uniform1f(u.uCtZ, this.F); }   /* 형 12/16 '제품들 밑에 그림자 좀 더 어두운 게 조금 부드럽게 있어야 입체감': CD·스피커·케이스 바로 밑 진한 그늘 + 둘레에 넓고 옅은 그늘 (전: CD만 0.30) */
     gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); if (u.uChrome) gl.uniform1f(u.uChrome, 0);
     const D = [...(P.backLo ? [[m.backB, I, P.backLo, 0.95], [m.backT, I, P.back, 0.95]] : P.backL ? [[m.backL, I, P.backL, 0.95], [m.backR, I, P.back, 0.95]] : [[m.back, I, P.back, 0.95]]), [m.side, I, P.side, 0.95], [m.floor, I, P.floor, P.fr], [m.glass, I, [0, 0, 0], 1, [2.6 * this.k, 2.55 * this.k, 2.4 * this.k]],
       ...this.GLB.flatMap(([x, y, z, r], i) => { const k = G.ident(); k[0] = k[5] = k[10] = r; return [[m.globe, G.chain(G.T(x, y, z), k), [0.95, 0.90, 0.82], 0.9, [0.75, 0.62, 0.42]], [m.gCord[i], G.T(x, y, z), [0.80, 0.80, 0.80], 0.6]]; })];   /* 젖빛 공: 흰 무광 + 은은한 빛, 줄·꼭지 흰색 */

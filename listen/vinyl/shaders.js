@@ -250,6 +250,7 @@ void main() {
   if (uFlat.a > 0.0) { o = uFlat; return; }
   if (uMode == 15) { vec3 e = transpose(mat3(uM)) * vN / dot(uM[0].xyz, uM[0].xyz); float f = 1.0 - e.x * e.x; f = max(f, 0.0); o = vec4(vec3(e.y * uEmis.x * f * f * cordFade() + (hash(gl_FragCoord.xy) - 0.5) / 255.0), 1.0); return; }   /* 형 12/12 선 그림자: 법선 자리에 (가로 위치 -1~1, 진하기)를 담아 가장자리가 저절로 흐려짐. tone()을 거치지 않아 적은 값 = 화면에 보이는 진하기 */
   gSN = normalize(vN); float gE = 1.0; vec3 N = gSN, alb = uCol; float rough = uRough, metal = uMetal, ao = 1.0; gCoat = uCoat; gAmb = uAmb;
+  if (uMode == 0 && uDay.w > 0.0) alb *= contactK(vP);   /* 형 12/16 '제품들 밑에 그림자 좀 더 어둡게, 부드럽게': CD 색 방 바닥(무늬 없는 면)에도 닿는 그늘 — 전엔 나무 책상(모드 11)에만 먹었음 */
   /* 옆면 아래쪽을 어둡게 하던 처리 뺌 (형 2026-11-29: 물에 잠긴 듯 두 톤) */ /* 기기마다 자기 바닥 높이 기준 (형 2026-11-29: CD 두꺼워지자 위아래 두 톤) */   // 몸체 아래쪽, 바닥에 닿는 곳은 어둡게
   float ro = length(vO.xy), px = fwidth(vO.x) + fwidth(vO.y) + fwidth(vO.z);
   if (uMode == 1 || uMode == 3) {                       // lathe-turned: fine concentric brushing

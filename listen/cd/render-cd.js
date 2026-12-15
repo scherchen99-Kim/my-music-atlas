@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy52'; import { PopRoom } from './poproom.js?v=32';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy53'; import { PopRoom } from './poproom.js?v=35';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -479,7 +479,7 @@ export class CdRenderer {
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
-    if (POP) (this.popR.dev = { c: bodyCol, r: rough, m: metal }, this.popR.draw(u, off));   /* 컬러 방: 벽·바닥·받침대·펜던트 */
+    if (POP) (this.popR.dev = { c: bodyCol, r: rough, m: metal }, this.popR.cs = caseOn(this.base, st) && st.cdCase !== 'digipak' ? (() => { const x = st.amp ? CX : -0.35; return { x: x.length ? x[0] : x, y: x.length ? x[1] : -0.03, k: CD.R * CD.DS / 0.060 }; })() : null, this.popR.draw(u, off));   /* 컬러 방: 벽·바닥·받침대·펜던트 */
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
