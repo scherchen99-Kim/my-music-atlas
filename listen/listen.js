@@ -519,7 +519,7 @@ void main() { int m = vM % 10, t = (vM / 10) % 10, lt = vM / 100; float r = leng
   gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, pileProg.n);   /* 깊이 안 씀: 그린 순서대로 겹침(나중 것이 위) — 기기는 그 위에 늘 그려짐 */
   gl.depthMask(dm); for (const [c, v] of on) v ? gl.enable(c) : gl.disable(c); gl.useProgram(pr); gl.bindVertexArray(pv); }
 var floorSh, shProg;
-function floorShadow(gl) { const R = renderer; if (!R || !R.cam || !R.lvp) return;
+function floorShadow(gl) { const R = renderer; if (!R || !R.cam || !R.lvp) return; if (CR_SETS[motK]) return;   /* 형 12/16 '검은 가스 없애 투명한 느낌': 색 바닥에선 바닥 그림자 안 그림 (투명 LP 아래 거뭇하게 비쳤음) */
   if (!shProg) { const mk = (t, src) => { const x = gl.createShader(t); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
     const p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, `#version 300 es
 uniform mat4 uVP; uniform float uZ; out vec3 vP;
