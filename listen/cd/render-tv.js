@@ -145,7 +145,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
 export const tvScreenProg = (gl) => G.program(gl, STD_VS, TV_FS);   /* TV 2도 같은 화면조정·눈발·켜짐 (형 2026-12-04 통일) */
 export class TvRenderer {
   constructor(base) {
-    this.base = base; const gl = this.gl = base.gl; this.prog = G.program(gl, STD_VS, TV_FS); this.rooms = { modern: new VintageRoom(gl, { top: TV.BOTTOM, wallY: 0.34 }), retro: new RetroRoom(gl, { top: TV.BOTTOM, wallY: 0.34 }) }; this.vR = this.rooms.modern;   /* 형 12/14 TV 무드 = 빈티지 거실 */
+    this.base = base; const gl = this.gl = base.gl; this.prog = G.program(gl, STD_VS, TV_FS); this.rooms = { modern: new VintageRoom(gl, { top: TV.BOTTOM, wallY: 0.34, sx: 0.58, dl: -0.07, dr: 0.07, ctB: [0, 0.04, 0.85], focZ: (TV.BOTTOM + TV.TOP) / 2 }) /* 형 12/16 'TV도 하나의 배경만': TV 2 청록 방을 TV 1도 같이 씀 (TV 2와 같은 수납장·소품) */, retro: new RetroRoom(gl, { top: TV.BOTTOM, wallY: 0.34 }) }; this.vR = this.rooms.modern;   /* 형 12/14 TV 무드 = 빈티지 거실 */
     const m = (d) => G.mesh(gl, d), L = G.lathe, T = TV, FY = T.Y0 + T.INSET; this.FY = FY;
     const YE = T.Y1 + 0.14; const IX0 = T.X0 + T.WALL - 0.001, IX1 = T.X1 - T.WALL + 0.001, IZ0 = T.BOTTOM + T.WALL - 0.001, IZ1 = T.TOP - T.WALL + 0.001, /* 앞판을 몸통 벽 속으로 1mm 넣음: 같은 자리 두 면이 번갈아 보이던 줄무늬 없앰 */ [s0, sz0, s1, sz1] = T.SCR, bz = T.LIP, GY = FY + T.RECESS; this.GY = GY; const OPEN = this.OPEN = [s0 - bz, sz0 - bz, s1 + bz, sz1 + bz], BW = T.BOW, OPB = [OPEN[0] - BW, OPEN[1] - BW, OPEN[2] + BW, OPEN[3] + BW]; /* OPB = 휜 테두리까지 감싸는 앞판 구멍 */
     const leg = (x, y, dx, dy) => { const l = Math.hypot(dx, dy, T.BOTTOM - T.FLOOR); return { x, y, ax: Math.atan2(dx, T.BOTTOM - T.FLOOR), ay: Math.atan2(dy, T.BOTTOM - T.FLOOR), l }; };
