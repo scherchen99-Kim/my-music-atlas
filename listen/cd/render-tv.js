@@ -5,7 +5,7 @@ import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { VintageRoom } from './vintageroom.js?v=73';
 import { RetroRoom } from './retroroom.js?v=55';
-import { TvPhoto } from './tvphoto.js?v=1';
+import { TvPhoto } from './tvphoto.js?v=2';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy54';
 
 export const TV = {
@@ -236,14 +236,14 @@ export class TvRenderer {
     { const ax = (T.X0 + T.X1) / 2 - 0.02, ay = (T.Y0 + T.Y1) / 2 + 0.01, az = T.TOP, B = G.T(ax, ay, az);   /* 형 12/14 'TV 1은 안테나부터' — 토끼 귀: 위 가운데 둥근 받침 + 크롬 막대 둘이 V자로 벌어짐 */
       items.push([m.antBase, B, [0.03, 0.03, 0.032], 0.35, 0, 0, off, [0.4, 0.6]]);
       for (const sg of [-1, 1]) items.push([m.antRod, G.chain(G.T(ax + sg * 0.004, ay, az + 0.009), Ry(sg * 0.68), Rx(-0.22)), chrome, 0.18, 1, 0, off]); }
-    this.vR = this.rooms[st.vroom] || this.rooms.modern; const LVP = this.vR.begin(st, base.lvp); const PHO = st.photo && st.vint > 0.5 && (st.vroom || 'modern') === 'modern' && (this.ph = this.ph || new TvPhoto(gl, new URL('../tv/room/retro-day.webp?v=1', import.meta.url).href)).ok(); if (!PHO) this.vR.items(items, off);
+    this.vR = this.rooms[st.vroom] || this.rooms.modern; const LVP = this.vR.begin(st, base.lvp); const PHK = st.photoTv ? 'tv1' : 'room', PHO = st.photo && st.vint > 0.5 && (st.vroom || 'modern') === 'modern' && ((this.phs = this.phs || {})[PHK] = this.phs[PHK] || new TvPhoto(gl, new URL(st.photoTv ? '../tv/room/tv1-day.webp?v=1' : '../tv/room/retro-day.webp?v=1', import.meta.url).href)).ok(); this.ph = PHO ? this.phs[PHK] : null; this.photoTv = PHO && st.photoTv; /* 형 12/16 'TV도 아리가 그린 걸로, 영상만 합성': TV까지 사진이면 3D TV는 안 그림 */ if (!PHO) this.vR.items(items, off);
     if (!(st.vint > 0.5)) for (const lg of this.legs) items.push([m.legM, G.chain(G.T(lg.x, lg.y, T.FLOOR), Ry(-lg.ax), Rx(lg.ay), scaleZ(lg.l)), chrome, 0.2, 1, 0, off]); /* 크롬 다리 넷: 바닥에서 몸통 아래로 안쪽으로 모임 */
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
     const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).filter((it) => !(st.toon === 2 && it[0] === m.spkHoles)).map((it) => [it[0], it[1], 0, [m.panel, m.dialFace, m.bezel].includes(it[0]) ? 997 : it[0] === m.funnel ? 996 : (it[0] === m.hood || it[0] === m.body) ? 995 : null, 0, it[0] === m.funnel || it[0] === m.hood]), [m.glass, I, 0, 996, 0, true]] : null; /* 화면 둘레는 앞판 구멍 선 하나만 */ /* 경사면·유리는 한 덩어리 — 화면 둘레 선이 겹겹이 생기지 않게 (형 2026-12-01) */ /* 앞판과 다이얼 판은 한 장 — 사이 세로선 없앰 (형 2026-12-01) */ /* 선만: 앞 스피커 망 구멍은 뺌 (형 2026-12-01) */ /* 화면 유리도 넣어야 뒤쪽 부품 선이 비치지 않음 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.spk, m.pocketW, m.pocketF, m.rcaS, m.rcaC, m.rcaH, m.vents]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (PHO) this.ph.draw(cam, w, h, [T.X0, (T.Y0 + T.Y1) / 2, T.BOTTOM], [T.X1, (T.Y0 + T.Y1) / 2, T.BOTTOM], [1, 0, 0]); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (PHO) { this.ph.draw(cam, w, h, [T.X0, (T.Y0 + T.Y1) / 2, T.BOTTOM], [T.X1, (T.Y0 + T.Y1) / 2, T.BOTTOM], [1, 0, 0]); if (this.photoTv) return; } gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     // 화면 빛 (형 2026-12-01): 화면이 내는 빛의 평균 색·밝기. 색 막대·눈발·켜질 때는 실제 그림의 평균, 영상은 유튜브 화면을 읽을 수 없어 중간 밝기 흰빛으로
     const sl = (() => { const K = 30, /* 형 2026-12-01: 50% 약하게 · 바닥 반사는 더 퍼지게(거칠기 0.7) */ b = st.boot || 0; if (b > 0) return [1, 1, 1, K * 0.35 * Math.min(1, b * 1.6)]; if (st.test) return [0.47, 0.45, 0.47, K * (st.test)];
       if (st.play) return [0.44, 0.46, 0.50, K * 0.9]; if (st.snow) return [0.30, 0.32, 0.36, K * st.snow]; return [0, 0, 0, 0]; })();

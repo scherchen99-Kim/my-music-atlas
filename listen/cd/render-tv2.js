@@ -3,7 +3,7 @@
 // 화면 속 영상은 TV 1처럼 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음. 상표 없음. vinyl 도구·조명 (MIT, Guillermo Rauch). +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { tvScreenProg } from './render-tv.js?v=t254m'; import { VintageRoom } from './vintageroom.js?v=73'; import { TvPhoto } from './tvphoto.js?v=1'; /* listen.js와 같은 v */
+import { tvScreenProg } from './render-tv.js?v=t254m'; import { VintageRoom } from './vintageroom.js?v=73'; import { TvPhoto } from './tvphoto.js?v=2'; /* listen.js와 같은 v */
 
 export const TV2 = {   // 형 2026-12-02 도면 비율 그대로 (1px = 0.7mm): 몸통 54.5×41 · 깊이 18.5 · 다리 17.5cm
   X0: -0.2723, X1: 0.2723, Y0: -0.0924, Y1: 0.0924, BOTTOM: 0.095, TOP: 0.5141, /* 화면 16:9에 맞춰 9.6mm 높임 (형 2026-12-02) */ FLOOR: -0.080, WOOD: 0.0105,
@@ -125,12 +125,12 @@ export class Tv2Renderer {
       [m.bBay, I, [0.035, 0.035, 0.038], 0.6, 0, 0, off], [m.bPortRim, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bPortIn, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bAnt, I, [0.78, 0.76, 0.70], 0.3, 1, 0, off], [m.bAntPin, I, [0.8, 0.8, 0.82], 0.3, 1, 0, off],
       [m.bInlet, I, [0.02, 0.02, 0.022], 0.55, 0, 0, off], [m.bInletIn, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bVents, I, [0.004, 0.004, 0.004], 0.9, 0, 0, off], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off],
     ];
-    const LVP = this.vR.begin(st, base.lvp); const PHO = st.photo && st.vint > 0.5 && (this.ph = this.ph || new TvPhoto(gl, new URL('../tv/room/retro-day.webp?v=1', import.meta.url).href)).ok(); (PHO || this.vR.items(items, off));
+    const LVP = this.vR.begin(st, base.lvp); const PHK = st.photoTv ? 'tv2' : 'room', PHO = st.photo && st.vint > 0.5 && ((this.phs = this.phs || {})[PHK] = this.phs[PHK] || new TvPhoto(gl, new URL(st.photoTv ? '../tv/room/tv2-day.webp?v=1' : '../tv/room/retro-day.webp?v=1', import.meta.url).href)).ok(); this.ph = PHO ? this.phs[PHK] : null; this.photoTv = PHO && st.photoTv; (PHO || this.vR.items(items, off));
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (PHO) this.ph.draw(cam, w, h, [T.X0, 0, this.vR.TP], [T.X1, 0, this.vR.TP], [1, 0, 0]);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (PHO) { this.ph.draw(cam, w, h, [T.X0, 0, this.vR.TP], [T.X1, 0, this.vR.TP], [1, 0, 0]); if (this.photoTv) return; }
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.vR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); };
     const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.FLOOR); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); if (u.uScrB) gl.uniform4f(u.uScrB, 0, 0, 0, 0);

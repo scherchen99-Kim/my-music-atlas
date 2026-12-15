@@ -17,6 +17,9 @@ export class TvPhoto {
     const pj = (q) => { const v = cam.vp, X = v[0] * q[0] + v[4] * q[1] + v[8] * q[2] + v[12], Y = v[1] * q[0] + v[5] * q[1] + v[9] * q[2] + v[13], W = v[3] * q[0] + v[7] * q[1] + v[11] * q[2] + v[15]; return [(X / W) * 0.5 + 0.5, (Y / W) * 0.5 + 0.5]; };
     const A = pj(a), B = pj(b);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.useProgram(this.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u.uT, 0);
+    this.map = [mx * fx, my * fx, F[1], F[2]];
     gl.uniform4f(this.u.uMap, mx * fx, my * fx, F[1], F[2]); gl.uniform4f(this.u.uSh, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, Math.abs(B[0] - A[0]) * 0.6, window.__tvShH ?? 0.012); gl.uniform1f(this.u.uShK, window.__tvShK ?? 0.55);
     gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); return true; }
+  /* 사진 속 자리(u, v: 0~1, 위에서 아래) → 화면 CSS 좌표. 사진 TV의 화면 네 모서리에 영상을 얹을 때 */
+  toCss(u, v, r) { const M = this.map; if (!M) return null; const px = 0.5 + (u - 0.5 + M[2]) / M[0], py = 0.5 - (v - 0.5 - M[3]) / M[1]; return [r.left + px * r.width, r.top + (1 - py) * r.height]; }
 }
