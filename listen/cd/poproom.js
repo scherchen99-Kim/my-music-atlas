@@ -70,8 +70,8 @@ export class PopRoom {
   spkBase() { const S = this.SP, a = -0.32, c = Math.cos(a), n = Math.sin(a), r = G.ident(); r[0] = c; r[1] = n; r[4] = -n; r[5] = c; return G.chain(G.T(S[0], S[1], S[2]), r); }   /* 형 12/16 '스피커 자연스럽게 각도 틀어, 앰프(CD)랑 같은 각도 말고': 약 18° 안쪽(CD 쪽)으로 */
   shadowItems() { if (!this.on) return []; const S = this.SP, sc = (r) => { const k = G.ident(); k[0] = k[5] = k[10] = r; return k; }; return [[this.m.spk, G.chain(this.spkBase(), G.T(0, 0, 0.002))]]; }
   draw(u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m, P = this.P, M = G.T(...this.LP);
-    if (u.uCtA) { const S = this.SP, cs = this.cs, w = 0.024, A = [0, 0, this.o.fx, this.o.fy, 0, 0, this.o.fx + w, this.o.fy + w, S[0], S[1], 0.10, 0.10, S[0], S[1], 0.10 + w, 0.10 + w], B = [0, 0.02, 1.2, 0, 0.02 + w, 0.75, -0.32, 0.024, 1.2, -0.32, 0.024 + w, 0.75];
-      if (cs) A.push(cs.x, cs.y, 0.071 * cs.k, 0.0625 * cs.k), B.push(0.30, 0.004, 1.1); else A.push(0, 0, 0, 0), B.push(0, 0, 0);
+    if (u.uCtA) { const S = this.SP, cs = this.cs, w = 0.024, A = [0, 0, this.o.fx, this.o.fy, 0, 0, this.o.fx + w, this.o.fy + w, S[0], S[1], 0.10, 0.10, S[0], S[1], 0.10 + w, 0.10 + w], B = [0, 0.02, 0.9, 0, 0.02 + w, 0, -0.32, 0.024, 0.9, -0.32, 0.024 + w, 0];   /* 형 12/16 '퍼뜨리지 말고 제품 아래만 자연스럽게 눌러주기': 넓은 옅은 그늘 끔(진하기 0), 바로 밑만 */
+      if (cs) A.push(cs.x, cs.y, 0.071 * cs.k, 0.0625 * cs.k), B.push(0.30, 0.004, 0.8); else A.push(0, 0, 0, 0), B.push(0, 0, 0);
       gl.uniform4fv(u.uCtA, A); gl.uniform3fv(u.uCtB, B); gl.uniform1f(u.uCtZ, this.F); }   /* 형 12/16 '제품들 밑에 그림자 좀 더 어두운 게 조금 부드럽게 있어야 입체감': CD·스피커·케이스 바로 밑 진한 그늘 + 둘레에 넓고 옅은 그늘 (전: CD만 0.30) */
     gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); if (u.uChrome) gl.uniform1f(u.uChrome, 0);
     const D = [...(P.backLo ? [[m.backB, I, P.backLo, 0.95], [m.backT, I, P.back, 0.95]] : P.backL ? [[m.backL, I, P.backL, 0.95], [m.backR, I, P.back, 0.95]] : [[m.back, I, P.back, 0.95]]), [m.side, I, P.side, 0.95], [m.floor, I, P.floor, P.fr], [m.glass, I, [0, 0, 0], 1, [2.6 * this.k, 2.55 * this.k, 2.4 * this.k]],
