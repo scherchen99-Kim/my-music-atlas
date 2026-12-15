@@ -1,7 +1,7 @@
 // 라디오 소리 (형 2026-11-30): 다이얼을 돌려 듣는 라디오 — 방송 사이에선 잡음, 방송에 가까울수록 또렷하게.
 // 방송은 각 방송사가 웹에 공개한 실시간 주소 (국내 + 세계). 주파수는 눈금에 늘어놓는 자리 — 국내는 실제 FM 주파수.
 export const STATIONS = [
-  { f: 88.7, name: 'BR-Klassik', city: 'München', genre: 'Classical', url: 'https://dispatcher.rndfnk.com/br/brklassik/live/mp3/high' },
+  { f: 89.1, name: 'BR-Klassik', city: 'München', genre: 'Classical', url: 'https://dispatcher.rndfnk.com/br/brklassik/live/mp3/high' },
   { f: 90.3, name: 'Radio Swiss Jazz', city: 'Basel', genre: 'Jazz', url: 'https://stream.srg-ssr.ch/srgssr/rsj/aac/192', icy: 0, meta: 'https://livestreaming-node-1.srg-ssr.ch/srgssr/rsj/aac/192' },
   { f: 93.1, name: 'KBS Classic FM', city: 'Seoul', genre: 'Classical', url: '', hls: true, kbs: '24' }, /* 형 12/11: 주소가 이틀마다 바뀜 → 틀 때 KBS에서 받아 옴 */
   { f: 93.9, name: 'CBS Music FM', city: 'Seoul', genre: 'Music', url: 'https://m-aac.cbs.co.kr/cbs939/_definst_/cbs939.stream/playlist.m3u8', hls: true },
@@ -13,6 +13,7 @@ export const STATIONS = [
   { f: 106.8, name: 'Radio Swiss Pop', city: 'Bern', genre: 'Pop', url: 'https://stream.srg-ssr.ch/srgssr/rsp/aac/96', icy: 0, meta: 'https://livestreaming-node-3.srg-ssr.ch/srgssr/rsp/aac/96' },
 ];
 export const BAND = [87.5, 108.0];
+export const AP_F = 88.1; /* 형 12/16 'AP Radio인데 BR-Klassik로 나와': 눈금 맨 앞 = 우리 AP RADIO 자리, BR-Klassik는 88.7→89.1로 밂 */
 const canHls = () => { try { return !!document.createElement('audio').canPlayType('application/vnd.apple.mpegurl'); } catch (e) { return false; } };
 const SAFARI = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 
