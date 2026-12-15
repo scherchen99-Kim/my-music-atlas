@@ -156,16 +156,18 @@ const Q = new URLSearchParams(location.search);
   addEventListener('DOMContentLoaded', () => {
     const cv = document.createElement('canvas'); cv.className = 'glow'; (document.querySelector('.info .np') || document.body).appendChild(cv); /* NOW PLAYING 위 선 = 소리 빛의 바닥 선 (형 2026-12-03) */ const g = cv.getContext('2d');
     const COL = [[255, 80, 190], [190, 90, 255], [40, 170, 255], [80, 220, 255], [255, 255, 255], [150, 230, 200], [120, 120, 255], [200, 110, 255]]; // 분홍 → 보라 → 파랑 → 하늘 → 흰빛 → 민트 → 남보라
-    const N = COL.length, lv = new Float32Array(N);
+    const N = COL.length, lv = new Float32Array(N), SPD = {};
     const edges = Array.from({ length: N + 1 }, (_, i) => Math.round(40 * Math.pow(16000 / 40, i / N))); // 40Hz~16kHz를 귀에 맞게 고르게
     const frame = () => {
       const dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
       if (w && (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr))) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+      if (TOUCH) { const tn = document.querySelector('#pp .t-now'); if (tn) { if (cv.parentElement !== tn.parentElement) tn.parentElement.appendChild(cv); const y = (tn.offsetTop - 44) + 'px'; if (cv.style.top !== y) cv.style.top = y; } } /* 형 12/16 아이폰: 아래 곡명 칸 바로 위 (곡명 칸은 넘치면 잘려서 그 바깥 판에 붙임) */
+      let spB = null; if (TOUCH && !au.paused && A && A.tracks && A.tracks[idx]) { const u = A.tracks[idx].src.replace(/\.mp3$/, '.sp'); if (SPD[u] === undefined) { SPD[u] = null; fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) SPD[u] = new Uint8Array(b); }).catch(() => {}); } const d = SPD[u], o = Math.floor(au.currentTime * 20) * N; if (d && o + N <= d.length) spB = d.subarray(o, o + N); } /* 아이폰: 미리 잰 곡별 8칸 세기(.sp, tools/make_bands.mjs) — 소리 길은 안 건드림 */
       const RA = window.__radio, A2 = RA && RA.on && RA.an ? RA.an : an && !au.paused ? an : null, live = !!A2; if (live) { if (!fd || fd.length !== A2.frequencyBinCount) fd = new Uint8Array(A2.frequencyBinCount); A2.getByteFrequencyData(fd); } /* 라디오를 켜면 라디오 소리로 (형 2026-11-30) */
       const hz = A2 ? A2.context.sampleRate / A2.fftSize : 1;
       for (let i = 0; i < N; i++) {
         let v = 0;
-        if (live) { const a = Math.max(1, Math.floor(edges[i] / hz)), b = Math.max(a + 1, Math.floor(edges[i + 1] / hz)); let m = 0; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]); v = Math.pow(m / 255, 1.6); }
+        if (spB) v = Math.pow(spB[i] / 255, 1.6) * Math.min(1, au.volume * 2); else if (live) { const a = Math.max(1, Math.floor(edges[i] / hz)), b = Math.max(a + 1, Math.floor(edges[i + 1] / hz)); let m = 0; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]); v = Math.pow(m / 255, 1.6); }
         lv[i] += (v - lv[i]) * (v > lv[i] ? 0.35 : 0.08);
       }
       const W = cv.width, H = cv.height, base = H - 2 * dpr; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
