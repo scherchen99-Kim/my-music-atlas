@@ -2760,7 +2760,7 @@ function steamTick() {   /* 형 12/14 '커피는 김이 모락모락' — '너�
 function tick() {
   requestAnimationFrame(tick); try { steamTick(); } catch (e) {} if (window.__apDay && !dayDeck()) dayV();   /* 햇살 거실에서 다른 기기로 가면 글자색 되돌림 */
   if (miniPaused) { last = performance.now(); return; }
-  if (PHONE) { const n = performance.now(), idle = !(now && now.state === 'playing') && !(S.spd > 0.01) && !drag && !cue && !flip && !camT && Math.abs(S.zoomT - S.zoom) < 1e-3 && n - (window.__apTouchT || 0) > 3000; if (n - lastDraw < (idle ? 250 : 31)) return; lastDraw = n; window.__apFrame = (window.__apFrame || 0) + 1; } /* 형 12/16 '폰 뜨뜻·밧데리': 멈춰 있고 3초간 손 안 대면 초당 4장만 */ // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
+  if (PHONE) { const n = performance.now(), idle = !(now && now.state === 'playing') && !(S.spd > 0.01) && !drag && !cue && !flip && !camT && Math.abs(S.zoomT - S.zoom) < 1e-3 && n - (window.__apTouchT || 0) > 3000 && n > 15000 && (!ampOn || ampG >= 0.999); /* 형 12/16 '처음 조명 켜지는 게 늦게 뜸': 처음 15초와 진공관·스탠드가 데워지는 동안은 쉬지 않음 */ if (n - lastDraw < (idle ? 250 : 31)) return; lastDraw = n; window.__apFrame = (window.__apFrame || 0) + 1; } /* 형 12/16 '폰 뜨뜻·밧데리': 멈춰 있고 3초간 손 안 대면 초당 4장만 */ // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
   const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t;
   if (monoK === 'cycle') { MONOS.cycle = cycNow(Date.now()); if (t - cycCss > 250) { cycCss = t; monoCss(); } }   /* 색 흐름: 매 장면 색 새로, 아래 단추 줄 색은 0.25초마다 */
   if (window.__ppSnap) window.__ppSnap();
