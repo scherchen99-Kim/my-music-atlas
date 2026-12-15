@@ -3,7 +3,7 @@
 // 화면 속 영상은 TV 1처럼 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음. 상표 없음. vinyl 도구·조명 (MIT, Guillermo Rauch). +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { tvScreenProg } from './render-tv.js?v=t254m'; import { VintageRoom } from './vintageroom.js?v=73'; /* listen.js와 같은 v */
+import { tvScreenProg } from './render-tv.js?v=t254m'; import { VintageRoom } from './vintageroom.js?v=73'; import { TvPhoto } from './tvphoto.js?v=1'; /* listen.js와 같은 v */
 
 export const TV2 = {   // 형 2026-12-02 도면 비율 그대로 (1px = 0.7mm): 몸통 54.5×41 · 깊이 18.5 · 다리 17.5cm
   X0: -0.2723, X1: 0.2723, Y0: -0.0924, Y1: 0.0924, BOTTOM: 0.095, TOP: 0.5141, /* 화면 16:9에 맞춰 9.6mm 높임 (형 2026-12-02) */ FLOOR: -0.080, WOOD: 0.0105,
@@ -125,19 +125,19 @@ export class Tv2Renderer {
       [m.bBay, I, [0.035, 0.035, 0.038], 0.6, 0, 0, off], [m.bPortRim, I, [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.bPortIn, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bAnt, I, [0.78, 0.76, 0.70], 0.3, 1, 0, off], [m.bAntPin, I, [0.8, 0.8, 0.82], 0.3, 1, 0, off],
       [m.bInlet, I, [0.02, 0.02, 0.022], 0.55, 0, 0, off], [m.bInletIn, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bVents, I, [0.004, 0.004, 0.004], 0.9, 0, 0, off], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off],
     ];
-    const LVP = this.vR.begin(st, base.lvp); this.vR.items(items, off);
+    const LVP = this.vR.begin(st, base.lvp); const PHO = st.photo && st.vint > 0.5 && (this.ph = this.ph || new TvPhoto(gl, new URL('../tv/room/retro-day.webp?v=1', import.meta.url).href)).ok(); (PHO || this.vR.items(items, off));
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4); for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); } gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); gl.clearColor(0.004, 0.004, 0.005, 1); if (this.vR.on) this.vR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (PHO) this.ph.draw(cam, w, h, [T.X0, 0, this.vR.TP], [T.X1, 0, this.vR.TP], [1, 0, 0]);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.vR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); };
     const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.FLOOR); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); if (u.uScrB) gl.uniform4f(u.uScrB, 0, 0, 0, 0);
     { const wt = base.woodTex ? base.woodTex(wood) : null; gl.uniform4f(u.uWoodBox, T.X0, T.X1, T.Y0, T.TOP); gl.uniform4f(u.uWoodTint, ...(fin === 'steel' ? [1.0, 0.86, 0.78] : [1, 1, 1]), 0); /* 월넛 그대로 (형 2026-12-02) */ /* 붉은 원목 (마호가니 느낌) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); }
     if (st.mono) monoItems(items, st.mono, m.floor, [m.wood], [m.panel, m.bezel], true);   /* 한 색 모드 (형 2026-12-07) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
-    gl.uniform1f(u.uWoodOn, 0); if (this.vR.on) { this.vR.draw(base, u, off); gl.uniform1f(u.uWoodOn, 0); }
+    gl.uniform1f(u.uWoodOn, 0); if (this.vR.on && !PHO) { this.vR.draw(base, u, off); gl.uniform1f(u.uWoodOn, 0); }
     if (st.boot > 0 || st.snow > 0 || st.test > 0 || st.icon > 0) { /* 화면조정·눈발·켜짐 = TV 1과 같은 그림 (형 2026-12-04 통일) */ const P = this._scr || (this._scr = tvScreenProg(gl)), su = P.u; gl.useProgram(P.p); common(su); gl.uniformMatrix4fv(su.uM, false, I); gl.uniform1i(su.uKind, 12); gl.uniform4f(su.uRect, ...T.SCR); gl.uniform1f(su.uTime, performance.now() / 1000); gl.uniform1f(su.uSnow, st.snow || 0); gl.uniform1f(su.uBoot, st.boot || 0); gl.uniform1f(su.uTest, st.test || 0); gl.uniform1f(su.uIcon, st.icon || 0); gl.uniform2f(su.uBow, 0, 0); gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(m.glass.vao); gl.drawArrays(gl.TRIANGLES, 0, m.glass.count); gl.depthFunc(gl.LESS); gl.useProgram(base.std.p); }
     { const rd = this.radio, ct = rd && rd.clothTex ? rd.clothTex('linen-grey') /* 라디오 리넨 결 그대로, 색만 회색 (형 2026-12-02: 질감 유지) */ : null;   // 스피커 천: 라디오와 같은 금빛 베이지 리넨
       if (rd) { const pu = rd.prog.u; gl.useProgram(rd.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 2); gl.uniform3fv(pu.uCloth, [0.20, 0.20, 0.19]); gl.uniform1f(pu.uGlow, ct ? 1 : 0); if (pu.uWoodOn) gl.uniform1f(pu.uWoodOn, 0);
@@ -150,7 +150,7 @@ export class Tv2Renderer {
     if (this._rearCanvas) { cd._upload(this.tex.rear, this._rearCanvas); this._rearCanvas = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.activeTexture(gl.TEXTURE0); }
     gl.uniform1i(pu.uKind, 5); gl.bindTexture(gl.TEXTURE_2D, this.tex.rear); gl.uniform4f(pu.uRect, T.X0 + T.WOOD, T.BOTTOM + T.WOOD, T.X1 - T.WOOD, T.TOP - T.WOOD); gl.uniform4f(pu.uInk, 0.82, 0.82, 0.82, 0.8); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
     gl.depthMask(true); gl.disable(gl.BLEND);
-    this.vR.end([base.std, ...(this._scr ? [this._scr] : [])]);
+    (PHO || this.vR.end([base.std, ...(this._scr ? [this._scr] : [])]));
     if (toon) { const REAR = new Set([m.bBay, m.bPortRim, m.bPortIn, m.bAnt, m.bAntPin, m.bInlet, m.bInletIn, m.bVents, m.bScrews]); base.outline([...items.filter((it) => it[0] !== m.floor).map((it) => [it[0], it[1], 0, null, 0, false, null, REAR.has(it[0]), it[0] === m.wood]), [m.grl, I]], cam.vp, toon); }
     return cam;
   }

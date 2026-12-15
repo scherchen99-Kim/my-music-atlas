@@ -1,0 +1,22 @@
+// 형 12/16 'TV는 고정, 방은 아리가 실제 인테리어처럼': 각도가 고정이라 방은 아리 사진 한 장(tv/room/), TV만 3D로 그 위에 얹음.
+// 사진은 화면 높이에 맞춤(3D 카메라와 같은 방식) — 화면이 사진보다 넓으면 가로로 꽉 채움. TV 밑에는 부드러운 그림자 한 줄.
+export class TvPhoto {
+  constructor(gl, src) { this.gl = gl; this.ready = false; this.src = src; }
+  _init() { if (this.p !== undefined) return; const gl = this.gl; this.p = null;
+    const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.warn('tvphoto', gl.getShaderInfoLog(o)); return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, '#version 300 es\nout vec2 vP; void main(){ vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); vP = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, '#version 300 es\nprecision highp float; in vec2 vP; uniform sampler2D uT; uniform vec4 uMap; uniform vec4 uSh; uniform float uShK; out vec4 o; void main(){ vec2 uv = vec2(0.5 + (vP.x - 0.5) * uMap.x - uMap.z, 0.5 - (vP.y - 0.5) * uMap.y + uMap.w); vec3 c = texture(uT, clamp(uv, vec2(0.001), vec2(0.999))).rgb; vec2 d = (vP - uSh.xy) / uSh.zw; float s = exp(-dot(d, d) * 2.2) * step(uSh.y - uSh.w * 0.25, vP.y); o = vec4(c * (1.0 - uShK * s), 1.0); }'));
+    gl.linkProgram(pr); this.p = pr; this.u = {}; for (const k of ['uT', 'uMap', 'uSh', 'uShK']) this.u[k] = gl.getUniformLocation(pr, k); this.vao = gl.createVertexArray();
+    const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); this.tex = t; this.ar = img.naturalWidth / img.naturalHeight; this.ready = true; };
+    img.src = this.src; }
+  ok() { this._init(); return this.ready; }
+  /* cam.vp로 TV 밑면 양 끝(a, b: 세계 좌표)을 화면에 찍어 그 아래 그림자. fit = [크기, 좌우, 위아래] */
+  draw(cam, w, h, a, b, fit) { if (!this.ok()) return false; const gl = this.gl, F = window.__tvPh || fit || [1, 0, 0], k = F[0];
+    const sa = w / h, mx = sa / this.ar / k, my = 1 / k, fx = mx > 1 ? 1 / mx : 1;
+    const pj = (q) => { const v = cam.vp, X = v[0] * q[0] + v[4] * q[1] + v[8] * q[2] + v[12], Y = v[1] * q[0] + v[5] * q[1] + v[9] * q[2] + v[13], W = v[3] * q[0] + v[7] * q[1] + v[11] * q[2] + v[15]; return [(X / W) * 0.5 + 0.5, (Y / W) * 0.5 + 0.5]; };
+    const A = pj(a), B = pj(b);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.useProgram(this.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u.uT, 0);
+    gl.uniform4f(this.u.uMap, mx * fx, my * fx, F[1], F[2]); gl.uniform4f(this.u.uSh, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, Math.abs(B[0] - A[0]) * 0.6, window.__tvShH ?? 0.012); gl.uniform1f(this.u.uShK, window.__tvShK ?? 0.55);
+    gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); return true; }
+}
