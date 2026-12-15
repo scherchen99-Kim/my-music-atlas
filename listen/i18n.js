@@ -381,6 +381,7 @@ const D = {
   /* 아래 칸 이름 (data-lab) */
   'Device': ['기기', '機器', '设备', 'Equipo'], 'View': ['보기', '視点', '视角', 'Vista'], 'Look': ['스타일', 'スタイル', '风格', 'Estilo'], 'Model': ['모델', 'モデル', '型号', 'Modelo'], 'Color': ['색상', 'カラー', '颜色', 'Color'], 'Sound': ['소리', 'サウンド', '声音', 'Sonido'],
   'MODE': ['모드', 'モード', '模式', 'MODO'], 'Focus': ['포커스', 'フォーカス', '聚焦', 'Enfoque'],
+  'CRT': ['브라운관', 'ブラウン管', '显像管', 'CRT'], 'Apple Music Channel': ['Apple Music 채널', 'Apple Music チャンネル', 'Apple Music 频道', 'Canal Apple Music'],
   'Video': ['영상', '映像', '视频', 'Vídeo'], 'B&W': ['흑백', 'モノクロ', '黑白', 'B/N'], 'GRAIN': ['그레인', 'グレイン', '颗粒', 'GRANO'], 'Black and white': ['흑백', 'モノクロ', '黑白', 'Blanco y negro'], 'Film grain': ['필름 그레인', 'フィルムグレイン', '胶片颗粒', 'Grano de película'],
   'ROOM': ['공간', 'ルーム', '空间', 'SALA'], 'Room': ['공간', 'ルーム', '空间', 'Sala'], 'Lamp and amplifier': ['조명과 앰프', '照明とアンプ', '灯光和功放', 'Lámpara y amplificador'],
   'SCENE': ['배경', '背景', '背景', 'FONDO'],
