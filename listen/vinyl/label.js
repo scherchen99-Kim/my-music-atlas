@@ -54,9 +54,9 @@ function vintText(x, k) {   /* 형 2026-12-06: 글자 크게 — 3D에서 무슨
     put(x, A.toUpperCase(), S * 0.27, S * 0.50, 52, 28, 'bold', 2, '#1a1a1a', 1.1, COND);
     put(x, T.toUpperCase(), S * 0.60, S * 0.62, 50, 26, 'bold', 3, '#1a1a1a', 1.1, COND);
   } else if (k === 'bluenote') {   /* 파랑·흰색: 흰 칸 — 위 앨범 이름, 아래 연주자, 파란 대문자 */
-    const cx = S * 0.575;
-    put(x, T.toUpperCase(), S * 0.38, S * 0.62, 52, 26, '500', 3, '#1f3f9e', 1.1, SANS, cx);
-    put(x, A.toUpperCase(), S * 0.63, S * 0.62, 62, 32, '500', 2, '#1f3f9e', 1.1, SANS, cx);
+    /* 12/16 새 그림: 위 파랑 칸, 아래 크림 칸 — 구멍 아래 가운데 */
+    const y = put(x, T.toUpperCase(), S * 0.615, S * 0.70, 56, 28, '600', 2, '#1f3f9e', 1.1, SANS);
+    put(x, A.toUpperCase(), y + 24, S * 0.60, 42, 24, '500', 2, '#1f3f9e', 1.15, SANS);
   } else if (k === 'hmv') {   /* 크림·금: STEREOPHONIC 아래 빈칸 — 진한 자주 세리프 */
     const y = put(x, T, S * 0.535, S * 0.74, 60, 30, 'bold', 3, '#7a1622', 1.1);
     put(x, A, y + 22, S * 0.64, 44, 26, 'italic', 2, '#7a1622', 1.15);
@@ -64,8 +64,9 @@ function vintText(x, k) {   /* 형 2026-12-06: 글자 크게 — 3D에서 무슨
     const y = put(x, T, S * 0.585, S * 0.74, 60, 30, 'bold', 3, '#dedcd6', 1.1);
     put(x, A.toUpperCase(), y + 24, S * 0.62, 42, 24, '', 2, 'rgba(222,220,214,.92)', 1.15);
   } else if (k === 'verve') {   /* 검정·은색 T: 기둥 왼쪽 앨범 이름, 오른쪽 연주자 */
-    put(x, T.toUpperCase(), S * 0.47, S * 0.36, 50, 24, 'bold', 5, '#e4e2dc', 1.1, COND, S * 0.285);
-    put(x, A.toUpperCase(), S * 0.47, S * 0.36, 50, 24, '', 4, 'rgba(228,226,220,.92)', 1.1, COND, S * 0.715);
+    /* 12/16 새 그림: T 없음 — 구멍 아래 가운데, 은색 */
+    const y = put(x, T.toUpperCase(), S * 0.615, S * 0.66, 52, 26, '600', 2, '#e4e2dc', 1.1, SERIF);
+    put(x, A.toUpperCase(), y + 24, S * 0.58, 40, 22, '', 2, 'rgba(228,226,220,.9)', 1.15, SERIF);
   } else if (k === 'red') {   /* 빨강: 가운데 원 — 위엔 앨범 이름, 아래(가운데 축 피해서) 연주자, 흰 글씨 */
     put(x, T, S * 0.255, S * 0.56, 62, 30, 'bold', 3, '#f6f1e8', 1.1);
     put(x, A.toUpperCase(), S * 0.62, S * 0.52, 46, 26, '', 2, 'rgba(246,241,232,.95)', 1.15);
