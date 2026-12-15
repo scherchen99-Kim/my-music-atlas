@@ -82,7 +82,7 @@ export class VintageRoom {
           dvdBtnS: m(G.merge(btn(0.110, ZM + 0.009, 0.0034, 0.0022), btn(0.121, ZM + 0.009, 0.0034, 0.0022), btn(0.132, ZM + 0.009, 0.0034, 0.0022), btn(0.110, ZM - 0.005, 0.0034, 0.0022), btn(0.121, ZM - 0.005, 0.0034, 0.0022), btn(0.132, ZM - 0.005, 0.0034, 0.0022))),
           dvdPow: m(G.merge(btn(-0.126, ZM + 0.002, 0.0052, 0.0028))), dvdPowRing: m(btn(-0.126, ZM + 0.002, 0.0066, 0.0010)) }; })() };
     /* 형 12/16 '그냥 이 조명 쓰라구' (캡처): 무드 방 첫 스탠드 그대로 — 나무 받침·기둥 + 길쭉한 흰 천 원통 갓 (vinyl/render.js 1067~ 와 같은 치수). 0.85배로 수납장 위에 (유리 원통 판: backups/tv2ref-1216/vintageroom.v47-glasscyl.js) */
-    this.CL = { x: -0.42, y: 0.08, s: 0.85 }; this.CLM = G.chain(G.T(this.CL.x, this.CL.y, TP), Sa(this.CL.s));
+    this.CL = { x: -0.42, y: 0.08, s: 0.70 }; /* 형 12/16 '너무 키웠어 좀 줄여' (전 0.85) */ this.CLM = G.chain(G.T(this.CL.x, this.CL.y, TP), Sa(this.CL.s));
     { const rim = (z, d) => { const p = [[0.0920, z], [0.0922, z + 0.0002 * d], [0.0922, z + 0.0012 * d]]; for (let k = 0; k <= 8; k++) { const a = Math.PI * k / 8; p.push([0.09125 + 0.00095 * Math.cos(a), z + (0.0012 + 0.0008 * Math.sin(a)) * d]); } p.push([0.0903, z + 0.0002 * d], [0.0905, z]); return d > 0 ? p : p.reverse(); };
       const ring = (z) => { const pts = []; for (let k = 0; k <= 48; k++) { const a = k / 48 * Math.PI * 2; pts.push([0.0900 * Math.cos(a), 0.0900 * Math.sin(a), z]); } return G.tube(pts, 0.0012, 6); };
       const LB = [G.cyl(0.0125, 0.0125, 0.095, 0.112, 20), G.cyl(0.0140, 0.0140, 0.112, 0.150, 24), G.cylX(0.0022, -0.050, 0.050, 10).map((v, i) => (i % 6 === 2 ? v + 0.118 : v)), ring(0.090)];
