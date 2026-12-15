@@ -3,7 +3,7 @@
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { VintageRoom } from './vintageroom.js?v=50';
+import { VintageRoom } from './vintageroom.js?v=51';
 import { RetroRoom } from './retroroom.js?v=50';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy42';
 
