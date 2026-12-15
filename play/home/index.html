@@ -35,7 +35,7 @@ html.land #sty,html.land #cap{display:flex !important;align-items:center;gap:10p
 #bg button i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)} #bg button.on i{outline:1.5px solid #fff;outline-offset:3px}
 #cpy{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) * .4 + 14px);   /* 형 12/14 '너무 창에 붙었어, 조금 올려' */   /* 형 12/14: 맨 아래로 (아이폰 홈 막대 바로 위) */z-index:6;text-align:center;font:400 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;opacity:.35;pointer-events:none}
 .fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in;z-index:99} .fade.on{opacity:1}
-#slg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) * .4 + 32px);z-index:6;text-align:center;font:300 13px/1 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:.03em;color:#fff;opacity:.85;pointer-events:none}   /* 형 12/16 '메인화면에도 슬로건': 저작권 줄 바로 위 (12/14에 로고 줄이며 빠졌던 것) */ @media (orientation:landscape) and (max-height:500px){#slg{left:calc(env(safe-area-inset-left,0px) + 84px);right:auto;top:calc(env(safe-area-inset-top,0px) + 30px);bottom:auto;text-align:left;font-size:12px}}   /* 가로 폰: 가운데 판과 겹쳐서 왼쪽 위 로고 옆으로 */
+#slg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) * .4 + 32px);z-index:6;text-align:center;font:300 13px/1 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:.03em;color:#fff;opacity:.85;pointer-events:none}   /* 형 12/16 '메인화면에도 슬로건': 저작권 줄 바로 위 (12/14에 로고 줄이며 빠졌던 것) */ @media (orientation:landscape) and (max-height:500px){#slg{left:max(18px, calc(env(safe-area-inset-left,0px) - 36px));right:auto;top:calc(env(safe-area-inset-top,0px) + 86px);bottom:auto;width:auto;text-align:left;font-size:12px;line-height:1.45}#slg span{display:block}}   /* 형 12/16 '슬로건 글자 위치 가로형 오류': 아이폰 가로는 왼쪽 안전 여백 때문에 판과 겹침 → 로고 바로 아래, 로고와 같은 왼쪽 줄에 두 줄로 */   /* 가로 폰: 가운데 판과 겹쳐서 왼쪽 위 로고 옆으로 */
 #cpy a{color:inherit;text-decoration:none;pointer-events:auto;cursor:pointer}#cpy a:hover{text-decoration:underline}/* 형 12/14 메일 주소 누르면 메일 쓰기 */
 /* 형 12/14 '앨범 아래 키노트 같은 반사, 연하게' — 지저분하면 이 줄만 지우면 됨 */
 </style></head><body>
@@ -58,7 +58,7 @@ html.land #sty,html.land #cap{display:flex !important;align-items:center;gap:10p
 <div id="cap"><i></i><b></b></div>
 <div id="sty"><b></b><i></i></div>
 <div id="bg" style="display:none"></div>
-<div id="slg">Streaming, with an analog feel.</div>
+<div id="slg"><span>Streaming,</span> <span>with an analog feel.</span></div>
 <div id="cpy">© 2026 Analog Play. All rights reserved. · <a href="mailto:hello@analogplay.app">hello@analogplay.app</a></div>
 <div class="fade" id="fade"></div>
 <script>

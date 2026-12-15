@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy42';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy48';
 import { SolidAmp } from './amp-solid.js?v=6'; import { ModernAmp } from './amp-modern.js?v=3';
 import { Lamps } from './lamps.js?v=26';
 import { TAU } from './dsp.js';
@@ -31,7 +31,7 @@ if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.pro
   P.drawElements = function (m, c, ty, o) { if (this.__shSkip) return; return de.call(this, m, c, ty, o); };
   P.clear = function (m) { if (this.__shSkip) return; return cl.call(this, m); }; }
 const MD = -0.010; /* 스타일 1: 몸체를 1cm 낮춰 플래터가 두꺼워 보이게 — 판·바늘·암 높이는 그대로 */
-const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = 4096; /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
+const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = PHONE_Q ? 2048 : 4096; /* 형 12/16 '아이폰은 메모리 드는 빛 계산 빼': 1024는 판 둘레 그림자 깨짐 → 2048 (64MB → 16MB) */ if (PHONE_Q) window.__noRefl = true; /* 아이폰: 바닥 반사(거울 그리기) 안 함 — 기기 하나라 주변과의 관계 계산 필요 없음 */ /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
 // arm tube: a J-shaped bend from the pivot to the headshell collar, in the arm frame (+x = pivot -> stylus)
 const P3 = [ARM_LE - 0.040 * CB, 0.040 * SB, -0.0125];
@@ -507,7 +507,7 @@ export class Renderer {
     this.jacket = m(G.box(-0.157, -0.157, 0, 0.157, 0.157, 0.003));   /* 바닥에 놓는 앨범 재킷 31.4cm (형 2026-12-06) */
     this.ampG = null;   /* 300B 싱글 앰프 (형 12/12: 아리 몸통 + Blender로 300B 새로 깎음, amp/amp300b.glb) — 읽기 전에는 앰프를 안 그림 (형 12/12 새로고침하면 옛 코드 앰프가 잠깐 뜨던 것 → 옛 그림은 지움) */
     this._ampSets = {}; this._ampTk = 'w300'; this._ampWant = (() => { try { const k = localStorage.getItem('apTube'); return /^(w300|n300|r34|k34)$/.test(k) ? k : 'w300'; } catch (e) { return 'w300'; } })();   /* 처음부터 고른 관을 읽음 (300B가 먼저 떴다 바뀌지 않게) */   /* 관 바꿔 끼우기 (형 12/12 '300B/EL34 두 가지를 갈아 낄 수 있게, 두 타입씩'): w300 = WE 300B, n300 = 가지관 300B 그물판, r34 = EL34 빨간 밑동, k34 = EL34 검은 코팅. 고른 것만 읽음 */
-    import('./glb.js?v=1').then(({ loadGLB, mergeData }) => { const get = async (u) => { for (let n = 0; ; n++) try { return await loadGLB(new URL('../amp/' + u, import.meta.url).href); } catch (e) { if (n >= 4) throw e; await new Promise((r) => setTimeout(r, 800 * 2 ** n)); } };   /* 끊기면 다시 받음 (0.8 → 6.4초) */ const body = get('amp300b.glb?v=1'), files = { w300: 'tube300b.glb?v=9', n300: 'tube_n300.glb?v=3', r34: 'tube_r34.glb?v=2', k34: 'tube_k34.glb?v=3' }, busy = {};
+    (PHONE_Q ? new Promise(() => {}) : import('./glb.js?v=1')).then(({ loadGLB, mergeData }) => { const get = async (u) =>   /* 아이폰은 무드가 없어 300B 앰프 모델을 안 읽음 (형 12/16 메모리) */ { for (let n = 0; ; n++) try { return await loadGLB(new URL('../amp/' + u, import.meta.url).href); } catch (e) { if (n >= 4) throw e; await new Promise((r) => setTimeout(r, 800 * 2 ** n)); } };   /* 끊기면 다시 받음 (0.8 → 6.4초) */ const body = get('amp300b.glb?v=1'), files = { w300: 'tube300b.glb?v=9', n300: 'tube_n300.glb?v=3', r34: 'tube_r34.glb?v=2', k34: 'tube_k34.glb?v=3' }, busy = {};
       const pick = (kind) => { if (busy[kind]) return busy[kind]; return busy[kind] = Promise.all([body, get(files[kind]).catch((e) => { if (kind === 'w300') return null; throw e; })]).then(([raw, tube300]) => { setup(kind, raw.map((p) => ({ ...p, data: p.data.slice() })), tube300); this._ampSets[kind] = this.ampG; const w = this._ampSets[this._ampWant] ? this._ampWant : kind; this.ampG = this._ampSets[w]; this._ampTk = w; this._cords = null; }).catch((e) => { busy[kind] = null; this._ampBad = { ...(this._ampBad || {}), [kind]: 1 }; console.warn('tube glb', e); }); };
       this._ampPick = pick; const setup = (kind, parts, tube300) => { const seats = [], [SX, SZ] = { w300: [0.93, 0.93], n300: [1, 1], r34: [38 / 33, 100 / 104.5], k34: [52 / 44.7, 110 / 98.95] }[kind];   /* 실제 크기 (형 12/12): 300B = 지름 6cm, 핀까지 15cm · EL34 = 3.8 × 10cm · 검은 EL34 = KT88 몸체라 5.2 × 11cm */   /* 형 12/12 '300B 속 너무 달라, Blender로 사실적으로': tools/tube300b-blender.py 로 깎은 관 하나(amp/tube300b.glb)를 관 자리마다 */
       const gl = this.gl, cat = (p) => (/ fade$/.test(p.mat.name) ? 'fade' : /glass/i.test(p.mat.name) || /^(Glass_|Stem_)/.test(p.name) ? 'glass' : /heater/i.test(p.mat.name) || /^(Heater|Filament|Power_LED)/.test(p.name) ? 'heat' : /^Volume_knob/.test(p.name) ? 'vol' : 'op');
@@ -645,7 +645,7 @@ export class Renderer {
     this.wood = {}; /* 나무 사진 텍스처: 고를 때 처음 한 번 불러옴 */
     const WAVG = { black: [20, 20, 20], 'bubinga-plain': [127, 41, 24], 'bubinga-tiger': [142, 39, 22], bubinga: [128, 26, 8], cherry: [141, 40, 9], honey: [223, 138, 49], walnut: [68, 38, 23] };   /* 형 12/14 '나무 질감이 이전 나무 같은 게 보이고 덧씌워짐': 사진을 읽는 동안 임시 결(다른 나무처럼 보임) 대신 그 나무의 평균 색 한 점 → 사진이 오면 결만 더해짐 */
     this.woodTex = (name) => { if (this.wood[name] !== undefined) return this.wood[name]; const c = WAVG[name] || [90, 55, 30], t0 = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, 1, 1, 0, gl.RGB, gl.UNSIGNED_BYTE, new Uint8Array(c)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); this.wood[name] = t0; const img = new Image(); img.onload = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.MIRRORED_REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.MIRRORED_REPEAT); this.wood[name] = t; gl.deleteTexture(t0); }; img.src = new URL('./wood/' + name + '.jpg?v=2', import.meta.url).href; return null; };
-    for (const w of ['walnut', 'bubinga', 'bubinga-tiger', 'bubinga-plain', 'cherry', 'black', 'honey']) this.woodTex(w);   /* 나무 사진은 처음에 다 읽어 둠 → 바꿀 때 바로 */
+    if (!PHONE_Q) for (const w of ['walnut', 'bubinga', 'bubinga-tiger', 'bubinga-plain', 'cherry', 'black', 'honey']) this.woodTex(w);   /* 아이폰(형 12/16 메모리): 미리 다 읽지 않고 쓰는 나무만 그때 읽음 */   /* 나무 사진은 처음에 다 읽어 둠 → 바꿀 때 바로 */
     this.shadowSize = SHADOW; /* CD·카세트도 같은 크기로 그림자 그림 (아이폰은 1024) */
     this.tex = { pd: gl.createTexture(), jk: gl.createTexture(), lut: gl.createTexture(), vis: gl.createTexture(), label: gl.createTexture(), shadow: gl.createTexture(), vlbl: gl.createTexture(), mlbl: gl.createTexture(), mlbl2: gl.createTexture(), vlbl2: gl.createTexture() };
     { // 빈티지 상판 글자: 버튼 아래 PLAY·PAUSE·STOP, 버튼 오른쪽 33⅓ RPM, 앞 오른쪽 TRANSCRIPTION TURNTABLE — 굵은 대문자, 높이 약 3mm
@@ -1378,7 +1378,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       this._lsU(u);
       if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
-      if (u.uShSoft) gl.uniform1f(u.uShSoft, this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 투명 기기면 그림자 흐리게·연하게 */
+      if (u.uShSoft) gl.uniform1f(u.uShSoft, !PHONE_Q && this._clr && GLASSL ? (st.model === 'vintage' ? 2 : 1) : 0);   /* 아이폰: 49번 읽는 부드러운 그림자 뺌 */   /* 투명 기기면 그림자 흐리게·연하게 */
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     let u = this.std.u;

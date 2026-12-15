@@ -31,7 +31,7 @@ const loadMK = () => mkP || (mkP = (async () => {
 /* 나라 (카탈로그): 로그인했으면 그 사람 계정 나라, 아니면 브라우저 언어의 나라 */
 const sf = () => (mk && mk.isAuthorized && mk.storefrontId) || ((navigator.language || '').split('-')[1] || 'us').toLowerCase();
 const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : '');
-let stOn = ''; const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).replace('{h}', 180).replace('{c}', 'bb').replace('{f}', 'jpg') : ''); /* 영상 표지 16:9 */
+let stOn = '', qGone = false, reQ = null;   /* 형 12/16 '0:00에서 재생 안 됨': 라디오·TV가 Apple Music 줄을 방송·영상으로 바꿔 놓으면 앨범 줄이 사라짐 → 표시해 두고 앨범으로 돌아올 때 다시 세움 */ const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).replace('{h}', 180).replace('{c}', 'bb').replace('{f}', 'jpg') : ''); /* 영상 표지 16:9 */
 const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
 /* 글자 언어 (형 2026-12-08 '언어를 영어로 맞췄는데 연주자가 한국어'): Apple은 계정 나라 언어로 이름을 줌 → 앱 언어에 맞는 표기를 그 나라가 지원하면 l= 로 요청 */
 let ltP = null, ltFor = '';
@@ -54,16 +54,17 @@ window.apAM = {
   topVideos: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/charts', await LQ(m, { types: 'music-videos', limit: 50 })); const c = ((((r.data || {}).results || {})['music-videos']) || [])[0]; return ((c && c.data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', artist: a.artistName || '', img: vart(a.artwork) }; }); },
   /* TV 채널 (형 2026-12-08 'AI로 채널 짜기'): 정해 둔 영상 번호들을 그 나라 카탈로그에서 불러옴 — 그 나라에 없는 영상은 저절로 빠짐, 순서는 그대로 */
   videosByIds: async (ids) => { const m = await loadMK(), out = {}; for (let i = 0; i < ids.length; i += 25) { try { const r = await m.api.music('/v1/catalog/' + sf() + '/music-videos', await LQ(m, { ids: ids.slice(i, i + 25).join(',') })); ((r.data || {}).data || []).forEach((x) => { const a = x.attributes || {}; out[x.id] = { id: x.id, title: a.name || '', artist: a.artistName || '', img: vart(a.artwork) }; }); } catch (e) {} } return ids.map((k) => out[k]).filter(Boolean); },
-  playVideo: async (id, box, vol) => { const m = await loadMK(); try { m.videoContainerElement = box; } catch (e) {} if (vol != null) m.volume = vol; stOn = ''; await m.setQueue({ musicVideo: id }); await m.play(); return m; },
+  playVideo: async (id, box, vol) => { const m = await loadMK(); try { m.videoContainerElement = box; } catch (e) {} if (vol != null) m.volume = vol; stOn = ''; qGone = true; await m.setQueue({ musicVideo: id }); await m.play(); return m; },
   /* Apple Music 라디오 (형 2026-12-08 '애플도 라디오 있네'): 실시간 방송국(Apple Music 1·Hits·Country…) — 구독자만 */
   stations: async () => { const m = await loadMK(); const r = await m.api.music('/v1/catalog/' + sf() + '/stations', await LQ(m, { 'filter[featured]': 'apple-music-live-radio' })); return (((r.data || {}).data) || []).map((x) => { const a = x.attributes || {}; return { id: x.id, title: a.name || '', sub: (a.editorialNotes && (a.editorialNotes.short || a.editorialNotes.tagline)) || '', img: a.artwork && a.artwork.url ? a.artwork.url.replace('{w}', 200).replace('{h}', 200).replace('{c}', 'bb').replace('{f}', 'jpg') : '' }; }); },
-  playStation: async (id, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = id; try { await m.setQueue({ station: id }); await m.play(); } catch (e) { if (stOn === id) stOn = ''; throw e; } return m; },   /* stOn 먼저: 트는 동안 화면이 '안 나옴'으로 보지 않게 */
+  playStation: async (id, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = id; qGone = true; try { await m.setQueue({ station: id }); await m.play(); } catch (e) { if (stOn === id) stOn = ''; throw e; } return m; },   /* stOn 먼저: 트는 동안 화면이 '안 나옴'으로 보지 않게 */
   /* 형 12/11 'AP Radio = 우리 Discovery 채널만': 편성표 곡들을 구독자 Apple Music으로 — 시계 기준 자리(t초)부터, 다 끝나면 window.__discNext()로 다음 편성 */
-  playSongs: async (ids, t, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = 'disc'; try { await m.setQueue({ songs: ids, startWith: 0 }); await m.play(); if (t > 1) { try { await m.seekToTime(t); } catch (e) {} } } catch (e) { if (stOn === 'disc') stOn = ''; throw e; }
+  playSongs: async (ids, t, vol) => { const m = await loadMK(); if (vol != null) m.volume = vol; stOn = 'disc'; qGone = true; try { await m.setQueue({ songs: ids, startWith: 0 }); await m.play(); if (t > 1) { try { await m.seekToTime(t); } catch (e) {} } } catch (e) { if (stOn === 'disc') stOn = ''; throw e; }
     if (!m.__discEnd) { m.__discEnd = true; m.addEventListener('playbackStateDidChange', () => { const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}; if (stOn === 'disc' && [P.ended, P.completed].includes(m.playbackState) && window.__discNext) window.__discNext(); }); } return m; },
-  stopStation: () => { if (!stOn) return; stOn = ''; try { mk && mk.stop(); } catch (e) {} },   /* 우리가 튼 방송일 때만 */
+  stopStation: () => { if (!stOn) { if (qGone && reQ) reQ(); return; } stOn = ''; try { mk && mk.stop(); } catch (e) {} if (qGone && reQ) reQ(); },   /* 형 12/16 '또 재생 안 됨': 방송이 이미 멈춘 뒤라도 앨범 줄은 다시 세움 */
+  requeue: () => { if (qGone && reQ && !stOn) reQ(); },   /* LP·CD·TAPE로 돌아오면 미리 앨범 줄을 다시 세움 — 바늘 놓는 순간엔 이미 준비돼 있게 */   /* 우리가 튼 방송일 때만 */
   get stationOn() { return stOn; },
-  stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} },   /* 영상일 때만 — 음악은 건드리지 않음 */
+  stopVideo: () => { try { if (mk && mk.nowPlayingItem && mk.nowPlayingItem.type === 'musicVideo') mk.stop(); } catch (e) {} if (qGone && reQ) reQ(); },   /* 영상일 때만 — 음악은 건드리지 않음 */
   library: async () => { const m = await loadMK(); if (!m.isAuthorized) return null; const out = []; let off = 0;
     for (let i = 0; i < 40; i++) { /* 정렬하려면 보관함 전체 (100장씩, 최대 4,000장) */ let r; for (let k = 0; ; k++) { try { r = await m.api.music('/v1/me/library/albums', await LQ(m, { limit: 100, offset: off })); break; } catch (e) { if (k >= 2) throw e; await new Promise((ok) => setTimeout(ok, 800)); } } /* 형 2026-12-09: 100장 묶음 하나가 실패해도 전체가 오류 나지 않게 그 묶음만 다시 */ const d = (r.data || {}).data || []; out.push(...d.map(row)); if (d.length < 100) break; off += 100; } return out; },
 };
@@ -90,6 +91,7 @@ if (Q.get('am') === '1') {
     d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
   let queued = false, qP = null;
   /* 곡 줄은 미리 세워 둠 (형 2026-12-07 아이폰 무음): 누른 순간 바로 재생해야 아이폰이 막지 않음 — 누른 뒤 앨범을 받아 오면 늦음 */
+  const qChk = () => { if (qGone) { qGone = false; queued = false; qP = null; } }; reQ = () => { qChk(); setTimeout(() => { if (!stOn && !qGone && !(mk && mk.isPlaying)) prep(); }, 800); };   /* 다른 영상·방송이 바로 이어 틀어지면(qGone 다시 켜짐) 건드리지 않음 */
   const prep = () => qP || (qP = albumP.then(() => loadMK()).then((m) => { watchEnd(m); stOn = ''; return m.setQueue({ album: AID, startWith: 0 }); }).then(() => { queued = true; }).catch(() => { qP = null; }));
   /* 곡이 끝나면 다음 곡 (형 2026-12-07 '다음 트랙 안 넘어감'): MusicKit이 곡 끝에서 '정지'로 서 버림 → 틀던 중(want)이면 직접 다음 곡.
      사용자가 멈춘 건 want=false라 그대로 둠. 마지막 곡이면 멈춤.
@@ -143,7 +145,7 @@ if (Q.get('am') === '1') {
   if (TOUCH) for (const t of ['touchend', 'click']) addEventListener(t, onTap, true);
   const start = async (i, f) => { try { localStorage.setItem('apLast', 'apple'); } catch (e) {}
     try { if (localStorage.getItem('apOut') === 'roon') { localStorage.setItem('apOut', 'dev'); dispatchEvent(new CustomEvent('apout')); } } catch (e) {} /* Apple Music은 Roon으로 못 보냄 → 출력을 '이 기기'로 바꿔 둠 (형 2026-12-07). Roon 곡을 틀면 다시 'DAC · Roon'으로 저절로 */
-    want = true; hushRoon(); i = i || 0;
+    want = true; hushRoon(); i = i || 0; qChk();
     if (cont && mk) { mk.play().catch(() => { if (TOUCH) blocked(0, 0); }); return; } /* 이어 듣기 중엔 지금 방송 곡을 그대로 */
     if (!mk || !queued) { await prep(); if (!queued) return; if (TOUCH) { blocked(i, f); return; } } /* 아직 준비 안 됐으면: 아이폰은 다음 톡에 */
     go(i, f);
@@ -167,7 +169,7 @@ if (Q.get('am') === '1') {
     if (p === '/rl/tracks') return albumP.then((a) => J({ ok: true, album: a.title, artist: a.artist, tracks: a.tracks.map((t) => ({ title: t.title })) })).catch(() => J({ ok: false }));
     if (p === '/rl/control') { const a = b.action; if (!mk) return J({ ok: false }); if (a !== 'play') seekF.n = (seekF.n || 0) + 1;
       if (a === 'pause') { want = false; pending = null; mk.pause(); }
-      else if (a === 'play') { want = true; hushRoon(); /* 첫 곡에 바늘을 놓으면 여기로 옴 — Roon도 멈춰야 두 군데서 안 남 (형 2026-12-07) */ if (queued) mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); else return start(0, 0).then(() => J({ ok: true })); }
+      else if (a === 'play') { want = true; hushRoon(); qChk(); /* 첫 곡에 바늘을 놓으면 여기로 옴 — Roon도 멈춰야 두 군데서 안 남 (형 2026-12-07) */ if (queued) mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); else return start(0, 0).then(() => J({ ok: true })); }
       else if (a === 'playpause') { if (mk.isPlaying) { want = false; mk.pause(); } else { want = true; hushRoon(); mk.play().catch(() => { if (TOUCH) blocked(idx(), 0); }); } }
       else if (a === 'stop') { want = false; pending = null; mk.stop(); }
       else if (a === 'next') mk.skipToNextItem().catch(() => {});
