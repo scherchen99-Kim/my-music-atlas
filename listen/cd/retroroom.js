@@ -3,17 +3,17 @@
    빛은 햇살 거실과 같은 낮빛 장치(uDay)를 씀 — 오른쪽 앞 위에서 부드럽게, 창 무늬 그림자 없음.
    o = { floor: 바닥 높이, wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=10';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=11';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=14';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=15';
 
 
 /* 형 12/14 '액자 테두리와 내용도 이것 참고' — 액자 자리(블렌더 tools/tv-props-retro-blender.py GALLERY 와 같게) + 속 그림 (사진 느낌, 코드로 그림) */
-const GALLERY = [[-0.78, 0.57, 0.10, 0.10, 'feather'], [-0.64, 0.59, 0.14, 0.11, 'script'], [-0.47, 0.61, 0.13, 0.18, 'field'], [-0.33, 0.61, 0.10, 0.12, 'stay'],
+export const GALLERY = [[-0.78, 0.57, 0.10, 0.10, 'feather'], [-0.64, 0.59, 0.14, 0.11, 'script'], [-0.47, 0.61, 0.13, 0.18, 'field'], [-0.33, 0.61, 0.10, 0.12, 'stay'],
   [-0.80, 0.37, 0.14, 0.15, 'forest'], [-0.62, 0.32, 0.16, 0.26, 'meadow'], [-0.47, 0.38, 0.08, 0.10, 'slice'], [-0.35, 0.42, 0.11, 0.12, 'boat'],
   [-0.80, 0.19, 0.11, 0.10, 'logs'], [-0.47, 0.21, 0.11, 0.11, 'peaks'], [-0.33, 0.21, 0.09, 0.20, 'palm']];
 const gR = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 const vgrad = (x, w, h, stops) => { const g = x.createLinearGradient(0, 0, 0, h); stops.forEach(([o, c]) => g.addColorStop(o, c)); x.fillStyle = g; x.fillRect(0, 0, w, h); };
-const ARTS = {
+export const ARTS = {
   feather: (x, w, h) => { x.fillStyle = '#f2f0ea'; x.fillRect(0, 0, w, h); x.save(); x.translate(w * 0.5, h * 0.5); x.rotate(-0.7); x.strokeStyle = '#2a2a2a'; x.lineWidth = w * 0.012; x.beginPath(); x.moveTo(-w * 0.30, 0); x.lineTo(w * 0.30, 0); x.stroke();
     x.lineWidth = w * 0.006; for (let i = 0; i < 40; i++) { const t = -0.26 + i * 0.013, L = 0.16 * Math.sin((i / 40) * Math.PI) + 0.02; for (const sd of [-1, 1]) { x.globalAlpha = 0.75; x.beginPath(); x.moveTo(w * t, 0); x.lineTo(w * (t + 0.05), sd * w * L); x.stroke(); } } x.restore(); x.globalAlpha = 1; },
   script: (x, w, h) => { x.fillStyle = '#f4f3ef'; x.fillRect(0, 0, w, h); x.fillStyle = '#1e1e1e'; x.textAlign = 'center'; x.font = `italic ${Math.round(h * 0.26)}px Georgia, serif`; x.fillText('Together', w * 0.5, h * 0.50); x.font = `${Math.round(h * 0.09)}px Helvetica, Arial, sans-serif`; x.fillText('MADE  AT  HOME', w * 0.5, h * 0.70); },

@@ -51,6 +51,14 @@ function plaster(kind, seed) { return (x, w, h) => { const R = rnd(seed); x.fill
   for (let k = 0; k < 60; k++) { const px = R() * w, py = R() * h, L = w * (0.05 + R() * 0.12), an = (R() - 0.5) * 0.9; x.globalAlpha = 0.04 + R() * 0.07; x.lineWidth = 2 + R() * 6; x.strokeStyle = '#fff'; dup((dx, dy) => { x.beginPath(); x.moveTo(px + dx, py + dy); x.quadraticCurveTo(px + dx + L * 0.5, py + dy + (R() - 0.5) * 20, px + dx + L * Math.cos(an), py + dy + L * Math.sin(an)); x.stroke(); }); }   /* 흙손 자국 */
   x.globalAlpha = 1; }; }
 
+/* 형 12/16 노출 콘크리트 (참고 사진 3장): 거푸집 판 이음 선 · 판마다 6개 폼타이 구멍 · 'seam' 이음 그늘 · 'shi' 이음 빛 · 'hole' 구멍 속 · 'rim' 구멍 아랫테 빛 · 'flow' 거푸집 세로 결 */
+function conc(kind, seed) { return (x, w, h) => { const R = rnd(seed || 3); x.fillStyle = '#fff'; x.strokeStyle = '#fff';
+  if (kind === 'seam') { x.fillRect(0, 0, w, 3); x.fillRect(0, 0, 3, h); return; }
+  if (kind === 'shi') { x.fillRect(0, 4, w, 2); x.fillRect(4, 0, 2, h); return; }
+  if (kind === 'flow') { for (let k = 0; k < 90; k++) { const px = R() * w, L = h * (0.2 + R() * 0.7), py = R() * h; x.globalAlpha = 0.04 + R() * 0.08; x.fillRect(px, py, 2 + R() * 8, L); x.fillRect(px, py - h, 2 + R() * 8, L); } x.globalAlpha = 1; return; }
+  const r = w * 0.0085; for (let j = 0; j < 2; j++) for (let i = 0; i < 3; i++) { const cx = w * (1 / 6 + i / 3), cy = h * (0.25 + j * 0.5);
+    if (kind === 'hole') { x.beginPath(); x.arc(cx, cy, r, 0, 6.29); x.fill(); } else { x.lineWidth = r * 0.35; x.beginPath(); x.arc(cx, cy, r * 1.05, 0.15 * Math.PI, 0.85 * Math.PI); x.stroke(); } } }; }
+
 /* 목록: id · 이름 · 칸 색(단추) · 바탕 · 한 장 크기(m, 가로·세로) · 층 [그림, 색, 진하기] */
 export const WALLS = [
   { id: 'teal', name: 'Teal plaster', sw: '#2f4a4e', base: [0.155, 0.255, 0.27], ro: 0.92, tile: [1.3, 1.3], cw: 1024, ch: 1024, L: [[plaster('dk', 13), [0.05, 0.10, 0.11], 0.9], [plaster('lt', 29), [0.34, 0.46, 0.47], 0.75], [plaster('sp', 41), [0.07, 0.12, 0.13], 0.5]] },   /* 형 12/16 'TV2 벽은 첨부 사진 기준' */
@@ -59,6 +67,8 @@ export const WALLS = [
   { id: 'stone', name: 'Stone', sw: '#a08664', base: [0.10, 0.085, 0.07], ro: 0.9, tile: [0.80, 0.80], cw: 1024, ch: 1024, L: [[stones(0), [0.52, 0.41, 0.27], 1], [stones(1), [0.33, 0.35, 0.37], 1], [stones(2), [0.44, 0.32, 0.27], 1], [stones(-1), [0.10, 0.08, 0.06], 0.7]] },
   { id: 'hound', name: 'Houndstooth', sw: '#8a3226', base: [0.52, 0.19, 0.14], ro: 0.95, tile: [0.36, 0.36], cw: 512, ch: 512, L: [[hound(), [0.32, 0.08, 0.06], 1]] },
   { id: 'cube', name: 'Cubes', sw: '#4d5d6d', base: [0.08, 0.11, 0.15], ro: 0.95, tile: [0.22, 0.38], cw: 512, ch: 886, L: [[cubes(0), [0.19, 0.24, 0.30], 1], [cubes(1), [0.13, 0.17, 0.22], 1]] },
+  { id: 'conc', name: 'Exposed concrete', sw: '#7c7c7a', base: [0.33, 0.33, 0.325], ro: 0.88, tile: [1.2, 0.6], cw: 1024, ch: 512, L: [[plaster('dk', 17), [0.16, 0.16, 0.16], 0.55], [plaster('lt', 23), [0.50, 0.50, 0.49], 0.45], [conc('flow', 9), [0.20, 0.20, 0.20], 0.6], [plaster('sp', 37), [0.12, 0.12, 0.12], 0.45], [conc('seam'), [0.10, 0.10, 0.10], 0.85], [conc('shi'), [0.55, 0.55, 0.54], 0.35], [conc('hole'), [0.12, 0.12, 0.12], 0.8], [conc('rim'), [0.62, 0.62, 0.61], 0.6]] },   /* 형 12/16 콘크리트 방: 무채색 */
+  { id: 'green', name: 'Green paint', sw: '#4a7a64', base: [0.20, 0.36, 0.29] /* 12/16 참고 사진처럼 조금 깊게 (전 0.25·0.42·0.35) */, ro: 0.93, tile: [1, 1], cw: 4, ch: 4, L: [] },   /* 형 12/16 '그린 방: 이상한 문양 말고 깨끗하게' (참고 사진 4장: 차분한 초록 칠 벽) */
   { id: 'sage', name: 'Sage green', sw: '#5b6e58', base: [0.30, 0.39, 0.30], ro: 0.9, tile: [1, 1], cw: 4, ch: 4, L: [] },   /* 형 12/14 '벽지 대신 이 색상 벽' (액자 참고 사진의 초록 칠 벽) */
   { id: 'floral', name: 'Floral', sw: '#cdb99c', base: [0.80, 0.74, 0.62], ro: 0.92, tile: [0.20, 0.20], cw: 512, ch: 512, L: [[sprigs(1), [0.36, 0.38, 0.24], 0.8], [sprigs(0), [0.55, 0.26, 0.28], 0.85]] },
 ];
