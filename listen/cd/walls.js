@@ -43,8 +43,17 @@ function sprigs(layer) { return (x, w, h) => { const R = rnd(7);
     else { x.lineWidth = w * 0.004; x.beginPath(); x.moveTo(-w * 0.03, w * 0.03); x.quadraticCurveTo(0, 0, w * 0.035, -w * 0.022); x.stroke(); for (const [lx, ly, la] of [[-w * 0.012, w * 0.016, 0.9], [w * 0.014, -w * 0.006, -0.5], [-w * 0.040, w * 0.006, 2.2], [w * 0.010, w * 0.030, 1.9]]) { x.save(); x.translate(lx, ly); x.rotate(la); x.beginPath(); x.ellipse(0, 0, w * 0.016, w * 0.0065, 0, 0, 6.29); x.fill(); x.restore(); } }
     x.restore(); } }; }
 
+/* 형 12/16 사진(다올퍼니 거실): 짙은 청록 회벽 — 손으로 바른 미장 얼룩, 'dk' 어두운 구름, 'lt' 밝은 구름, 'sp' 잔 기공 (이어 붙여도 안 끊기게 가장자리 넘친 건 반대편에도) */
+function plaster(kind, seed) { return (x, w, h) => { const R = rnd(seed); x.fillStyle = '#fff'; const dup = (fn2) => { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) fn2(dx, dy); };
+  if (kind === 'sp') { for (let k = 0; k < 2200; k++) { const px = R() * w, py = R() * h, r0 = 0.5 + R() * 1.4, a = 0.2 + R() * 0.6; x.globalAlpha = a; x.beginPath(); x.arc(px, py, r0, 0, 6.29); x.fill(); } x.globalAlpha = 1; return; }
+  const n = kind === 'dk' ? 140 : 110; for (let k = 0; k < n; k++) { const px = R() * w, py = R() * h, rx = w * (0.04 + R() * 0.16), ry = rx * (0.35 + R() * 0.5), an = (R() - 0.5) * 1.2, a = 0.05 + R() * 0.10;
+    x.globalAlpha = a; dup((dx, dy) => { x.beginPath(); x.ellipse(px + dx, py + dy, rx, ry, an, 0, 6.29); x.fill(); }); }
+  for (let k = 0; k < 60; k++) { const px = R() * w, py = R() * h, L = w * (0.05 + R() * 0.12), an = (R() - 0.5) * 0.9; x.globalAlpha = 0.04 + R() * 0.07; x.lineWidth = 2 + R() * 6; x.strokeStyle = '#fff'; dup((dx, dy) => { x.beginPath(); x.moveTo(px + dx, py + dy); x.quadraticCurveTo(px + dx + L * 0.5, py + dy + (R() - 0.5) * 20, px + dx + L * Math.cos(an), py + dy + L * Math.sin(an)); x.stroke(); }); }   /* 흙손 자국 */
+  x.globalAlpha = 1; }; }
+
 /* 목록: id · 이름 · 칸 색(단추) · 바탕 · 한 장 크기(m, 가로·세로) · 층 [그림, 색, 진하기] */
 export const WALLS = [
+  { id: 'teal', name: 'Teal plaster', sw: '#2f4a4e', base: [0.155, 0.255, 0.27], ro: 0.92, tile: [1.3, 1.3], cw: 1024, ch: 1024, L: [[plaster('dk', 13), [0.05, 0.10, 0.11], 0.9], [plaster('lt', 29), [0.34, 0.46, 0.47], 0.75], [plaster('sp', 41), [0.07, 0.12, 0.13], 0.5]] },   /* 형 12/16 'TV2 벽은 첨부 사진 기준' */
   { id: 'brick', name: 'White brick', sw: '#e6e4df', base: [0.88, 0.87, 0.85], ro: 0.95, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.74, 0.72, 0.69], 0.30], [bricks('blot', 18), [0.56, 0.56, 0.55], 0.70], [bricks('pit', 9), [0.42, 0.41, 0.40], 0.45], [bricks('mortar', 5), [0.46, 0.45, 0.44], 0.90], [bricks('gshade', 5), [0.14, 0.13, 0.12], 0.85], [bricks('ghi', 5), [1.0, 1.0, 0.98], 0.75]] },   /* 형 12/15 줄눈 더 깊게 (전 mortar 0.62·0.75) */
   { id: 'dark', name: 'Dark brick', sw: '#4a4a4d', base: [0.30, 0.30, 0.31], ro: 0.9, tile: [0.42, 0.28], cw: 512, ch: 512, L: [[bricks('face', 31), [0.62, 0.62, 0.64], 0.75], [bricks('blot', 44), [0.08, 0.08, 0.09], 0.8], [bricks('mortar', 5), [0.70, 0.70, 0.70], 0.85], [bricks('gshade', 5), [0.04, 0.04, 0.045], 0.75], [bricks('ghi', 5), [0.62, 0.62, 0.64], 0.45]] },
   { id: 'stone', name: 'Stone', sw: '#a08664', base: [0.10, 0.085, 0.07], ro: 0.9, tile: [0.80, 0.80], cw: 1024, ch: 1024, L: [[stones(0), [0.52, 0.41, 0.27], 1], [stones(1), [0.33, 0.35, 0.37], 1], [stones(2), [0.44, 0.32, 0.27], 1], [stones(-1), [0.10, 0.08, 0.06], 0.7]] },

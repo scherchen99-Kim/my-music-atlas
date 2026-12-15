@@ -1,6 +1,6 @@
 /* 형 12/14 '바닥·카펫 고르기': TV 무드 방 바닥 다섯 · 카펫 다섯(없음 포함). 방(모던·레트로)이 같이 씀.
    바닥 = 바닥 상자(나무 결 모드 40 또는 단색) + 인쇄 층. 카펫 = 방마다 정한 자리(rq)에 인쇄 층. */
-import { canvasTex, quadVao } from './walls.js?v=9';
+import { canvasTex, quadVao } from './walls.js?v=10';
 const rnd = (s) => () => ((s = (s * 16807) % 2147483647) / 2147483647);
 
 /* 쪽모이(바스켓): 네모 칸마다 널 넷, 칸마다 가로·세로 번갈아 — 'seam' 이음매, 'tint' 세로 칸만 살짝 진하게 */
@@ -15,8 +15,22 @@ function checker(kind) { return (x, w, h) => { x.fillStyle = '#fff'; const n = 2
 /* 콘크리트 얼룩 */
 function concrete(seed) { return (x, w, h) => { const R = rnd(seed); x.fillStyle = '#fff'; for (let k = 0; k < 260; k++) { x.globalAlpha = 0.03 + R() * 0.08; x.beginPath(); x.ellipse(R() * w, R() * h, w * (0.02 + R() * 0.12), h * (0.02 + R() * 0.08), R() * 3, 0, 6.29); x.fill(); } x.globalAlpha = 0.5; const t = w * 0.004; x.fillRect(0, 0, w, t); x.fillRect(0, 0, t, h); x.globalAlpha = 1; }; }
 
+/* 형 12/16 사진: 쉐브론(V자) 바닥 — 세로 줄마다 45° 기울기를 번갈아, 널마다 색 조금씩·결·이음매. 한 장 = 줄 넷 × 널 열둘 */
+function chevron(kind) { return (x, w, h) => { const R = rnd(kind === 'grain' ? 53 : 19), nc = 4, cw = w / nc, np = 12, p = h / np; x.fillStyle = x.strokeStyle = '#fff';
+  for (let c = 0; c < nc; c++) { const s = c % 2 ? -1 : 1, x0 = c * cw, x1 = x0 + cw;
+    for (let j = -2; j < np + 2; j++) { const y0 = j * p, poly = () => { x.beginPath(); x.moveTo(x0, y0); x.lineTo(x1, y0 + s * cw); x.lineTo(x1, y0 + s * cw + p); x.lineTo(x0, y0 + p); x.closePath(); }, jj = ((j % np) + np) % np;
+      const t = ((c * 131 + jj * 71) % 97) / 97;   /* 널마다 고정된 색 (이어 붙여도 같게) */
+      for (const dy of [-h, 0, h]) { x.save(); x.translate(0, dy);
+        if (kind === 'tint') { x.globalAlpha = t * 0.9; poly(); x.fill(); }
+        else if (kind === 'grain') { const R = rnd(1000 + c * 97 + jj * 13); poly(); x.save(); x.clip(); for (let k = 0; k < 14; k++) { const o = (k + R()) / 14 * p; x.globalAlpha = 0.10 + R() * 0.35; x.lineWidth = 0.6 + R() * 1.6; x.beginPath(); x.moveTo(x0 - 4, y0 + o - s * 4); x.lineTo(x1 + 4, y0 + o + s * (cw + 4) + (R() - 0.5) * 3); x.stroke(); } x.restore(); }
+        else { x.globalAlpha = 1; x.lineWidth = Math.max(1.5, w * 0.0022); poly(); x.stroke(); }
+        x.restore(); } }
+    if (kind === 'seam') { x.fillRect(x0 - w * 0.0011, 0, w * 0.0022, h); } }
+  x.globalAlpha = 1; }; }
+
 /* 바닥 목록: 바탕(색·거칠기·모드 40=나무 결) · 한 장 크기 m · 층 */
 export const FLOORS = [
+  { id: 'chevron', name: 'Chevron oak', sw: '#d8d0c2', col: [0.84, 0.80, 0.74], ro: 0.55, mode: 0, tile: 1.0, cw: 1024, L: [[chevron('tint'), [0.66, 0.60, 0.52], 0.45], [chevron('grain'), [0.60, 0.56, 0.50], 0.55], [chevron('seam'), [0.42, 0.39, 0.35], 0.75]] },   /* 형 12/16 'TV2 바닥은 첨부 사진 기준': 흰 기 도는 밝은 오크 V자 */
   { id: 'oak', name: 'Light oak', sw: '#d9c3a2', col: [0.95, 0.90, 0.84], ro: 0.45, mode: 40, L: [] },
   { id: 'walnut', name: 'Walnut', sw: '#7a5638', col: [0.62, 0.50, 0.40], ro: 0.45, mode: 40, L: [] },
   { id: 'parquet', name: 'Parquet', sw: '#b08a5e', col: [0.80, 0.64, 0.46], ro: 0.40, mode: 40, tile: 1.2, cw: 1024, L: [[parquet('tint'), [0.40, 0.26, 0.14], 0.22], [parquet('seam'), [0.16, 0.10, 0.06], 0.7]] },

@@ -4,8 +4,8 @@
    (앞서 만든 티크 수납장·잔꽃무늬 벽지 방은 vintageroom.teak-wallpaper-1214.js 에 보관 — TV 2 빈티지용 후보)
    o = { top: 수납장 윗면 높이(TV 바닥), wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
-import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=9';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=6';
+import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=10';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=8';
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] };   /* 형 12/14 '조명·소품 먼저': 라디오 햇살 거실 한낮과 같은 해 + 나뭇잎 그림자 */
 
@@ -25,15 +25,37 @@ function leafMesh() { const v = [], n = 14, P = (t, u) => { const wdt = Math.sin
     for (const q of [a, b, c, a, c, d]) v.push(...q, ...nn); for (const q of [a, c, b, a, d, c]) v.push(...q, ...nn.map((z) => -z)); }
   return new Float32Array(v); }
 
+/* 형 12/16 사진 첫째의 큰 추상화 느낌 (우리가 그린 것): 0 바탕 물얼룩, 1 숯색 덩어리, 2 회갈 덩어리, 3 황토 덩어리, 4 흘러내린 물감 */
+function art(layer) { return (x, w, h) => { let sd = 11 + layer * 31; const R = () => ((sd = (sd * 16807) % 2147483647) / 2147483647); x.fillStyle = x.strokeStyle = '#fff';
+  const blob = (cx, cy, bw, bh, r) => { for (let k = 0; k < 26; k++) { x.globalAlpha = 0.10 + R() * 0.10; const j = (R() - 0.5) * bw * 0.06; x.beginPath(); x.roundRect(cx - bw / 2 + j, cy - bh / 2 + (R() - 0.5) * bh * 0.05, bw * (0.94 + R() * 0.06), bh * (0.92 + R() * 0.08), r); x.fill(); }
+    for (let k = 0; k < 90; k++) { x.globalAlpha = 0.05 + R() * 0.12; x.lineWidth = 3 + R() * 10; const yy = cy - bh / 2 + R() * bh; x.beginPath(); x.moveTo(cx - bw / 2 + R() * bw * 0.2, yy); x.lineTo(cx + bw / 2 - R() * bw * 0.2, yy + (R() - 0.5) * 8); x.stroke(); } };
+  const drip = (x0, x1, y0, n, L) => { for (let k = 0; k < n; k++) { const xx = x0 + R() * (x1 - x0), ll = L * (0.3 + R()); x.globalAlpha = 0.25 + R() * 0.5; x.lineWidth = 1.5 + R() * 4; x.beginPath(); x.moveTo(xx, y0); x.lineTo(xx + (R() - 0.5) * 3, y0 + ll); x.stroke(); x.beginPath(); x.arc(xx, y0 + ll, x.lineWidth * 0.6, 0, 6.29); x.fill(); } };
+  if (layer === 0) { for (let k = 0; k < 70; k++) { x.globalAlpha = 0.04 + R() * 0.08; x.beginPath(); x.ellipse(R() * w, R() * h, w * (0.05 + R() * 0.25), h * (0.03 + R() * 0.15), R() * 3, 0, 6.29); x.fill(); } drip(w * 0.05, w * 0.95, h * 0.05, 40, h * 0.35); }
+  if (layer === 1) { blob(w * 0.30, h * 0.13, w * 0.48, h * 0.17, w * 0.06); drip(w * 0.08, w * 0.52, h * 0.21, 12, h * 0.12); }
+  if (layer === 2) { blob(w * 0.58, h * 0.36, w * 0.46, h * 0.15, w * 0.07); drip(w * 0.38, w * 0.78, h * 0.43, 10, h * 0.10); }
+  if (layer === 3) { blob(w * 0.30, h * 0.73, w * 0.42, h * 0.40, w * 0.08); drip(w * 0.10, w * 0.50, h * 0.92, 8, h * 0.06); }
+  if (layer === 4) { drip(w * 0.02, w * 0.98, 0, 60, h * 0.55); }
+  x.globalAlpha = 1; }; }
+
 export class VintageRoom {
   constructor(gl, o) { this.gl = gl; this.o = o; const TP = o.top, F = TP - 0.30, WY = o.wallY, m = (d) => G.mesh(gl, d), L = G.lathe; this.F = F; this.WY = WY; this.TP = TP;
     this.m = { wall: m(G.box(-4, WY, F - 0.02, 4, WY + 0.03, F + 2.6)), floor: m(G.box(-6, -6, F - 0.02, 6, 6, F)) };
-    /* 낮은 오크 수납장: 몸통 · 문 셋(틈) · 가는 다리 넷 */
-    const SX = o.sx || 0.50, SY0 = -0.20, SY1 = WY - 0.012, B0 = F + 0.085, FZ = SY0 - 0.001, gap = (x0, z0, x1, z1) => G.box(x0, FZ + 0.0009, z0, x1, FZ + 0.0012, z1) /* 형 12/14 홈이 양각처럼 보임 → 앞면과 거의 같은 높이 */, D = SX / 3;
-    this.sb = { body: m(G.rbox(-SX, SY0, SX, SY1, B0, TP, 0.004, 0.003)),
-      seam: m(G.merge(gap(-SX + 0.012, TP - 0.016, SX - 0.012, TP - 0.0135), gap(-SX + 0.012, B0 + 0.012, SX - 0.012, B0 + 0.0145), gap(-SX + 0.012, B0 + 0.012, -SX + 0.0145, TP - 0.0135), gap(SX - 0.0145, B0 + 0.012, SX - 0.012, TP - 0.0135), gap(-D - 0.0012, B0 + 0.012, -D + 0.0012, TP - 0.0135), gap(D - 0.0012, B0 + 0.012, D + 0.0012, TP - 0.0135))),
-      leg: m(L([[0, 0], [0.007, 0], [0.012, B0 - F], [0, B0 - F]], 16)) };
-    this.SX = SX; this.DL = o.dl || 0; this.DR = o.dr || 0; /* 형 12/15 TV 2 방: 수납장 넓게, 스탠드는 왼쪽·화병·책은 오른쪽으로 비켜 놓음 */ this.LEGS = [[-SX + 0.07, SY0 + 0.05], [SX - 0.07, SY0 + 0.05], [-SX + 0.07, SY1 - 0.06], [SX - 0.07, SY1 - 0.06]];
+    /* 형 12/16 TV2 사진(다올퍼니 루비): 아카시아 낮은 TV장 — 왼·오른 서랍(손잡이 홈) · 가운데 뚫린 칸(작은 은색 기기) + 아래 서랍 · 바깥으로 벌어진 다리 (전 오크 문 셋: backups/tv2ref-1216) */
+    const SX = o.sx || 0.50, SY0 = -0.20, SY1 = WY - 0.012, B0 = F + 0.085, FZ = SY0 - 0.001, gap = (x0, z0, x1, z1) => G.box(x0, FZ + 0.0009, z0, x1, FZ + 0.0012, z1), D = SX * 0.34, TT = 0.022, NZ = TP - TT - 0.078, NB = SY0 + 0.27;
+    const LH = (B0 - F) / (Math.cos(0.20) * Math.cos(0.10)) + 0.003;
+    this.sb = { body: m(G.merge(G.rbox(-SX, SY0, SX, SY1, B0, NZ, 0.006, 0.0015), G.rbox(-SX, SY0, -D, SY1, NZ - 0.002, TP, 0.006, 0.003), G.rbox(D, SY0, SX, SY1, NZ - 0.002, TP, 0.006, 0.003), G.box(-D - 0.002, SY0 + 0.0015, TP - TT, D + 0.002, SY1, TP))),
+      dark: m(G.merge(G.box(-D, NB, NZ, D, NB + 0.01, TP - TT), G.box(-D, SY0 + 0.002, TP - TT - 0.0012, D, NB, TP - TT), G.box(-D, SY0 + 0.002, NZ - 0.002, -D + 0.0012, NB, TP - TT), G.box(D - 0.0012, SY0 + 0.002, NZ - 0.002, D, NB, TP - TT))),   /* 칸 안쪽: 뒤판·천장·옆 (빛이 덜 듦) */
+      floorIn: m(G.box(-D, SY0 + 0.002, NZ, D, NB, NZ + 0.0008)),
+      seam: m(G.merge(gap(-SX + 0.010, B0 + 0.010, -D - 0.004, B0 + 0.0125), gap(D + 0.004, B0 + 0.010, SX - 0.010, B0 + 0.0125), gap(-D + 0.004, B0 + 0.010, D - 0.004, B0 + 0.0125), gap(-D + 0.004, NZ - 0.0115, D - 0.004, NZ - 0.009),
+        gap(-SX + 0.010, TP - 0.0135, -D - 0.004, TP - 0.011), gap(D + 0.004, TP - 0.0135, SX - 0.010, TP - 0.011), gap(-SX + 0.010, B0 + 0.010, -SX + 0.0125, TP - 0.011), gap(SX - 0.0125, B0 + 0.010, SX - 0.010, TP - 0.011),
+        gap(-D - 0.004, B0 + 0.010, -D - 0.0015, TP - 0.011), gap(D + 0.0015, B0 + 0.010, D + 0.004, TP - 0.011), gap(-D + 0.0015, B0 + 0.010, -D + 0.004, NZ - 0.009), gap(D - 0.004, B0 + 0.010, D - 0.0015, NZ - 0.009))),
+      grip: m(G.merge(G.box(-SX + 0.09, SY0 - 0.0004, TP - 0.052, -D - 0.09, SY0 + 0.012, TP - 0.043), G.box(D + 0.09, SY0 - 0.0004, TP - 0.052, SX - 0.09, SY0 + 0.012, TP - 0.043), G.box(-D + 0.07, SY0 - 0.0004, NZ - 0.040, D - 0.07, SY0 + 0.012, NZ - 0.031))),   /* 손잡이 홈 (사진: 서랍 위쪽 가로로 파인 홈) */
+      leg: m(L([[0, 0], [0.009, 0], [0.016, LH], [0, LH]], 20)),
+      dev: m(G.rbox(-0.125, SY0 + 0.035, 0.125, SY0 + 0.25, NZ + 0.0008, NZ + 0.052, 0.003, 0.0015)), devF: m(G.merge(G.box(-0.095, SY0 + 0.0335, NZ + 0.022, -0.02, SY0 + 0.0355, NZ + 0.036), G.box(0.03, SY0 + 0.0335, NZ + 0.020, 0.055, SY0 + 0.0355, NZ + 0.040), G.box(0.075, SY0 + 0.0335, NZ + 0.020, 0.10, SY0 + 0.0355, NZ + 0.040))) };   /* 작은 은색 앰프: 앞 검은 창 · 노브 둘 */
+    this.LH = LH; this.NZ = NZ;
+    /* 형 12/16 사진 첫째: 벽에 큰 추상화 (TV 왼쪽) — 캔버스 상자 + 앞면 인쇄 */
+    this.ART = [-0.92, -0.38, TP - 0.04, TP + 0.62]; { const [x0, x1, z0, z1] = this.ART; this.m.art = m(G.box(x0, WY - 0.0110, z0, x1, WY - 0.0005, z1)); }   /* 얇게 해서 수납장 뒤로 내려옴 */
+    this.SX = SX; this.DL = o.dl || 0; this.DR = o.dr || 0; /* 형 12/15 TV 2 방: 수납장 넓게, 스탠드는 왼쪽·화병·책은 오른쪽으로 비켜 놓음 */ this.LEGS = [[-SX + 0.10, SY0 + 0.06, 0.20, -0.10], [SX - 0.10, SY0 + 0.06, -0.20, -0.10], [-SX + 0.10, SY1 - 0.07, 0.20, 0.10], [SX - 0.10, SY1 - 0.07, -0.20, 0.10]];   /* x, y, 옆으로 벌림, 앞뒤로 벌림 */
     /* 검은 돔 아치 스탠드 (왼쪽): 둥근 받침 · 곧은 기둥 · 위에서 휘어 앞·옆으로 나온 팔 · 돔 갓 */
     const LX = -0.43, LY = 0.10, H = 0.30, AR = 0.075, Z0 = TP; this.lamp = { x: LX, y: LY };   /* 형 12/14 '탁상 스탠드로': 수납장 위 검은 돔 탁상 스탠드 — 가는 기둥이 위에서 TV 쪽으로 휨 */
     const seg = []; { let p = [LX, LY, Z0 + 0.012]; const pts = [[LX, LY, Z0 + H]]; for (let i = 1; i <= 10; i++) { const a = i / 10 * Math.PI * 0.62; pts.push([LX + AR * (1 - Math.cos(a)), LY - 0.02 * i / 10, Z0 + H + AR * Math.sin(a)]); }
@@ -53,34 +75,39 @@ export class VintageRoom {
     this.tex = null; this.lvp = null; }
   begin(st, baseLvp) { const k = Math.max(0, Math.min(1, st.vint || 0)), l = Math.hypot(...SUN.d), SD = SUN.d.map((x) => x / l);
     if (!this.lvp) { const c0 = [0, 0.0, this.TP + 0.15], eye = c0.map((v, i) => v + SD[i] * 1.8); this.lvp = G.mul(G.ortho(-1.3, 1.3, -1.3, 1.3, 0.2, 3.8), G.lookAt(eye, c0).m); }
-    this.wi = wallIx(st.vwall, 'brick'); this.fi = pick(FLOORS, st.vfloor, 'oak'); this.ri = pick(RUGS, st.vrug, 'jute'); this.k = k; this.SD = SD; this.on = k > 0 && !window.__shotBare; return k > 0 ? this.lvp : baseLvp; }
+    this.wi = wallIx(st.vwall, 'teal'); this.fi = pick(FLOORS, st.vfloor, 'chevron'); this.ri = pick(RUGS, st.vrug, 'jute'); this.k = k; this.SD = SD; this.on = k > 0 && !window.__shotBare; return k > 0 ? this.lvp : baseLvp; }
   /* 그림자를 드리우는 것들 — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-modern.glb — tools/tv-props-blender.py) — 처음 켤 때 한 번 읽음. 스탠드 전구 빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=3', import.meta.url).href)).then((parts) => { const two = (d) => { const n = d.length, o = new Float32Array(n * 2); o.set(d); for (let t = 0; t < n; t += 18) for (let v = 0; v < 3; v++) { const i = t + (2 - v) * 6, j = n + t + v * 6; for (let c = 0; c < 3; c++) { o[j + c] = d[i + c] - d[i + 3 + c] * 0.0008; o[j + 3 + c] = -d[i + 3 + c]; } } return o; };   /* 형 12/15 '회색 잎도 잡아줘': 잎은 한 겹이라 뒷면이 앞면 빛(거꾸로 된 면)으로 칠해져 회색 → 뒤집은 한 겹을 0.8mm 뒤에 붙여 양면으로 */
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=5', import.meta.url).href)).then((parts) => { const two = (d) => { const n = d.length, o = new Float32Array(n * 2); o.set(d); for (let t = 0; t < n; t += 18) for (let v = 0; v < 3; v++) { const i = t + (2 - v) * 6, j = n + t + v * 6; for (let c = 0; c < 3; c++) { o[j + c] = d[i + c] - d[i + 3 + c] * 0.0008; o[j + 3 + c] = -d[i + 3 + c]; } } return o; };   /* 형 12/15 '회색 잎도 잡아줘': 잎은 한 겹이라 뒷면이 앞면 빛(거꾸로 된 면)으로 칠해져 회색 → 뒤집은 한 겹을 0.8mm 뒤에 붙여 양면으로 */
       this.props.g = parts.map((p) => [p.mat, G.mesh(gl, /Leaf|^Olive$/.test(p.mat.name || '') ? two(p.data) : p.data)]); }).catch((e) => console.warn('tv props', e)); }
-    const PM = G.T(0, 0, this.TP), PL = G.T(this.DL, 0, this.TP), PR = G.T(this.DR, 0, this.TP), pmOf = (nm) => /^Lamp|^Brass/.test(nm) ? PL : /^(CeramicMatte|Stone|Olive|OliveStem|Book|Pages)/.test(nm) ? PR : PM;
-    if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || '', glaze = /^Ceramic$/.test(nm); if (/Brass/.test(nm)) mt.metal = 1;
+    const PM = G.T(0, 0, this.TP), PL = G.T(this.DL, 0, this.TP), PR = G.T(this.DR, 0, this.TP), pmOf = (nm) => /^Lamp|^Brass/.test(nm) ? PL : /^(CeramicMatte|Stone|Olive|OliveStem|Book|Pages|Bottle)/.test(nm) ? PR : PM;
+    if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || '', glaze = /^Ceramic$|^BottleGlass$/.test(nm); if (/Brass/.test(nm)) mt.metal = 1;
       const lf = /Leaf|^Olive$/.test(nm);   /* 형 12/15 '초록 잎인데 금속 같음': 잎은 코팅 빼고 거칠게 (전 rough 0.45~0.6 + 코팅 0.5) */
       items.push([me, pmOf(nm), mt.col.slice(0, 3), lf ? 0.82 : mt.rough, lf ? 0 : mt.metal, 0, off, mt.metal > 0.5 && !lf ? null : glaze ? [1.0, 0.08] : lf ? [0.04, 0.7] : [0, 0.4]]); }
+    items.push([this.m.art, G.ident(), [0.80, 0.77, 0.71], 0.9, 0, 0, off]);   /* 추상화 캔버스 (그림자 드리움) */
     items.push([this.m.bulb, G.T(-0.335 + this.DL, 0.08, this.TP + 0.357), [0.9, 0.85, 0.7], 0.3, 0, 0, [2.2 * k, 1.8 * k, 1.1 * k]]); }
-  _sideboard(gl, u) { const s = this.sb, oak = [1.0, 0.95, 0.88], I = G.ident(); gl.uniform1f(u.uMetal, 0);
-    for (const [mesh, M, col, ro, mode] of [[s.body, I, oak, 0.45, 40], [s.seam, I, [0.10, 0.07, 0.04], 0.9, 0], ...this.LEGS.map(([x, y]) => [s.leg, G.T(x, y, this.F), oak, 0.45, 40])]) {
-      gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); } gl.uniformMatrix4fv(u.uM, false, I); }
+  _sideboard(gl, u) { const s = this.sb, W = [0.46, 0.30, 0.18] /* 아카시아 (사진 첫째·셋째) */, I = G.ident(); gl.uniform1f(u.uMetal, 0);
+    const legM = ([x, y, ax, ay]) => G.chain(G.T(x, y, this.F + 0.085 + 0.004), Ry(ax), Rx(ay), G.T(0, 0, -this.LH));
+    for (const [mesh, M, col, ro, mode, me] of [[s.body, I, W, 0.42, 40], [s.dark, I, W.map((v) => v * 0.42), 0.6, 40], [s.floorIn, I, W.map((v) => v * 0.7), 0.5, 40], [s.seam, I, [0.06, 0.04, 0.025], 0.9, 0], [s.grip, I, [0.08, 0.05, 0.03], 0.8, 0],
+      [s.dev, I, [0.74, 0.74, 0.76], 0.32, 0, 1], [s.devF, I, [0.02, 0.02, 0.022], 0.35, 0], ...this.LEGS.map((lg) => [s.leg, legM(lg), W, 0.42, 40])]) {
+      gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me || 0); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); } gl.uniform1f(u.uMetal, 0); gl.uniformMatrix4fv(u.uM, false, I); }
   clear() { const d = this.k; this.gl.clearColor(0.004 + 0.6 * d, 0.004 + 0.59 * d, 0.005 + 0.57 * d, 1); }
-  uni(u) { const gl = this.gl; if (u.uFlA) gl.uniform4f(u.uFlA, -this.SX, -0.20, this.SX, this.WY - 0.012); if (u.uFlB) gl.uniform4f(u.uFlB, 0.70, 0.14, 0.125, this.F); /* 형 12/15 "화분 그림자가 너무 없음": 바닥 화분 밑 */ if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.o.focZ != null ? this.o.focZ : this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000); }   /* 3 = 나뭇잎 */
+  uni(u) { const gl = this.gl; if (u.uFlA) gl.uniform4f(u.uFlA, -this.SX, -0.20, this.SX, this.WY - 0.012); if (u.uFlB) gl.uniform4f(u.uFlB, 0.76, 0.14, 0.14, this.F); /* 형 12/15 "화분 그림자가 너무 없음": 바닥 화분 밑 (12/16 사각 화분 자리) */ if (u.uFoc) gl.uniform4f(u.uFoc, -0.0125, -0.01, this.o.focZ != null ? this.o.focZ : this.TP + 0.15, this.k); /* 형 12/14 '사방을 눌러 TV에 집중' */ if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.k); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 5, 0.4, 0.6, performance.now() / 1000); }   /* 3 = 나뭇잎 */
   _tex() { const gl = this.gl; this.wp = new WallPaper(gl, this.WY, this.F); this.fp = new FloorPaper(gl, this.F); this.tex = {};
     const F = this.F;
+    { const [x0, x1, z0, z1] = this.ART, y = this.WY - 0.0115, q = quadVao(gl, [[[x0, y, z0], [0, 0]], [[x1, y, z0], [1, 0]], [[x1, y, z1], [1, 1]], [[x0, y, z1], [0, 1]]], [0, -1, 0]);
+      this.art = [[0, [0.60, 0.55, 0.47], 0.6], [4, [0.52, 0.50, 0.47], 0.35], [1, [0.14, 0.13, 0.125], 0.9], [2, [0.44, 0.38, 0.35], 0.85], [3, [0.50, 0.35, 0.10], 0.88]].map(([l, col, a]) => [canvasTex(gl, 512, 640, art(l), false), q, col, a]); }   /* 형 12/16 벽 추상화 인쇄 */
     const rx0 = -0.85, rx1 = 0.85, ry0 = -1.30, ry1 = -0.30, z = F + 0.0006; this.rq = quadVao(gl, [[[rx0, ry0, z], [0, 0]], [[rx1, ry0, z], [1, 0]], [[rx1, ry1, z], [1, 1]], [[rx0, ry1, z], [0, 1]]], [0, 0, 1]); }
   /* 방: 벽·바닥·수납장 + 벽돌·러그 인쇄 (std 프로그램) */
   draw(base, u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m; if (!this.tex) this._tex();
     if (u.uCtA) { const has = !!(this.props && this.props.g), D = Math.PI / 180;   /* 닿는 그늘: TV · 화병 · 스탠드 받침 · 책 (라디오 방과 같은 장치) */
-      gl.uniform4fv(u.uCtA, [...(this.o.ct || [-0.0125, -0.01, 0.215, 0.13]), ...(has ? [0.40 + this.DR, 0.21, 0.062, 0.062, -0.43 + this.DL, 0.10, 0.058, 0.058, 0.355 + this.DR, -0.035, 0.09, 0.07] : new Array(12).fill(0)), 0, 0, 0, 0]); if (u.uCtB) gl.uniform3fv(u.uCtB, [...(this.o.ctB || [0, 0.02, 0.6]), 0, 0.062, 1.0, 0, 0.058, 1.0, -0.5 * D, 0.004, 1.0, /* 형 12/15 '모던 방도 그림자 진하게' (전 0.35·0.8) */ 0, 0, 0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
+      gl.uniform4fv(u.uCtA, [...(this.o.ct || [-0.0125, -0.01, 0.215, 0.13]), ...(has ? [0.40 + this.DR, 0.21, 0.062, 0.062, -0.43 + this.DL, 0.10, 0.058, 0.058, 0.2835 + this.DR, 0.105, 0.059, 0.077] : new Array(12).fill(0)), ...(has ? [0.40 + this.DR, -0.08, 0.031, 0.031] : [0, 0, 0, 0])]); if (u.uCtB) gl.uniform3fv(u.uCtB, [...(this.o.ctB || [0, 0.02, 0.6]), 0, 0.062, 1.0, 0, 0.058, 1.0, 0, 0.003, 1.0, /* 형 12/15 '모던 방도 그림자 진하게' (전 0.35·0.8) */ 0, 0.031, 1.0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
     base.roomTex(u, { amp: 1 }); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
     for (const [mesh, col, ro, mode] of [[m.wall, WALLS[this.wi].base, WALLS[this.wi].ro, 0], [m.floor, FLOORS[this.fi].col, FLOORS[this.fi].ro, FLOORS[this.fi].mode]]) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     this._sideboard(gl, u);
     if (u.uJk) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.depthFunc(gl.LEQUAL); gl.uniform1i(u.uMode, 31); gl.uniform1f(u.uAmb, 0.5); gl.uniform1f(u.uRough, 0.95); gl.activeTexture(gl.TEXTURE12); gl.uniform1i(u.uJk, 12);
-      for (const [tex, vao, col, a] of [...this.wp.layers(this.wi), ...this.fp.floor(this.fi), ...this.fp.rug(this.ri, this.rq)]) {
+      for (const [tex, vao, col, a] of [...this.wp.layers(this.wi), ...this.fp.floor(this.fi), ...this.fp.rug(this.ri, this.rq), ...this.art]) {
         gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uCoat, a); gl.bindVertexArray(vao); gl.drawArrays(gl.TRIANGLES, 0, 6); }
       gl.polygonOffset(0, 0); gl.depthFunc(gl.LESS); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1i(u.uJk, 7); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); }
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
