@@ -4,7 +4,7 @@
    o = { floor: 바닥 높이, wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
 import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=10';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=8';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=10';
 
 
 /* 형 12/14 '액자 테두리와 내용도 이것 참고' — 액자 자리(블렌더 tools/tv-props-retro-blender.py GALLERY 와 같게) + 속 그림 (사진 느낌, 코드로 그림) */

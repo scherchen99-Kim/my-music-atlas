@@ -5,7 +5,7 @@
    o = { top: 수납장 윗면 높이(TV 바닥), wallY: 벽 앞면 y } */
 import * as G from '../vinyl/gl-util.js';
 import { canvasTex, quadVao, WALLS, wallIx, WallPaper } from './walls.js?v=10';
-import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=8';
+import { FLOORS, RUGS, pick, FloorPaper } from './floors.js?v=10';
 
 const SUN = { d: [-0.74, -0.34, 0.58], c: [3.4, 3.12, 2.6] };   /* 형 12/14 '조명·소품 먼저': 라디오 햇살 거실 한낮과 같은 해 + 나뭇잎 그림자 */
 
@@ -92,7 +92,7 @@ export class VintageRoom {
   /* 그림자를 드리우는 것들 — TV 그림 목록에 같이 넣음 */
   /* 소품 (블렌더 tv/props-modern.glb — tools/tv-props-blender.py) — 처음 켤 때 한 번 읽음. 스탠드 전구 빛만 코드로 */
   items(items, off) { if (!this.on) return; const gl = this.gl, k = this.k;
-    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=7', import.meta.url).href)).then((parts) => { const two = (d) => { const n = d.length, o = new Float32Array(n * 2); o.set(d); for (let t = 0; t < n; t += 18) for (let v = 0; v < 3; v++) { const i = t + (2 - v) * 6, j = n + t + v * 6; for (let c = 0; c < 3; c++) { o[j + c] = d[i + c] - d[i + 3 + c] * 0.0008; o[j + 3 + c] = -d[i + 3 + c]; } } return o; };   /* 형 12/15 '회색 잎도 잡아줘': 잎은 한 겹이라 뒷면이 앞면 빛(거꾸로 된 면)으로 칠해져 회색 → 뒤집은 한 겹을 0.8mm 뒤에 붙여 양면으로 */
+    if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../tv/props-modern.glb?v=8', import.meta.url).href)).then((parts) => { const two = (d) => { const n = d.length, o = new Float32Array(n * 2); o.set(d); for (let t = 0; t < n; t += 18) for (let v = 0; v < 3; v++) { const i = t + (2 - v) * 6, j = n + t + v * 6; for (let c = 0; c < 3; c++) { o[j + c] = d[i + c] - d[i + 3 + c] * 0.0008; o[j + 3 + c] = -d[i + 3 + c]; } } return o; };   /* 형 12/15 '회색 잎도 잡아줘': 잎은 한 겹이라 뒷면이 앞면 빛(거꾸로 된 면)으로 칠해져 회색 → 뒤집은 한 겹을 0.8mm 뒤에 붙여 양면으로 */
       this.props.g = parts.map((p) => [p.mat, G.mesh(gl, /Leaf|^Olive$/.test(p.mat.name || '') ? two(p.data) : p.data)]); }).catch((e) => console.warn('tv props', e)); }
     const PM = G.T(0, 0, this.TP), PL = G.T(this.DL, 0, this.TP), PR = G.T(this.DR, 0, this.TP), pmOf = (nm) => /^Lamp|^Brass/.test(nm) ? PL : /^(CeramicMatte|Stone|Olive|OliveStem|Book|Pages|Bottle)/.test(nm) ? PR : PM;
     if (this.props.g) for (const [mt, me] of this.props.g) { const nm = mt.name || '', glaze = /^Ceramic$|^BottleGlass$/.test(nm); if (/Brass/.test(nm)) mt.metal = 1;
@@ -120,7 +120,7 @@ export class VintageRoom {
   /* 방: 벽·바닥·수납장 + 벽돌·러그 인쇄 (std 프로그램) */
   draw(base, u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m; if (!this.tex) this._tex();
     if (u.uCtA) { const has = !!(this.props && this.props.g), D = Math.PI / 180;   /* 닿는 그늘: TV · 화병 · 스탠드 받침 · 책 (라디오 방과 같은 장치) */
-      gl.uniform4fv(u.uCtA, [...(this.o.ct || [-0.0125, -0.01, 0.215, 0.13]), ...(has ? [0.40 + this.DR, 0.21, 0.062, 0.062, -0.43 + this.DL, 0.10, 0.058, 0.058, 0.2835 + this.DR, 0.105, 0.059, 0.077] : new Array(12).fill(0)), ...(has ? [0.40 + this.DR, -0.08, 0.031, 0.031] : [0, 0, 0, 0])]); if (u.uCtB) gl.uniform3fv(u.uCtB, [...(this.o.ctB || [0, 0.02, 0.6]), 0, 0.062, 1.0, 0, 0.058, 1.0, 0, 0.003, 1.0, /* 형 12/15 '모던 방도 그림자 진하게' (전 0.35·0.8) */ 0, 0.031, 1.0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
+      gl.uniform4fv(u.uCtA, [...(this.o.ct || [-0.0125, -0.01, 0.215, 0.13]), ...(has ? [0.40 + this.DR, 0.21, 0.062, 0.062, -0.43 + this.DL, 0.10, 0.058, 0.058, 0, 0, 0, 0] /* 책 뺌 (12/16) */ : new Array(12).fill(0)), ...(has ? [0.40 + this.DR, -0.08, 0.031, 0.031] : [0, 0, 0, 0])]); if (u.uCtB) gl.uniform3fv(u.uCtB, [...(this.o.ctB || [0, 0.02, 0.6]), 0, 0.062, 1.0, 0, 0.058, 1.0, 0, 0.003, 1.0, /* 형 12/15 '모던 방도 그림자 진하게' (전 0.35·0.8) */ 0, 0.031, 1.0]); if (u.uCtZ) gl.uniform1f(u.uCtZ, this.TP); }
     base.roomTex(u, { amp: 1 }); gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
     for (const [mesh, col, ro, mode] of [[m.wall, WALLS[this.wi].base, WALLS[this.wi].ro, 0], [m.floor, FLOORS[this.fi].col, FLOORS[this.fi].ro, FLOORS[this.fi].mode]]) { gl.uniform3fv(u.uCol, col); gl.uniform1f(u.uRough, ro); gl.uniform1i(u.uMode, mode); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     this._sideboard(gl, u);
