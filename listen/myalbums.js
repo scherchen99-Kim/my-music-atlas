@@ -183,7 +183,7 @@ window.apMy = { body, tap, has, paint, FLOORS };
    아이폰 기본. 옛 선반으로 돌아가려면 localStorage apMyView = 'shelf' */
 const crOn = () => { try { return document.documentElement.classList.contains('phone') && localStorage.getItem('apMyView') !== 'shelf'; } catch (e) { return false; } };
 const ALLG = 'All';
-let crMode = '';
+let crMode = '', crBack = '';
 let crG = (() => { try { return localStorage.getItem('apMyCrate') || ''; } catch (e) { return ''; } })(), crI = 0, crF = 0, crOpen = '', crFlip = false, crEdit = false, crPop = false, crDel = false;
 const crList = () => { const L = load(); if (crG === ALLG) return L; const V = L.filter((x) => fl(x) === crG); return V; };
 const crGroups = () => { const L = load(), G = {}; L.forEach((x) => { const f = fl(x); G[f] = (G[f] || 0) + 1; }); return { n: L.length, G }; };
@@ -260,10 +260,10 @@ const crTf = (d) => { /* d: 0 = 맨 앞, + = 뒤에 서 있는 판, - = 앞으�
   const k = -d, s = Math.min(k, 1), y = s * 150 + Math.max(0, k - 1) * 14, z = s * 30 + Math.max(0, k - 1) * 26; return { t: 'translate3d(0,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateX(' + (6 - s * 3).toFixed(2) + 'deg)', o: k > 6 ? Math.max(0, 7 - k) : 1 }; }; /* 형 12/17 '앞으로 내려와 사라지지 말고 쌓여 있는 느낌': 넘긴 판은 유리 뒤 상자 앞쪽으로 한 칸씩 내려앉아 쌓임 (뒤쪽 판 계단의 반대) */
 const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) return; const L = crList(), have = new Map(); st.querySelectorAll('.cr-rec').forEach((n) => have.set(n.dataset.k, n));
   const lo = Math.max(0, Math.floor(crF) - 7), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
-  for (let i = hi; i >= lo; i--) { const x = L[i]; keep.add(x.key); let n = have.get(x.key);
-    if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = T0.t; n.style.opacity = 0; st.appendChild(n); n.getBoundingClientRect(); }
+  for (let i = hi; i >= lo; i--) { const x = L[i]; if (crOpen && x.key === crOpen) continue; /* 형 12/17 '위로 꺼냈으면 아래 것은 없어져야': 꺼낸 판은 상자에서 뺌 */ keep.add(x.key); let n = have.get(x.key);
+    if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = x.key === crBack ? 'translate3d(0,-60px,0) rotateX(6deg)' : T0.t; n.style.opacity = x.key === crBack ? 1 : 0; if (x.key === crBack) crBack = ''; st.appendChild(n); n.getBoundingClientRect(); }
     n.dataset.i = i; const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(i < crF - 0.5 ? 600 + i : 500 - Math.round((i - crF) * 10)); n.classList.toggle('out', i === Math.round(crF) && !!crOpen); n.classList.toggle('f', Math.round(crF) === i); }
-  have.forEach((n, k) => { if (!keep.has(k)) { n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
+  have.forEach((n, k) => { if (!keep.has(k)) { if (k === crOpen) { n.remove(); return; } n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
   const x = L[Math.round(crF)], inf = document.querySelector('.cr-info'); if (inf) inf.innerHTML = x ? '<b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i>' : '';
   const sp = document.querySelector('.cr-scr span'); if (sp) sp.style.left = (L.length > 1 ? crF / (L.length - 1) * 100 : 50) + '%'; const cn = document.querySelector('.cr-n'); if (cn) cn.textContent = L.length ? (Math.round(crF) + 1) + ' / ' + L.length : ''; };
 const crLiftH = () => { const x = load().find((y) => y.key === crOpen); if (!x) return ''; const u = x.img ? 'background-image:url(&quot;' + esc(x.img) + '&quot;)' : '';
@@ -283,7 +283,7 @@ const crLiftRe = (bye) => { const w = document.querySelector('.cr-wrap'); if (!w
   const put = () => { if (old && old.isConnected) old.remove(); if (crOpen) { w.insertAdjacentHTML('beforeend', crLiftH()); { const c = w.querySelector('.cr-card'), f = w.querySelector('.cr-rec.f .cr-cv'); if (c && f) w.querySelector('.cr-lift').style.setProperty('--from', Math.round(f.getBoundingClientRect().top - c.getBoundingClientRect().top) + 'px'); } /* 상자 속 그 판 자리에서 위로 뽑혀 올라옴 */ if (old) { const c = w.querySelector('.cr-lift'); c.style.animation = 'none'; const cd = c.querySelector('.cr-card'); if (cd) cd.style.animation = 'none'; } const ta = w.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } } crPaint(); };
   if (bye && old) { old.classList.add('bye'); setTimeout(put, 320); crPaintSoon(); } else put(); };
 const crBtnRe = () => { const w = document.querySelector('.cr-lift'), x = load().find((y) => y.key === crOpen); if (!w || !x) return; const o = w.querySelector('.cr-ic,.cr-ask,.cr-btns'); if (o) o.outerHTML = crBtnsH(x); };
-const crPaintSoon = () => setTimeout(crPaint, 120);
+const crPaintSoon = () => setTimeout(crPaint, 290); /* 꺼낸 판이 상자로 다 내려온 뒤 제자리에 */
 const crPopRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const o = w.querySelector('.cr-pop'); if (o) o.remove(); if (crPop) w.insertAdjacentHTML('beforeend', crPopH()); };
 const crGo = (i) => { const n = crList().length; crI = Math.max(0, Math.min(n - 1, Math.round(i))); crF = crI; crPaint(); };
 let crNo = 0;
@@ -291,7 +291,7 @@ const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; c
   if (a) { const k = a.dataset.cr, L = load(), x = L.find((y) => y.key === crOpen);
     if (k === 'pop') { crPop = true; crPopRe(); } else if (k === 'popx') { if (e.target === a) { crPop = false; crPopRe(); } }
     else if (k === 'g') { crG = a.dataset.g; try { localStorage.setItem('apMyCrate', crG); } catch (er) {} crI = 0; crF = 0; crPop = false; crRe(); }
-    else if (k === 'close') { crOpen = ''; crFlip = false; crEdit = false; crMode = ''; crLiftRe(true); }
+    else if (k === 'close') { crBack = crOpen; crOpen = ''; crFlip = false; crEdit = false; crMode = ''; crLiftRe(true); }
     else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); } }
     else if (k === 'note') { crEdit = true; crMode = ''; crLiftRe(); } /* 메모 = 바로 뒷면에 쓰기 (뒤집어 보기는 판을 누름) */
     else if (k === 'move' || k === 'del') { crMode = k; crBtnRe(); } else if (k === 'back') { crMode = ''; crBtnRe(); }
