@@ -6,6 +6,8 @@ const L = ['ko', 'ja', 'zh', 'es'];
 const D = {
   /* 내 앨범 상자 (형 12/17) */
   'Write': ['쓰기', '書く', '写', 'Escribir'],
+  'Remove this album?': ['이 앨범을 뺄까요?', 'このアルバムを削除しますか?', '要移除这张专辑吗?', '¿Quitar este álbum?'],
+  'Moved': ['옮겼어요', '移動しました', '已移动', 'Movido'],
   'No note yet.': ['아직 메모가 없어요.', 'まだメモはありません。', '还没有笔记。', 'Aún no hay nota.'],
   /* 상태·정보 */
   'STOPPED': ['정지', '停止中', '已停止', 'DETENIDO'],

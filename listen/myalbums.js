@@ -183,6 +183,7 @@ window.apMy = { body, tap, has, paint, FLOORS };
    아이폰 기본. 옛 선반으로 돌아가려면 localStorage apMyView = 'shelf' */
 const crOn = () => { try { return document.documentElement.classList.contains('phone') && localStorage.getItem('apMyView') !== 'shelf'; } catch (e) { return false; } };
 const ALLG = 'All';
+let crMode = '';
 let crG = (() => { try { return localStorage.getItem('apMyCrate') || ''; } catch (e) { return ''; } })(), crI = 0, crF = 0, crOpen = '', crFlip = false, crEdit = false, crPop = false, crDel = false;
 const crList = () => { const L = load(); if (crG === ALLG) return L; const V = L.filter((x) => fl(x) === crG); return V; };
 const crGroups = () => { const L = load(), G = {}; L.forEach((x) => { const f = fl(x); G[f] = (G[f] || 0) + 1; }); return { n: L.length, G }; };
@@ -216,7 +217,7 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-pop button{display:flex;justify-content:space-between;width:100%;padding:11px 20px;border:0;background:none;color:#fff;font:500 15px inherit;text-align:left}
 .cr-pop button i{font-style:normal;opacity:.55;font-size:13px}
 .cr-pop button.on{background:rgba(255,255,255,.14)}
-.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:28px;box-sizing:border-box;gap:16px;background:rgba(0,0,0,.38);animation:crF .35s}.cr-lift.bye{animation:crB .32s forwards}.cr-lift.bye .cr-card{animation:crDn .32s cubic-bezier(.5,0,.8,.4) forwards}.cr-lift .cr-btns{animation:crF .5s .25s backwards}
+.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:28px;box-sizing:border-box;gap:16px;background:rgba(0,0,0,.38);animation:crF .35s}.cr-lift.bye{animation:crB .32s forwards}.cr-lift.bye .cr-card{animation:crDn .32s cubic-bezier(.5,0,.8,.4) forwards}.cr-lift .cr-btns,.cr-lift .cr-ic{animation:crF .5s .25s backwards}
 .cr-card{position:relative;width:256px;height:256px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1);animation:crUp .55s cubic-bezier(.3,.7,.3,1)}
 .cr-card.b{transform:rotateY(180deg)}
 .cr-card.ed{transform:none;transition:none}
@@ -236,6 +237,16 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border:0;background:none;padding:0}
 .cr-x svg{width:18px;height:18px;stroke:#fff;stroke-width:1.8;fill:none}
 .cr-hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:11px;opacity:.5;pointer-events:none}
+.cr-wrap:has(.cr-lift) .cr-n{opacity:0}
+.cr-ic{display:flex;gap:10px}
+.cr-ic button{width:52px;height:40px;display:grid;place-items:center;border-radius:5px;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.18);color:#fff;padding:0}
+.cr-ic button.p{background:#fff;border-color:#fff;color:#000}
+.cr-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cr-ask{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:300px}
+.cr-ask>span{font-size:13px;opacity:.85}
+.cr-mv{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.cr-mv button{padding:5px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.18);color:#fff;font:500 12px inherit}
+.cr-mv button.on{background:#fff;color:#000;border-color:#fff}
 @keyframes crF{from{opacity:0}}
 @keyframes crUp{0%{transform:translateY(var(--from,190px)) scale(.97)}60%{transform:translateY(-14px) scale(1.01)}100%{transform:none}}@keyframes crDn{80%{opacity:1}to{transform:translateY(var(--from,190px)) scale(.97);opacity:0}}@keyframes crB{to{background:rgba(0,0,0,0)}}
 html.phone .al-vw:empty{display:none}
@@ -254,7 +265,12 @@ const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) re
   const sp = document.querySelector('.cr-scr span'); if (sp) sp.style.left = (L.length > 1 ? crF / (L.length - 1) * 100 : 50) + '%'; const cn = document.querySelector('.cr-n'); if (cn) cn.textContent = L.length ? (Math.round(crF) + 1) + ' / ' + L.length : ''; };
 const crLiftH = () => { const x = load().find((y) => y.key === crOpen); if (!x) return ''; const u = x.img ? 'background-image:url(&quot;' + esc(x.img) + '&quot;)' : '';
   return '<div class="cr-lift"><button type="button" class="cr-x" data-cr="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="cr-card' + (crEdit ? ' ed' : crFlip ? ' b' : '') + '" data-cr="flip"><div class="cr-fc" style="' + u + '"></div><div class="cr-bk"><small>' + esc(fmtD(x.at)) + '</small><b>' + esc(x.title) + '</b>' + (crEdit ? '<textarea maxlength="600" placeholder="Write a note">' + esc(x.memo) + '</textarea>' : '<p' + (x.memo ? '' : ' class="no"') + '>' + (x.memo ? esc(x.memo) : 'No note yet.') + '</p>') + '</div></div>'
-    + '<div class="cr-btns">' + (crEdit ? '<button type="button" class="p" data-cr="save">Save</button><button type="button" data-cr="cancel">Cancel</button>' : '<button type="button" class="p" data-cr="play">Play</button><button type="button" data-cr="note">' + (crFlip ? 'Write' : 'Note') + '</button><button type="button" class="w" data-cr="del">' + (crDel ? 'Tap again' : 'Remove') + '</button>') + '</div></div>'; };
+    + crBtnsH(x) + '</div>'; };
+const IC = { play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>', move: '<svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2h9v9.5H3z"/><path d="M10 14.5h6M13.5 12l2.5 2.5-2.5 2.5"/></svg>', del: '<svg viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>' };
+const crBtnsH = (x) => { if (crEdit) return '<div class="cr-btns"><button type="button" class="p" data-cr="save">Save</button><button type="button" data-cr="cancel">Cancel</button></div>';
+  if (crMode === 'del') return '<div class="cr-ask"><span>Remove this album?</span><div class="cr-btns"><button type="button" class="p" data-cr="delok">Remove</button><button type="button" data-cr="back">Cancel</button></div></div>';
+  if (crMode === 'move') { const F = fl(x); return '<div class="cr-ask"><span>Move to</span><div class="cr-mv">' + VIS().map((f) => '<button type="button" data-cr="to" data-f="' + esc(f) + '"' + (f === F ? ' class="on"' : '') + '>' + esc(f) + '</button>').join('') + '</div><div class="cr-btns"><button type="button" data-cr="back">Cancel</button></div></div>'; }
+  return '<div class="cr-ic"><button type="button" class="p" data-cr="play" aria-label="Play">' + IC.play + '</button><button type="button" data-cr="note" aria-label="Note">' + IC.note + '</button><button type="button" data-cr="move" aria-label="Move to">' + IC.move + '</button><button type="button" data-cr="del" aria-label="Remove">' + IC.del + '</button></div>'; }; /* 형 12/17 '아이콘으로: 재생 · 메모 · 이동(다른 장르로) · 삭제, 삭제는 한 번 더 물어보기' */
 const crPopH = () => { const { n, G } = crGroups(); return '<div class="cr-pop" data-cr="popx"><div>' + [[ALLG, n]].concat(VIS().filter((f) => G[f]).map((f) => [f, G[f]])).map(([f, c]) => '<button type="button" data-cr="g" data-g="' + esc(f) + '"' + (f === crG ? ' class="on"' : '') + '>' + esc(f) + '<i>' + c + '</i></button>').join('') + '</div></div>'; };
 const crBody = () => { crCss(); const L = load(); if (!L.length) return '<p class="al-note my-empty">Tap ♡ while listening to keep an album here.</p>'; crFix();
   setTimeout(crPaint, 0); const n = crList().length;
@@ -263,6 +279,7 @@ const crRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) retur
 const crLiftRe = (bye) => { const w = document.querySelector('.cr-wrap'); if (!w) return; const old = w.querySelector('.cr-lift');
   const put = () => { if (old && old.isConnected) old.remove(); if (crOpen) { w.insertAdjacentHTML('beforeend', crLiftH()); { const c = w.querySelector('.cr-card'), f = w.querySelector('.cr-rec.f .cr-cv'); if (c && f) w.querySelector('.cr-lift').style.setProperty('--from', Math.round(f.getBoundingClientRect().top - c.getBoundingClientRect().top) + 'px'); } /* 상자 속 그 판 자리에서 위로 뽑혀 올라옴 */ if (old) { const c = w.querySelector('.cr-lift'); c.style.animation = 'none'; const cd = c.querySelector('.cr-card'); if (cd) cd.style.animation = 'none'; } const ta = w.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } } crPaint(); };
   if (bye && old) { old.classList.add('bye'); setTimeout(put, 320); crPaintSoon(); } else put(); };
+const crBtnRe = () => { const w = document.querySelector('.cr-lift'), x = load().find((y) => y.key === crOpen); if (!w || !x) return; const o = w.querySelector('.cr-ic,.cr-ask,.cr-btns'); if (o) o.outerHTML = crBtnsH(x); };
 const crPaintSoon = () => setTimeout(crPaint, 120);
 const crPopRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const o = w.querySelector('.cr-pop'); if (o) o.remove(); if (crPop) w.insertAdjacentHTML('beforeend', crPopH()); };
 const crGo = (i) => { const n = crList().length; crI = Math.max(0, Math.min(n - 1, Math.round(i))); crF = crI; crPaint(); };
@@ -271,15 +288,18 @@ const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; c
   if (a) { const k = a.dataset.cr, L = load(), x = L.find((y) => y.key === crOpen);
     if (k === 'pop') { crPop = true; crPopRe(); } else if (k === 'popx') { if (e.target === a) { crPop = false; crPopRe(); } }
     else if (k === 'g') { crG = a.dataset.g; try { localStorage.setItem('apMyCrate', crG); } catch (er) {} crI = 0; crF = 0; crPop = false; crRe(); }
-    else if (k === 'close') { crOpen = ''; crFlip = false; crEdit = false; crDel = false; crLiftRe(true); }
-    else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); const nb = document.querySelector('.cr-btns [data-cr=note]'); if (nb) nb.textContent = crFlip ? 'Write' : 'Note'; } }
-    else if (k === 'note') { if (!crFlip) { crFlip = true; const c = document.querySelector('.cr-card'); if (c) c.classList.add('b'); a.textContent = 'Write'; } else { crEdit = true; crLiftRe(); } }
+    else if (k === 'close') { crOpen = ''; crFlip = false; crEdit = false; crMode = ''; crLiftRe(true); }
+    else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); } }
+    else if (k === 'note') { crEdit = true; crMode = ''; crLiftRe(); } /* 메모 = 바로 뒷면에 쓰기 (뒤집어 보기는 판을 누름) */
+    else if (k === 'move' || k === 'del') { crMode = k; crBtnRe(); } else if (k === 'back') { crMode = ''; crBtnRe(); }
+    else if (k === 'to' && x) { const f = a.dataset.f; if (f !== fl(x)) { x.f = f; save(L); crOpen = ''; crMode = ''; crFlip = false; toast('Moved'); crRe(); } else { crMode = ''; crBtnRe(); } }
+    else if (k === 'delok' && x) { remove(x.key); crOpen = ''; crMode = ''; crFlip = false; paint(); toast('Removed from My Albums'); crRe(); }
     else if (k === 'cancel') { crEdit = false; crLiftRe(); }
     else if (k === 'save' && x) { const t = document.querySelector('.cr-bk textarea'); x.memo = t ? t.value.trim() : x.memo; save(L); crEdit = false; crFlip = true; crLiftRe(); }
-    else if (k === 'del' && x) { if (!crDel) { crDel = true; a.textContent = 'Tap again'; setTimeout(() => { if (crDel) { crDel = false; if (a.isConnected) a.textContent = 'Remove'; } }, 3000); return true; } crDel = false; remove(x.key); crOpen = ''; crFlip = false; paint(); crRe(); }
+
     else if (k === 'play' && x) { let p = ''; try { p = localStorage.getItem('apLast') || ''; } catch (er) {} const y = srcs(x).find((z) => z.s === p) || x; play(Object.assign({}, x, { s: y.s, id: y.id, u: y.u, b: y.b })); }
     return true; }
-  if (rec) { const i = +rec.dataset.i; if (i === Math.round(crF)) { crOpen = rec.dataset.k; crFlip = false; crEdit = false; crDel = false; crLiftRe(); } else crGo(i); return true; }
+  if (rec) { const i = +rec.dataset.i; if (i === Math.round(crF)) { crOpen = rec.dataset.k; crFlip = false; crEdit = false; crMode = ''; crLiftRe(); } else crGo(i); return true; }
   if (e.target.closest('.cr-wrap')) return true; return false; };
 /* 끌기: 위아래(또는 옆으로) 밀면 판이 한 장씩 앞으로 넘어감, 손을 떼면 가까운 판에서 멈춤 */
 (() => { let g = null; const S = 70;
