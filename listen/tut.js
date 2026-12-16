@@ -52,6 +52,7 @@
   const box = document.createElement('div'); box.className = 'tx'; root.appendChild(box);
   const eat = (e) => { e.preventDefault(); e.stopPropagation(); };
   B.forEach((d) => ['pointerdown', 'pointerup', 'pointermove', 'click', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'contextmenu'].forEach((t) => d.addEventListener(t, eat, { passive: false })));
+  const sp = document.createElement('div'); sp.style.cssText = 'position:fixed;top:0;left:0;width:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);visibility:hidden;pointer-events:none'; const safeTop = () => { if (!sp.isConnected) document.body.appendChild(sp); return parseFloat(getComputedStyle(sp).paddingTop) || 0; }, safeBot = () => { if (!sp.isConnected) document.body.appendChild(sp); return parseFloat(getComputedStyle(sp).paddingBottom) || 0; };
   const mount = () => { if (!root.isConnected) document.body.appendChild(root); };
 
   const vis = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return null; const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return null; return r; };
@@ -108,7 +109,8 @@
     B[3].style.cssText = 'left:' + r + 'px;top:' + t + 'px;width:' + Math.max(0, W - r) + 'px;height:' + Math.max(0, b - t) + 'px';
     ring.style.display = ''; ring.className = h.rad === 0 ? 'tr nb' : 'tr'; ring.style.left = l + 'px'; ring.style.top = t + 'px'; ring.style.width = (r - l) + 'px'; ring.style.height = (b - t) + 'px'; ring.style.borderRadius = h.rad + 'px';
     const cy = (t + b) / 2, bh = box.offsetHeight || 40;
-    if (cy > H * 0.5) { box.style.top = Math.max(12, t - bh - 34) + 'px'; } else { box.style.top = Math.min(H - bh - 12, b + 14) + 'px'; }
+    const sT = safeTop() + 8, sB = H - safeBot() - 8, upOk = t - bh - 14 >= sT, dnOk = b + 14 + bh <= sB;   /* 형 12/16 '바늘 설명 안 보임': 위가 좁으면 상태 줄(앱의 흐린 막) 밑으로 들어가 안 보였음 → 위·아래 중 들어가는 쪽, 둘 다 안 되면 구멍 안 위쪽 */
+    const up = Math.max(sT, t - bh - 34); box.style.top = ((cy > H * 0.5 ? upOk : !dnOk && upOk) ? up : dnOk ? b + 14 : upOk ? up : Math.max(sT, t + 12)) + 'px';
   };
 
   const busy = () => !!(vis(q('#a2l')) || vis(q('.a2hs')));   /* 홈 화면 추가 안내가 떠 있으면 잠시 쉼 */
