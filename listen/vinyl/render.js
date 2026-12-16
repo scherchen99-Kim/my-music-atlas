@@ -2,7 +2,7 @@
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
 import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy57';
-import { SolidAmp } from './amp-solid.js?v=6'; import { ModernAmp } from './amp-modern.js?v=3';
+import { SolidAmp } from './amp-solid.js?v=6'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=26';
 import { TAU } from './dsp.js';
 import { POST_END, PLUG_LEN, bindPost, bananaPlug, rcaPlug, RCA_LEN, SPK_R, RCA_R, braided } from './post.js?v=2';
