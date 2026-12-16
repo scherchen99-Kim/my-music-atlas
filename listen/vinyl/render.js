@@ -31,7 +31,7 @@ if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.pro
   P.drawElements = function (m, c, ty, o) { if (this.__shSkip) return; return de.call(this, m, c, ty, o); };
   P.clear = function (m) { if (this.__shSkip) return; return cl.call(this, m); }; }
 const MD = -0.010; /* 스타일 1: 몸체를 1cm 낮춰 플래터가 두꺼워 보이게 — 판·바늘·암 높이는 그대로 */
-const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', LITE = !PHONE_Q && (() => { try { return localStorage.getItem('apLite') === '1'; } catch (e) { return false; } })(), SHADOW = PHONE_Q || LITE ? 2048 : 4096; /* 형 12/16 가벼운 무드: 사양 낮은 PC(무드에서 3D 멈춤)는 아이폰처럼 — 그림자 2048·바닥 반사 없음·그림자 덜 그림·화면 1배 */ /* 형 12/16 '아이폰은 메모리 드는 빛 계산 빼': 1024는 판 둘레 그림자 깨짐 → 2048 (64MB → 16MB) */ if (PHONE_Q || LITE) window.__noRefl = true; if (LITE) window.__apLite = true; /* CD·카세트·라디오·TV 그리기도 화면 1배 (형 12/16 '라디오에도 안 들어갔어') */ /* 아이폰: 바닥 반사(거울 그리기) 안 함 — 기기 하나라 주변과의 관계 계산 필요 없음 */ /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
+const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', LITE = !PHONE_Q && (() => { try { return localStorage.getItem('apLite') === '1'; } catch (e) { return false; } })(), SHADOW = PHONE_Q ? 3072 : LITE ? 2048 : 4096; /* 형 12/16 가벼운 무드: 사양 낮은 PC(무드에서 3D 멈춤)는 아이폰처럼 — 그림자 2048·바닥 반사 없음·그림자 덜 그림·화면 1배 */ /* 형 12/16 '아이폰은 메모리 드는 빛 계산 빼': 1024는 판 둘레 그림자 깨짐 → 2048 (64MB → 16MB) */ if (PHONE_Q || LITE) window.__noRefl = true; if (LITE) window.__apLite = true; /* CD·카세트·라디오·TV 그리기도 화면 1배 (형 12/16 '라디오에도 안 들어갔어') */ /* 아이폰: 바닥 반사(거울 그리기) 안 함 — 기기 하나라 주변과의 관계 계산 필요 없음 */ /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
 // arm tube: a J-shaped bend from the pivot to the headshell collar, in the arm frame (+x = pivot -> stylus)
 const P3 = [ARM_LE - 0.040 * CB, 0.040 * SB, -0.0125];
@@ -722,7 +722,7 @@ export class Renderer {
     gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     const c = [0.04, 0, -0.02], eye = c.map((v, i) => v + KEY[i]);
-    this.lvp = G.mul(G.ortho(-0.46, 0.46, -0.46, 0.46, 0.3, 1.7), G.lookAt(eye, c).m);
+    const OR = PHONE_Q ? 0.31 : 0.46; this.lvp = G.mul(G.ortho(-OR, OR, -OR, OR, 0.3, 1.7), G.lookAt(eye, c).m);   /* 형 12/16 '아이폰 그림자 해상도 높여줘, 많이 깨짐': 아이폰은 방 없이 기기 하나라 그림자 지도 범위를 기기 둘레로 좁힘(92cm → 62cm) — 같은 2048(메모리 그대로)인데 1.5배 촘촘 */
     this.info = null; this.cam = null;
     this.setLabel(['']);
     gl.enable(gl.DEPTH_TEST);

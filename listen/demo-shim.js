@@ -170,6 +170,13 @@ const Q = new URLSearchParams(location.search);
         if (spB) v = Math.pow(spB[i] / 255, 1.6) * Math.min(1, au.volume * 2); else if (live) { const a = Math.max(1, Math.floor(edges[i] / hz)), b = Math.max(a + 1, Math.floor(edges[i + 1] / hz)); let m = 0; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]); v = Math.pow(m / 255, 1.6); }
         lv[i] += (v - lv[i]) * (v > lv[i] ? 0.35 : 0.08);
       }
+      if (TOUCH) { /* 형 12/16 '이퀄라이저가 선처럼 주욱 있어 화면 오류로 보여' → 작은 막대: 아이폰은 바닥 선·빛 대신 시간 왼쪽에 막대 4개 (글자색 따라감) */
+        if (cv.style.display !== 'none') cv.style.display = 'none';
+        const tm = document.getElementById('pp-tm');
+        if (tm && tm.parentElement) { let eb = document.getElementById('pp-eqb'); if (!eb) { eb = document.createElement('span'); eb.id = 'pp-eqb'; eb.setAttribute('aria-hidden', 'true'); eb.innerHTML = '<i></i><i></i><i></i><i></i>'; eb.style.cssText = 'position:absolute;display:flex;align-items:flex-end;gap:2px;height:11px;pointer-events:none;transition:opacity .4s'; } if (eb.parentElement !== tm.parentElement) tm.parentElement.appendChild(eb);
+          const on = lv.reduce((a, v) => a + v, 0) > 0.04, l = tm.offsetLeft - 23 + 'px', t = tm.offsetTop + Math.round((tm.offsetHeight - 11) / 2) + 'px'; if (eb.style.left !== l) eb.style.left = l; if (eb.style.top !== t) eb.style.top = t; eb.style.opacity = on ? '0.6' : '0'; eb.style.color = getComputedStyle(tm).color;
+          const bs = eb.children; for (let k = 0; k < 4; k++) { const v = Math.max(lv[k * 2], lv[k * 2 + 1]); bs[k].style.cssText = 'display:block;width:3px;border-radius:1px;background:currentColor;height:' + Math.round(2 + 9 * Math.min(1, v * 1.3)) + 'px'; } }
+        requestAnimationFrame(frame); return; }
       const W = cv.width, H = cv.height, base = H - 2 * dpr; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter';
       for (let i = 0; i < N; i++) {
         const x = W * (0.1 + 0.8 * (i + 0.5) / N), r = W / N * 1.15, ht = (0.06 + 0.94 * lv[i]) * (base - 2), [R, G, B] = COL[i];
