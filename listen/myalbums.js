@@ -184,10 +184,17 @@ window.apMy = { body, tap, has, paint, FLOORS };
 const crOn = () => { try { return document.documentElement.classList.contains('phone') && localStorage.getItem('apMyView') !== 'shelf'; } catch (e) { return false; } };
 const ALLG = 'All';
 let crMode = '', crBack = '';
+/* 형 12/17 '이 상자 개념으로 Apple Music 등 다른 칸도 정리, 나무는 같고 스티커 색으로 구분': 칸(CS)마다 상자 상태 따로, 다른 칸 판은 재생·내 앨범 담기만 */
+let CS = 'my', CX = null; const crSt = {};
+const crAll = () => (CS === 'my' ? load() : (CX || []));
+const gOf = (x) => (CS === 'my' ? fl(x) : x.f);
+const crKeyG = () => (CS === 'my' ? 'apMyCrate' : 'apCrate_' + CS);
+const STK = { All: '#f4efe6', Classical: '#b3262d', Jazz: '#1f4e9c', 'Pop & Rock': '#e8a317', 'K-Pop': '#e5559b', 'R&B & Soul': '#7b3fa0', 'Hip-Hop': '#161616', Electronic: '#14a090', Latin: '#ef6a2b', 'Country & Folk': '#4f8a3a', World: '#2a9fd6', Soundtrack: '#f2d03b', Other: '#ffffff' };
+const stkS = (f) => { const c = STK[f] || '#ffffff', r = parseInt(c.slice(1, 3), 16), g = parseInt(c.slice(3, 5), 16), b = parseInt(c.slice(5, 7), 16), dk = (0.299 * r + 0.587 * g + 0.114 * b) < 150; return 'background:' + c + ';color:' + (dk ? '#fff' : '#000'); };
 let crG = (() => { try { return localStorage.getItem('apMyCrate') || ''; } catch (e) { return ''; } })(), crI = 0, crF = 0, crOpen = '', crFlip = false, crEdit = false, crPop = false, crDel = false;
-const crList = () => { const L = load(); if (crG === ALLG) return L; const V = L.filter((x) => fl(x) === crG); return V; };
-const crGroups = () => { const L = load(), G = {}; L.forEach((x) => { const f = fl(x); G[f] = (G[f] || 0) + 1; }); return { n: L.length, G }; };
-const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG = VIS().find((f) => G[f]) || ALLG; const n = crList().length; crI = Math.max(0, Math.min(crI, n - 1)); crF = crI; };
+const crList = () => { const L = crAll(); if (crG === ALLG) return L; return L.filter((x) => gOf(x) === crG); };
+const crGroups = () => { const L = crAll(), G = {}; L.forEach((x) => { const f = gOf(x); G[f] = (G[f] || 0) + 1; }); return { n: L.length, G }; };
+const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG = (CS === 'my' ? VIS().find((f) => G[f]) : '') || ALLG; const n = crList().length; crI = Math.max(0, Math.min(crI, n - 1)); crF = crI; };
 const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
 .cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
@@ -205,9 +212,9 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-sd{position:absolute;bottom:-30px;width:330px;height:118px;transform-origin:50% 100%;background:repeating-linear-gradient(1.2deg,rgba(150,105,60,0) 0 8px,rgba(150,105,60,.05) 9px,rgba(150,105,60,0) 11px 23px),linear-gradient(90deg,#d9bd93,#ead5b2 70%,#f0dfc2);box-shadow:0 1px 0 rgba(255,255,255,.55) inset}
 .cr-sd.l{left:-313px;transform:translateZ(-125px) rotateY(90deg)}
 .cr-sd.r{left:-17px;transform:translateZ(-125px) rotateY(-90deg)}
-.cr-lab{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:4px;border:1px solid rgba(0,0,0,.45);background:none;color:#000;font:600 12px/1.1 inherit;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;z-index:5}
+.cr-lab{position:absolute;left:50%;bottom:16px;transform:translateX(-50%) rotate(-1.2deg);pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 13px;border-radius:2px;border:0;box-shadow:0 1px 2px rgba(0,0,0,.25),0 0 0 1px rgba(0,0,0,.06) inset;background:#f4efe6;color:#000;font:600 12px/1.1 inherit;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;z-index:5}
 .cr-lab i{font-style:normal;opacity:.55;letter-spacing:.04em}
-.cr-lab svg{width:10px;height:10px;fill:none;stroke:#000;stroke-width:2.2;opacity:.7}
+.cr-lab svg{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:2.2;opacity:.75}.cr-pop button span{display:flex;align-items:center;gap:10px}.cr-pop button s{width:14px;height:10px;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25)}.cr-ic button.on svg{fill:currentColor}
 .cr-info{padding:10px 18px 4px;text-align:center;min-height:42px}
 .cr-info b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cr-info i{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -253,6 +260,7 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 @keyframes crF{from{opacity:0}}
 @keyframes crUp{0%{transform:translateY(var(--from,190px)) scale(.97)}60%{transform:translateY(-14px) scale(1.01)}100%{transform:none}}@keyframes crDn{80%{opacity:1}to{transform:translateY(var(--from,190px)) scale(.97);opacity:0}}@keyframes crB{to{background:rgba(0,0,0,0)}}
 html.phone .al-vw:empty{display:none}
+html.phone .al-list:has(.cr-wrap){display:block!important;padding:0!important;scroll-snap-type:none!important;perspective:none!important;overflow:hidden!important}html.phone .al-list:has(.cr-wrap)~.al-top{display:none!important}
 `; document.head.appendChild(s); };
 const CHEV = '<svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg>';
 const crTf = (d) => { /* d: 0 = 맨 앞, + = 뒤에 서 있는 판, - = 앞으로 넘긴 판 */
@@ -266,34 +274,35 @@ const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) re
   have.forEach((n, k) => { if (!keep.has(k)) { if (k === crOpen) { n.remove(); return; } n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
   const x = L[Math.round(crF)], inf = document.querySelector('.cr-info'); if (inf) inf.innerHTML = x ? '<b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i>' : '';
   const sp = document.querySelector('.cr-scr span'); if (sp) sp.style.left = (L.length > 1 ? crF / (L.length - 1) * 100 : 50) + '%'; const cn = document.querySelector('.cr-n'); if (cn) cn.textContent = L.length ? (Math.round(crF) + 1) + ' / ' + L.length : ''; };
-const crLiftH = () => { const x = load().find((y) => y.key === crOpen); if (!x) return ''; const u = x.img ? 'background-image:url(&quot;' + esc(x.img) + '&quot;)' : '';
+const crLiftH = () => { const x = crAll().find((y) => y.key === crOpen); if (!x) return ''; const u = x.img ? 'background-image:url(&quot;' + esc(x.img) + '&quot;)' : '';
   return '<div class="cr-lift"><button type="button" class="cr-x" data-cr="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="cr-card' + (crEdit ? ' ed' : crFlip ? ' b' : '') + '" data-cr="flip"><div class="cr-fc" style="' + u + '"></div><div class="cr-bk"><small>' + esc(fmtD(x.at)) + '</small><b>' + esc(x.title) + '</b>' + (crEdit ? '<textarea maxlength="600" placeholder="Write a note">' + esc(x.memo) + '</textarea>' : '<p' + (x.memo ? '' : ' class="no"') + '>' + (x.memo ? esc(x.memo) : 'No note yet.') + '</p>') + '</div></div>'
     + crBtnsH(x) + '</div>'; };
 const IC = { play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>', move: '<svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2h9v9.5H3z"/><path d="M10 14.5h6M13.5 12l2.5 2.5-2.5 2.5"/></svg>', del: '<svg viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>' };
-const crBtnsH = (x) => { if (crEdit) return '<div class="cr-btns"><button type="button" class="p" data-cr="save">Save</button><button type="button" data-cr="cancel">Cancel</button></div>';
+const crBtnsH = (x) => { if (CS !== 'my') { const on = !!findE(toMy(x)); return '<div class="cr-ic"><button type="button" class="p" data-cr="play" aria-label="Play">' + IC.play + '</button><button type="button" data-cr="keep" class="' + (on ? 'on' : '') + '" aria-label="' + (on ? 'In My Albums' : 'Add to My Albums') + '">' + HEART + '</button></div>'; } if (crEdit) return '<div class="cr-btns"><button type="button" class="p" data-cr="save">Save</button><button type="button" data-cr="cancel">Cancel</button></div>';
   if (crMode === 'del') return '<div class="cr-ask"><span>Remove this album?</span><div class="cr-btns"><button type="button" class="p" data-cr="delok">Remove</button><button type="button" data-cr="back">Cancel</button></div></div>';
   if (crMode.startsWith('to:')) { const f = crMode.slice(3); return '<div class="cr-ask"><span>Move this album here?</span><b class="cr-to">' + esc(f) + '</b><div class="cr-btns"><button type="button" class="p" data-cr="took" data-f="' + esc(f) + '">Move</button><button type="button" data-cr="move">Cancel</button></div></div>'; } /* 형 12/17 '어디로 옮기는지 한 번 더 물어봐야': 수백 장이면 잘못 옮긴 것 찾기 힘듦 */
   if (crMode === 'move') { const F = fl(x); return '<div class="cr-ask"><span>Move to</span><div class="cr-mv">' + VIS().map((f) => '<button type="button" data-cr="to" data-f="' + esc(f) + '"' + (f === F ? ' class="on"' : '') + '>' + esc(f) + '</button>').join('') + '</div><div class="cr-btns"><button type="button" data-cr="back">Cancel</button></div></div>'; }
   return '<div class="cr-ic"><button type="button" class="p" data-cr="play" aria-label="Play">' + IC.play + '</button><button type="button" data-cr="note" aria-label="Note">' + IC.note + '</button><button type="button" data-cr="move" aria-label="Move to">' + IC.move + '</button><button type="button" data-cr="del" aria-label="Remove">' + IC.del + '</button></div>'; }; /* 형 12/17 '아이콘으로: 재생 · 메모 · 이동(다른 장르로) · 삭제, 삭제는 한 번 더 물어보기' */
-const crPopH = () => { const { n, G } = crGroups(); return '<div class="cr-pop" data-cr="popx"><div>' + [[ALLG, n]].concat(VIS().filter((f) => G[f]).map((f) => [f, G[f]])).map(([f, c]) => '<button type="button" data-cr="g" data-g="' + esc(f) + '"' + (f === crG ? ' class="on"' : '') + '>' + esc(f) + '<i>' + c + '</i></button>').join('') + '</div></div>'; };
-const crBody = () => { crCss(); const L = load(); if (!L.length) return '<p class="al-note my-empty">Tap ♡ while listening to keep an album here.</p>'; crFix();
+const crPopH = () => { const { n, G } = crGroups(); return '<div class="cr-pop" data-cr="popx"><div>' + [[ALLG, n]].concat(FLOORS.filter((f) => G[f]).map((f) => [f, G[f]])).map(([f, c]) => '<button type="button" data-cr="g" data-g="' + esc(f) + '"' + (f === crG ? ' class="on"' : '') + '><span><s style="' + stkS(f) + '"></s>' + esc(f) + '</span><i>' + c + '</i></button>').join('') + '</div></div>'; };
+const crBody = () => { crCss(); const L = crAll(); if (!L.length) return CS !== 'my' ? '' : '<p class="al-note my-empty">Tap ♡ while listening to keep an album here.</p>'; crFix();
   setTimeout(crPaint, 0); const n = crList().length;
-  return '<div class="cr-wrap"><span class="cr-n"></span><div class="cr-stage"><div class="cr-in"><i class="cr-sd l"></i><i class="cr-sd r"></i></div><div class="cr-box"><button type="button" class="cr-lab" data-cr="pop">' + esc(crG) + ' <i>' + n + '</i>' + CHEV + '</button></div></div><div class="cr-info"></div>' + (n > 1 ? '<div class="cr-scr"><span></span></div>' : '') + (crOpen ? crLiftH() : '') + (crPop ? crPopH() : '') + '</div>'; };
+  return '<div class="cr-wrap"><span class="cr-n"></span><div class="cr-stage"><div class="cr-in"><i class="cr-sd l"></i><i class="cr-sd r"></i></div><div class="cr-box"><button type="button" class="cr-lab" data-cr="pop" style="' + stkS(crG) + '">' + esc(crG) + ' <i>' + n + '</i>' + CHEV + '</button></div></div><div class="cr-info"></div>' + (n > 1 ? '<div class="cr-scr"><span></span></div>' : '') + (crOpen ? crLiftH() : '') + (crPop ? crPopH() : '') + '</div>'; };
 const crRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const t = document.createElement('div'); t.innerHTML = crBody(); const nw = t.firstElementChild; if (nw) w.replaceWith(nw); else w.outerHTML = t.innerHTML; const ta = document.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } };
 const crLiftRe = (bye) => { const w = document.querySelector('.cr-wrap'); if (!w) return; const old = w.querySelector('.cr-lift');
   const put = () => { if (old && old.isConnected) old.remove(); if (crOpen) { w.insertAdjacentHTML('beforeend', crLiftH()); { const c = w.querySelector('.cr-card'), f = w.querySelector('.cr-rec.f .cr-cv'); if (c && f) w.querySelector('.cr-lift').style.setProperty('--from', Math.round(f.getBoundingClientRect().top - c.getBoundingClientRect().top) + 'px'); } /* 상자 속 그 판 자리에서 위로 뽑혀 올라옴 */ if (old) { const c = w.querySelector('.cr-lift'); c.style.animation = 'none'; const cd = c.querySelector('.cr-card'); if (cd) cd.style.animation = 'none'; } const ta = w.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } } crPaint(); };
   if (bye && old) { old.classList.add('bye'); setTimeout(put, 320); crPaintSoon(); } else put(); };
-const crBtnRe = () => { const w = document.querySelector('.cr-lift'), x = load().find((y) => y.key === crOpen); if (!w || !x) return; const o = w.querySelector('.cr-ic,.cr-ask,.cr-btns'); if (o) o.outerHTML = crBtnsH(x); };
+const crBtnRe = () => { const w = document.querySelector('.cr-lift'), x = crAll().find((y) => y.key === crOpen); if (!w || !x) return; const o = w.querySelector('.cr-ic,.cr-ask,.cr-btns'); if (o) o.outerHTML = crBtnsH(x); };
 const crPaintSoon = () => setTimeout(crPaint, 290); /* 꺼낸 판이 상자로 다 내려온 뒤 제자리에 */
 const crPopRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const o = w.querySelector('.cr-pop'); if (o) o.remove(); if (crPop) w.insertAdjacentHTML('beforeend', crPopH()); };
 const crGo = (i) => { const n = crList().length; crI = Math.max(0, Math.min(n - 1, Math.round(i))); crF = crI; crPaint(); };
 let crNo = 0;
-const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; const a = e.target.closest('[data-cr]'), rec = e.target.closest('.cr-rec');
-  if (a) { const k = a.dataset.cr, L = load(), x = L.find((y) => y.key === crOpen);
+const crTap = (e, redraw, play) => { if (e.target.closest('.cr-hid')) return false; if (Date.now() - crNo < 350) return true; const a = e.target.closest('[data-cr]'), rec = e.target.closest('.cr-rec');
+  if (a) { const k = a.dataset.cr, L = CS === 'my' ? load() : crAll(), x = L.find((y) => y.key === crOpen);
+    if (CS !== 'my' && x && (k === 'play' || k === 'keep' || k === 'flip')) { if (k === 'play') { const w = document.querySelector('.cr-wrap'), h = document.createElement('div'); h.className = 'cr-hid'; h.hidden = true; h.innerHTML = '<button type="button" class="al-row" ' + x.sel + '></button>'; w.appendChild(h); h.firstChild.click(); } else if (k === 'keep') { const y = toMy(x), o = findE(y); if (o) { remove(o.key); toast('Removed from My Albums'); } else { add(y); toast('Saved to My Albums'); } paint(); crBtnRe(); } return true; } /* 다른 칸: 재생은 그 칸의 원래 길로 (숨은 줄을 눌러 줌) */
     if (k === 'pop') { crPop = true; crPopRe(); } else if (k === 'popx') { if (e.target === a) { crPop = false; crPopRe(); } }
-    else if (k === 'g') { crG = a.dataset.g; try { localStorage.setItem('apMyCrate', crG); } catch (er) {} crI = 0; crF = 0; crPop = false; crRe(); }
+    else if (k === 'g') { crG = a.dataset.g; try { localStorage.setItem(crKeyG(), crG); } catch (er) {} crI = 0; crF = 0; crPop = false; crRe(); }
     else if (k === 'close') { crBack = crOpen; crOpen = ''; crFlip = false; crEdit = false; crMode = ''; crLiftRe(true); }
-    else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); } }
+    else if (k === 'flip') { if (!crEdit && CS === 'my') { crFlip = !crFlip; a.classList.toggle('b', crFlip); } }
     else if (k === 'note') { crEdit = true; crMode = ''; crLiftRe(); } /* 메모 = 바로 뒷면에 쓰기 (뒤집어 보기는 판을 누름) */
     else if (k === 'move' || k === 'del') { crMode = k; crBtnRe(); } else if (k === 'back') { crMode = ''; crBtnRe(); }
     else if (k === 'to' && x) { if (a.dataset.f !== fl(x)) { crMode = 'to:' + a.dataset.f; crBtnRe(); } }
@@ -317,4 +326,7 @@ const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; c
   document.addEventListener('mousedown', (e) => { if (e.button === 0) down(e); }); document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
   document.addEventListener('wheel', (e) => { if (!e.target.closest || !e.target.closest('.cr-stage')) return; e.preventDefault(); clearTimeout(g && g.wt); const n = crList().length; crF = Math.max(0, Math.min(n - 1, crF + (e.deltaY || e.deltaX) / 120)); crPaint(); clearTimeout(crTap.wt); crTap.wt = setTimeout(() => crGo(crF), 160); }, { passive: false });
 })();
-{ const b0 = window.apMy.body, t0 = window.apMy.tap; window.apMy.body = () => (crOn() ? crBody() : b0()); window.apMy.tap = (e, r, p) => (crOn() ? crTap(e, r, p) : t0(e, r, p)); window.apMy.crate = crOn; }
+const toMy = (x) => Object.assign({ key: x.my.s + ':' + (x.my.id || (x.title + '|' + x.artist).toLowerCase()), title: x.title, artist: x.artist, comp: '', year: '', img: x.img, g: x.g || '', memo: '', at: Date.now() }, x.my);
+const crUse = (s, X) => { if (s !== CS) { crSt[CS] = { g: crG, i: crI }; CS = s; const t = crSt[s] || { g: (() => { try { return localStorage.getItem(crKeyG()) || ''; } catch (e) { return ''; } })(), i: 0 }; crG = t.g; crI = t.i; crF = crI; crOpen = ''; crPop = false; crMode = ''; crFlip = false; crEdit = false; } if (X) { X.forEach((x) => { if (!x.f) x.f = fl0({ g: x.g, comp: '', title: x.title, artist: x.artist }); }); CX = X; } };
+{ const b0 = window.apMy.body, t0 = window.apMy.tap; window.apMy.body = () => (crOn() ? (crUse('my'), crBody()) : b0()); window.apMy.tap = (e, r, p) => (crOn() ? (crUse('my'), crTap(e, r, p)) : t0(e, r, p)); window.apMy.crate = crOn;
+  window.apMy.crateOf = (s, X) => { crUse(s, X); return X.length ? crBody() : ''; }; window.apMy.ctap = (s, e) => (crOn() && CS === s && e.target.closest && e.target.closest('.cr-wrap') ? crTap(e, () => {}, null) : false); }
