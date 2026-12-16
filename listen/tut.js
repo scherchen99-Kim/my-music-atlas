@@ -25,16 +25,25 @@
     L5a: ['Press and hold the background', '바탕을 꾸욱 누르세요', '背景を長押し', '长按背景', 'Mantén pulsado el fondo'],
     L5b: ['Choose the rainbow', '무지개를 고르세요', '虹色を選ぶ', '选择彩虹', 'Elige el arcoíris'],
     L6: ['Tap PLAY', 'PLAY를 누르세요', 'PLAY をタップ', '点按 PLAY', 'Toca PLAY'],
+    X1: ['Drag the player to rotate it', '기기를 손가락으로 돌려 보세요', 'プレーヤーをドラッグして回す', '拖动旋转播放器', 'Arrastra para girar el tocadiscos'],
+    X1b: ['Tap the house to reset the view', '집 아이콘을 누르면 처음 각도로 돌아와요', '家のアイコンで元の角度に', '点按房子图标恢复原角度', 'Toca la casa para volver al inicio'],
+    X2: ['Tap the heart to add to My Albums', '하트를 누르면 내 앨범에 담겨요', 'ハートでマイアルバムに追加', '点按爱心加入我的专辑', 'Toca el corazón para guardar en Mis álbumes'],
+    X3a: ['Press and hold the label', '라벨을 꾸욱 누르세요', 'ラベルを長押し', '长按唱片标签', 'Mantén pulsada la etiqueta'],
+    X3b: ['Pick a label', '마음에 드는 라벨을 고르세요', '好きなラベルを選ぶ', '选择一个标签', 'Elige una etiqueta'],
+    MORE: ['Learn more', '더 알아보기', 'もっと見る', '了解更多', 'Saber más'],
+    MOREt: ['Rotate · Favorites · Labels', '회전 · 즐겨찾기 · 라벨', '回転 · お気に入り · ラベル', '旋转 · 收藏 · 标签', 'Girar · Favoritos · Etiquetas'],
+    CLOSE: ['Close', '닫기', '閉じる', '关闭', 'Cerrar'],
     END: ['Done. Enjoy your music', '끝! 이제 자유롭게 들어 보세요', '完了。音楽をお楽しみください', '完成，尽情聆听吧', 'Listo. Disfruta la música'],
   };
   const tx = (k) => TX[k][['en', 'ko', 'ja', 'zh', 'es'].indexOf(LG)] || TX[k][0];
-  const NUM = { H1: [1, 3], H2: [2, 3], H3: [3, 3], L1a: [1, 6], L1b: [1, 6], L1c: [1, 6], L2: [2, 6], L3: [3, 6], L4a: [4, 6], L4b: [4, 6], L5a: [5, 6], L5b: [5, 6], L6: [6, 6] };
+  const NUM = { H1: [1, 3], H2: [2, 3], H3: [3, 3], L1a: [1, 6], L1b: [1, 6], L1c: [1, 6], L2: [2, 6], L3: [3, 6], L4a: [4, 6], L4b: [4, 6], L5a: [5, 6], L5b: [5, 6], L6: [6, 6], X1: [1, 3], X1b: [1, 3], X2: [2, 3], X3a: [3, 3], X3b: [3, 3] };
 
   /* 화면 */
   const css = document.createElement('style');
   css.textContent = '#aptut{position:fixed;inset:0;z-index:2147483000;pointer-events:none}#aptut .tb{position:fixed;background:transparent;pointer-events:auto;touch-action:none}'
     + '#aptut .tr{position:fixed;border:2px solid #fff;pointer-events:none;box-sizing:border-box;box-shadow:0 0 0 200vmax rgba(0,0,0,.58)}#aptut .tr.nb{border-color:transparent}#aptut .tr::after{content:"";position:absolute;inset:-2px;border-radius:inherit;animation:tutp 1.4s ease-in-out infinite}#aptut .tr.nb::after{display:none}@keyframes tutp{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}#aptut .tr.full{box-shadow:0 0 0 200vmax rgba(0,0,0,.58);border:0;width:0!important;height:0!important}'
     + '#aptut .tx{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 40px);background:#111;color:#fff;border-radius:6px;padding:8px 13px;font:600 15px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.35)}'
+    + '#aptut .tx.ask{pointer-events:auto}#aptut .tx .bt{display:flex;gap:8px;justify-content:center;margin-top:9px}#aptut .tx .bt button{font:600 13px/1 -apple-system,system-ui,sans-serif;padding:7px 13px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}#aptut .tx .bt button.pr{background:#fff;color:#000;border-color:#fff}'
     + '#aptut .tx i{display:block;font-style:normal;font-weight:500;font-size:11px;opacity:.55;margin-top:2px;letter-spacing:.04em}';
   document.head.appendChild(css);
   const root = document.createElement('div'); root.id = 'aptut'; root.style.display = 'none';
@@ -51,7 +60,7 @@
   const q = (s) => document.querySelector(s);
 
   let step = '', t0 = 0, mem = {};
-  const go = (s) => { step = s; t0 = performance.now(); mem = {}; if (s !== 'END') set(s); if (S[s] && S[s].in) try { S[s].in(); } catch (e) {} };
+  const go = (s) => { step = s; t0 = performance.now(); mem = {}; if (/^[HL]/.test(s)) set(s); if (S[s] && S[s].in) try { S[s].in(); } catch (e) {} };
 
   /* 첫 화면 */
   const cardsOk = () => { try { return Array.isArray(cards) && cards.length > 1; } catch (e) { return false; } };
@@ -79,8 +88,15 @@
     L5a: { hole: () => { if (!mem.pt || performance.now() - (mem.ptAt || 0) > 1500) { mem.pt = T().bgPt(); mem.ptAt = performance.now(); } return C(mem.pt, 34); }, in: () => { try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => !!vis(q('[data-mk="cycle"]')) },
     L5b: { hole: () => R(vis(q('[data-mk="cycle"]')), 4), done: () => { if (st().mono === 'cycle') return true; if (!vis(q('[data-mk="cycle"]'))) go('L5a'); return false; } },
     L6: { hole: () => C(T().btn('play'), 26), in: () => { document.querySelectorAll('.lbpop,.pp-what').forEach((p) => p.remove()); try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => st().playing },
+    /* 형 12/16 '더 알아보기' 누른 사람만: 회전(→집 아이콘으로 원래대로) · 즐겨찾기 · 라벨 */
+    X1: { hole: () => ({ l: 0, t: 80, r: innerWidth, b: innerHeight - 110, rad: 0 }), done: () => { const b = q('#pp-back'); return !!(b && b.classList.contains('on') && vis(b)); } },
+    X1b: { hole: () => R(vis(q('#pp-back')), 2), done: () => { const b = q('#pp-back'); return !b || !b.classList.contains('on'); } },
+    X2: { hole: () => R(favEl(), 6), in: () => { mem.h = (e) => { if (e.target.closest && e.target.closest('.myfav') === favEl.el) mem.ok = true; }; document.addEventListener('click', mem.h, true); }, done: () => { if (!favEl()) return true; if (mem.ok) { document.removeEventListener('click', mem.h, true); return true; } return false; } },
+    X3a: { hole: () => { const l = T().labelPt(); return l && C([l[0], l[1]], Math.max(26, l[2])); }, in: () => { document.querySelectorAll('.lbpop,.pp-what').forEach((p) => p.remove()); try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => !!vis(q('#lbpop')) },
+    X3b: { hole: () => R(vis(q('#lbpop')), 4), in: () => { mem.h = (e) => { if (e.target.closest && e.target.closest('#lbpop [data-lbk]')) mem.ok = true; }; document.addEventListener('click', mem.h, true); }, done: () => { if (mem.ok) { document.removeEventListener('click', mem.h, true); return true; } if (!vis(q('#lbpop'))) go('X3a'); return false; } },
   };
-  const ORDER = ['H1', 'H2', 'H3', 'L1a', 'L1b', 'L1c', 'L2', 'L3', 'L4a', 'L4b', 'L5a', 'L5b', 'L6', 'END'];
+  const favEl = () => { const e = [...document.querySelectorAll('.myfav')].find((b) => !b.hidden && vis(b)); favEl.el = e || null; return e ? vis(e) : null; };
+  const ORDER = ['H1', 'H2', 'H3', 'L1a', 'L1b', 'L1c', 'L2', 'L3', 'L4a', 'L4b', 'L5a', 'L5b', 'L6', 'ASK', 'X1', 'X1b', 'X2', 'X3a', 'X3b', 'END'];
 
   const place = (h) => {
     const W = innerWidth, H = innerHeight;
@@ -102,12 +118,16 @@
     if (!step) { if (!ready()) return; let s = get(); if (HOME) s = 'H1'; if (!S[s]) s = HOME ? 'H1' : 'L1a'; mount(); go(s); }
     if (busy()) { root.style.display = 'none'; return; }
     root.style.display = '';
-    if (step === 'END') { if (performance.now() - t0 > 2800) { root.remove(); set('done'); step = 'X'; } return; }
-    if (step === 'X') return;
+    if (step === 'ASK') return;
+    if (step === 'END') { if (performance.now() - t0 > 2800) { root.remove(); set('done'); step = 'Z'; } return; }
+    if (step === 'Z') return;
     const n = NUM[step]; box.innerHTML = '<b>' + tx(step) + '</b>' + (n ? '<i>' + n[0] + ' / ' + n[1] + '</i>' : '');
     let h = null; try { h = S[step].hole(); } catch (e) {} place(h);
     let d = false; try { d = performance.now() - t0 > 250 && S[step].done(); } catch (e) {}
-    if (d) { const i = ORDER.indexOf(step), nx = ORDER[i + 1]; if (nx === 'END') { go('END'); box.innerHTML = '<b>' + tx('END') + '</b>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.42) + 'px'; } else go(nx); }
+    if (d) { const i = ORDER.indexOf(step), nx = ORDER[i + 1]; if (nx === 'END') { go('END'); box.className = 'tx'; box.innerHTML = '<b>' + tx('END') + '</b>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.42) + 'px'; }
+      else if (nx === 'ASK') { set('done'); go('ASK'); box.className = 'tx ask'; box.innerHTML = '<b>' + tx('END') + '</b><i>' + tx('MOREt') + '</i><span class="bt"><button type="button" class="pr" data-k="more">' + tx('MORE') + '</button><button type="button" data-k="close">' + tx('CLOSE') + '</button></span>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.40) + 'px'; }
+      else go(nx); }
   };
+  box.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-k]'); if (!b || step !== 'ASK') return; e.stopPropagation(); box.className = 'tx'; if (b.dataset.k === 'more') go('X1'); else { root.remove(); step = 'Z'; } });   /* 끝 화면: 더 알아보기(회전·즐겨찾기·라벨) 또는 닫기 — 본 튜토리얼은 이미 done */
   setInterval(tick, 40);
 })();
