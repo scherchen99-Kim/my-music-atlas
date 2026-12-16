@@ -14,7 +14,7 @@
   const TX = {
     H1: ['Swipe the cards left or right', '카드를 좌우로 밀어 보세요', 'カードを左右にスワイプ', '左右滑动卡片', 'Desliza las tarjetas'],
     H2: ['Tap TURNTABLE 2', 'TURNTABLE 2를 누르세요', 'TURNTABLE 2 をタップ', '点按 TURNTABLE 2', 'Toca TURNTABLE 2'],
-    H3: ['Press and hold to enter', '꾸욱 눌러 들어가세요', '長押しして入る', '长按进入', 'Mantén pulsado para entrar'],
+    H3: ['Tap to enter', '눌러서 들어가세요', 'タップして入る', '点按进入', 'Toca para entrar'],
     L1a: ['Tap the album icon', '음반 아이콘을 누르세요', 'アルバムアイコンをタップ', '点按专辑图标', 'Toca el icono de álbumes'],
     L1b: ['Tap Demo', '데모를 누르세요', 'デモをタップ', '点按演示', 'Toca Demo'],
     L1c: ['Choose Analog Play Mix', 'Analog Play Mix를 고르세요', 'Analog Play Mix を選ぶ', '选择 Analog Play Mix', 'Elige Analog Play Mix'],
