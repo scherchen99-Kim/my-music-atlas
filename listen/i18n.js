@@ -4,6 +4,9 @@
 const L = ['ko', 'ja', 'zh', 'es'];
 /* 원문: [한국어, 日本語, 中文, Español] */
 const D = {
+  /* 내 앨범 상자 (형 12/17) */
+  'Write': ['쓰기', '書く', '写', 'Escribir'],
+  'No note yet.': ['아직 메모가 없어요.', 'まだメモはありません。', '还没有笔记。', 'Aún no hay nota.'],
   /* 상태·정보 */
   'STOPPED': ['정지', '停止中', '已停止', 'DETENIDO'],
   'PAUSED': ["일시정지", "一時停止中", "已暂停", "EN PAUSA"],

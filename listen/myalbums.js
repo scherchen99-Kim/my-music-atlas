@@ -178,3 +178,113 @@ window.apMy = { body, tap, has, paint, FLOORS };
   document.addEventListener('pointermove', (e) => { if (dr) { e.preventDefault(); go(e); } }, true);
   const up = () => { if (dr) { dr.sc.classList.remove('on'); dr = null; } }; document.addEventListener('pointerup', up, true); document.addEventListener('pointercancel', up, true);
 })();
+
+/* ── 레코드 상자 (형 12/17 'A안': 한 줄 상자 넘기기, 장르는 상자 라벨 팝업, 누르면 꺼내 보고 한 번 더 누르면 뒷면 메모, 바탕은 우리 색, CD 모양 선택 없앰)
+   아이폰 기본. 옛 선반으로 돌아가려면 localStorage apMyView = 'shelf' */
+const crOn = () => { try { return document.documentElement.classList.contains('phone') && localStorage.getItem('apMyView') !== 'shelf'; } catch (e) { return false; } };
+const ALLG = 'All';
+let crG = (() => { try { return localStorage.getItem('apMyCrate') || ''; } catch (e) { return ''; } })(), crI = 0, crF = 0, crOpen = '', crFlip = false, crEdit = false, crPop = false, crDel = false;
+const crList = () => { const L = load(); if (crG === ALLG) return L; const V = L.filter((x) => fl(x) === crG); return V; };
+const crGroups = () => { const L = load(), G = {}; L.forEach((x) => { const f = fl(x); G[f] = (G[f] || 0) + 1; }); return { n: L.length, G }; };
+const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG = VIS().find((f) => G[f]) || ALLG; const n = crList().length; crI = Math.max(0, Math.min(crI, n - 1)); crF = crI; };
+const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
+.cr-wrap{position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
+.cr-stage{position:relative;height:clamp(380px,calc(100dvh - 300px),540px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
+.cr-in{position:absolute;left:50%;bottom:30px;width:0;height:0;transform-style:preserve-3d}
+.cr-rec{position:absolute;left:-128px;bottom:0;width:256px;height:256px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
+.cr-wrap.drag .cr-rec{transition:none}
+.cr-cv{position:absolute;inset:0;background:#2a2a2e center/cover no-repeat;border-radius:2px;box-shadow:0 -1px 0 rgba(255,255,255,.18) inset,0 10px 22px rgba(0,0,0,.35)}
+.cr-cv.no{background:linear-gradient(135deg,#3a3a40,#1d1d22)}
+.cr-rec::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(#e9e6df,#b9b5ad);transform-origin:50% 0;transform:rotateX(90deg)}
+.cr-rec.f .cr-cv::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 40%)}
+.cr-box{position:absolute;left:50%;bottom:0;width:304px;margin-left:-152px;height:96px;pointer-events:none}
+.cr-box::before{content:'';position:absolute;inset:0;border-radius:3px 3px 5px 5px;background:linear-gradient(rgba(0,0,0,.30),rgba(0,0,0,.42));box-shadow:0 1px 0 rgba(255,255,255,.22) inset,0 -6px 14px rgba(0,0,0,.25);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.cr-box::after{content:'';position:absolute;left:50%;top:14px;width:54px;height:12px;margin-left:-27px;border-radius:6px;background:rgba(0,0,0,.35);box-shadow:0 1px 0 rgba(255,255,255,.15)}
+.cr-lab{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:4px;border:1px solid rgba(255,255,255,.55);background:none;color:#fff;font:600 12px/1.1 inherit;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;z-index:5}
+.cr-lab i{font-style:normal;opacity:.6;letter-spacing:.04em}
+.cr-lab svg{width:10px;height:10px;fill:none;stroke:#fff;stroke-width:2.2;opacity:.8}
+.cr-info{padding:10px 18px 4px;text-align:center;min-height:42px}
+.cr-info b{display:block;font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-info i{display:block;font-style:normal;font-size:12px;opacity:.6;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-scr{position:relative;height:22px;margin:4px 22px 10px;touch-action:none;cursor:pointer}
+.cr-scr::before{content:'';position:absolute;left:0;right:0;top:10px;height:2px;border-radius:1px;background:rgba(255,255,255,.22)}
+.cr-scr span{position:absolute;top:6px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.cr-n{position:absolute;right:14px;top:12px;font-size:11px;opacity:.6;letter-spacing:.04em}
+.cr-pop{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;animation:crF .2s}
+.cr-pop>div{width:100%;max-height:78%;overflow:auto;background:var(--mono-bar,rgba(52,52,58,.96));border-radius:6px 6px 0 0;padding:8px 0 12px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.cr-pop button{display:flex;justify-content:space-between;width:100%;padding:11px 20px;border:0;background:none;color:#fff;font:500 15px inherit;text-align:left}
+.cr-pop button i{font-style:normal;opacity:.55;font-size:13px}
+.cr-pop button.on{background:rgba(255,255,255,.14)}
+.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:crF .2s}
+.cr-card{position:relative;width:250px;height:250px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1);animation:crUp .35s cubic-bezier(.2,.8,.25,1)}
+.cr-card.b{transform:rotateY(180deg)}
+.cr-card.ed{transform:none;transition:none}
+.cr-fc,.cr-bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:3px;box-shadow:0 16px 36px rgba(0,0,0,.45)}
+.cr-fc{background:#2a2a2e center/cover no-repeat}
+.cr-bk{transform:rotateY(180deg);background:#f3efe6;color:#000;padding:18px 18px 14px;box-sizing:border-box;display:flex;flex-direction:column;text-align:left;}
+.cr-card.ed .cr-fc{display:none}.cr-card.ed .cr-bk{transform:none}
+.cr-bk small{font:12px/1.2 'Noteworthy','Bradley Hand','Segoe Print',cursive;opacity:.55}
+.cr-bk b{font-size:12px;font-weight:600;opacity:.8;margin:4px 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-bk p,.cr-bk textarea{background:repeating-linear-gradient(transparent 0 25px,rgba(0,0,0,.12) 25px 26px) local}.cr-bk p{flex:1;margin:0;font:16px/26px 'Noteworthy','Bradley Hand','Segoe Print',cursive;overflow:auto;white-space:pre-wrap}
+.cr-bk p.no{opacity:.4}
+.cr-bk textarea{flex:1;width:100%;border:0;resize:none;font:16px/26px 'Noteworthy','Bradley Hand','Segoe Print',cursive;color:#000;padding:0;outline:none}
+.cr-btns{display:flex;gap:8px}
+.cr-btns button{min-width:72px;padding:6px 14px;border-radius:5px;border:1px solid rgba(255,255,255,.6);background:none;color:#fff;font:500 13px inherit}
+.cr-btns button.p{background:#fff;color:#000;border-color:#fff}
+.cr-btns button.w{opacity:.6;border-color:rgba(255,255,255,.35)}
+.cr-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border:0;background:none;padding:0}
+.cr-x svg{width:18px;height:18px;stroke:#fff;stroke-width:1.8;fill:none}
+.cr-hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:11px;opacity:.5;pointer-events:none}
+@keyframes crF{from{opacity:0}}
+@keyframes crUp{from{transform:translateY(70px) scale(.82);opacity:.2}}
+html.phone .al-vw:empty{display:none}
+`; document.head.appendChild(s); };
+const CHEV = '<svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg>';
+const crTf = (d) => { /* d: 0 = 맨 앞, + = 뒤에 서 있는 판, - = 앞으로 넘긴 판 */
+  if (d >= 0) { const k = Math.min(d, 9); return { t: 'translate3d(0,' + (-k * 10) + 'px,' + (-k * 30) + 'px) rotateX(' + (6 + k * 0.6) + 'deg)', o: d > 8 ? Math.max(0, 9 - d) : 1 }; }
+  const k = Math.max(d, -1.2); return { t: 'translate3d(0,' + (-k * -18) + 'px,' + (-k * 46) + 'px) rotateX(' + (6 + k * 70) + 'deg)', o: Math.max(0, 1 + k * 1.8) }; };
+const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) return; const L = crList(), have = new Map(); st.querySelectorAll('.cr-rec').forEach((n) => have.set(n.dataset.k, n));
+  const lo = Math.max(0, Math.floor(crF) - 2), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
+  for (let i = hi; i >= lo; i--) { const x = L[i]; keep.add(x.key); let n = have.get(x.key);
+    if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = T0.t; n.style.opacity = 0; st.appendChild(n); n.getBoundingClientRect(); }
+    n.dataset.i = i; const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(500 - Math.round((i - crF) * 10)); n.classList.toggle('f', Math.round(crF) === i); }
+  have.forEach((n, k) => { if (!keep.has(k)) { n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
+  const x = L[Math.round(crF)], inf = document.querySelector('.cr-info'); if (inf) inf.innerHTML = x ? '<b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i>' : '';
+  const sp = document.querySelector('.cr-scr span'); if (sp) sp.style.left = (L.length > 1 ? crF / (L.length - 1) * 100 : 50) + '%'; const cn = document.querySelector('.cr-n'); if (cn) cn.textContent = L.length ? (Math.round(crF) + 1) + ' / ' + L.length : ''; };
+const crLiftH = () => { const x = load().find((y) => y.key === crOpen); if (!x) return ''; const u = x.img ? 'background-image:url(&quot;' + esc(x.img) + '&quot;)' : '';
+  return '<div class="cr-lift"><button type="button" class="cr-x" data-cr="close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><div class="cr-card' + (crEdit ? ' ed' : crFlip ? ' b' : '') + '" data-cr="flip"><div class="cr-fc" style="' + u + '"></div><div class="cr-bk"><small>' + esc(fmtD(x.at)) + '</small><b>' + esc(x.title) + '</b>' + (crEdit ? '<textarea maxlength="600" placeholder="Write a note">' + esc(x.memo) + '</textarea>' : '<p' + (x.memo ? '' : ' class="no"') + '>' + (x.memo ? esc(x.memo) : 'No note yet.') + '</p>') + '</div></div>'
+    + '<div class="cr-btns">' + (crEdit ? '<button type="button" class="p" data-cr="save">Save</button><button type="button" data-cr="cancel">Cancel</button>' : '<button type="button" class="p" data-cr="play">Play</button><button type="button" data-cr="note">' + (crFlip ? 'Write' : 'Note') + '</button><button type="button" class="w" data-cr="del">' + (crDel ? 'Tap again' : 'Remove') + '</button>') + '</div></div>'; };
+const crPopH = () => { const { n, G } = crGroups(); return '<div class="cr-pop" data-cr="popx"><div>' + [[ALLG, n]].concat(VIS().filter((f) => G[f]).map((f) => [f, G[f]])).map(([f, c]) => '<button type="button" data-cr="g" data-g="' + esc(f) + '"' + (f === crG ? ' class="on"' : '') + '>' + esc(f) + '<i>' + c + '</i></button>').join('') + '</div></div>'; };
+const crBody = () => { crCss(); const L = load(); if (!L.length) return '<p class="al-note my-empty">Tap ♡ while listening to keep an album here.</p>'; crFix();
+  setTimeout(crPaint, 0); const n = crList().length;
+  return '<div class="cr-wrap"><span class="cr-n"></span><div class="cr-stage"><div class="cr-in"></div><div class="cr-box"><button type="button" class="cr-lab" data-cr="pop">' + esc(crG) + ' <i>' + n + '</i>' + CHEV + '</button></div></div><div class="cr-info"></div>' + (n > 1 ? '<div class="cr-scr"><span></span></div>' : '') + (crOpen ? crLiftH() : '') + (crPop ? crPopH() : '') + '</div>'; };
+const crRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const t = document.createElement('div'); t.innerHTML = crBody(); const nw = t.firstElementChild; if (nw) w.replaceWith(nw); else w.outerHTML = t.innerHTML; const ta = document.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } };
+const crGo = (i) => { const n = crList().length; crI = Math.max(0, Math.min(n - 1, Math.round(i))); crF = crI; crPaint(); };
+let crNo = 0;
+const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; const a = e.target.closest('[data-cr]'), rec = e.target.closest('.cr-rec');
+  if (a) { const k = a.dataset.cr, L = load(), x = L.find((y) => y.key === crOpen);
+    if (k === 'pop') { crPop = true; crRe(); } else if (k === 'popx') { if (e.target === a) { crPop = false; crRe(); } }
+    else if (k === 'g') { crG = a.dataset.g; try { localStorage.setItem('apMyCrate', crG); } catch (er) {} crI = 0; crF = 0; crPop = false; crRe(); }
+    else if (k === 'close') { crOpen = ''; crFlip = false; crEdit = false; crDel = false; crRe(); }
+    else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); const nb = document.querySelector('.cr-btns [data-cr=note]'); if (nb) nb.textContent = crFlip ? 'Write' : 'Note'; } }
+    else if (k === 'note') { if (!crFlip) { crFlip = true; const c = document.querySelector('.cr-card'); if (c) c.classList.add('b'); a.textContent = 'Write'; } else { crEdit = true; crRe(); } }
+    else if (k === 'cancel') { crEdit = false; crRe(); }
+    else if (k === 'save' && x) { const t = document.querySelector('.cr-bk textarea'); x.memo = t ? t.value.trim() : x.memo; save(L); crEdit = false; crFlip = true; crRe(); }
+    else if (k === 'del' && x) { if (!crDel) { crDel = true; a.textContent = 'Tap again'; setTimeout(() => { if (crDel) { crDel = false; if (a.isConnected) a.textContent = 'Remove'; } }, 3000); return true; } crDel = false; remove(x.key); crOpen = ''; crFlip = false; paint(); crRe(); }
+    else if (k === 'play' && x) { let p = ''; try { p = localStorage.getItem('apLast') || ''; } catch (er) {} const y = srcs(x).find((z) => z.s === p) || x; play(Object.assign({}, x, { s: y.s, id: y.id, u: y.u, b: y.b })); }
+    return true; }
+  if (rec) { const i = +rec.dataset.i; if (i === Math.round(crF)) { crOpen = rec.dataset.k; crFlip = false; crEdit = false; crDel = false; crRe(); } else crGo(i); return true; }
+  if (e.target.closest('.cr-wrap')) return true; return false; };
+/* 끌기: 위아래(또는 옆으로) 밀면 판이 한 장씩 앞으로 넘어감, 손을 떼면 가까운 판에서 멈춤 */
+(() => { let g = null; const S = 70;
+  const pt = (e) => (e.touches ? e.touches[0] : e);
+  const down = (e) => { const st = e.target.closest && e.target.closest('.cr-stage'), sc = e.target.closest && e.target.closest('.cr-scr'); if (!st && !sc) return; if (e.target.closest('.cr-lab')) return; const p = pt(e); g = { x: p.clientX, y: p.clientY, f0: crF, sc, mv: false }; if (sc) { g.mv = true; scr(p); } };
+  const scr = (p) => { const b = g.sc.getBoundingClientRect(), n = crList().length; crF = Math.max(0, Math.min(n - 1, (p.clientX - b.left) / b.width * (n - 1))); document.querySelector('.cr-wrap').classList.add('drag'); crPaint(); };
+  const move = (e) => { if (!g) return; const p = pt(e); if (g.sc) { e.preventDefault(); scr(p); return; } const dx = p.clientX - g.x, dy = p.clientY - g.y; if (!g.mv && Math.abs(dx) + Math.abs(dy) < 6) return; g.mv = true; e.preventDefault(); const d = Math.abs(dy) >= Math.abs(dx) ? dy : -dx, n = crList().length; crF = Math.max(-0.35, Math.min(n - 0.65, g.f0 + d / S)); const w = document.querySelector('.cr-wrap'); if (w) w.classList.add('drag'); crPaint(); };
+  const up = () => { if (!g) return; const w = document.querySelector('.cr-wrap'); if (w) w.classList.remove('drag'); if (g.mv) { crNo = Date.now(); crGo(g.sc ? crF : crF + (crF - g.f0 > 0.15 ? 0.35 : crF - g.f0 < -0.15 ? -0.35 : 0)); } g = null; };
+  document.addEventListener('touchstart', down, { passive: true }); document.addEventListener('touchmove', move, { passive: false }); document.addEventListener('touchend', up); document.addEventListener('touchcancel', up);
+  document.addEventListener('mousedown', (e) => { if (e.button === 0) down(e); }); document.addEventListener('mousemove', move); document.addEventListener('mouseup', up);
+  document.addEventListener('wheel', (e) => { if (!e.target.closest || !e.target.closest('.cr-stage')) return; e.preventDefault(); clearTimeout(g && g.wt); const n = crList().length; crF = Math.max(0, Math.min(n - 1, crF + (e.deltaY || e.deltaX) / 120)); crPaint(); clearTimeout(crTap.wt); crTap.wt = setTimeout(() => crGo(crF), 160); }, { passive: false });
+})();
+{ const b0 = window.apMy.body, t0 = window.apMy.tap; window.apMy.body = () => (crOn() ? crBody() : b0()); window.apMy.tap = (e, r, p) => (crOn() ? crTap(e, r, p) : t0(e, r, p)); window.apMy.crate = crOn; }
