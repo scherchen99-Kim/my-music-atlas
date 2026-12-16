@@ -7,6 +7,9 @@ const D = {
   /* 내 앨범 상자 (형 12/17) */
   'Write': ['쓰기', '書く', '写', 'Escribir'],
   'Remove this album?': ['이 앨범을 뺄까요?', 'このアルバムを削除しますか?', '要移除这张专辑吗?', '¿Quitar este álbum?'],
+  'Random pick': ['무작위로 한 장', 'ランダムに1枚', '随机一张', 'Uno al azar'],
+  'Back to first': ['처음으로', '最初へ', '回到第一张', 'Volver al inicio'],
+  'albums': ['장', '枚', '张', 'álbumes'],
   'Move this album here?': ['이 앨범을 여기로 옮길까요?', 'このアルバムをここに移動しますか?', '要把这张专辑移到这里吗?', '¿Mover este álbum aquí?'],
   'Move': ['옮기기', '移動', '移动', 'Mover'],
   'Moved': ['옮겼어요', '移動しました', '已移动', 'Movido'],
