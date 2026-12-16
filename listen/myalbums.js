@@ -189,7 +189,7 @@ const crGroups = () => { const L = load(), G = {}; L.forEach((x) => { const f = 
 const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG = VIS().find((f) => G[f]) || ALLG; const n = crList().length; crI = Math.max(0, Math.min(crI, n - 1)); crF = crI; };
 const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
-.cr-wrap{position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
+.cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
 .cr-stage{position:relative;height:clamp(380px,calc(100dvh - 300px),540px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
 .cr-in{position:absolute;left:50%;bottom:30px;width:0;height:0;transform-style:preserve-3d}
 .cr-rec{position:absolute;left:-128px;bottom:0;width:256px;height:256px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
