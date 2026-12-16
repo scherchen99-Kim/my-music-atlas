@@ -202,7 +202,7 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-in{position:absolute;left:50%;bottom:30px;width:0;height:0;transform-style:preserve-3d}
 .cr-rec{position:absolute;left:-142px;bottom:0;width:284px;height:284px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
 .cr-wrap.drag .cr-rec{transition:none}.cr-rec.out{opacity:0!important;transition:opacity .12s}
-.cr-cv{position:absolute;inset:0;background:#2a2a2e center/cover no-repeat;border-radius:2px;box-shadow:0 -1px 0 rgba(255,255,255,.18) inset,0 10px 22px rgba(0,0,0,.35)}
+.cr-cv{position:absolute;inset:0;background:#2a2a2e center/cover no-repeat;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.35),0 -1px 0 rgba(255,255,255,.22) inset,0 -6px 10px -2px rgba(0,0,0,.55),0 -16px 26px -6px rgba(0,0,0,.4)}.cr-cv::before{content:'';position:absolute;inset:0;z-index:1;background:#000;opacity:var(--dk,0);border-radius:inherit;pointer-events:none;transition:opacity .38s}
 .cr-cv.no{background:linear-gradient(135deg,#3a3a40,#1d1d22)}
 .cr-rec::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:var(--cv,linear-gradient(#e9e6df,#b9b5ad)) 50% 0/100% 8000% no-repeat;filter:brightness(.9);transform-origin:50% 0;transform:rotateX(90deg)}
 .cr-rec.f .cr-cv::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 40%)}
@@ -244,8 +244,8 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-btns button{min-width:72px;padding:6px 14px;border-radius:5px;border:1px solid rgba(255,255,255,.6);background:none;color:#fff;font:500 13px inherit}
 .cr-btns button.p{background:#fff;color:#000;border-color:#fff}
 .cr-btns button.w{opacity:.6;border-color:rgba(255,255,255,.35)}
-.cr-x{position:absolute;right:10px;top:10px;width:30px;height:30px;border:0;background:none;padding:0}
-.cr-x svg{width:18px;height:18px;stroke:#fff;stroke-width:1.8;fill:none}
+.cr-x{position:absolute;right:6px;top:6px;width:44px;height:44px;border:0;background:none;padding:0;display:grid;place-items:center}
+.cr-x svg{width:26px;height:26px;stroke:#fff;stroke-width:2;fill:none}
 .cr-hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:11px;opacity:.5;pointer-events:none}
 .cr-wrap:has(.cr-lift) .cr-n{opacity:0}
 .cr-ic{display:flex;gap:10px}
@@ -270,7 +270,7 @@ const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) re
   const lo = Math.max(0, Math.floor(crF) - 11), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
   for (let i = hi; i >= lo; i--) { const x = L[i]; if (crOpen && x.key === crOpen) continue; /* 형 12/17 '위로 꺼냈으면 아래 것은 없어져야': 꺼낸 판은 상자에서 뺌 */ keep.add(x.key); let n = have.get(x.key);
     if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; if (u) n.style.setProperty('--cv', u); n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = x.key === crBack ? 'translate3d(0,-60px,0) rotateX(6deg)' : T0.t; n.style.opacity = x.key === crBack ? 1 : 0; if (x.key === crBack) crBack = ''; st.appendChild(n); n.getBoundingClientRect(); }
-    n.dataset.i = i; const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(i < crF - 0.5 ? 600 + i : 500 - Math.round((i - crF) * 10)); n.classList.toggle('out', i === Math.round(crF) && !!crOpen); n.classList.toggle('f', Math.round(crF) === i); }
+    n.dataset.i = i; n.style.setProperty('--dk', String(i > crF ? Math.min(0.5, (i - crF) * 0.07) : 0)); /* 형 12/17 '그림자로 입체감': 뒤 판일수록 조금씩 어둡게 + 앞 판이 뒤 판에 그림자 */ const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(i < crF - 0.5 ? 600 + i : 500 - Math.round((i - crF) * 10)); n.classList.toggle('out', i === Math.round(crF) && !!crOpen); n.classList.toggle('f', Math.round(crF) === i); }
   have.forEach((n, k) => { if (!keep.has(k)) { if (k === crOpen) { n.remove(); return; } n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
   const x = L[Math.round(crF)], inf = document.querySelector('.cr-info'); if (inf) inf.innerHTML = x ? '<b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i>' : '';
   const sp = document.querySelector('.cr-scr span'); if (sp) sp.style.left = (L.length > 1 ? crF / (L.length - 1) * 100 : 50) + '%'; const cn = document.querySelector('.cr-n'); if (cn) cn.textContent = L.length ? (Math.round(crF) + 1) + ' / ' + L.length : ''; };
