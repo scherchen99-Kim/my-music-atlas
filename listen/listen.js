@@ -2064,7 +2064,7 @@ if (PHONE && $('dsw')) $('dsw').addEventListener('click', () => { const M = ['lp
 
 // 몸체 색 (형 2026-11-28) → 한 색 모드 (형 2026-12-07 '메인 색 하나 고르면 배경·본체·플래터·판·라벨·톤암·버튼·볼륨·아래 단추 줄까지 그 한 색의 명도 단계로만'):
 // 원목·다른 색 없음, 색 조합 세트 없앰, 기본 블랙. 옛 몸체 색은 listen.before-mono-1207.js 의 SKINS
-const MONO_HEX = { black: '#1a1a1c', white: '#e6e6e3', red: '#d60f1c', orange: '#e0621a', yellow: '#e8b210', green: '#12803c', blue: '#1568dc', navy: '#1c2a5a', pink: '#d02a68' };   /* 메인 화면 바탕색과 같은 색 (형 2026-12-04 대표색) */
+const MONO_HEX = { black: '#1a1a1c', white: '#e6e6e3', red: '#ff0000', orange: '#ff7d00', yellow: '#e8b210', green: '#26cf1e', blue: '#0096ff', navy: '#2700b9', pink: '#cf00b3' }; /* 형 12/16 RGB 새 색 (첫 화면과 같게, 전: red #d60f1c orange #e0621a green #12803c blue #1568dc navy #1c2a5a pink #d02a68) */   /* 메인 화면 바탕색과 같은 색 (형 2026-12-04 대표색) */
 const monoOf = (k) => { const hx = MONO_HEX[k] || MONO_HEX.black, n = parseInt(hx.slice(1), 16), R = (n >> 16 & 255) / 255, Gc = (n >> 8 & 255) / 255, B = (n & 255) / 255;
   const mx = Math.max(R, Gc, B), mn = Math.min(R, Gc, B), Lb = (mx + mn) / 2, d = mx - mn, sat = d ? d / (1 - Math.abs(2 * Lb - 1)) : 0;
   const hue = !d ? 0 : mx === R ? ((Gc - B) / d + 6) % 6 : mx === Gc ? (B - R) / d + 2 : (R - Gc) / d + 4;   /* 0~6 */
