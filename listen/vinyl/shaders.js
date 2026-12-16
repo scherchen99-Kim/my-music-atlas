@@ -56,11 +56,13 @@ float gobo(vec3 P) { vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (
     float n = gNoise(q) * 0.6 + gNoise(q * 2.3 + 4.1) * 0.4, lit = smoothstep(0.50 - b * 8.0 - 0.04, 0.50 + b * 8.0 + 0.04, n); return inW * grid * mix(0.12, 1.0, lit); }
   return inW * mix(1.0, grid, 0.35) * (0.62 + 0.06 * sin(w.x * 55.0 + sin(w.x * 9.0) * 2.0)); }   /* 얇은 커튼: 흐리고 부드럽게, 주름 결만 살짝 */
 float gSil = 0.0;   /* 1 = 관 꼭대기 은막: 방에 없는 조명(스튜디오 조명판)을 비추지 않고 어두운 방의 은은한 명암만 (형 12/13 '문양 같은 허연 게 보기 싫어') */
+uniform float uDayLP; /* 형 12/16 LP 낮 방: 벽이 없어 낮게 보면 바닥이 하얀 빈 조명을 비춰 허옇게 → 따뜻하고 어두운 방 색을 비춤 */
 vec3 env(vec3 r, float rough) {                      // what a reflection sees: a dark room with softboxes
   float s = 0.02 + 0.9 * rough, k = 1.0 / (1.0 + 7.0 * rough * rough);
   vec3 c = vec3(0.010, 0.010, 0.013) + 0.022 * smoothstep(-0.3, 0.7, r.z);
   if (uDay.w > 0.0) {   /* 햇살 거실: 밝은 벽·천장이 비치고, 왼쪽 창이 크게 밝게 */
     vec3 d = mix(vec3(0.62, 0.47, 0.30), vec3(0.50, 0.48, 0.45), smoothstep(-0.10, 0.25, r.z)) * mix(1.0, 0.55, smoothstep(0.2, 0.9, r.x)) + 30.0 * k * softbox(r, normalize(vec3(-1.0, 0.10, 0.02)), vec3(0.0, 1.0, 0.0), vec2(0.55, 0.50), s) + 12.0 * k * softbox(r, normalize(vec3(-1.0, -0.25, 0.35)), vec3(0.0, 1.0, 0.0), vec2(0.40, 0.32), s) + 1.2 * smoothstep(0.55, 1.0, r.z)   /* 형 12/14 '처음 은색이 나았어·지금은 독 묻은 색': 위를 보는 면(숟가락)에 높은 창빛과 밝은 천장이 비치게 */ * vec3(1.0, 0.95, 0.86);   /* 형 12/14 '도자기 반사': 아래는 나무 탁자, 오른쪽은 그늘진 방, 왼쪽 창은 밝게 — 유약에 비치는 명암 */
+    if (uDayLP > 0.5) d = vec3(0.075, 0.055, 0.040) * (0.6 + 0.4 * smoothstep(-0.2, 0.6, r.z)) + 0.35 * d * smoothstep(0.15, 0.7, r.z);   /* LP 낮: 수평 쪽은 어두운 나무 방, 위쪽만 은은히 밝게 */
     c = mix(c + 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88), d, uDay.w); return c; }
   if (gSil > 0.5) return vec3(0.008, 0.008, 0.009) + vec3(0.085, 0.082, 0.080) * pow(smoothstep(-0.35, 1.0, r.z), 2.0);
   c += 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88);

@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy57';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy58';
 import { SolidAmp } from './amp-solid.js?v=6'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=26';
 import { TAU } from './dsp.js';
@@ -1377,7 +1377,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0)));   /* 무드: 방 불 끄기 */
-      if (u.uDay) { if (this._day) { const W = window.__lpDayO || {}; gl.uniform4f(u.uDay, this._sd[0], this._sd[1], this._sd[2], 1); if (u.uSunC) gl.uniform3fv(u.uSunC, W.c || [3.4, 3.12, 2.6]); if (u.uGobo) gl.uniform4f(u.uGobo, W.g == null ? 3 : W.g /* 나뭇잎 (형 12/16 '나뭇잎으로 일단 변경', 전엔 창틀 0) */, W.w == null ? 0.4 : W.w, W.o == null ? 0.6 : W.o, performance.now() / 1000); if (u.uDark) gl.uniform1f(u.uDark, W.dk == null ? 0 : W.dk); } else gl.uniform4f(u.uDay, 0, 0, 0, 0); }   /* 낮 시험: 해 · 창 그림자 · 방 불 조금 */
+      if (u.uDayLP) gl.uniform1f(u.uDayLP, this._day ? 1 : 0); if (u.uDay) { if (this._day) { const W = window.__lpDayO || {}; gl.uniform4f(u.uDay, this._sd[0], this._sd[1], this._sd[2], 1); if (u.uSunC) gl.uniform3fv(u.uSunC, W.c || [3.4, 3.12, 2.6]); if (u.uGobo) gl.uniform4f(u.uGobo, W.g == null ? 3 : W.g /* 나뭇잎 (형 12/16 '나뭇잎으로 일단 변경', 전엔 창틀 0) */, W.w == null ? 0.4 : W.w, W.o == null ? 0.6 : W.o, performance.now() / 1000); if (u.uDark) gl.uniform1f(u.uDark, W.dk == null ? 0 : W.dk); } else gl.uniform4f(u.uDay, 0, 0, 0, 0); }   /* 낮 시험: 해 · 창 그림자 · 방 불 조금 */
       if (u.uAmpO && this._ampO) { gl.uniform3fv(u.uAmpO, this._ampO); gl.uniform3f(u.uDeckB0, this._deckB[0], this._deckB[1], this._deckB[2]); gl.uniform3f(u.uDeckB1, this._deckB[3], this._deckB[4], this._deckB[5]); }
       if (u.uLedL) { const L = this._ledL; gl.uniform4f(u.uLedL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * 0.0004 : 0); }
       if (u.uSpk0) { const S = this._spkL || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpk0, S[0], S[1], S[2]); gl.uniform3f(u.uSpk1, S[3], S[4], S[5]); } if (u.uSpkR0) { const S = (this._occ && this._occ[1]) || [0, 0, -9, 0, 0, -9]; gl.uniform3f(u.uSpkR0, S[0], S[1], S[2]); gl.uniform3f(u.uSpkR1, S[3], S[4], S[5]); } if (u.uSpkRad) gl.uniform1f(u.uSpkRad, this._occ ? this._spkRad || 0 : 0);   /* 형 12/12 '스피커 앞 바닥에 뒤 진공관 불빛': 오른쪽 스피커도 관 불빛을 가림 */
