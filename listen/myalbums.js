@@ -190,10 +190,10 @@ const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG
 const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
 .cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
-.cr-stage{position:relative;height:clamp(380px,calc(100dvh - 300px),540px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
+.cr-stage{position:relative;overflow:hidden;height:clamp(380px,calc(100dvh - 300px),540px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
 .cr-in{position:absolute;left:50%;bottom:30px;width:0;height:0;transform-style:preserve-3d}
 .cr-rec{position:absolute;left:-128px;bottom:0;width:256px;height:256px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
-.cr-wrap.drag .cr-rec{transition:none}
+.cr-wrap.drag .cr-rec{transition:none}.cr-rec.out{opacity:0!important;transition:opacity .12s}
 .cr-cv{position:absolute;inset:0;background:#2a2a2e center/cover no-repeat;border-radius:2px;box-shadow:0 -1px 0 rgba(255,255,255,.18) inset,0 10px 22px rgba(0,0,0,.35)}
 .cr-cv.no{background:linear-gradient(135deg,#3a3a40,#1d1d22)}
 .cr-rec::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(#e9e6df,#b9b5ad);transform-origin:50% 0;transform:rotateX(90deg)}
@@ -216,8 +216,8 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-pop button{display:flex;justify-content:space-between;width:100%;padding:11px 20px;border:0;background:none;color:#fff;font:500 15px inherit;text-align:left}
 .cr-pop button i{font-style:normal;opacity:.55;font-size:13px}
 .cr-pop button.on{background:rgba(255,255,255,.14)}
-.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(0,0,0,.5);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);animation:crF .2s}
-.cr-card{position:relative;width:250px;height:250px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1);animation:crUp .35s cubic-bezier(.2,.8,.25,1)}
+.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:28px;box-sizing:border-box;gap:16px;background:rgba(0,0,0,.38);animation:crF .35s}.cr-lift.bye{animation:crB .32s forwards}.cr-lift.bye .cr-card{animation:crDn .32s cubic-bezier(.5,0,.8,.4) forwards}.cr-lift .cr-btns{animation:crF .5s .25s backwards}
+.cr-card{position:relative;width:256px;height:256px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1);animation:crUp .55s cubic-bezier(.3,.7,.3,1)}
 .cr-card.b{transform:rotateY(180deg)}
 .cr-card.ed{transform:none;transition:none}
 .cr-fc,.cr-bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:3px;box-shadow:0 16px 36px rgba(0,0,0,.45)}
@@ -237,18 +237,18 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-x svg{width:18px;height:18px;stroke:#fff;stroke-width:1.8;fill:none}
 .cr-hint{position:absolute;left:0;right:0;top:12px;text-align:center;font-size:11px;opacity:.5;pointer-events:none}
 @keyframes crF{from{opacity:0}}
-@keyframes crUp{from{transform:translateY(70px) scale(.82);opacity:.2}}
+@keyframes crUp{0%{transform:translateY(var(--from,190px)) scale(.97)}60%{transform:translateY(-14px) scale(1.01)}100%{transform:none}}@keyframes crDn{80%{opacity:1}to{transform:translateY(var(--from,190px)) scale(.97);opacity:0}}@keyframes crB{to{background:rgba(0,0,0,0)}}
 html.phone .al-vw:empty{display:none}
 `; document.head.appendChild(s); };
 const CHEV = '<svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg>';
 const crTf = (d) => { /* d: 0 = 맨 앞, + = 뒤에 서 있는 판, - = 앞으로 넘긴 판 */
   if (d >= 0) { const k = Math.min(d, 9); return { t: 'translate3d(0,' + (-k * 10) + 'px,' + (-k * 30) + 'px) rotateX(' + (6 + k * 0.6) + 'deg)', o: d > 8 ? Math.max(0, 9 - d) : 1 }; }
-  const k = Math.max(d, -1.2); return { t: 'translate3d(0,' + (-k * -18) + 'px,' + (-k * 46) + 'px) rotateX(' + (6 + k * 70) + 'deg)', o: Math.max(0, 1 + k * 1.8) }; };
+  const k = -d, s = Math.min(k, 1), y = s * 150 + Math.max(0, k - 1) * 14, z = s * 30 + Math.max(0, k - 1) * 26; return { t: 'translate3d(0,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateX(' + (6 - s * 3).toFixed(2) + 'deg)', o: k > 6 ? Math.max(0, 7 - k) : 1 }; }; /* 형 12/17 '앞으로 내려와 사라지지 말고 쌓여 있는 느낌': 넘긴 판은 유리 뒤 상자 앞쪽으로 한 칸씩 내려앉아 쌓임 (뒤쪽 판 계단의 반대) */
 const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) return; const L = crList(), have = new Map(); st.querySelectorAll('.cr-rec').forEach((n) => have.set(n.dataset.k, n));
-  const lo = Math.max(0, Math.floor(crF) - 2), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
+  const lo = Math.max(0, Math.floor(crF) - 7), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
   for (let i = hi; i >= lo; i--) { const x = L[i]; keep.add(x.key); let n = have.get(x.key);
     if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = T0.t; n.style.opacity = 0; st.appendChild(n); n.getBoundingClientRect(); }
-    n.dataset.i = i; const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(500 - Math.round((i - crF) * 10)); n.classList.toggle('f', Math.round(crF) === i); }
+    n.dataset.i = i; const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(i < crF - 0.5 ? 600 + i : 500 - Math.round((i - crF) * 10)); n.classList.toggle('out', i === Math.round(crF) && !!crOpen); n.classList.toggle('f', Math.round(crF) === i); }
   have.forEach((n, k) => { if (!keep.has(k)) { n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
   const x = L[Math.round(crF)], inf = document.querySelector('.cr-info'); if (inf) inf.innerHTML = x ? '<b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i>' : '';
   const sp = document.querySelector('.cr-scr span'); if (sp) sp.style.left = (L.length > 1 ? crF / (L.length - 1) * 100 : 50) + '%'; const cn = document.querySelector('.cr-n'); if (cn) cn.textContent = L.length ? (Math.round(crF) + 1) + ' / ' + L.length : ''; };
@@ -260,21 +260,26 @@ const crBody = () => { crCss(); const L = load(); if (!L.length) return '<p clas
   setTimeout(crPaint, 0); const n = crList().length;
   return '<div class="cr-wrap"><span class="cr-n"></span><div class="cr-stage"><div class="cr-in"></div><div class="cr-box"><button type="button" class="cr-lab" data-cr="pop">' + esc(crG) + ' <i>' + n + '</i>' + CHEV + '</button></div></div><div class="cr-info"></div>' + (n > 1 ? '<div class="cr-scr"><span></span></div>' : '') + (crOpen ? crLiftH() : '') + (crPop ? crPopH() : '') + '</div>'; };
 const crRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const t = document.createElement('div'); t.innerHTML = crBody(); const nw = t.firstElementChild; if (nw) w.replaceWith(nw); else w.outerHTML = t.innerHTML; const ta = document.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } };
+const crLiftRe = (bye) => { const w = document.querySelector('.cr-wrap'); if (!w) return; const old = w.querySelector('.cr-lift');
+  const put = () => { if (old && old.isConnected) old.remove(); if (crOpen) { w.insertAdjacentHTML('beforeend', crLiftH()); { const c = w.querySelector('.cr-card'), f = w.querySelector('.cr-rec.f .cr-cv'); if (c && f) w.querySelector('.cr-lift').style.setProperty('--from', Math.round(f.getBoundingClientRect().top - c.getBoundingClientRect().top) + 'px'); } /* 상자 속 그 판 자리에서 위로 뽑혀 올라옴 */ if (old) { const c = w.querySelector('.cr-lift'); c.style.animation = 'none'; const cd = c.querySelector('.cr-card'); if (cd) cd.style.animation = 'none'; } const ta = w.querySelector('.cr-bk textarea'); if (ta) { ta.addEventListener('keydown', (e) => e.stopPropagation()); setTimeout(() => ta.focus(), 50); } } crPaint(); };
+  if (bye && old) { old.classList.add('bye'); setTimeout(put, 320); crPaintSoon(); } else put(); };
+const crPaintSoon = () => setTimeout(crPaint, 120);
+const crPopRe = () => { const w = document.querySelector('.cr-wrap'); if (!w) return; const o = w.querySelector('.cr-pop'); if (o) o.remove(); if (crPop) w.insertAdjacentHTML('beforeend', crPopH()); };
 const crGo = (i) => { const n = crList().length; crI = Math.max(0, Math.min(n - 1, Math.round(i))); crF = crI; crPaint(); };
 let crNo = 0;
 const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; const a = e.target.closest('[data-cr]'), rec = e.target.closest('.cr-rec');
   if (a) { const k = a.dataset.cr, L = load(), x = L.find((y) => y.key === crOpen);
-    if (k === 'pop') { crPop = true; crRe(); } else if (k === 'popx') { if (e.target === a) { crPop = false; crRe(); } }
+    if (k === 'pop') { crPop = true; crPopRe(); } else if (k === 'popx') { if (e.target === a) { crPop = false; crPopRe(); } }
     else if (k === 'g') { crG = a.dataset.g; try { localStorage.setItem('apMyCrate', crG); } catch (er) {} crI = 0; crF = 0; crPop = false; crRe(); }
-    else if (k === 'close') { crOpen = ''; crFlip = false; crEdit = false; crDel = false; crRe(); }
+    else if (k === 'close') { crOpen = ''; crFlip = false; crEdit = false; crDel = false; crLiftRe(true); }
     else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); const nb = document.querySelector('.cr-btns [data-cr=note]'); if (nb) nb.textContent = crFlip ? 'Write' : 'Note'; } }
-    else if (k === 'note') { if (!crFlip) { crFlip = true; const c = document.querySelector('.cr-card'); if (c) c.classList.add('b'); a.textContent = 'Write'; } else { crEdit = true; crRe(); } }
-    else if (k === 'cancel') { crEdit = false; crRe(); }
-    else if (k === 'save' && x) { const t = document.querySelector('.cr-bk textarea'); x.memo = t ? t.value.trim() : x.memo; save(L); crEdit = false; crFlip = true; crRe(); }
+    else if (k === 'note') { if (!crFlip) { crFlip = true; const c = document.querySelector('.cr-card'); if (c) c.classList.add('b'); a.textContent = 'Write'; } else { crEdit = true; crLiftRe(); } }
+    else if (k === 'cancel') { crEdit = false; crLiftRe(); }
+    else if (k === 'save' && x) { const t = document.querySelector('.cr-bk textarea'); x.memo = t ? t.value.trim() : x.memo; save(L); crEdit = false; crFlip = true; crLiftRe(); }
     else if (k === 'del' && x) { if (!crDel) { crDel = true; a.textContent = 'Tap again'; setTimeout(() => { if (crDel) { crDel = false; if (a.isConnected) a.textContent = 'Remove'; } }, 3000); return true; } crDel = false; remove(x.key); crOpen = ''; crFlip = false; paint(); crRe(); }
     else if (k === 'play' && x) { let p = ''; try { p = localStorage.getItem('apLast') || ''; } catch (er) {} const y = srcs(x).find((z) => z.s === p) || x; play(Object.assign({}, x, { s: y.s, id: y.id, u: y.u, b: y.b })); }
     return true; }
-  if (rec) { const i = +rec.dataset.i; if (i === Math.round(crF)) { crOpen = rec.dataset.k; crFlip = false; crEdit = false; crDel = false; crRe(); } else crGo(i); return true; }
+  if (rec) { const i = +rec.dataset.i; if (i === Math.round(crF)) { crOpen = rec.dataset.k; crFlip = false; crEdit = false; crDel = false; crLiftRe(); } else crGo(i); return true; }
   if (e.target.closest('.cr-wrap')) return true; return false; };
 /* 끌기: 위아래(또는 옆으로) 밀면 판이 한 장씩 앞으로 넘어감, 손을 떼면 가까운 판에서 멈춤 */
 (() => { let g = null; const S = 70;
