@@ -31,7 +31,7 @@ if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.pro
   P.drawElements = function (m, c, ty, o) { if (this.__shSkip) return; return de.call(this, m, c, ty, o); };
   P.clear = function (m) { if (this.__shSkip) return; return cl.call(this, m); }; }
 const MD = -0.010; /* 스타일 1: 몸체를 1cm 낮춰 플래터가 두꺼워 보이게 — 판·바늘·암 높이는 그대로 */
-const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', SHADOW = PHONE_Q ? 2048 : 4096; /* 형 12/16 '아이폰은 메모리 드는 빛 계산 빼': 1024는 판 둘레 그림자 깨짐 → 2048 (64MB → 16MB) */ if (PHONE_Q) window.__noRefl = true; /* 아이폰: 바닥 반사(거울 그리기) 안 함 — 기기 하나라 주변과의 관계 계산 필요 없음 */ /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
+const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', LITE = !PHONE_Q && (() => { try { return localStorage.getItem('apLite') === '1'; } catch (e) { return false; } })(), SHADOW = PHONE_Q || LITE ? 2048 : 4096; /* 형 12/16 가벼운 무드: 사양 낮은 PC(무드에서 3D 멈춤)는 아이폰처럼 — 그림자 2048·바닥 반사 없음·그림자 덜 그림·화면 1배 */ /* 형 12/16 '아이폰은 메모리 드는 빛 계산 빼': 1024는 판 둘레 그림자 깨짐 → 2048 (64MB → 16MB) */ if (PHONE_Q || LITE) window.__noRefl = true; /* 아이폰: 바닥 반사(거울 그리기) 안 함 — 기기 하나라 주변과의 관계 계산 필요 없음 */ /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
 // arm tube: a J-shaped bend from the pivot to the headshell collar, in the arm frame (+x = pivot -> stylus)
 const P3 = [ARM_LE - 0.040 * CB, 0.040 * SB, -0.0125];
@@ -716,7 +716,7 @@ export class Renderer {
     for (const [p, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
       [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, p, v);
     this.fbo = gl.createFramebuffer();
-    if (PHONE_Q) gl.__shF = this.fbo;   /* 아이폰: 그림자 지도 덜 그리기 (위 12/16) */
+    if (PHONE_Q || LITE) gl.__shF = this.fbo;   /* 아이폰: 그림자 지도 덜 그리기 (위 12/16) */
     gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.tex.shadow, 0);
     gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE);
@@ -1179,7 +1179,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
   roomTex(u, st) { if (!u.uWood2) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, st.amp ? this.woodTex('honey') : null); gl.uniform1i(u.uWood2, 6); gl.activeTexture(gl.TEXTURE0); }
   /* 위에서 본 기기 깊이 그림 → 암·카트리지·누름쇠가 판 위에 진짜 그림자 (형 12/12) */
   _roomShadow(st, items, n, disc) { const gl = this.gl; this._ls = null; this._dk = st.dark || 0; if (this._mir || !st.amp || !this._deckB || st.toon) return;
-    if (PHONE_Q && this._lsKeep && this._lsF && this._lsN === n && performance.now() - this._lsT < 125) { this._ls = this._lsKeep; gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this._lsF.t); gl.activeTexture(gl.TEXTURE0); return; }   /* 아이폰: 위 그림자도 0.125초마다만 */
+    if ((PHONE_Q || LITE) && this._lsKeep && this._lsF && this._lsN === n && performance.now() - this._lsT < 125) { this._ls = this._lsKeep; gl.activeTexture(gl.TEXTURE13); gl.bindTexture(gl.TEXTURE_2D, this._lsF.t); gl.activeTexture(gl.TEXTURE0); return; }   /* 아이폰: 위 그림자도 0.125초마다만 */
     const Lp = this._lampP, B = this._deckB, on = Lp ? Math.min(1, Math.max(0, Lp[3])) : 0, at = [(B[0] + B[3]) / 2, (B[1] + B[4]) / 2, B[5] + 0.02];
     /* 그림자는 하나만: 스탠드가 켜져 있으면 그쪽으로 기운 위쪽에서, 꺼지면 바로 위에서 (형 12/12 '두 갈래로 나누었넹') */
     let dx = 0, dy = 0; if (on > 0) { const x = Lp[0] - at[0], y = Lp[1] - at[1], l = Math.hypot(x, y) || 1; dx = x / l * 0.30 * on; dy = y / l * 0.30 * on; } const s = [[at[0] + dx, at[1] + dy - 0.001, B[5] + 0.62], 0.15];
@@ -1210,7 +1210,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     this._ampM = this._occ = this.ampSpots = this._ampL = this._ampO = this._lampP = this._ledL = this._spkL = null; this.lampBtn = this.lampHead = null; }
   draw(st) { this.mirror(this, st, this.m.floor); this._ledL = null;
     const gl = this.gl, c = this.canvas, m = this.m, I = G.ident(), info = this.info, ecc = info ? info.ecc : [0, 0];
-    const dpr = Math.min(2, window.devicePixelRatio || 1) /* 아이폰도 2배 (형 2026-12-07 '톱니 느낌') — 예전 1.5 */, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = LITE ? 1 : Math.min(2, window.devicePixelRatio || 1) /* 아이폰도 2배 (형 2026-12-07 '톱니 느낌') — 예전 1.5 */, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const cam = this.camera(st);
     const spin = G.Rz(-st.thp), fl = st.flip || 0, flM = (() => { const m = G.ident(), c = Math.cos(fl), s = Math.sin(fl); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; })() /* 판 뒤집기 (형 2026-12-09 A·B면): 지름을 축으로 돌림 */, discM = G.chain(G.T(0, 0, st.discUp || 0), flM, spin, G.T(ecc[0], ecc[1], 0)); /* LP 고르면 판이 위에서 내려앉음 (형 2026-12-01) */
