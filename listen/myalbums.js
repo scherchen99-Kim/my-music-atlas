@@ -191,20 +191,20 @@ const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG
 const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
 .cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
-.cr-stage{position:relative;overflow:hidden;height:clamp(380px,calc(100dvh - 300px),540px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
+.cr-stage{position:relative;z-index:1;isolation:isolate;overflow:hidden;height:clamp(400px,calc(100dvh - 290px),560px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
 .cr-in{position:absolute;left:50%;bottom:30px;width:0;height:0;transform-style:preserve-3d}
-.cr-rec{position:absolute;left:-128px;bottom:0;width:256px;height:256px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
+.cr-rec{position:absolute;left:-142px;bottom:0;width:284px;height:284px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
 .cr-wrap.drag .cr-rec{transition:none}.cr-rec.out{opacity:0!important;transition:opacity .12s}
 .cr-cv{position:absolute;inset:0;background:#2a2a2e center/cover no-repeat;border-radius:2px;box-shadow:0 -1px 0 rgba(255,255,255,.18) inset,0 10px 22px rgba(0,0,0,.35)}
 .cr-cv.no{background:linear-gradient(135deg,#3a3a40,#1d1d22)}
-.cr-rec::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:linear-gradient(#e9e6df,#b9b5ad);transform-origin:50% 0;transform:rotateX(90deg)}
+.cr-rec::before{content:'';position:absolute;left:0;right:0;top:0;height:5px;background:var(--cv,linear-gradient(#e9e6df,#b9b5ad)) 50% 0/100% 8000% no-repeat;filter:brightness(.9);transform-origin:50% 0;transform:rotateX(90deg)}
 .cr-rec.f .cr-cv::after{content:'';position:absolute;inset:0;background:linear-gradient(to bottom,rgba(255,255,255,.10),transparent 40%)}
-.cr-box{position:absolute;left:50%;bottom:0;width:300px;margin-left:-150px;height:92px;pointer-events:none;z-index:2}
+.cr-box{position:absolute;left:50%;bottom:0;width:330px;margin-left:-165px;height:92px;pointer-events:none;z-index:2}
 .cr-box::before{content:'';position:absolute;inset:0;border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.35),rgba(255,255,255,0) 7px),repeating-linear-gradient(178.6deg,rgba(150,105,60,0) 0 6px,rgba(150,105,60,.05) 7px,rgba(150,105,60,0) 9px 17px),repeating-linear-gradient(181.2deg,rgba(140,95,50,0) 0 13px,rgba(140,95,50,.045) 15px,rgba(140,95,50,0) 18px 31px),radial-gradient(120% 60% at 30% 40%,rgba(255,250,240,.25),transparent 60%),linear-gradient(180deg,#efdcbc,#e2c9a2);box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 -1px 0 rgba(120,80,40,.25) inset,0 14px 26px rgba(0,0,0,.28)}
 .cr-box::after{content:'';position:absolute;left:50%;top:16px;width:64px;height:13px;margin-left:-32px;border-radius:2px;background:#2a1d12;box-shadow:0 2px 3px rgba(0,0,0,.6) inset,0 1px 0 rgba(255,255,255,.5)}
 .cr-sd{position:absolute;bottom:-30px;width:330px;height:118px;transform-origin:50% 100%;background:repeating-linear-gradient(1.2deg,rgba(150,105,60,0) 0 8px,rgba(150,105,60,.05) 9px,rgba(150,105,60,0) 11px 23px),linear-gradient(90deg,#d9bd93,#ead5b2 70%,#f0dfc2);box-shadow:0 1px 0 rgba(255,255,255,.55) inset}
-.cr-sd.l{left:-307px;transform:translateZ(-125px) rotateY(90deg)}
-.cr-sd.r{left:-23px;transform:translateZ(-125px) rotateY(-90deg)}
+.cr-sd.l{left:-313px;transform:translateZ(-125px) rotateY(90deg)}
+.cr-sd.r{left:-17px;transform:translateZ(-125px) rotateY(-90deg)}
 .cr-lab{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);pointer-events:auto;display:flex;align-items:center;gap:8px;padding:5px 12px;border-radius:4px;border:1px solid rgba(0,0,0,.45);background:none;color:#000;font:600 12px/1.1 inherit;letter-spacing:.16em;text-transform:uppercase;white-space:nowrap;z-index:5}
 .cr-lab i{font-style:normal;opacity:.55;letter-spacing:.04em}
 .cr-lab svg{width:10px;height:10px;fill:none;stroke:#000;stroke-width:2.2;opacity:.7}
@@ -220,8 +220,8 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-pop button{display:flex;justify-content:space-between;width:100%;padding:11px 20px;border:0;background:none;color:#fff;font:500 15px inherit;text-align:left}
 .cr-pop button i{font-style:normal;opacity:.55;font-size:13px}
 .cr-pop button.on{background:rgba(255,255,255,.14)}
-.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:28px;box-sizing:border-box;gap:16px;background:rgba(0,0,0,.38);animation:crF .35s}.cr-lift.bye{animation:crB .32s forwards}.cr-lift.bye .cr-card{animation:crDn .32s cubic-bezier(.5,0,.8,.4) forwards}.cr-lift .cr-btns,.cr-lift .cr-ic{animation:crF .5s .25s backwards}
-.cr-card{position:relative;width:256px;height:256px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1);animation:crUp .55s cubic-bezier(.3,.7,.3,1)}
+.cr-lift{position:absolute;inset:0;z-index:15;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:64px;box-sizing:border-box;gap:16px;background:rgba(0,0,0,.55);animation:crF .35s}.cr-lift.bye{animation:crB .32s forwards}.cr-lift.bye .cr-card{animation:crDn .32s cubic-bezier(.5,0,.8,.4) forwards}.cr-lift .cr-btns,.cr-lift .cr-ic{animation:crF .5s .25s backwards}
+.cr-card{position:relative;width:270px;height:270px;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.3,.7,.2,1);animation:crUp .55s cubic-bezier(.3,.7,.3,1)}
 .cr-card.b{transform:rotateY(180deg)}
 .cr-card.ed{transform:none;transition:none}
 .cr-fc,.cr-bk{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:3px;box-shadow:0 16px 36px rgba(0,0,0,.45)}
@@ -246,10 +246,10 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-ic button.p{background:#fff;border-color:#fff;color:#000}
 .cr-ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .cr-ask{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:300px}
-.cr-ask>span{font-size:13px;opacity:.85}
+.cr-ask>span{font-size:14px;opacity:.85}
 .cr-mv{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.cr-mv button{padding:5px 10px;border-radius:4px;border:1px solid rgba(255,255,255,.45);background:rgba(0,0,0,.18);color:#fff;font:500 12px inherit}
-.cr-mv button.on{background:#fff;color:#000;border-color:#fff}
+.cr-mv button{padding:7px 12px;border-radius:5px;border:1px solid rgba(255,255,255,.5);background:rgba(0,0,0,.22);color:#fff;font:500 14px inherit}.cr-mv button.on{opacity:.45;pointer-events:none}.cr-to{font-size:22px;font-weight:600;margin:-2px 0 2px}
+
 @keyframes crF{from{opacity:0}}
 @keyframes crUp{0%{transform:translateY(var(--from,190px)) scale(.97)}60%{transform:translateY(-14px) scale(1.01)}100%{transform:none}}@keyframes crDn{80%{opacity:1}to{transform:translateY(var(--from,190px)) scale(.97);opacity:0}}@keyframes crB{to{background:rgba(0,0,0,0)}}
 html.phone .al-vw:empty{display:none}
@@ -257,11 +257,11 @@ html.phone .al-vw:empty{display:none}
 const CHEV = '<svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg>';
 const crTf = (d) => { /* d: 0 = 맨 앞, + = 뒤에 서 있는 판, - = 앞으로 넘긴 판 */
   if (d >= 0) { const k = Math.min(d, 9); return { t: 'translate3d(0,' + (-k * 10) + 'px,' + (-k * 30) + 'px) rotateX(' + (6 + k * 0.6) + 'deg)', o: d > 8 ? Math.max(0, 9 - d) : 1 }; }
-  const k = -d, s = Math.min(k, 1), y = s * 150 + Math.max(0, k - 1) * 14, z = s * 30 + Math.max(0, k - 1) * 26; return { t: 'translate3d(0,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateX(' + (6 - s * 3).toFixed(2) + 'deg)', o: k > 6 ? Math.max(0, 7 - k) : 1 }; }; /* 형 12/17 '앞으로 내려와 사라지지 말고 쌓여 있는 느낌': 넘긴 판은 유리 뒤 상자 앞쪽으로 한 칸씩 내려앉아 쌓임 (뒤쪽 판 계단의 반대) */
+  const k = -d, s = Math.min(k, 1), e = Math.max(0, k - 1), y = s * 150 + e * 4.4, z = s * 26 + e * 9; return { t: 'translate3d(0,' + y.toFixed(1) + 'px,' + z.toFixed(1) + 'px) rotateX(' + (6 - s * 3 - e * 0.25).toFixed(2) + 'deg)', o: k > 10 ? Math.max(0, 11 - k) : 1 }; }; /* 형 12/17 '밑 빠진 독처럼 사라지지 말고 겹겹이 10장쯤, 윗면은 그 음반 색': 넘긴 판은 앞쪽에 몇 px씩 계단으로 쌓여 앞판 위로 윗부분이 보임 */
 const crPaint = () => { const st = document.querySelector('.cr-in'); if (!st) return; const L = crList(), have = new Map(); st.querySelectorAll('.cr-rec').forEach((n) => have.set(n.dataset.k, n));
-  const lo = Math.max(0, Math.floor(crF) - 7), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
+  const lo = Math.max(0, Math.floor(crF) - 11), hi = Math.min(L.length - 1, Math.floor(crF) + 9), keep = new Set();
   for (let i = hi; i >= lo; i--) { const x = L[i]; if (crOpen && x.key === crOpen) continue; /* 형 12/17 '위로 꺼냈으면 아래 것은 없어져야': 꺼낸 판은 상자에서 뺌 */ keep.add(x.key); let n = have.get(x.key);
-    if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = x.key === crBack ? 'translate3d(0,-60px,0) rotateX(6deg)' : T0.t; n.style.opacity = x.key === crBack ? 1 : 0; if (x.key === crBack) crBack = ''; st.appendChild(n); n.getBoundingClientRect(); }
+    if (!n) { n = document.createElement('div'); n.className = 'cr-rec'; n.dataset.k = x.key; n.dataset.i = i; const u = x.img ? 'url("' + x.img.replace(/"/g, '%22') + '")' : ''; if (u) n.style.setProperty('--cv', u); n.innerHTML = '<span class="cr-cv' + (u ? '' : ' no') + '"' + (u ? ' style=\'background-image:' + u.replace(/'/g, '%27') + '\'' : '') + '></span>'; const T0 = crTf(i - crF + (i >= crF ? 1.5 : -1)); n.style.transform = x.key === crBack ? 'translate3d(0,-60px,0) rotateX(6deg)' : T0.t; n.style.opacity = x.key === crBack ? 1 : 0; if (x.key === crBack) crBack = ''; st.appendChild(n); n.getBoundingClientRect(); }
     n.dataset.i = i; const T = crTf(i - crF); n.style.transform = T.t; n.style.opacity = T.o; n.style.zIndex = String(i < crF - 0.5 ? 600 + i : 500 - Math.round((i - crF) * 10)); n.classList.toggle('out', i === Math.round(crF) && !!crOpen); n.classList.toggle('f', Math.round(crF) === i); }
   have.forEach((n, k) => { if (!keep.has(k)) { if (k === crOpen) { n.remove(); return; } n.style.opacity = 0; setTimeout(() => n.remove(), 400); } });
   const x = L[Math.round(crF)], inf = document.querySelector('.cr-info'); if (inf) inf.innerHTML = x ? '<b>' + esc(x.title) + '</b><i>' + esc([x.comp && x.comp !== x.artist ? x.comp : '', x.artist].filter(Boolean).join(' · ')) + '</i>' : '';
@@ -272,6 +272,7 @@ const crLiftH = () => { const x = load().find((y) => y.key === crOpen); if (!x) 
 const IC = { play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke="none"/></svg>', note: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>', move: '<svg viewBox="0 0 24 24"><path d="M3 7.5h7l2 2h9v9.5H3z"/><path d="M10 14.5h6M13.5 12l2.5 2.5-2.5 2.5"/></svg>', del: '<svg viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5.5M14 11v5.5"/></svg>' };
 const crBtnsH = (x) => { if (crEdit) return '<div class="cr-btns"><button type="button" class="p" data-cr="save">Save</button><button type="button" data-cr="cancel">Cancel</button></div>';
   if (crMode === 'del') return '<div class="cr-ask"><span>Remove this album?</span><div class="cr-btns"><button type="button" class="p" data-cr="delok">Remove</button><button type="button" data-cr="back">Cancel</button></div></div>';
+  if (crMode.startsWith('to:')) { const f = crMode.slice(3); return '<div class="cr-ask"><span>Move this album here?</span><b class="cr-to">' + esc(f) + '</b><div class="cr-btns"><button type="button" class="p" data-cr="took" data-f="' + esc(f) + '">Move</button><button type="button" data-cr="move">Cancel</button></div></div>'; } /* 형 12/17 '어디로 옮기는지 한 번 더 물어봐야': 수백 장이면 잘못 옮긴 것 찾기 힘듦 */
   if (crMode === 'move') { const F = fl(x); return '<div class="cr-ask"><span>Move to</span><div class="cr-mv">' + VIS().map((f) => '<button type="button" data-cr="to" data-f="' + esc(f) + '"' + (f === F ? ' class="on"' : '') + '>' + esc(f) + '</button>').join('') + '</div><div class="cr-btns"><button type="button" data-cr="back">Cancel</button></div></div>'; }
   return '<div class="cr-ic"><button type="button" class="p" data-cr="play" aria-label="Play">' + IC.play + '</button><button type="button" data-cr="note" aria-label="Note">' + IC.note + '</button><button type="button" data-cr="move" aria-label="Move to">' + IC.move + '</button><button type="button" data-cr="del" aria-label="Remove">' + IC.del + '</button></div>'; }; /* 형 12/17 '아이콘으로: 재생 · 메모 · 이동(다른 장르로) · 삭제, 삭제는 한 번 더 물어보기' */
 const crPopH = () => { const { n, G } = crGroups(); return '<div class="cr-pop" data-cr="popx"><div>' + [[ALLG, n]].concat(VIS().filter((f) => G[f]).map((f) => [f, G[f]])).map(([f, c]) => '<button type="button" data-cr="g" data-g="' + esc(f) + '"' + (f === crG ? ' class="on"' : '') + '>' + esc(f) + '<i>' + c + '</i></button>').join('') + '</div></div>'; };
@@ -295,7 +296,8 @@ const crTap = (e, redraw, play) => { if (Date.now() - crNo < 350) return true; c
     else if (k === 'flip') { if (!crEdit) { crFlip = !crFlip; a.classList.toggle('b', crFlip); } }
     else if (k === 'note') { crEdit = true; crMode = ''; crLiftRe(); } /* 메모 = 바로 뒷면에 쓰기 (뒤집어 보기는 판을 누름) */
     else if (k === 'move' || k === 'del') { crMode = k; crBtnRe(); } else if (k === 'back') { crMode = ''; crBtnRe(); }
-    else if (k === 'to' && x) { const f = a.dataset.f; if (f !== fl(x)) { x.f = f; save(L); crOpen = ''; crMode = ''; crFlip = false; toast('Moved'); crRe(); } else { crMode = ''; crBtnRe(); } }
+    else if (k === 'to' && x) { if (a.dataset.f !== fl(x)) { crMode = 'to:' + a.dataset.f; crBtnRe(); } }
+    else if (k === 'took' && x) { const f = a.dataset.f; if (f !== fl(x)) { x.f = f; save(L); crOpen = ''; crMode = ''; crFlip = false; toast('Moved'); crRe(); } else { crMode = ''; crBtnRe(); } }
     else if (k === 'delok' && x) { remove(x.key); crOpen = ''; crMode = ''; crFlip = false; paint(); toast('Removed from My Albums'); crRe(); }
     else if (k === 'cancel') { crEdit = false; crLiftRe(); }
     else if (k === 'save' && x) { const t = document.querySelector('.cr-bk textarea'); x.memo = t ? t.value.trim() : x.memo; save(L); crEdit = false; crFlip = true; crLiftRe(); }
