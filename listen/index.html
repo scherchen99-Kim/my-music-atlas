@@ -719,7 +719,7 @@ html.phone .views .skins button[data-lbopen]::before{background:var(--lbi) cente
 .lbpop{min-width:0;padding:8px;gap:6px;align-items:center}
 .lbpop .lbh{width:70%;height:0;padding:0;margin:2px 0;border-top:1px solid rgba(255,255,255,.15)}
 .lbpop button{padding:5px;border-radius:50%;opacity:1}
-.lbpop button i{width:72px;height:72px} /* 형: 좀 크게 */
+.lbpop button i{width:72px;height:72px} /* 형 12/16 '누르면 뜨는 창 너무 큼, 조명 창이 기준': 데스크탑 72 → 44, 바늘·스태빌라이저는 36 */ html:not(.phone) .lbpop:is(:not([data-k]),[data-k=vc],[data-k=cdpr],[data-k=tt],[data-k=tl],[data-k=ts],[data-k=case],[data-k=tune]) button i{width:44px;height:44px} html:not(.phone) .lbpop:is([data-k=cart],[data-k=stab]) button i{width:44px;height:44px} /* 형 12/16 '두 단계': 그림(판·라벨·인쇄·케이스·바늘·스태빌라이저) 44 = 2, 색 원(조명·스피커·SET·방 색·테이프 몸체) 22 = 1 */ html:not(.phone) .lbpop[data-k=pop] button i{width:22px;height:22px} html:not(.phone) .lbpop[data-k=pop]{padding:6px;gap:3px} html:not(.phone) .lbpop[data-k=pop] button{padding:4px} html:not(.phone) .lbpop[data-k=ts] button i{width:51px!important;height:22px!important} html:not(.phone) .lbpop[data-k=tl] button i{width:98px!important;height:44px!important} html:not(.phone) .lbpop:is(:not([data-k]),[data-k=vc],[data-k=cdpr],[data-k=tt],[data-k=tl],[data-k=ts],[data-k=case],[data-k=tune],[data-k=cart],[data-k=stab]){padding:6px;gap:3px} html:not(.phone) .lbpop:is(:not([data-k]),[data-k=vc],[data-k=cdpr],[data-k=tt],[data-k=tl],[data-k=ts],[data-k=case],[data-k=tune],[data-k=cart],[data-k=stab]) button{padding:4px} html:not(.phone) .lbpop[data-k=spk] .lcs button i{width:22px;height:22px} html:not(.phone) .lbpop[data-k=spk] .lcs button{padding:4px} /* 형: 좀 크게 */
 .lbpop button.on{background:transparent}.lbpop button.on i{box-shadow:0 0 0 2px rgba(0,0,0,.6),0 0 0 4px rgba(255,255,255,.9)}
 .lbpop button:hover{background:rgba(255,255,255,.08)}
 /* 아이폰 선택 창 (형 12/13 '동그라미 아이콘 대폭 줄여야, 부담스럽고 가로형은 거시기'): 72px 한 줄 세로 목록 → 작은 동그라미 4개씩 */
@@ -735,7 +735,7 @@ html.phone .lbpop:is(:not([data-k]),[data-k=vc],[data-k=cart],[data-k=cdpr],[dat
 .views .skins button[data-lbopen]{width:22px;height:22px}
 html.phone .views .skins button[data-cartopen]::before{display:none}
 #pp-opt .cartth{background:#1c1c1e;display:grid;place-items:center;overflow:hidden} #pp-opt .cartth svg{width:20px;height:20px}
-.cartpop button i{background:#1c1c1e;display:grid;place-items:center;overflow:hidden} .cartpop button i svg{width:60px;height:60px}
+.cartpop button i{background:#1c1c1e;display:grid;place-items:center;overflow:hidden} .cartpop button i svg{width:60px;height:60px} html:not(.phone) .cartpop button i svg{width:30px;height:30px}
 /* 판 색깔 단추·목록 (형 2026-12-06) — 판 그림: 가운데 라벨 점 + 홈 결 */
 .views .skins button[data-vcopen],.views .skins button[data-vcopen].on,.views .skins button[data-cdpropen],.views .skins button[data-cdpropen].on{width:22px;height:22px;padding:0;border-radius:50%;background:radial-gradient(circle,#d8d6d0 0 18%,transparent 19%),repeating-radial-gradient(circle,rgba(255,255,255,.07) 0 1px,transparent 1px 3px),var(--vcb)!important;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}
 html.phone .views .skins button[data-vcopen]::before{display:none}
