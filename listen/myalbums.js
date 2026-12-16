@@ -197,7 +197,7 @@ const crGroups = () => { const L = crAll(), G = {}; L.forEach((x) => { const f =
 const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG = (CS === 'my' ? VIS().find((f) => G[f]) : '') || ALLG; const n = crList().length; crI = Math.max(0, Math.min(crI, n)); crF = crI; /* 형 12/17 '맨 마지막도 앞으로 넘어가게': n = 다 넘긴 빈 상자 */ };
 const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
-.cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:var(--mono-bar,#3b4a8c);overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
+.cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:#2c2c2f;overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:background .6s}
 .cr-stage{position:relative;z-index:1;isolation:isolate;overflow:hidden;height:clamp(400px,calc(100dvh - 290px),560px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
 .cr-in{position:absolute;left:50%;bottom:30px;width:0;height:0;transform-style:preserve-3d}
 .cr-rec{position:absolute;left:-142px;bottom:0;width:284px;height:284px;transform-origin:50% 100%;transform-style:preserve-3d;transition:transform .38s cubic-bezier(.2,.8,.25,1),opacity .38s;will-change:transform}
@@ -223,7 +223,7 @@ const crCss = () => { if ($('cr-css')) return; const s = document.createElement(
 .cr-scr span{position:absolute;top:6px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .cr-n{position:absolute;right:14px;top:12px;font-size:11px;opacity:.6;letter-spacing:.04em}
 .cr-pop{position:absolute;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;animation:crF .2s}
-.cr-pop>div{width:100%;max-height:78%;overflow:auto;background:var(--mono-bar,rgba(52,52,58,.96));border-radius:6px 6px 0 0;padding:8px 0 12px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
+.cr-pop>div{width:100%;max-height:78%;overflow:auto;background:#3a3a3e;border-radius:6px 6px 0 0;padding:8px 0 12px;box-shadow:0 -8px 24px rgba(0,0,0,.3)}
 .cr-pop button{display:flex;justify-content:space-between;width:100%;padding:11px 20px;border:0;background:none;color:#fff;font:500 15px inherit;text-align:left}
 .cr-pop button i{font-style:normal;opacity:.55;font-size:13px}
 .cr-pop button.on{background:rgba(255,255,255,.14)}
