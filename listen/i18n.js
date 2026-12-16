@@ -319,7 +319,7 @@ const D = {
   'Body finish, record, label and parts': ['기기 마감·판·라벨·부품 바꾸기', '本体仕上げ・盤・レーベル・パーツ', '机身饰面、唱片、标签和部件', 'Acabado, disco, etiqueta y piezas'],
   'Change the body color': ['기기 색 바꾸기', '本体の色を変える', '更换机身颜色', 'Cambiar el color'],
   'Mode': ['모드', 'モード', '模式', 'Modo'],
-  'Select device': ['기기 선택', '機器選択', '选择设备', 'Elegir equipo'], 'Device color': ['기기 색상', '機器カラー', '设备颜色', 'Color del equipo'], 'Device tuning': ['기기 튜닝', '機器チューニング', '设备调校', 'Ajustes del equipo'], 'Accessories': ['주변기기', '周辺機器', '周边设备', 'Accesorios'], 'LP scratch sound': ['LP 스크래치 효과음', 'LPスクラッチ音', 'LP 划痕音效', 'Sonido de vinilo'], 'Time of day': ['시간대', '時間帯', '时段', 'Hora del día'],   /* 형 12/16 아래 줄 칸 이름 */
+  'Select device': ['기기 선택', '機器選択', '选择设备', 'Elegir equipo'], 'Device color': ['기기 색상', '機器カラー', '设备颜色', 'Color del equipo'], 'Device tuning': ['기기 튜닝', '機器チューニング', '设备调校', 'Ajustes del equipo'], 'Accessories': ['주변기기', '周辺機器', '周边设备', 'Accesorios'], 'LP scratch sound': ['LP 스크래치 효과음', 'LPスクラッチ音', 'LP 划痕音效', 'Sonido de vinilo'], 'Time of day': ['시간대', '時間帯', '时段', 'Hora del día'], 'Choose room': ['방 선택', '部屋選択', '选择房间', 'Elegir sala'], 'Video effects': ['영상 효과', '映像効果', '视频效果', 'Efectos de vídeo'],   /* 형 12/16 아래 줄 칸 이름 */
   'One player': ['기기 하나만', 'プレーヤーだけ', '只看一台设备', 'Solo un equipo'],
   'With lamp, amp and speakers': ['조명·앰프·스피커와 함께', '照明・アンプ・スピーカーと一緒に', '配灯光、功放和音箱', 'Con lámpara, amplificador y altavoces'],
   'One player, or with lamp and amp. Drag to rotate, pinch to zoom.': ['기기 하나만, 또는 조명·앰프와 함께. 끌어서 돌리기, 두 손가락으로 확대', 'プレーヤーだけ、または照明・アンプと一緒に。ドラッグで回転、ピンチで拡大', '只看一台设备，或配上灯光和功放。拖动旋转，双指缩放', 'Solo un equipo, o con lámpara y amplificador. Arrastra para girar, pellizca para ampliar.'],
