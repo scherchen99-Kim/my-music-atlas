@@ -253,7 +253,7 @@ export class RadioRenderer {
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), R = RADIO, FY = this.FY;
     if (this._plateCanvas) { this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.ico0, this._ico0); this._upload(this.tex.lblWh, this._lblWh); this._upload(this.tex.ico1, this._ico1); this._upload(this.tex.ico2, this._ico2); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.020], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
     const LVP = this.dayR.begin(st, base.lvp), day = this.dayR.day; this.steamAt = this.dayR.steam(cam, c);

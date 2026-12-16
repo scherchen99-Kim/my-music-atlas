@@ -136,7 +136,7 @@ export class Tape3Renderer {
   // st: door 0..1, lift 0..1, q, spinL/R, press (listen 번호, 10/11 = 볼륨 +/−), latch, finish, toon, mono, camera fields
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, t1 = this.t1, { TOP, DT, CX, CY } = T;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.064] });
     const off = [0, 0, 0], toon = +(st.toon || 0), DARK = [0.012, 0.012, 0.013];
     const F3 = FIN3[st.finish] || FIN3.blue, SH = [F3.col, F3.rough, F3.metal, 6, off, [0.5, 1.4]], BAR = [F3.bar, 0.36, F3.barAdd ? 0.25 : 0.5, 6, off, [0.5, 1.6]]   /* 앞면이 어둡게 죽지 않게 금속감 낮춤 */;

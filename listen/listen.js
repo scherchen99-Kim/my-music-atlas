@@ -4,21 +4,21 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm48'; import './myalbums.js?v=25'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp453';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20';
-import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p46';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k78';
-import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs111';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129L';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20L';
+import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p46L';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k78L';
+import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6L';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs111L';
 import { POPS } from './cd/poproom.js?v=41';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw76';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw76L';
 import { Tuner, STATIONS, AP_F } from './radio/tuner.js?v=wh8';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d102s';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t271p';
-import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v92p';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d102sL';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t271pL';
+import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v92pL';
 import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
@@ -2965,7 +2965,7 @@ function tick() {
 window.__listen = { S, VIEWS, renderer, get tape() { return tape; }, get AC() { return AC; }, get noiseG() { return noiseG; }, get now() { return now; }, get rec() { return rec; }, where, playAt };
 
 if (document.hidden && PHONE) { const vis = () => { if (!document.hidden) { removeEventListener('visibilitychange', vis); location.reload(); } }; addEventListener('visibilitychange', vis); } /* 형 2026-12-07 앱: 아이폰이 뒤에서 화면을 새로 불러오면 크기를 잘못 읽어 각도가 틀어짐 → 보이는 순간 한 번 더 불러옴 */
-canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { if (!PHONE && lpJk) { if (localStorage.getItem('apLite') !== '1') { localStorage.setItem('apLite', '1'); localStorage.setItem('apGLlite2', String(Date.now())); } else { localStorage.setItem('alListenJk', '0'); localStorage.setItem('apGLlite', String(Date.now())); } } } catch (x) {}   /* 형 12/16 가벼운 무드: 처음 멈추면 가벼운 화면(apLite)으로 무드 그대로, 가벼운 화면에서도 멈추면 FOCUS로 */   /* 형 12/16 PC '무드로 오면서 까만 화면': 그래픽이 버거워 3D를 잃으면 다음엔 FOCUS로 열기 (무드로 다시 열면 또 멈춤 → 크롬이 3D를 아예 막음) */ clearTimeout(window.__glT); window.__glT = setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('apGLr') || 0; } catch (x) {} if (Date.now() - t < 30000) return; try { sessionStorage.setItem('apGLr', String(Date.now())); } catch (x) {} if (document.hidden) { addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); }); return; } location.reload(); }, 2500); }); /* 형 2026-12-07 앱: 뒤에 있을 때 다시 불러오면 화면 크기를 잘못 읽어 옆에서 본 각도로 열림 → 다시 보일 때 불러옴 */ canvas.addEventListener('webglcontextrestored', () => clearTimeout(window.__glT)); /* 아이폰이 3D를 잃고 안 돌려주면 검은 화면으로 남던 것 (형 2026-12-07 공개용, Roon 재생 중 Apple Music 고름) → 2.5초 뒤 한 번 새로 엶. 30초 안엔 다시 안 함 */ canvas.addEventListener('webglcontextrestored', () => location.reload()); /* 아이폰이 메모리 모자라 3D를 잃으면 빈 화면으로 남던 것 → 되살아나면 새로 그림 (코덱스 검사, 2026-12-02) */
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); try { if (!PHONE) { if (localStorage.getItem('apLite') !== '1') { localStorage.setItem('apLite', '1'); localStorage.setItem('apGLlite2', String(Date.now())); } else if (lpJk) { localStorage.setItem('alListenJk', '0'); localStorage.setItem('apGLlite', String(Date.now())); } } } catch (x) {}   /* 12/16 기기 상관없이(라디오·TV 포함) 처음 멈추면 가벼운 화면 */   /* 형 12/16 가벼운 무드: 처음 멈추면 가벼운 화면(apLite)으로 무드 그대로, 가벼운 화면에서도 멈추면 FOCUS로 */   /* 형 12/16 PC '무드로 오면서 까만 화면': 그래픽이 버거워 3D를 잃으면 다음엔 FOCUS로 열기 (무드로 다시 열면 또 멈춤 → 크롬이 3D를 아예 막음) */ clearTimeout(window.__glT); window.__glT = setTimeout(() => { let t = 0; try { t = +sessionStorage.getItem('apGLr') || 0; } catch (x) {} if (Date.now() - t < 30000) return; try { sessionStorage.setItem('apGLr', String(Date.now())); } catch (x) {} if (document.hidden) { addEventListener('visibilitychange', () => { if (!document.hidden) location.reload(); }); return; } location.reload(); }, 2500); }); /* 형 2026-12-07 앱: 뒤에 있을 때 다시 불러오면 화면 크기를 잘못 읽어 옆에서 본 각도로 열림 → 다시 보일 때 불러옴 */ canvas.addEventListener('webglcontextrestored', () => clearTimeout(window.__glT)); /* 아이폰이 3D를 잃고 안 돌려주면 검은 화면으로 남던 것 (형 2026-12-07 공개용, Roon 재생 중 Apple Music 고름) → 2.5초 뒤 한 번 새로 엶. 30초 안엔 다시 안 함 */ canvas.addEventListener('webglcontextrestored', () => location.reload()); /* 아이폰이 메모리 모자라 3D를 잃으면 빈 화면으로 남던 것 → 되살아나면 새로 그림 (코덱스 검사, 2026-12-02) */
 let _safeL = 0, _safeAt = 0; function safeL() { const t = performance.now(); if (t - _safeAt > 500) { _safeAt = t; _safeL = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sal')) || 0; } return _safeL; } /* 화면 왼쪽 안전 여백 (0.5초마다만 읽음) */
 const wakeTunerAudio = () => { try { if (tuner && tuner.ac && tuner.ac.state !== 'running' && tuner.ac.state !== 'closed') tuner.ac.resume(); } catch (e) {} };
 ['pointerup', 'touchend', 'click', 'keydown'].forEach((ev) => addEventListener(ev, wakeTunerAudio, { capture: true, passive: true }));

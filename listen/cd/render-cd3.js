@@ -196,7 +196,7 @@ export class Cd3Renderer {
     return it; }
   draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, { MID, TOP, WELL } = T;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.064] });
     const off = [0, 0, 0], lit = st.lit == null ? 1 : st.lit, DARK = [0.012, 0.012, 0.013];
     const F3 = FIN3[st.finish] || FIN3.steel, COL = F3.col, KN = F3.knob, SH = [COL, F3.rough, F3.metal, 0, off, [0.5, 1.4]];

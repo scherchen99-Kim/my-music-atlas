@@ -212,7 +212,7 @@ export class DabRenderer {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), R = DAB, FY = this.FY;
     if (this._icons) { this._icons.forEach((ic, i) => this._upload(this.tex['ico' + i], ic)); this._icons = null; this._upload(this.tex.letters, this._letters); }
     this._display(st.disp || { on: false });
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.005], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
     const LVP = this.dayR.begin(st, base.lvp), day = this.dayR.day; this.steamAt = this.dayR.steam(cam, c);

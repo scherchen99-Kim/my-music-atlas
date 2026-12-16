@@ -417,7 +417,7 @@ export class CdRenderer {
   draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const CX = [-0.302, -0.130];   /* 무드: 케이스는 스탠드 앞쪽 */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), [dx, dy] = CD.D;
-    const dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.015] }); /* CD 몸체 가운데(0)를 화면 가운데로 — 턴테이블 기준 0.042 치우침 없앰 (형 2026-11-29) */
     const DS = CD.DS, SDM = G.chain(G.T(dx, dy, 0), SCm(DS, DS, 1), G.T(-dx, -dy, 0));   /* 판 가운데 기준 가로세로만 85% (홈·허브·픽업) */
