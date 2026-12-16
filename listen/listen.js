@@ -560,7 +560,7 @@ const post = (u, b) => (apT('post> ' + u), fetch((u.startsWith('/rl/') ? RL + u.
 
 const canvas = $('c');
 let renderer;
-try { renderer = new Renderer(canvas); } catch (e) { $('err').style.display = 'grid'; $('err').textContent = 'This browser does not support 3D (WebGL2).'; throw e; }
+try { renderer = new Renderer(canvas); } catch (e) { if (!document.getElementById('apglmsg')) { $('err').style.display = 'grid'; $('err').textContent = 'This browser does not support 3D (WebGL2).'; } throw e; }   /* 형 12/16 안내 두 줄 겹침: 위 안내(켜는 법)가 떠 있으면 옛 한 줄은 안 띄움 */
 // 기계 고르기 (형 2026-11-29): LP 턴테이블 / CD 플레이어(위에서 넣는 탑로더, 판에 앨범 표지 인쇄) — 메인 칸(mini)은 늘 턴테이블
 let cd = null; try { cd = new CdRenderer(renderer); } catch (e) { console.error(e); }
 let cd2 = null; try { if (cd) cd2 = new Cd2Renderer(renderer, cd); } catch (e) { console.error(e); } /* CD 2: 원목 + 탑로딩 (형 2026-12-01) */
