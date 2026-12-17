@@ -1065,7 +1065,7 @@ function cdButton(i) { const w = where(), n = album ? album.tracks.length : 0; i
   if (i === 0) { const k = !w ? 0 : (w.pos > 3 ? w.idx : Math.max(0, w.idx - 1)); return playIdx(k, 0); }
   if (i === 3) { const k = !w ? 0 : Math.min(n - 1, w.idx + 1); return playIdx(k, 0); } }
 /* 형 12/17 '실제에 가깝게': CD ◀◀▶▶ = 짧게 누르면 앞뒤 곡, 길게 누르면 누르는 동안 빠르게 감기 · TAPE = 곡 건너뛰기 없이 빠르게 감기만(짧게 톡 = 10초) · 감는 동안 화면·시간은 감기는 자리, 손 떼면 그 자리부터 재생 */
-var SCAN = null, SCANP = null; window.__scan = () => SCAN;
+var SCAN = null, SCANP = null; const SCANSFX = false;   /* 형 12/18 '둘 다 소리는 빼자': 감기 효과음 끔 — 다시 켜려면 true (소리는 sfx.js renderLoop) */ window.__scan = () => SCAN;
 const scanLen = (i) => { const t = album && album.tracks[i]; return (t && Number(t.d || t.secs)) || 0; };
 function scanHold(dir, tape, onTap, pi) { const w0 = where(); if (!w0 || !scanLen(w0.idx)) { onTap(); return; }   /* 재생 중인 곡이 없거나 길이를 모르면 예전처럼 */
   try { clearTimeout(holdT); holdT = 0; } catch (x) {}   /* 아이폰 꾸욱 창이 같이 뜨지 않게 */
@@ -1074,7 +1074,7 @@ function scanHold(dir, tape, onTap, pi) { const w0 = where(); if (!w0 || !scanLe
     if (SCAN.pos >= scanLen(SCAN.idx)) { if (SCAN.idx < n - 1) { SCAN.idx++; SCAN.pos = 0; } else SCAN.pos = Math.max(0, scanLen(SCAN.idx) - 1); }
     if (SCAN.pos < 0) { if (SCAN.idx > 0) { SCAN.idx--; SCAN.pos = Math.max(0, scanLen(SCAN.idx) - 1); } else SCAN.pos = 0; }
     tm = setTimeout(tick, 50); };
-  const go = () => { const w = where() || w0; SCAN = { dir, tape, idx: w.idx, pos: w.pos, t: Date.now(), t0: Date.now() }; try { sfx.loop(tape ? 'tape' : 'cd'); } catch (x) {} tick(); };   /* 감는 동안 효과음 (CD 치르르 · TAPE 위이잉) */
+  const go = () => { const w = where() || w0; SCAN = { dir, tape, idx: w.idx, pos: w.pos, t: Date.now(), t0: Date.now() }; if (SCANSFX) try { sfx.loop(tape ? 'tape' : 'cd'); } catch (x) {} tick(); };   /* 감는 동안 효과음 (CD 치르르 · TAPE 위이잉) */
   const hT = tape ? (go(), 0) : setTimeout(go, 450);
   const end = () => { if (done) return; done = true; clearTimeout(hT); clearTimeout(tm); try { sfx.stopLoop(); } catch (x) {} cdPress = { i: -1, until: 0 }; removeEventListener('pointerup', end, true); removeEventListener('pointercancel', end, true);
     if (!SCAN) { onTap(); return; }   /* CD 짧게 = 앞뒤 곡 */
@@ -2201,7 +2201,7 @@ function ampMood(on) { const t = performance.now(), dt = ampDT ? Math.min(0.1, (
 let lampOn = (() => { try { return localStorage.getItem('apLamp') !== '0'; } catch (e) { return true; } })(), lampV = lampOn ? 1 : 0;   /* 형 12/12 '스탠드 위 버튼으로 켜고 끄기' */
 let lampG = 0;
 /* 스탠드 모양 (형 12/12 '선택할 수 있게 4종 + 우리 로고'): 이름 · 단추 그림 */
-const LAMPT = { /* 형 12/13 '갓조명을 맨 앞으로' */ desk: ['Desk lamp', '<path d="M5 20.5h7M8.500 20.500V11q0-5 4-6.500"/><path d="M11.500 5.500l3-2 5.500 7-8 3.500z"/>'], arch: ['Architect lamp', '<path d="M3.500 21h7M7 21l3-8.500 6-3.500"/><path d="M14.500 9l4-4.500 3 4-4.500 2.500z"/><circle cx="10" cy="12.500" r="1.200"/>'], wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8 20h8"/>'], globe: ['Glass globe', '<circle cx="12" cy="9" r="6"/><path d="M9.500 15L8 21h8l-1.500-6"/>'], shade: ['Piano shade', '<path d="M9.500 3h5L19 14q-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0z"/><path d="M12 3v6M10.500 3L8.500 9M13.500 3l2 6M12 15.500V21M8.500 21h7"/>'], clef: ['Treble clef', '<path d="M11 14.500q2.500.5 2.500-1.500 0-2-2.500-2-3.500 0-3.500 3t4 3q5 0 5-3.500 0-2-3-5.500-3-3.500-1-5 2-1 1.500 2-1 3-1 5V20.500"/><path d="M9 21h7"/>'], logo: ['Analog Play neon', '<circle cx="7" cy="11" r="4.500"/><path d="M6 9.300l2.800 1.700L6 12.700z"/><path d="M14 8.500h7.500M14 13.500h5.500M4 20h16M8 16v4M17 14v6"/>'], jazz: ['Jazz figure', '<path d="M3 10.500h9l5-3v9l-5-3H3z"/><path d="M6 10.500V8.500M8.500 10.500V8.500M11 10.500V8.500"/><path d="M5 13.500q2 3 5 0"/>'] /* 형 12/17 로고 다음 */ };
+const LAMPT = { /* 형 12/13 '갓조명을 맨 앞으로' */ desk: ['Desk lamp', '<path d="M5 20.5h7M8.500 20.500V11q0-5 4-6.500"/><path d="M11.500 5.500l3-2 5.500 7-8 3.500z"/>'], arch: ['Architect lamp', '<path d="M3.500 21h7M7 21l3-8.500 6-3.500"/><path d="M14.500 9l4-4.500 3 4-4.500 2.500z"/><circle cx="10" cy="12.500" r="1.200"/>'], wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8 20h8"/>'], globe: ['Glass globe', '<circle cx="12" cy="9" r="6"/><path d="M9.500 15L8 21h8l-1.500-6"/>'], shade: ['Piano shade', '<path d="M9.500 3h5L19 14q-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0z"/><path d="M12 3v6M10.500 3L8.500 9M13.500 3l2 6M12 15.500V21M8.500 21h7"/>'], clef: ['Treble clef', '<path d="M11 14.500q2.500.5 2.500-1.500 0-2-2.500-2-3.500 0-3.500 3t4 3q5 0 5-3.500 0-2-3-5.500-3-3.500-1-5 2-1 1.500 2-1 3-1 5V20.500"/><path d="M9 21h7"/>'], logo: ['Analog Play neon', '<circle cx="7" cy="11" r="4.500"/><path d="M6 9.300l2.800 1.700L6 12.700z"/><path d="M14 8.500h7.500M14 13.500h5.500M4 20h16M8 16v4M17 14v6"/>'] /* 형 12/17 로고 다음 */ };
 let lampT = (() => { try { const v = localStorage.getItem('apLampT'); return v === 'halo' ? 'logo' :  LAMPT[v] ? v : 'wood'; } catch (e) { return 'wood'; } })();
 /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸는 것도 튜닝에 — 기본은 주황, 흰색, 스마트 조명 = 아이폰 메인 색'): 메인 색과 같은 이름·순서, 빛이 없는 검정만 뺌
    l 주변에 비치는 빛 · b 전구 · s 갓 천 · e 갓이 빛나는 색 */
