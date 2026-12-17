@@ -30,9 +30,9 @@ float softbox(vec3 r, vec3 d, vec3 u, vec2 half_, float s) {
 float roomK() { return 1.0 - clamp(uDark * 1.25, 0.0, 1.0); }
 float dimK() { return 1.0 - uDark * 0.84; }   /* 형 12/14 '같은 검정·같은 각도인데 무드는 그냥 시커매': 무드에서도 방 빛을 다 끄지 않고 16% 남겨 기기 모양(모서리·윗판 결)이 보이게 */
 /* 형 12/14 햇살 거실: 왼쪽 벽 창(x = -0.95)을 지나 들어온 햇빛 — 창틀(가로 3·세로 2칸)의 그림자, 멀수록 경계가 흐려짐 */
-uniform vec3 uSunC; uniform vec4 uGobo; uniform vec4 uCtA[5]; uniform vec3 uCtB[5]; uniform float uCtZ;   /* 형 12/14 '그림자가 평면적': 물건 바로 밑 닿는 그늘 — A (가운데 x,y, 반폭, 반깊이), B (돌린 각, 모서리 둥글기), Z 윗판 높이 */
+uniform vec3 uSunC; uniform vec4 uGobo; uniform vec4 uCtA[6]; uniform vec3 uCtB[6]; uniform float uCtZ;   /* 형 12/14 '그림자가 평면적': 물건 바로 밑 닿는 그늘 — A (가운데 x,y, 반폭, 반깊이), B (돌린 각, 모서리 둥글기), Z 윗판 높이 */
 float contactK(vec3 P) { if (abs(P.z - uCtZ) > 0.004) return 1.0; float k = 1.0;
-  for (int i = 0; i < 5; i++) { vec4 A = uCtA[i]; if (A.z <= 0.0) continue; float c = cos(uCtB[i].x), s = sin(uCtB[i].x); vec2 q = P.xy - A.xy; q = vec2(c * q.x + s * q.y, -s * q.x + c * q.y);
+  for (int i = 0; i < 6; i++) { vec4 A = uCtA[i]; if (A.z <= 0.0) continue; float c = cos(uCtB[i].x), s = sin(uCtB[i].x); vec2 q = P.xy - A.xy; q = vec2(c * q.x + s * q.y, -s * q.x + c * q.y);
     float r = uCtB[i].y; vec2 e = abs(q) - (A.zw - r); float d = max(length(max(e, 0.0)) + min(max(e.x, e.y), 0.0) - r, 0.0);
     k *= 1.0 - uCtB[i].z * (0.36 * exp(-d / 0.004) + 0.12 * exp(-d / 0.018)); }   /* 형 12/14 '바로 아래는 그늘' → '너무 과해, 특히 라디오': 물건마다 진하기(B.z), 라디오는 발로 떠 있어 옅게 */
   return k; }   /* 형 12/14 햇살 고르기: 해 색(시간대) / 창 그림자 x 종류(0 격자 1 가로 블라인드 2 세로 블라인드 3 나뭇잎 4 얇은 커튼) y 날 간격 z 열림 w 시간 */
