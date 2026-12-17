@@ -137,8 +137,9 @@ if (Q.get('am') === '1') {
       if (Math.abs(t - stT) > 0.2) { stT = t; stAt = Date.now(); stTry = 0; window.__amStuck = false; return; }
       const dt = Date.now() - stAt; if (dt < 5000) return; window.__amStuck = true;
       if (stTry === 0) { stTry = 1; Promise.resolve(m.play()).catch(() => {}); return; }
-      if (stTry === 1 && dt > 10000) { stTry = 2; if (d && d - t < 30) adv(m.nowPlayingItemIndex, curId()); else Promise.resolve(m.seekToTime(t + 0.5)).then(() => m.play()).catch(() => {}); return; }
-      if (stTry === 2 && dt > 20000) { stTry = 3; Promise.resolve(m.changeToMediaAtIndex(m.nowPlayingItemIndex)).then(() => m.seekToTime(t)).then(() => m.play()).catch(() => {}); } }, 1000); };
+      if (stTry === 1 && dt > 9000) { stTry = 2; Promise.resolve(m.seekToTime(t + 0.5)).then(() => m.play()).catch(() => {}); return; }   /* 형 12/17 '바늘 들어서 옮겼을 때': 옮긴 자리에서 걸리면 그 자리 다시 이어 붙임이 먼저 */
+      if (stTry === 2 && dt > 15000) { stTry = 3; Promise.resolve(m.changeToMediaAtIndex(m.nowPlayingItemIndex)).then(() => m.seekToTime(t)).then(() => m.play()).catch(() => {}); return; }
+      if (stTry === 3 && dt > 24000) { stTry = 4; if (d && d - t < 30) adv(m.nowPlayingItemIndex, curId()); } }, 1000); };   /* 그래도 안 되고 곡 끝 무렵이면 다음 곡 */
   prep();
   /* 아이폰: 바늘을 끌어 놓는 건 '누름'으로 안 쳐서 소리가 막힘 → 데모처럼 한 줄 안내, 다음 톡에 바로 재생 */
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;

@@ -2,9 +2,9 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=52'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=61'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=53'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=61'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzabcdA';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzabcdeA';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129ckbghijqrstuLstux';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20L';
@@ -1367,7 +1367,7 @@ canvas.addEventListener('wheel', (e) => { e.preventDefault();
     { const w = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY; if (w * rWheelAcc < 0) rWheelAcc = 0; rWheelAcc += w; } if (Math.abs(rWheelAcc) >= 40) { const dir = rWheelAcc > 0 ? 1 : -1; rWheelAcc = 0; snd('detent'); const a = tuner.next(dir, tuneTo != null ? tuneTo : tuner.f); if (a != null) { tuneTo = a; if (!tuner.on) { if (tuner.vol < 0.05) tuner.setVol(0.5); tuner.power(true); } } radioHud(); } return; } }
   if (view) return; freeK = Math.max(deck === 'dab' || deck === 'radio' || deck === 'tv' ? 0.3 : 0.25, Math.min(1.8, freeK * Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)))); /* 라디오·TV는 작아서 끝까지 당기면 카메라가 앞판에 붙음 (형 2026-11-30) */ }, { passive: false });
 canvas.addEventListener('dblclick', () => { if (!view) { freeK = 1; S.pan = [0, 0]; } }); // FREE: 두 번 누르면 원래대로
-canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+canvas.addEventListener('contextmenu', (e) => e.preventDefault()); if (PHONE) { let dtT = 0, dtX = 0, dtY = 0; canvas.addEventListener('touchstart', (e) => { if (e.touches.length === 1) { const t = e.touches[0], n = Date.now(); if (n - dtT < 300 && Math.hypot(t.clientX - dtX, t.clientY - dtY) < 30) { dtT = 0; if (!view) { freeK = 1; S.pan = [0, 0]; } } else { dtT = n; dtX = t.clientX; dtY = t.clientY; } } e.preventDefault(); }, { passive: false }); }   /* 형 12/17 '확대 창이 가끔 보여(돋보기)': 꾸욱 누를 때 아이폰 글자 돋보기가 뜨던 것 → 캔버스 터치의 기본 동작을 막음(누르기·끌기는 pointer 로 그대로), 두 번 톡 = 원래대로는 직접 처리 */
  // 두 번 누르면 원래 크기·자리
 addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); return; } // 이 방은 바늘로만 제어 (형 2026-11-28)
