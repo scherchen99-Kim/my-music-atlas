@@ -63,6 +63,12 @@ export function renderPiece(name) {
   let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const g = P[0] / (pk || 1); for (let i = 0; i < N; i++) d[i] *= g * Math.min(1, (N - i) / 200);
   return d;
 }
+/* 형 12/17 '빠르게 감을 때 찌지직 소리': 진짜 곡 소리는 못 꺼내서(Roon·Apple Music) 감는 동안 효과음을 이어서 틈 — 1초짜리를 끊김 없이 되풀이 */
+export function renderLoop(kind) { const N = SR, d = new Float32Array(N); let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 1073741823.5 - 1; };
+  const bp = (f, Q) => { const w = 2 * Math.PI * f / SR, al = Math.sin(w) / (2 * Q), c = Math.cos(w), a0 = 1 + al; let x1 = 0, x2 = 0, y1 = 0, y2 = 0; return (x) => { const y = (al * x - al * x2 + 2 * c * y1 - (1 - al) * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = y; return y; }; };
+  if (kind === 'tape') { const f1 = bp(1700, 0.6), f2 = bp(420, 0.8); for (let i = 0; i < N; i++) { const t = i / SR, fl = 1 + 0.18 * Math.sin(2 * Math.PI * 6 * t) + 0.08 * Math.sin(2 * Math.PI * 13 * t); d[i] = 0.16 * Math.sin(2 * Math.PI * 118 * t) + 0.06 * Math.sin(2 * Math.PI * 236 * t) + 0.9 * f1(rnd()) * fl + 0.5 * f2(rnd()) * fl; } }   /* 모터 웅 + 테이프 쓸리는 쉬익, 살짝 출렁임 */
+  else { const G = 16; for (let g = 0; g < G; g++) { const s0 = Math.round(g * N / G), n = Math.round(SR * 0.03), f = bp(g % 2 ? 3300 : 2400, 1.4), tf = g % 3 === 0 ? 1600 : g % 3 === 1 ? 2000 : 1800; for (let i = 0; i < n && s0 + i < N; i++) { const t = i / SR, env = Math.min(1, i / 30) * Math.exp(-t / 0.009); d[s0 + i] += env * (1.4 * f(rnd()) + 0.25 * Math.sin(2 * Math.PI * tf * t)); } } const h = bp(5000, 0.5); for (let i = 0; i < N; i++) d[i] += 0.05 * h(rnd()); }   /* CD 서치: 1초에 16번 짧은 디지털 '칫' + 아주 약한 바탕 */
+  let pk = 0; for (const v of d) pk = Math.max(pk, Math.abs(v)); const g = (kind === 'tape' ? 0.10 : 0.113) / (pk || 1);   /* 형 12/17 '지금의 3분의 1로' */ for (let i = 0; i < N; i++) d[i] *= g; return d; }
 export const SFX_NAMES = Object.keys(PIECES);
 function wavUrl(d, sr, k) { const n = d.length, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
@@ -79,7 +85,10 @@ function phoneSfx() {
   /* 손가락이 닿는 순간엔 허락이 안 날 수 있음 → 그때는 손을 뗄 때 냄 */
   const up = () => { const w = wait; if (!w) return; wait = null; if (Date.now() - w.t < 900) fire(w.k, true); };
   for (const t of ['touchend', 'click']) addEventListener(t, up, { capture: true, passive: true });
-  const api = { n: 0, last: '', state: () => ok, play(k, auto) { if (!PIECES[k] || !sfxLevel()) return; try { if (auto && !ok) return; if (!auto && !ok) wait = { k, t: Date.now() }; fire(k, auto); } catch (e) {} } };
+  let lp = null; const loops = {};
+  const loopOn = (k) => { if (!sfxLevel()) return; const id = k + sfxLevel(); const a = loops[id] || (loops[id] = (() => { const x = new Audio(); x.loop = true; x.preload = 'auto'; x.src = wavUrl(renderLoop(k), SR, Math.min(0.9, 0.26 * LV[sfxLevel()])); return x; })()); loopOff(); lp = a; try { a.currentTime = 0; } catch (e) {} const p = a.play(); if (p) p.catch(() => {}); };
+  const loopOff = () => { if (!lp) return; try { lp.pause(); } catch (e) {} lp = null; };
+  const api = { n: 0, last: '', state: () => ok, loop: loopOn, stopLoop: loopOff, play(k, auto) { if (!PIECES[k] || !sfxLevel()) return; try { if (auto && !ok) return; if (!auto && !ok) wait = { k, t: Date.now() }; fire(k, auto); } catch (e) {} } };
   return api;
 }
 function deskSfx(getAC) {
@@ -88,7 +97,10 @@ function deskSfx(getAC) {
   const fire = (name) => { const b = bufs[name] || (bufs[name] = (() => { const d = renderPiece(name), x = ac.createBuffer(1, d.length, SR); x.getChannelData(0).set(d); return x; })()); const s = ac.createBufferSource(); s.buffer = b; s.playbackRate.value = /^(on|off)Dab/.test(name) ? 1 : 0.985 + Math.random() * 0.03; /* 매번 똑같지 않게 */ out.gain.value = 0.2 * LV[sfxLevel()]; s.connect(out); s.start(); api.n++; api.last = name; };
   const go = () => { if (!ac || ac.state !== 'running' || !wait) return; const w = wait; wait = null; if (Date.now() - w.t < 900) fire(w.k); };
   const wake = () => { if (!make()) return; if (!ac._w) { ac._w = 1; ac.addEventListener('statechange', go); } if (ac.state !== 'running') ac.resume().then(() => { go(); setTimeout(go, 60); }).catch(() => {}); else go(); };
-  const api = { n: 0, last: '', state: () => ac && ac.state,
+  let lsrc = null; const lbufs = {};
+  const loopOff = () => { if (!lsrc) return; try { lsrc.stop(); } catch (e) {} lsrc = null; };
+  const loopOn = (k) => { if (!sfxLevel() || !make()) return; loopOff(); const b = lbufs[k] || (lbufs[k] = (() => { const d = renderLoop(k), x = ac.createBuffer(1, d.length, SR); x.getChannelData(0).set(d); return x; })()); const s = ac.createBufferSource(); s.buffer = b; s.loop = true; out.gain.value = 0.2 * LV[sfxLevel()]; s.connect(out); if (ac.state !== 'running') ac.resume().catch(() => {}); s.start(); lsrc = s; };
+  const api = { n: 0, last: '', state: () => ac && ac.state, loop: loopOn, stopLoop: loopOff,
     play(name, auto) { if (!PIECES[name] || !sfxLevel()) return; try { /* auto = 누른 게 아니라 저절로 나는 소리: 허락 전이면 건너뜀 */
       if (auto && !(navigator.userActivation && navigator.userActivation.hasBeenActive)) return; if (!make()) return; if (ac.state === 'running') fire(name); else { wait = { k: name, t: Date.now() }; wake(); } } catch (e) {} } };
   return api;
