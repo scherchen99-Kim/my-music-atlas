@@ -1061,6 +1061,7 @@ function cdPlayPause() { const w = where(), zone = (now && (now.selected || now.
   playIdx(0, 0); }
 function cdButton(i) { const w = where(), n = album ? album.tracks.length : 0; if (!n && i !== 2) return;
   if (i === 1 && TCUE && deck === 'tape') { const c = TCUE, L = scanLen(c.idx); TCUE = null; cdStop = false; return playIdx(c.idx, L ? Math.max(0, Math.min(0.98, c.pos / L)) : 0); }   /* 테이프 감아 둔 자리부터 */
+  if (i === 1 && cdStop && deck === 'cd') { cdStop = false; return playIdx(0, 0); }   /* 형 12/18 'CD는 멈춤(STOP) 뒤 재생하면 1번 곡부터, 지금은 포즈랑 같음' */
   if (i === 1) return cdPlayPause();
   if (i === 2) { cdPause(); cdStop = true; hold = null; return; }
   cdStop = false;
