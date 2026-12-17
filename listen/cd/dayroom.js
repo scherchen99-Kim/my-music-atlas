@@ -40,7 +40,10 @@ export class DayRoom {
     if (day > 0 && this.key !== SUN) { this.key = SUN; const c0 = [0, 0.08, -0.04], eye = c0.map((v, i) => v + SD[i] * 1.2); this.lvp = G.mul(G.ortho(-0.85, 0.85, -0.85, 0.85, 0.2, 2.6), G.lookAt(eye, c0).m); }
     this.day = day; this.SUN = SUN; this.SD = SD; this.GB = st.sun || {}; this.on = day > 0 && !window.__shotBare; return day > 0 ? this.lvp : baseLvp; }
   /* 소품 (블렌더 radio/props.glb) — 처음 켤 때 한 번 읽음 */
+  /* 형 12/17 '라디오 옆 공간에 시계': 빨간 탁상 바늘 시계(clock3d.js), 실제 시각. o.clock = 라디오 오른쪽 몇 m */
+  clockM() { return G.chain(G.T(this.o.fx + this.o.clock, -0.004, this.F), G.Rz(-0.16)); }
   items(items, off) { if (!this.on) return; const gl = this.gl;
+    if (this.o.clock) { if (!this.ck) { this.ck = { c: null }; import('./clock3d.js?v=8').then(({ Clock3D }) => { this.ck.c = new Clock3D(gl); }).catch((e) => console.warn('clock', e)); } if (this.ck.c) this.ck.c.items(items, this.clockM(), off); }
     if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../radio/props.glb?v=20', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('props', e)); }
     if (this.props.g) for (const [mt, me] of this.props.g) { const cer = /Ceramic/.test(mt.name || ''); if (/Silver/.test(mt.name || '')) mt.metal = 1;   /* 형 12/14 '왜 플라스틱': 블렌더는 금속 1을 기본값이라 파일에 안 적음 → 읽을 때 0으로 되던 것 */ items.push([me, this.PM, cer ? mt.col.slice(0, 3).map((v) => v * 0.88) : mt.col.slice(0, 3), cer ? 0.30 : mt.rough, mt.metal, 0, off, mt.metal > 0.5 ? null : cer ? [1.0, 0.08] : [mt.rough < 0.3 ? 0.7 : 0, 0.4]]); } }   /* 도자기: 유약 한 겹(코팅 1) — 속은 살짝 무르게, 겉은 창·해가 또렷이 비침 (형 12/14) */
   clear() { const d = this.day; this.gl.clearColor(0.004 + 0.6 * d, 0.004 + 0.57 * d, 0.005 + 0.53 * d, 1); }
@@ -59,6 +62,8 @@ export class DayRoom {
       gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.uMode, 31); gl.uniform1f(u.uAmb, 0.5); gl.uniform1f(u.uRough, 0.5); gl.activeTexture(gl.TEXTURE12); gl.uniform1i(u.uJk, 12);
       for (const d of this.bk) { gl.bindTexture(gl.TEXTURE_2D, d.tex); gl.uniformMatrix4fv(u.uM, false, d.M); gl.uniform3fv(u.uCol, d.c); gl.uniform1f(u.uCoat, d.a); gl.bindVertexArray(d.vao); gl.drawArrays(gl.TRIANGLES, 0, d.n); }
       gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1i(u.uJk, 7); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); }
+    if (this.ck && this.ck.c && u.uJk) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.uMode, 31); gl.uniform1f(u.uAmb, 0.5); gl.uniform1f(u.uRough, 0.5); gl.activeTexture(gl.TEXTURE12); gl.uniform1i(u.uJk, 12); this.ck.c.drawInk(u, this.clockM());
+      gl.polygonOffset(0, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.uniform1i(u.uJk, 7); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); }   /* 시계 숫자판 인쇄 */
     gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, null); gl.activeTexture(gl.TEXTURE0); }
   end(progs) { if (this.day > 0) for (const q of progs) { this.gl.useProgram(q.p); if (q.u.uDay) this.gl.uniform4f(q.u.uDay, 0, 0, 0, 0); } }   /* 다른 기기로 가면 햇빛 끔 (같은 그리기 프로그램) */
 }

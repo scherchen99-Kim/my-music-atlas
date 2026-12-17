@@ -6,19 +6,19 @@ import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicK
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzA';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129Lstux';
+import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129ckbghijLstux';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20L';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p46L';
-import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k78Lstu';
+import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k78ckbghijLstu';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6Lstu';
 import { CdRenderer, CD } from './cd/render-cd.js?v=cs111Lstux';
 import { POPS } from './cd/poproom.js?v=41';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw76Lstux';
+import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw77kbghijLstux';
 import { Tuner, STATIONS, AP_F } from './radio/tuner.js?v=wh8';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d102sLstux';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t273pLstuxnopq';
-import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v94pLstuvwxy';
+import { DabRenderer, DAB } from './cd/render-digital.js?v=d103skbghijLstux';
+import { TvRenderer, TV } from './cd/render-tv.js?v=t273pcLstuxnopq';
+import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v94pcLstuvwxy';
 import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
