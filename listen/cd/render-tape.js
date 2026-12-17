@@ -19,7 +19,7 @@ export const TAPE = {
   BTN_X: [0.01164, 0.05031, 0.08899, 0.12766], BTN_Y: -0.040, BTN_W: 0.03468, /* 버튼 줄 양끝 = 카세트 문 양끝 (형 2026-11-29) */ BTN_HD: 0.009, BTN_Z: 0.122, // ◀◀ ▶❚❚ ■ ▶▶
   ANT: [0.128, 0.086], /* 뒤판 위에 박힘 (형 2026-11-29: 나무와 뒤판 사이 경계에 걸쳐 있던 것) */ ANT_TILT: [0.45, -1.2], ANT_SEG: [0.0032, 0.0028, 0.0024, 0.0020, 0.0016], ANT_L: 0.042, // 뒤판에 붙은 안테나 (형 2026-11-29: 뒤에서 눕혀 왼쪽 위로) · 밑동 x,z · 뒤로/왼쪽으로 기운 각 · 마디 반지름 · 마디 길이
   SLD: [0.0195, 0.145, -0.037], /* VOLUME 글자 왼쪽 정렬 자리 만큼 시작을 오른쪽으로 */ SLD_H: 0.0035, CAP_W: 0.013, CAP_H: 0.016, CAP_D: 0.007, // 볼륨 밀대 (형 2026-11-29: 노브 대신 좌우로) · 홈 x0,x1,z · 홈 높이 · 손잡이 폭·높이·튀어나온 길이
-  LBL_VOL: [-0.0057, -0.0410, 0.0190, -0.0330], /* 왼쪽 끝 = 표시등 왼쪽 끝 = 문 왼쪽 끝 (형 2026-11-29: 글자 정렬) */ LBL_PLAY: [0.0003, -0.0260, 0.0203, -0.0180], LBL_TOP: [-0.0060, -0.0578, 0.1470, -0.0502], LBL_DOOR: [0.0064, 0.0870, 0.1329, 0.0960], // STEREO CASSETTE: 문 위 띠, 창 왼쪽 끝에 맞춤 // 인쇄 글자 자리 (형 2026-11-29): VOLUME(밀대 왼쪽)·PLAY(표시등 오른쪽)·윗면 버튼 앞 REW·PLAY·STOP·FF — 앞판은 x0,z0,x1,z1 / 윗면은 x0,y0,x1,y1
+  LBL_VOL: [-0.0057, -0.0410, 0.0190, -0.0330], /* 왼쪽 끝 = 표시등 왼쪽 끝 = 문 왼쪽 끝 (형 2026-11-29: 글자 정렬) */ LBL_PLAY: [0.0003, -0.0260, 0.0203, -0.0180], LBL_TOP: [-0.0060, -0.0578, 0.1470, -0.0502], LBL_DOOR: [0.0064, 0.0870, 0.1329, 0.0960], LBL_PUSH: [0.0447, -0.0096, 0.0947, -0.0016], /* 형 12/18 '아래 PLAY 지우고 그 위에 PUSH, 누르라는 걸 모를 듯': 문 아래 띠 가운데 */ // STEREO CASSETTE: 문 위 띠, 창 왼쪽 끝에 맞춤 // 인쇄 글자 자리 (형 2026-11-29): VOLUME(밀대 왼쪽)·PLAY(표시등 오른쪽)·윗면 버튼 앞 REW·PLAY·STOP·FF — 앞판은 x0,z0,x1,z1 / 윗면은 x0,y0,x1,y1
   SCALE: [-0.0508, -0.0395], /* 홈 바로 아래 0.7mm (형 2026-11-29: 너무 떨어짐) */ // 볼륨 눈금·숫자를 찍은 띠 (z0, z1) — 밀대 아래 (형 2026-11-29)
   KNOB: [9, 9], KNOB_R: 0.03, KNOB_Z: 0.2, R: 0, D: [9, 9], DISC_Z: 0,
 };
@@ -240,7 +240,7 @@ export class TapeRenderer {
       led: m(G.box(-0.0057, FY - 0.0006, -0.024, -0.0017, FY, -0.020)),             // 재생 표시등 (문 아래 왼쪽)
       fknob: m(L([[0, 0], [0.0166, 0], [0.0159, T.FKNOB_D - 0.0013], [0.0146, T.FKNOB_D], [0, T.FKNOB_D]], 96)), // 깎은 알루미늄 원통 노브: 살짝 좁아지는 몸통 + 윗모서리 모따기 (형 2026-11-29 참고 사진)
       lblVol: m(frontQuad(T.LBL_VOL[0], T.LBL_VOL[1], T.LBL_VOL[2], T.LBL_VOL[3], FY - 0.00005)),
-      lblDoor: m(frontQuad(T.LBL_DOOR[0], T.LBL_DOOR[1], T.LBL_DOOR[2], T.LBL_DOOR[3], FY - 0.00005)),
+      lblDoor: m(frontQuad(T.LBL_DOOR[0], T.LBL_DOOR[1], T.LBL_DOOR[2], T.LBL_DOOR[3], FY - 0.00005)), lblPush: m(frontQuad(T.LBL_PUSH[0], T.LBL_PUSH[1], T.LBL_PUSH[2], T.LBL_PUSH[3], FY - 0.00005)),
       lblPlay: m(frontQuad(T.LBL_PLAY[0], T.LBL_PLAY[1], T.LBL_PLAY[2], T.LBL_PLAY[3], FY - 0.00005)),
       lblTop: m(flat(T.TOP + 0.0003, [T.LBL_TOP[0], T.LBL_TOP[1]], [T.LBL_TOP[2], T.LBL_TOP[1]], [T.LBL_TOP[2], T.LBL_TOP[3]], [T.LBL_TOP[0], T.LBL_TOP[1]], [T.LBL_TOP[2], T.LBL_TOP[3]], [T.LBL_TOP[0], T.LBL_TOP[3]])),
       scale: m(frontQuad(T.SLD[0], T.SCALE[0], T.SLD[1], T.SCALE[1], FY - 0.00005)),   // 앞판에 인쇄한 눈금
@@ -329,7 +329,7 @@ export class TapeRenderer {
           wire([[0.060, 0.050, 0.0845], [0.062, 0.048, 0.040], [0.064, 0.046, PZ1]]), wire([[0.066, 0.050, 0.0845], [0.068, 0.047, 0.040], [0.070, 0.044, PZ1]]), wire([[0.130, -0.0545, -0.037], [0.132, -0.040, PZ1 + 0.008], [0.134, -0.036, PZ1]]))),   /* 모터·안테나·볼륨 선 */
       });
     }
-    this.tex = { back: gl.createTexture(), art: gl.createTexture(), scale: gl.createTexture(), lblVol: gl.createTexture(), lblPlay: gl.createTexture(), lblTop: gl.createTexture(), lblDoor: gl.createTexture() };
+    this.tex = { back: gl.createTexture(), art: gl.createTexture(), scale: gl.createTexture(), lblVol: gl.createTexture(), lblPlay: gl.createTexture(), lblTop: gl.createTexture(), lblDoor: gl.createTexture(), lblPush: gl.createTexture() };
     { // 뒤판 인쇄 (형 2026-11-29: 참고 사진처럼 그럴싸한 가짜) — 뒤에서 볼 때 기준 (왼쪽 u=0)
       const IXa = T.X0 + T.WALL, IXb = T.X1 - T.WALL, IZa = T.BOTTOM + T.WALL, IZb = T.TOP - T.WALL, PPM = 10000, W = Math.round((IXb - IXa) * PPM), H = Math.round((IZb - IZa) * PPM);
       const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), U = (u) => u * W, Z = (z) => (IZb - z) * PPM, mm = PPM / 1000;
@@ -361,7 +361,7 @@ export class TapeRenderer {
         for (const [t, cx, al] of items) { x.textAlign = al || 'center'; x.fillText(t, (cx - r[0]) * PPM, H / 2); } this._upload(tex, c); };
       mk(this.tex.lblVol, T.LBL_VOL, [['VOLUME', T.LBL_VOL[0], 'left']]);
       mk(this.tex.lblPlay, T.LBL_PLAY, [['PLAY', T.LBL_PLAY[0], 'left']]);
-      mk(this.tex.lblDoor, T.LBL_DOOR, [['STEREO CASSETTE', T.LBL_DOOR[0], 'left']]);
+      mk(this.tex.lblDoor, T.LBL_DOOR, [['STEREO CASSETTE', T.LBL_DOOR[0], 'left']]); mk(this.tex.lblPush, T.LBL_PUSH, [['PUSH', (T.LBL_PUSH[0] + T.LBL_PUSH[2]) / 2, 'center']]);
       mk(this.tex.lblTop, T.LBL_TOP, [['REW', T.BTN_X[0]], ['PLAY', T.BTN_X[1]], ['STOP', T.BTN_X[2]], ['FF', T.BTN_X[3]]]);
     }
     { // 볼륨 눈금 (형 2026-11-29): 2마다 짧은 눈금, 10마다 긴 눈금, 아래에 0·20·…·100 — 손잡이 가운데가 가는 길과 같은 폭
@@ -540,7 +540,7 @@ export class TapeRenderer {
       [m.bPortRim, I, F.col.map((v) => v * 0.8), 0.6, 0, 0, off, amb], [m.bPortTube, I, [0.01, 0.01, 0.011], 0.9, 0, 0, off], [m.bPortHole, I, [0.004, 0.004, 0.004], 0.95, 0, 0, off], /* 앞판·문은 같은 도장 */
       [m.cavity, I, [0.010, 0.010, 0.011], 0.85, 0, 0, off], [m.deckLamp, I, [0.80, 0.26, 0.035], 0.6, 0, 0, [0.26, 0.075, 0.010]], ...(tapeIn ? [[m.shell, Cm, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face'] : []),
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, G.T(T.SLD[0] + T.CAP_W / 2 + Math.max(0, Math.min(1, st.vol == null ? 0.5 : st.vol)) * (T.SLD[1] - T.SLD[0] - T.CAP_W), 0, 0), F.key, 0.6, 0, 0, off, [0, 0.35]],
-      [m.led, I, [0.05, 0.015, 0.012], 0.3, 0, 0, st.playing ? [2.2, 0.25, 0.15] : off],
+      /* [m.led, ...] 재생 표시등도 PLAY 글자와 함께 뺌 (형 12/18) */
       ...m.keyN.flatMap((mk, k) => [[mk, P(k), F.key, 0.75, 0, 0, off, [0, 0.2]], [m.iconN[k], P(k), [0.42, 0.42, 0.42], 0.7, 0, 0, off]]),
     ];
     const CLR = st.finish === 'clear' /* SET 통일 중이면 listen.js가 이미 'grey'로 넘김 */, GLS = CLR ? [[m.sleeve, I], [m.slab, I], [m.door, D], [m.backP, I], [m.bBay, I], [m.bPortRim, I], [m.cavity, I], [m.iPart, I], ...(tapeIn ? [[m.cShell, Cm]] : [])] : null;   /* 투명: 이 판들은 유리로 따로 (그림자·불투명 그리기에서 뺌) */
@@ -619,7 +619,7 @@ export class TapeRenderer {
       gl.bindVertexArray(m.scale.vao); gl.drawArrays(gl.TRIANGLES, 0, m.scale.count);
       if (this._backCanvas) { this._upload(this.tex.back, this._backCanvas); this._backCanvas = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.activeTexture(gl.TEXTURE0); }
       gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform1i(u.uKind, 8); gl.uniform4f(u.uRect, T.X0 + T.WALL, T.BOTTOM + T.WALL, T.X1 - T.WALL, T.TOP - T.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count); gl.uniform1i(u.uKind, 6); /* 뒤판 인쇄 */
-      for (const [k, r] of [['lblVol', T.LBL_VOL], ['lblPlay', T.LBL_PLAY], ['lblDoor', T.LBL_DOOR]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniformMatrix4fv(u.uM, false, k === 'lblDoor' ? D : I); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
+      for (const [k, r] of [['lblVol', T.LBL_VOL], ['lblDoor', T.LBL_DOOR], ['lblPush', T.LBL_PUSH]]) { /* PLAY 글자 뺌 (형 12/18) — 되살리려면 ['lblPlay', T.LBL_PLAY] */ gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniformMatrix4fv(u.uM, false, k === 'lblDoor' || k === 'lblPush' ? D : I); gl.uniform4f(u.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
       gl.uniformMatrix4fv(u.uM, false, I); { const tdark = F.wood ? F.wood === 'walnut' : dark; gl.uniform1i(u.uKind, 7); gl.uniform3f(u.uBody, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02, tdark ? 0.8 : 0.02); gl.uniform1f(u.uGlow, tdark ? 0.85 : 0.88);
         gl.bindTexture(gl.TEXTURE_2D, this.tex.lblTop); gl.uniform4f(u.uRect, T.LBL_TOP[0], T.LBL_TOP[1], T.LBL_TOP[2], T.LBL_TOP[3]); gl.bindVertexArray(m.lblTop.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lblTop.count); } gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); }
     gl.disable(gl.BLEND);
