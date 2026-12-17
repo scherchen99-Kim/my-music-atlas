@@ -1004,6 +1004,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         else if (q.mat.name === 'Base silver') items.push([q.mesh, A, [0.30, 0.30, 0.32], 0.40, 1, 0, [0.006, 0.006, 0.0065], [0.2, 0.7]]);   /* 밤에는 은색도 어둡게 (형 12/12) */
         else if (q.mat.name === 'Base red') items.push([q.mesh, A, [0.17, 0.004, 0.008], 0.30, 0, 0, [0.008, 0.0003, 0.0005], [0.5, 0.8]]);
         else if (q.mat.name === 'Plate hole' && this._ampTk === 'r34') items.push([q.mesh, A, [0.02, 0.01, 0.006], 0.6, 0, 0, [0.42 * g, 0.075 * g, 0.005 * g], [0.2, 0.2]]);   /* 판의 작은 창: 속 히터 빛이 새어 나옴 (형 사진) */
+        else if (q.mat.name === 'Plate graphite' && this._ampTk === 'w300') items.push([q.mesh, A, [0.016, 0.016, 0.018], 0.55, 0, 29, [0.0012, 0.0012, 0.0013], [0.25, 0.6]]);   /* 형 12/17 '300B 1안 플레이트 검은색으로, 조명 때문에 잘 안 보여': 회색 판 → 무광 검정 */
         else if (/^(Plate graphite|Getter pan|Stem dark|Plate hole)$/.test(q.mat.name) && this._ampTk !== 'w300') items.push([q.mesh, A, [c[0], c[1], c[2]], q.mat.rough, 0, 29, [0.004, 0.004, 0.0045], [0.3, 0.7]]);
         else if (q.mat.name === 'Mica edge') items.push([q.mesh, A, [0.060, 0.050, 0.036], 0.6, 0, 29, [0.0015, 0.0012, 0.0008], [0.1, 0.4]]);   /* 운모 테두리: 흰 고리로 튀던 것 → 어두운 호박색 */
         else if (q.mat.name === 'Getter' && this._ampTk === 'w300') items.push([q.mesh, A, [0.20, 0.20, 0.21], 0.20, 1, 34, [0.0015, 0.0015, 0.0016], [0.4, 0.4]]);
