@@ -7,7 +7,7 @@ const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러
 import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzabcdeA';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129ckbghijqrstupLstux';
-import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20L';
+import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20Lb';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p46L';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k78ckbghijqrstuLstu';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w6Lstu';
@@ -790,6 +790,7 @@ function where() { // { idx, frac } of the playing track, or null
   if (idx < 0 || album.cont) idx = 0; /* 이어 듣기 앨범은 한 곡짜리 */
   if (SCAN) { const L = scanLen(SCAN.idx); return { idx: SCAN.idx, frac: L ? Math.min(1, SCAN.pos / L) : 0, pos: SCAN.pos, len: L }; }   /* 감는 동안: 화면 곡 번호·시간 = 감기는 자리 */
   let pos = Number(now.seek) || 0; const len = Number(now.length) || 0; if (now.state === 'playing') pos += (Date.now() - nowAt) / 1000;
+  if (TCUE) { if (deck !== 'tape' || now.state === 'playing') TCUE = null; else { const L = scanLen(TCUE.idx); return { idx: TCUE.idx, frac: L ? Math.min(1, TCUE.pos / L) : 0, pos: TCUE.pos, len: L }; } }
   if (SCANP) { const e = (Date.now() - SCANP.t) / 1000, tp = SCANP.pos + e; if (e > 6 || (idx === SCANP.idx && Math.abs(pos - tp) < 2.5)) SCANP = null; else { const L = scanLen(SCANP.idx); return { idx: SCANP.idx, frac: L ? Math.min(1, tp / L) : 0, pos: tp, len: L }; } }   /* 형 12/17 '감고 손 떼면 누른 시간(2:25)이 한 번 뜨고 4:35로 감': 플레이어가 새 자리를 알려 줄 때까지(최대 6초) 감은 자리를 그대로 보여 줌 */
   return { idx, frac: len ? Math.min(1, pos / len) : 0, pos, len };
 }
@@ -898,7 +899,7 @@ async function playIdx(idx, frac) { endSeen = 0; if (!rec || !album) return;
   devNote(); parked = false; power = true;
   hold = { idx, frac, until: Date.now() + 20000 }; // Roon이 실제로 그 위치를 알려 줄 때까지 바늘은 놓은 자리
   { const t = rec.tr[idx - (rec.off || 0)]; if (deck === 'lp' && t) hold.al = alphaForRadius(grooveRadius(rec.rec.rTab, t.theta0 + Math.max(0.5, frac * (t.theta1 - t.theta0)))); }   /* 붙잡는 자리 = 고른 곡·위치 (그때 바늘이 어디 있었든) */
-  const w = (() => { const sp = SCANP; SCANP = null; try { return where(); } finally { SCANP = sp; } })();   /* 형 12/17 '2번 곡까지 감았는데 1번이 나옴': 감은 자리 표시(SCANP)를 진짜 재생 곡으로 착각해 '같은 곡 안 이동'만 보냈음 → 진짜 재생 곡으로 판단 */
+  const w = (() => { const sp = SCANP, tc = TCUE; SCANP = null; TCUE = null; try { return where(); } finally { SCANP = sp; TCUE = tc; } })();   /* 형 12/17 '2번 곡까지 감았는데 1번이 나옴': 감은 자리 표시(SCANP)를 진짜 재생 곡으로 착각해 '같은 곡 안 이동'만 보냈음 → 진짜 재생 곡으로 판단 */
   if (PUB && !pubOk) { needNote(); return; }
   if (!DEMO && !AM) { const k = idx + '|' + Math.round(frac * 20) + '|' + (album.title || ''); if (lastPI && lastPI.k === k && Date.now() - lastPI.t < 5000) return; lastPI = { k, t: Date.now() }; }   /* 형 2026-12-09 '돌다가 제자리 소리 안 남': Roon이 늦어 같은 자리를 또 누르면 명령이 두 번 겹쳐 꼬였음 → 5초 안 같은 자리는 한 번만 */
   const fn = flipNext; flipNext = false;
@@ -1059,27 +1060,28 @@ function cdPlayPause() { const w = where(), zone = (now && (now.selected || now.
   if (w) { post('/rl/control', { action: 'play', zone }); now.state = 'playing'; nowAt = Date.now(); return; }
   playIdx(0, 0); }
 function cdButton(i) { const w = where(), n = album ? album.tracks.length : 0; if (!n && i !== 2) return;
+  if (i === 1 && TCUE && deck === 'tape') { const c = TCUE, L = scanLen(c.idx); TCUE = null; cdStop = false; return playIdx(c.idx, L ? Math.max(0, Math.min(0.98, c.pos / L)) : 0); }   /* 테이프 감아 둔 자리부터 */
   if (i === 1) return cdPlayPause();
   if (i === 2) { cdPause(); cdStop = true; hold = null; return; }
   cdStop = false;
   if (i === 0) { const k = !w ? 0 : (w.pos > 3 ? w.idx : Math.max(0, w.idx - 1)); return playIdx(k, 0); }
   if (i === 3) { const k = !w ? 0 : Math.min(n - 1, w.idx + 1); return playIdx(k, 0); } }
 /* 형 12/17 '실제에 가깝게': CD ◀◀▶▶ = 짧게 누르면 앞뒤 곡, 길게 누르면 누르는 동안 빠르게 감기 · TAPE = 곡 건너뛰기 없이 빠르게 감기만(짧게 톡 = 10초) · 감는 동안 화면·시간은 감기는 자리, 손 떼면 그 자리부터 재생 */
-var SCAN = null, SCANP = null; const SCANSFX = false;   /* 형 12/18 '둘 다 소리는 빼자': 감기 효과음 끔 — 다시 켜려면 true (소리는 sfx.js renderLoop) */ window.__scan = () => SCAN;
+var SCAN = null, SCANP = null, TCUE = null;   /* TCUE = 테이프를 감아 둔 자리(재생 단추 누르면 거기부터) */ const SCANSFX = false;   /* 형 12/18 '둘 다 소리는 빼자': 감기 효과음 끔 — 다시 켜려면 true (소리는 sfx.js renderLoop) */ window.__scan = () => SCAN;
 const scanLen = (i) => { const t = album && album.tracks[i]; return (t && Number(t.d || t.secs)) || 0; };
-function scanHold(dir, tape, onTap, pi) { const w0 = where(); if (!w0 || !scanLen(w0.idx)) { onTap(); return; }   /* 재생 중인 곡이 없거나 길이를 모르면 예전처럼 */
+function scanHold(dir, tape, onTap, pi) { let w0 = where(); if (!w0 && tape && album && album.tracks.length) w0 = { idx: 0, pos: 0 }; if (!w0 || !scanLen(w0.idx)) { if (!tape) onTap(); return; }   /* 형 12/18 '테이프는 재생 단추를 눌러야만 소리': 테이프는 감기만, 저절로 재생 안 함 */   /* 재생 중인 곡이 없거나 길이를 모르면 예전처럼 */
   try { clearTimeout(holdT); holdT = 0; } catch (x) {}   /* 아이폰 꾸욱 창이 같이 뜨지 않게 */
   const n = album.tracks.length, T0 = Date.now(); let tm = 0, done = false; cdPress = { i: pi, until: Infinity };
   const tick = () => { if (!SCAN) return; const t = Date.now(), dt = (t - SCAN.t) / 1000, el = (t - SCAN.t0) / 1000; SCAN.t = t; if (!SCAN.mute && el > 0.3) { SCAN.mute = true; cdPause(); }   /* 형 12/17 '이동 중엔 소리를 끊자': 감는 동안 음악은 잠깐 멈춤, 손 떼면 그 자리부터 */ SCAN.pos += dir * (tape ? (el < 1.5 ? 15 : 40) : (el < 2 ? 8 : 25)) * dt;   /* 감는 빠르기: CD 8배 → 2초 뒤 25배, TAPE 15배 → 40배 */
     if (SCAN.pos >= scanLen(SCAN.idx)) { if (SCAN.idx < n - 1) { SCAN.idx++; SCAN.pos = 0; } else SCAN.pos = Math.max(0, scanLen(SCAN.idx) - 1); }
     if (SCAN.pos < 0) { if (SCAN.idx > 0) { SCAN.idx--; SCAN.pos = Math.max(0, scanLen(SCAN.idx) - 1); } else SCAN.pos = 0; }
     tm = setTimeout(tick, 50); };
-  const go = () => { const w = where() || w0; SCAN = { dir, tape, idx: w.idx, pos: w.pos, t: Date.now(), t0: Date.now() }; if (SCANSFX) try { sfx.loop(tape ? 'tape' : 'cd'); } catch (x) {} tick(); };   /* 감는 동안 효과음 (CD 치르르 · TAPE 위이잉) */
+  const go = () => { const w = where() || w0; SCAN = { dir, tape, idx: w.idx, pos: w.pos, t: Date.now(), t0: Date.now() }; if (tape) { SCAN.mute = true; cdPause(); cdStop = false; } if (SCANSFX) try { sfx.loop(tape ? 'tape' : 'cd'); } catch (x) {} tick(); };   /* 감는 동안 효과음 (CD 치르르 · TAPE 위이잉) */
   const hT = tape ? (go(), 0) : setTimeout(go, 450);
   const end = () => { if (done) return; done = true; clearTimeout(hT); clearTimeout(tm); try { sfx.stopLoop(); } catch (x) {} cdPress = { i: -1, until: 0 }; removeEventListener('pointerup', end, true); removeEventListener('pointercancel', end, true);
     if (!SCAN) { onTap(); return; }   /* CD 짧게 = 앞뒤 곡 */
     const s = SCAN; SCAN = null; SCANP = { idx: s.idx, pos: 0, t: Date.now() }; if (s.tape && Date.now() - T0 < 350) { s.pos = Math.max(0, Math.min(scanLen(s.idx) - 1, s.pos + dir * 10)); }
-    const d = scanLen(s.idx), f = d ? Math.max(0, Math.min(0.98, s.pos / d)) : 0; SCANP = { idx: s.idx, pos: f * d, t: Date.now() }; playIdx(s.idx, f); };
+    const d = scanLen(s.idx), f = d ? Math.max(0, Math.min(0.98, s.pos / d)) : 0; if (s.tape) { SCANP = null; TCUE = { idx: s.idx, pos: f * d }; return; }   /* 테이프: 감은 자리에 멈춰 있다가 ▶ 누르면 거기부터 */ SCANP = { idx: s.idx, pos: f * d, t: Date.now() }; playIdx(s.idx, f); };
   addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true); }
 const knobAng = (p) => Math.atan2(p[1] - CD.KNOB[1], p[0] - CD.KNOB[0]);
 /* CD 3 옆면 볼륨 단추 (형 2026-12-07 '누르는 동안 주욱, 너무 급하지 않게'): 누르면 한 걸음, 0.35초 뒤부터 0.09초마다 1%씩 — 끝에서 끝까지 약 9초 */

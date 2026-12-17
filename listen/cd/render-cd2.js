@@ -48,7 +48,7 @@ export class Cd2Renderer {
     this.base = base; this.cd1 = cd1; this.popR = new PopRoom(base.gl, T.FLOOR, { fx: T.X1, fy: T.Y1 });   /* 형 12/16 CD 2·3도 컬러 방 */ const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe, FY = this.FY = T.Y0 + T.INSET, TP = T.TOP;
     const [l0, m0, l1, m1] = T.LID, H = T.TOP - T.PLT, GAP = 0.0012, RR = 0.010; /* 윗면은 몸체 안에 바로 (형 2026-12-01: 따로 층 말고) */
     const foot = L([[0, T.FLOOR], [0.020, T.FLOOR], [0.022, T.FLOOR + 0.002], [0.022, T.BOTTOM + 0.001], [0, T.BOTTOM + 0.001]], 32);
-    const btn = L([[0, 0], [0.0065, 0], [0.0065, 0.0035], [0.0058, 0.0042], [0, 0.0042]], 40);
+    const btn = L([[0, 0], [0.00715, 0], [0.00715, 0.0035], [0.00638, 0.0042], [0, 0.0042]], 40);   /* 형 12/18 '버튼 10% 키워' (지름 13→14.3mm) */
     this.m = {
       floor: m(G.box(-60, -60, T.FLOOR - 0.02, 60, 60, T.FLOOR)),
       feet: m(G.merge(...[[T.X0 + 0.04, T.Y0 + 0.04], [T.X1 - 0.04, T.Y0 + 0.04], [T.X0 + 0.04, T.Y1 - 0.04], [T.X1 - 0.04, T.Y1 - 0.04]].map(([x, y]) => [foot, [x, y, 0]]))),
@@ -124,7 +124,7 @@ export class Cd2Renderer {
     { const PPM = 6000, P = T.PRINT, c = document.createElement('canvas'); c.width = Math.round((P[2] - P[0]) * PPM); c.height = Math.round((P[3] - P[1]) * PPM); const x = c.getContext('2d');
       const at = (wx, wz) => [(wx - P[0]) * PPM, (P[3] - wz) * PPM], t = (s, wx, wz, mm, w = 600) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; const [px, py] = at(wx, wz); x.fillText(s, px, py); };
       x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '6px'; } catch (e) {}
-      [['prev', T.BTN[0][0], 3.0], ['pp', T.BTN[1][0], 3.0], ['stop', T.BTN[2][0], 2.6], ['next', T.BTN[3][0], 3.0]].forEach(([k, bx, mm]) => { const [px, py] = at(bx, T.BTN[0][1] - 0.0135); drawIcon(x, k, px, py, mm * 0.001 * PPM); });
+      [['prev', T.BTN[0][0], 3.75], ['pp', T.BTN[1][0], 3.75], ['stop', T.BTN[2][0], 3.25], ['next', T.BTN[3][0], 3.75]] /* 형 12/18 '아이콘 25% 키워' */.forEach(([k, bx, mm]) => { const [px, py] = at(bx, T.BTN[0][1] - 0.0135); drawIcon(x, k, px, py, mm * 0.001 * PPM); });
       t('VOLUME', T.KNOB[0], T.KNOB[1] + T.KNOB_R + 0.008, 2.6); t('INPUT', T.SEL[0], T.SEL[1] + T.SEL_R + 0.014, 2.6);
       [['CD', -0.75], ['LINE', -0.25], ['AUX', 0.25], ['PHONO', 0.75]].forEach(([tt, a]) => t(tt, T.SEL[0] + Math.sin(a) * (T.SEL_R + 0.007), T.SEL[1] + Math.cos(a) * (T.SEL_R + 0.007), 1.9, 500));
       t('PHONES', T.JACK[0], T.JACK[1] - 0.010, 2.0); t('POWER', T.PWR[0], T.PWR[1] + 0.0215, 2.2);
