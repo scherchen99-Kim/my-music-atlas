@@ -96,7 +96,7 @@ const D = {
   'Architect lamp': ['관절 스탠드', 'アームライト', '摇臂台灯', 'Lámpara de brazo'],
   'Glass globe': ['유리 공 조명', 'ガラス球ランプ', '玻璃球灯', 'Globo de cristal'],
   'Piano shade': ['피아노 건반 갓', 'ピアノ鍵盤シェード', '钢琴键灯罩', 'Pantalla de piano'],
-  'Treble clef': ['높은음자리표', 'ト音記号', '高音谱号', 'Clave de sol'],
+  'Treble clef': ['높은음자리표', 'ト音記号', '高音谱号', 'Clave de sol'],   'Vacuum tube': ['진공관', '真空管', '真空管', 'Válvula'],
   '300B, black base': ['300B 검정 밑동', '300B 黒ベース', '300B 黑色管座', '300B, base negra'],
   '300B mesh plate, white base': ['300B 그물판, 흰 밑동', '300B メッシュプレート、白ベース', '300B 网屏，白色管座', '300B placa de malla, base blanca'],
   'EL34, red base': ['EL34 빨간 밑동', 'EL34 赤ベース', 'EL34 红色管座', 'EL34, base roja'],

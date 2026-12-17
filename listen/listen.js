@@ -4,7 +4,7 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=58'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqaA';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzA';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129ckbghijqrstuLstux';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20L';
@@ -23,7 +23,7 @@ import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './settings.js?v=69'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=135bcdefghijkl'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=135bcdefghijklmno'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -2182,8 +2182,8 @@ function ampMood(on) { const t = performance.now(), dt = ampDT ? Math.min(0.1, (
 let lampOn = (() => { try { return localStorage.getItem('apLamp') !== '0'; } catch (e) { return true; } })(), lampV = lampOn ? 1 : 0;   /* 형 12/12 '스탠드 위 버튼으로 켜고 끄기' */
 let lampG = 0;
 /* 스탠드 모양 (형 12/12 '선택할 수 있게 4종 + 우리 로고'): 이름 · 단추 그림 */
-const LAMPT = { /* 형 12/13 '갓조명을 맨 앞으로' */ desk: ['Desk lamp', '<path d="M5 20.5h7M8.500 20.500V11q0-5 4-6.500"/><path d="M11.500 5.500l3-2 5.500 7-8 3.500z"/>'], arch: ['Architect lamp', '<path d="M3.500 21h7M7 21l3-8.500 6-3.500"/><path d="M14.500 9l4-4.500 3 4-4.500 2.500z"/><circle cx="10" cy="12.500" r="1.200"/>'], wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8 20h8"/>'], globe: ['Glass globe', '<circle cx="12" cy="9" r="6"/><path d="M9.500 15L8 21h8l-1.500-6"/>'], shade: ['Piano shade', '<path d="M9.500 3h5L19 14q-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0z"/><path d="M12 3v6M10.500 3L8.500 9M13.500 3l2 6M12 15.500V21M8.500 21h7"/>'], clef: ['Treble clef', '<path d="M11 14.500q2.500.5 2.500-1.500 0-2-2.500-2-3.500 0-3.500 3t4 3q5 0 5-3.500 0-2-3-5.500-3-3.500-1-5 2-1 1.500 2-1 3-1 5V20.500"/><path d="M9 21h7"/>'], logo: ['Analog Play neon', '<circle cx="7" cy="11" r="4.500"/><path d="M6 9.300l2.800 1.700L6 12.700z"/><path d="M14 8.500h7.500M14 13.500h5.500M4 20h16M8 16v4M17 14v6"/>'] };
-let lampT = (() => { try { const v = localStorage.getItem('apLampT'); return v === 'halo' ? 'logo' : LAMPT[v] ? v : 'wood'; } catch (e) { return 'wood'; } })();
+const LAMPT = { /* 형 12/13 '갓조명을 맨 앞으로' */ desk: ['Desk lamp', '<path d="M5 20.5h7M8.500 20.500V11q0-5 4-6.500"/><path d="M11.500 5.500l3-2 5.500 7-8 3.500z"/>'], arch: ['Architect lamp', '<path d="M3.500 21h7M7 21l3-8.500 6-3.500"/><path d="M14.500 9l4-4.500 3 4-4.500 2.500z"/><circle cx="10" cy="12.500" r="1.200"/>'], wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8 20h8"/>'], globe: ['Glass globe', '<circle cx="12" cy="9" r="6"/><path d="M9.500 15L8 21h8l-1.500-6"/>'], shade: ['Piano shade', '<path d="M9.500 3h5L19 14q-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0z"/><path d="M12 3v6M10.500 3L8.500 9M13.500 3l2 6M12 15.500V21M8.500 21h7"/>'], clef: ['Treble clef', '<path d="M11 14.500q2.500.5 2.500-1.500 0-2-2.500-2-3.500 0-3.500 3t4 3q5 0 5-3.500 0-2-3-5.500-3-3.500-1-5 2-1 1.500 2-1 3-1 5V20.500"/><path d="M9 21h7"/>'], logo: ['Analog Play neon', '<circle cx="7" cy="11" r="4.500"/><path d="M6 9.300l2.800 1.700L6 12.700z"/><path d="M14 8.500h7.500M14 13.500h5.500M4 20h16M8 16v4M17 14v6"/>'] /* 형 12/17 로고 다음 */ };
+let lampT = (() => { try { const v = localStorage.getItem('apLampT'); return v === 'halo' ? 'logo' :  LAMPT[v] ? v : 'wood'; } catch (e) { return 'wood'; } })();
 /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸는 것도 튜닝에 — 기본은 주황, 흰색, 스마트 조명 = 아이폰 메인 색'): 메인 색과 같은 이름·순서, 빛이 없는 검정만 뺌
    l 주변에 비치는 빛 · b 전구 · s 갓 천 · e 갓이 빛나는 색 */
 const LAMPC = { orange: { w: [1], l: [1.0, 0.42, 0.10], b: [2.6, 1.4, 0.45], s: [0.16, 0.07, 0.025], e: [0.42, 0.12, 0.012] }, white: { w: [1], l: [0.84, 0.76, 0.66], b: [2.6, 2.4, 2.1], s: [0.15, 0.14, 0.125], e: [0.50, 0.455, 0.385] },
