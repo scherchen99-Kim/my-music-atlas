@@ -4,7 +4,7 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=61'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzabcA';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzabcdA';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129ckbghijqrstuLstux';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs20L';
@@ -994,9 +994,9 @@ for (const ev of ['wheel', 'touchmove']) $('list').addEventListener(ev, () => { 
 
 // START/STOP 버튼 자리 (vinyl render.js buttons 첫 상자, 윗면 높이)
 const cpHit = (x, y, cx, r) => { const fy = CPF.y - 0.004, p = renderer.pickFront && renderer.pickFront(x, y, fy); if (p && Math.hypot(p[0] - cx, p[1] - CPF.z) < r) return true; const c = cdToScreen([cx, fy, CPF.z]), e = cdToScreen([cx + r, fy, CPF.z]); return !!(c && e) && Math.hypot(x - c[0], y - c[1]) < Math.max(20, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.3); }; /* LP 4 앞면 가운데 단추·노브: 손가락 크기만큼 넉넉히 (형 2026-12-09) */
-const onStart = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[1], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.102 && p[0] - bxo() < -0.076 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.0915 && p[0] - bxo() < -0.0565 && p[1] - byo() > -0.1775 && p[1] - byo() < -0.1585); /* 가운데 = 잠시 멈춤 (형 12/17 LP 1·DJ 버튼 커짐) */ };
+const onStart = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[1], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.102 && p[0] - bxo() < -0.076 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.0975 && p[0] - bxo() < -0.0685 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159); /* 가운데 = 잠시 멈춤 (형 12/17 LP 1·DJ 버튼 커짐) */ };
 // 곡 시작 버튼 (형 2026-11-29): 언제 누르든 바늘이 첫 곡 시작점으로 가서 재생
-const onCue = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[0], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.130 && p[0] - bxo() < -0.104 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.1295 && p[0] - bxo() < -0.0945 && p[1] - byo() > -0.1775 && p[1] - byo() < -0.1585); /* 왼쪽 = 곡 시작 */ };
+const onCue = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[0], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.130 && p[0] - bxo() < -0.104 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.1295 && p[0] - bxo() < -0.0995 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159); /* 왼쪽 = 곡 시작 */ };
 const needleOn = () => !parked && (!!cue || !!hold || !!where());
 function cueButton() {
   if (!rec || !rec.tr[0]) return;
@@ -1005,7 +1005,7 @@ function cueButton() {
   cueTo(grooveRadius(rec.rec.rTab, rec.tr[0].theta0 + 0.5), rec.off || 0);
 }
 // 셋째 버튼 = 멈춤 (형 2026-11-28): 누르면 소리 멈추고 바늘이 거치대로, 돌아가는 동안 빨간불
-const onStopBtn = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[2], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.074 && p[0] - bxo() < -0.048 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.0535 && p[0] - bxo() < -0.0185 && p[1] - byo() > -0.1775 && p[1] - byo() < -0.1585); /* 오른쪽 = 멈춤 */ };
+const onStopBtn = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[2], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.074 && p[0] - bxo() < -0.048 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.0655 && p[0] - bxo() < -0.0365 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159); /* 오른쪽 = 멈춤 */ };
 let stopUntil = 0;
 function stopButton() { if (cue && cue.raf) cancelAnimationFrame(cue.raf); cue = null; liftNeedle(); playAt(1); stopUntil = Date.now() + 700; }
 // 오른쪽 슬라이더 = 볼륨 (형 2026-11-28, 원래는 피치): 뒤로 밀면 크게, 앞으로 당기면 작게 · Roon에서 바꾸면 손잡이도 따라옴
@@ -2984,7 +2984,7 @@ window.__dbgTuner = () => tuner && ({ on: tuner.on, ac: tuner.ac && tuner.ac.sta
 /* 형 12/16 첫 방문 튜토리얼(tut.js)이 읽는 상태·위치 — 아이폰 기준 */
 window.__apTut = {
   st: () => ({ deck, model, mono: monoK, playing: !!(now && now.state === 'playing'), parked, drag: drag ? drag.type : '' }),
-  btn: (k) => { if (deck !== 'lp' || model === 'compact') return null; const v = model === 'vintage', x = bxo() + (k === 'play' ? (v ? -0.117 : -0.112) : k === 'pause' ? (v ? -0.089 : -0.074) : (v ? -0.061 : -0.036)); return cdToScreen([x, byo() - 0.168, btnZ()]); },
+  btn: (k) => { if (deck !== 'lp' || model === 'compact') return null; const v = model === 'vintage', x = bxo() + (k === 'play' ? (v ? -0.117 : -0.115) : k === 'pause' ? (v ? -0.089 : -0.083) : (v ? -0.061 : -0.051)); return cdToScreen([x, byo() - 0.168, btnZ()]); },
   deckBox: () => { const q = [[-0.25, -0.2], [0.25, -0.2], [0.25, 0.2], [-0.25, 0.2]].map((p) => cdToScreen([p[0], p[1], 0])).filter(Boolean); if (q.length < 4) return null; const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; },
   bodyPt: () => { let best = null; for (let y = 110; y < innerHeight - 120; y += 10) for (let x = 40; x < innerWidth - 40; x += 10) { const p = renderer.pick(x, y, 0); if (!p || Math.abs(p[0]) > 0.21 || Math.abs(p[1]) > 0.165 || Math.hypot(p[0], p[1]) < R_DISC + 0.03) continue; if (onStart(x, y) || onCue(x, y) || onStopBtn(x, y) || (volInfo() && onFader(x, y))) continue; if (p[1] > -0.02) continue; /* 앞쪽 절반만 (뒤엔 톤암 무게추) */ const pa = renderer.pick(x, y, 0.018), ad = pa ? renderer.armDistance(pa, S.al) : 1; if (ad < 0.06) continue; const s = -Math.hypot(p[0] - 0.15, p[1] + 0.12); /* 앞 오른쪽 빈 몸체에 가장 가까운 곳 (단추·노브와 멀리) */ if (!best || s > best[2]) best = [x, y, s]; } return best; },
   labelPt: () => { if (deck !== 'lp') return null; const c = cdToScreen([0, 0, 0]), e = cdToScreen([R_LABEL * 0.8, 0, 0]); return c && e ? [c[0], c[1], Math.hypot(e[0] - c[0], e[1] - c[1])] : null; },
