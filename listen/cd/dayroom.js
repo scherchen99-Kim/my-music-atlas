@@ -38,7 +38,7 @@ export class DayRoom {
   /* 매 장면 처음: 햇살 세기·방향, 그림자 지도 */
   begin(st, baseLvp) { const day = Math.max(0, Math.min(1, st.day || 0)), SUN = SUNS[(st.sun && st.sun.t) || 'noon'] || SUNS.noon, l = Math.hypot(...SUN.d), SD = SUN.d.map((x) => x / l);
     if (day > 0 && this.key !== SUN) { this.key = SUN; const c0 = [0, 0.08, -0.04], eye = c0.map((v, i) => v + SD[i] * 1.2); this.lvp = G.mul(G.ortho(-0.85, 0.85, -0.85, 0.85, 0.2, 2.6), G.lookAt(eye, c0).m); }
-    this.day = day; this.SUN = SUN; this.SD = SD; this.GB = st.sun || {}; this.on = day > 0 && !window.__shotBare; return day > 0 ? this.lvp : baseLvp; }
+    this.day = day; this.SUN = SUN; this.SD = SD; this.GB = st.sun || {}; this.on = day > 0 && !window.__shotBare && st.room !== false; /* 형 12/18 아이폰 세로: 햇살 조명만 (방·소품 없이) */ return day > 0 ? this.lvp : baseLvp; }
   /* 소품 (블렌더 radio/props.glb) — 처음 켤 때 한 번 읽음 */
   /* 형 12/17 '라디오 옆 공간에 시계': 빨간 탁상 바늘 시계(clock3d.js), 실제 시각. o.clock = 라디오 오른쪽 몇 m */
   clockM() { return G.chain(G.T(this.o.fx + this.o.clock, -0.004, this.F), G.Rz(-0.16)); }
