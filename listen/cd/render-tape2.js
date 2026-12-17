@@ -11,7 +11,7 @@ export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,
   WOOD: 0.012, INSET: 0.004,                                                 // 원목 두께 · 앞판이 나무 앞 끝보다 들어간 깊이
   BAY: [-0.128, -0.036, -0.010, 0.0545], /* 윗선 = 미터 홈 윗선 (형 2026-12-02) */                                     // 테이프 칸 (x0, z0, x1, z1)
-  KEY: { x0: -0.1275, w: 0.0175, gap: 0.0025, z0: -0.054, z1: -0.040, d: 0.014 },   // 누름쇠 6개: REC · REW · PLAY · FF · PAUSE · STOP
+  KEY: { x0: -0.1275, w: 0.0215, gap: 0.0025, /* 형 12/18 'PAUSE 빼고 5개로': 같은 폭에 5개 (17.5→21.5mm) */ z0: -0.054, z1: -0.040, d: 0.014 },   // 누름쇠 6개: REC · REW · PLAY · FF · PAUSE · STOP
   CAS_W: 0.100, CAS_C: [-0.069, 0.017],                                     // 카세트 실제 크기(10cm) · 가운데
   PWR: [-0.158, 0.004], PHONES: [-0.158, -0.034], /* 앞판 끝과 테이프 칸 사이 가운데 (형 2026-12-02) */
   CNT: [0.006, 0.040, 0.040, 0.052],                                        // 카운터 창
@@ -40,7 +40,7 @@ function keyIcon(k, FY) { const tri = [], T3 = (a, b, c) => tri.push(a, b, c), b
   else if (k === 4) { box(-s * 0.85, -s, -s * 0.3, s); box(s * 0.3, -s, s * 0.85, s); } else box(-s * 0.85, -s * 0.85, s * 0.85, s * 0.85);
   const yc = FY - 0.016, sl = 0.17, nz = 1 / Math.hypot(1, sl), ny = -sl * nz, v = [];
   for (const [x, u] of tri) { const y = yc + u, z = -0.0510 + sl * (y - (FY - 0.0114)) + 0.00018; v.push(x, y, z, 0, ny, nz); } return new Float32Array(v); }
-const keyX = (i) => T.KEY.x0 + i * (T.KEY.w + T.KEY.gap) + T.KEY.w / 2;
+const keyX = (i) => T.KEY.x0 + (i === 5 ? 4 : i) * (T.KEY.w + T.KEY.gap) + T.KEY.w / 2;   /* 4번(PAUSE)은 없음, STOP이 그 자리 */
 
 /* 스피커 출력 (형 12/12): 뒤에서 볼 때 왼쪽부터 R+ R- L+ L- */
 const SPKZ = -0.012, SPK = { r: [[0.150, SPKZ], [0.125, SPKZ]], l: [[0.095, SPKZ], [0.070, SPKZ]] };
@@ -138,7 +138,7 @@ export class Tape2Renderer {
     { // 받침 아래 띠: REC ◀◀ ▶ ▶▶ ❚❚ ■ (참고 사진처럼 글자 + 기호)
       const PPM = 8000, w = T.BAY[2] - T.BAY[0] - 0.003, h = 0.0145, c = document.createElement('canvas'); c.width = Math.round(w * PPM); c.height = Math.round(h * PPM); const x = c.getContext('2d');
       x.textAlign = 'center'; x.textBaseline = 'middle'; try { x.letterSpacing = '1px'; } catch (e) {}
-      ['EJECT', 'REWIND', 'PLAY', 'FF', 'PAUSE', 'STOP'].forEach((a, i) => { const cx = (keyX(i) - (T.BAY[0] + 0.0015)) * PPM; x.fillStyle = '#fff'; font(x, 2.4, 600, PPM); x.fillText(a, cx, h * 0.5 * PPM); });   /* 기기엔 글자만 (기호는 건반에) */
+      ['EJECT', 'REWIND', 'PLAY', 'FF', 'PAUSE', 'STOP'].forEach((a, i) => { if (i === 4) return; const cx = (keyX(i) - (T.BAY[0] + 0.0015)) * PPM; x.fillStyle = '#fff'; font(x, 2.4, 600, PPM); x.fillText(a, cx, h * 0.5 * PPM); });   /* 기기엔 글자만 (기호는 건반에) */
       this._keyCanvas = c; }
     { // 뒷면 인쇄 (뒤에서 볼 때 왼쪽 = +x)
       const PPM = 7000, x0 = PX1, x1 = PX0, z0 = T.BOTTOM + 0.004, z1 = PZ1, c = document.createElement('canvas'); c.width = Math.round((x0 - x1) * PPM); c.height = Math.round((z1 - z0) * PPM); const x = c.getContext('2d');
@@ -234,8 +234,8 @@ export class Tape2Renderer {
       [m.holder, D, ...PNL, [0.5, 1.6]], [m.holderBack, D, [0.02, 0.02, 0.022], 0.7, 0, 0, off],
       [t1.m.deckLamp, MMS, [0.80, 0.26, 0.035], 0.6, 0, 0, [0.26, 0.075, 0.010]], /* 카세트 창 뒤 기계의 주황 판: 테이프 남은 양이 잘 보이게 (형 2026-12-02: 회색이라 안 보임) */
       ...(tapeIn ? [[t1.m.shell, CmS, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face'] : []),
-      ...[0, 1, 2, 3, 4, 5].map((i) => [m.keyIcon[i], G.chain(G.T(keyX(i), 0, 0), P(i)), black ? [0.7, 0.7, 0.7] : [0.02, 0.02, 0.022], 0.6, 0, 0, off]),
-      ...[0, 1, 2, 3, 4, 5].map((i) => [m.key, G.chain(G.T(keyX(i), 0, 0), P(i)), ALU, 0.4, black ? 0.3 : 0.55, 6, ALU.map((v) => v * 0.05), [0.5, 1.4]]),
+      ...[0, 1, 2, 3, 5].map((i) => [m.keyIcon[i], G.chain(G.T(keyX(i), 0, 0), P(i)), black ? [0.7, 0.7, 0.7] : [0.02, 0.02, 0.022], 0.6, 0, 0, off]),
+      ...[0, 1, 2, 3, 5].map((i) => [m.key, G.chain(G.T(keyX(i), 0, 0), P(i)), ALU, 0.4, black ? 0.3 : 0.55, 6, ALU.map((v) => v * 0.05), [0.5, 1.4]]),
       [m.lever, pwrM, KN, 0.3, 0.7, 1, off, [0.4, 1.5]], [m.toggle, togM(0, !!st.nr), KN, 0.3, 0.7, 1, off], [m.toggle, togM(1, !!st.inp), KN, 0.3, 0.7, 1, off],
       [m.sel, selM, KN, 0.3, 0.7, 1, off, [0.4, 1.5]], [m.selDot, selM, [0.05, 0.05, 0.05], 0.5, 0, 0, off],
       [m.knobSkirt, knobM, KN, 0.5, 0.45, 1, off, [0.4, 1.5]], [m.knob, knobM, KN, 0.5, 0.45, 1, off, [0.4, 1.5]], [m.knobDot, knobM, [0.9, 0.78, 0.55], 0.6, 0, 0, [0.55 * lit, 0.42 * lit, 0.2 * lit]], /* 형 2026-12-06: 볼륨 손잡이는 번쩍임 줄이고(덜 반짝·덜 금속), 표시점은 은은한 불빛 — 꺼지면 불도 꺼짐 */
