@@ -130,7 +130,15 @@ if (Q.get('am') === '1') {
     m.addEventListener('playbackStateDidChange', () => { const s = m.playbackState; if (!want || ![P.ended, P.completed, P.stopped].includes(s)) return;
       const id = curId(); if (id !== lastId) return;   /* 다른 곡 시간으로 판단하지 않음 */
       if (s === P.stopped && (!lastD || lastT < lastD - 2.5)) return;   /* 곡 중간 정지는 끝난 게 아님 */
-      adv(m.nowPlayingItemIndex, id); }); };
+      adv(m.nowPlayingItemIndex, id); });
+    /* 형 12/17 '이 자리에서 계속 멈춰 있고 LP 판은 계속 돎' (Apple Music, 10:13/10:32): 곡이 불러오는 중(waiting·stalled·loading)에 걸리면 우리는 '재생 중'으로 보고 시간은 그대로 → 5초 넘게 시간이 안 가면 다시 재생, 10초 넘으면 끝 무렵이면 다음 곡·아니면 그 자리 다시 이어 붙임, 그동안은 '멈춤'으로 보여 판도 멈춤 */
+    let stT = -1, stAt = 0, stTry = 0; setInterval(() => { const s = m.playbackState, t = m.currentPlaybackTime || 0, d = m.currentPlaybackDuration || 0;
+      if (!want || pending || s === P.paused || !m.nowPlayingItem) { stT = -1; stAt = 0; stTry = 0; window.__amStuck = false; return; }
+      if (Math.abs(t - stT) > 0.2) { stT = t; stAt = Date.now(); stTry = 0; window.__amStuck = false; return; }
+      const dt = Date.now() - stAt; if (dt < 5000) return; window.__amStuck = true;
+      if (stTry === 0) { stTry = 1; Promise.resolve(m.play()).catch(() => {}); return; }
+      if (stTry === 1 && dt > 10000) { stTry = 2; if (d && d - t < 30) adv(m.nowPlayingItemIndex, curId()); else Promise.resolve(m.seekToTime(t + 0.5)).then(() => m.play()).catch(() => {}); return; }
+      if (stTry === 2 && dt > 20000) { stTry = 3; Promise.resolve(m.changeToMediaAtIndex(m.nowPlayingItemIndex)).then(() => m.seekToTime(t)).then(() => m.play()).catch(() => {}); } }, 1000); };
   prep();
   /* 아이폰: 바늘을 끌어 놓는 건 '누름'으로 안 쳐서 소리가 막힘 → 데모처럼 한 줄 안내, 다음 톡에 바로 재생 */
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
@@ -153,7 +161,7 @@ if (Q.get('am') === '1') {
   const idx = () => (mk && mk.nowPlayingItemIndex >= 0 ? mk.nowPlayingItemIndex : 0);
   const PS = () => (window.MusicKit && window.MusicKit.PlaybackStates) || {};
   const state = () => { if (!mk || !mk.nowPlayingItem) return 'stopped'; const s = mk.playbackState, P = PS();
-    if (mk.isPlaying || (want && !pending && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; /* 아이폰이 막아 '한 번 누르기'를 기다리는 중엔 재생 아님 (형 2026-12-08) */ if (s === P.paused) return 'paused'; return 'stopped'; };
+    if (window.__amStuck) return 'paused'; /* 걸려서 시간이 안 가면 판도 멈춤 (형 12/17) */ if (mk.isPlaying || (want && !pending && [P.loading, P.seeking, P.waiting, P.stalled].includes(s))) return 'playing'; /* 아이폰이 막아 '한 번 누르기'를 기다리는 중엔 재생 아님 (형 2026-12-08) */ if (s === P.paused) return 'paused'; return 'stopped'; };
   const now = () => { const t = A && A.tracks[idx()], it = mk && mk.nowPlayingItem;
     if (cont && it) { const a = it.attributes || {}; return { ok: true, zone: 'apple', selected: 'apple', state: state(), line1: a.name || it.title || '', line2: a.artistName || '', line3: a.albumName || '', cover: art(a.artwork, 600), format: 'Apple Music', seek: mk.currentPlaybackTime || 0, length: mk.currentPlaybackDuration || 0,
       volume: { type: 'number', value: Math.round((mk.volume ?? apVol0()) * 100), min: 0, max: 100, muted: false }, can: { prev: false, next: true, pause: true, play: true } }; } /* 이어 듣기: 지금 곡 그대로 */

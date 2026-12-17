@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=51'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=61'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=52'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=61'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvwxyzabcdA';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl24' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -1431,7 +1431,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     /* 재생 단추는 없음 (형 2026-12-02: 아날로그 플레이 — 재생은 위 기기에서 직접) */
     + '<button class="t t-ic t-dev" data-a="dev" id="pp-dev"></button>' /* 형 2026-12-03: 곡목 한 줄, 네 칸 한 줄, 글자 대신 아이콘 */
     + '<button class="t t-ic t-mode" data-a="mode" id="pp-mode"></button><button class="t t-ic t-look" data-a="col" id="pp-col1"><b>SCENE</b></button>'
-    + '<button class="t t-ic t-col" data-a="tune" id="pp-tune"><b>TUNING</b></button>'   /* 형 2026-12-07: 아이폰은 3D·일러스트 칸 빼고 색상 / 튜닝 두 칸 (색 줄에 꾸미기까지 몰려 눌리지 않음) */ + '<div class="t t-opt" id="pp-opt"></div><button class="pp-back" data-a="back" id="pp-back" aria-label="Back to the first angle"><svg viewBox="0 0 24 24"><path d="M4 11.5L12 5l8 6.5"/><path d="M6.500 10v9h11v-9"/></svg></button>';   /* 색: 지금 색 하나만 크게, 누르면 큰 색판 (형 2026-12-02: 손가락으로 누르기 힘듦) */
+    + '<button class="t t-ic t-col" data-a="tune" id="pp-tune"><b>TUNING</b></button>'   /* 형 2026-12-07: 아이폰은 3D·일러스트 칸 빼고 색상 / 튜닝 두 칸 (색 줄에 꾸미기까지 몰려 눌리지 않음) */ + '<div class="t t-opt" id="pp-opt"></div><button class="pp-back" data-a="back" id="pp-back" aria-label="Back to the first angle"><svg viewBox="0 0 24 24"><path d="M7 19.5V10.5L12 5.5l5 5v9z"/></svg></button>'; /* 형 12/17 '고정은 집 모양 아니야, 홈으로 오해돼서 바꿨잖아': 데스크탑 고정 단추와 같은 모양 */   /* 색: 지금 색 하나만 크게, 누르면 큰 색판 (형 2026-12-02: 손가락으로 누르기 힘듦) */
   document.body.appendChild(pp);
   { const cv = document.createElement('img'); cv.id = 'pp-cv'; cv.alt = ''; cv.style.display = 'none'; document.body.appendChild(cv); cv.addEventListener('click', (e) => { e.stopPropagation(); const H = document.documentElement, on = !H.classList.contains('cv-big'); if (on) { const hi = String(cv.src).replace(/([?&]s=)\d+/, '$1800'); if (hi !== cv.src) cv.src = hi; } H.classList.toggle('cv-big', on); }); } /* 형 2026-12-05: 표지를 누르면 크게, 다시 누르면 제자리 */ { const fe = document.createElement('div'); fe.id = 'pp-fmt'; document.body.appendChild(fe); }   /* 작은 앨범 표지 (형 2026-12-06: 형이 연필로 표시한 자리 — 세로는 아이콘 줄 위 왼쪽, 가로는 곡명 위 왼쪽) */
   /* 곡 목록 (형 2026-12-06): 아래 곡 칸을 누르면 전체 목록 — 짧게 누르면 열린 채로 골라 누름, 길게 누른 채 손가락을 옮겨 떼면 그 곡. 라디오·TV는 방송·채널 목록. 목록 줄은 숨겨 둔 #tstrip 그대로 씀 */
