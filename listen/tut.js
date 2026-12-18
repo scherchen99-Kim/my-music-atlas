@@ -143,14 +143,14 @@
     if (step === 'ASK') return;
     if (step === 'END') { if (T()) { T().lock = false; T().step = ''; } if (performance.now() - t0 > 2800) { root.remove(); set('done'); step = 'Z'; } return; }
     if (step === 'Z') return;
-    const n = NUM[step], num = n ? '<i>' + n[0] + ' / ' + n[1] + '</i>' : '', L7 = /^L7/.test(step), t = T && T(); if (LISTEN && t) { t.step = step; t.lock = !/^X1/.test(step); }
+    const n = NUM[step] && (window.__apBrowser && NUM[step][1] === 7 ? [NUM[step][0], 6] : NUM[step]), num = n ? '<i>' + n[0] + ' / ' + n[1] + '</i>' : '', L7 = /^L7/.test(step), t = T && T(); if (LISTEN && t) { t.step = step; t.lock = !/^X1/.test(step); }
     const mid = () => { place(null); box.style.top = Math.round(innerHeight / 2 - box.offsetHeight / 2) + 'px'; };
     if (LISTEN && !L7 && land()) { hAt = performance.now(); box.className = 'tx'; say(PH + '<b>' + tx('UP') + '</b>'); mid(); return; }   /* 안내 중에 폰이 눕혀지면 자리가 다 틀어짐 → 세로로 세울 때까지 기다림 */
     if (S[step].wait) { hAt = performance.now(); const a = step === 'L7a'; box.className = 'tx ask'; say((a ? PH : '') + '<b>' + tx(step) + '</b>' + (a ? '<i>' + tx('L7as') + '</i>' : '') + num + (a && performance.now() - t0 > 5000 ? '<span class="bt"><button type="button" data-k="skip">' + tx('SKIP') + '</button></span>' : '')); mid(); if (S[step].clear) ring.style.display = 'none'; }   /* 세로 고정을 켜 둔 폰은 안 돌아가니 5초 뒤 건너뛰기 */
     else { box.className = 'tx'; say('<b>' + tx(step) + '</b>' + num); }
     let h = null; try { h = S[step].hole(); } catch (e) {} if (!S[step].wait) place(h); { const n2 = performance.now(); if (h) hAt = n2; else if (document.hidden) hAt = n2; else if (n2 - Math.max(hAt, t0) > 8000) { root.remove(); set('done'); step = 'Z'; if (T()) T().lock = false; return; } }   /* 누를 자리가 8초 넘게 없으면 손님을 가두지 않고 끝냄 */
     let d = false; try { d = performance.now() - t0 > 250 && S[step].done(); } catch (e) {}
-    if (d) { const i = ORDER.indexOf(step); let nx = ORDER[i + 1]; if (nx === 'L1b' && demoOn()) nx = 'L1c'; /* 데모가 이미 열려 있으면 바로 음반으로 */ if (nx === 'END') { go('END'); box.className = 'tx'; box.innerHTML = '<b>' + tx('END') + '</b>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.42) + 'px'; }
+    if (d) { const i = ORDER.indexOf(step); let nx = ORDER[i + 1]; if (nx === 'L7a' && window.__apBrowser) nx = 'ASK'; /* 주소창이 있는 브라우저: 가로가 좁아 무드 단계 건너뜀 (홈 화면 앱·설치한 앱에서만) */ if (nx === 'L1b' && demoOn()) nx = 'L1c'; /* 데모가 이미 열려 있으면 바로 음반으로 */ if (nx === 'END') { go('END'); box.className = 'tx'; box.innerHTML = '<b>' + tx('END') + '</b>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.42) + 'px'; }
       else if (nx === 'ASK') ask();
       else go(nx); }
   };

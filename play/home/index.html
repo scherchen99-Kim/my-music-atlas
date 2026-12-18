@@ -304,8 +304,8 @@ function start(withSound) { if (started) return; started = true; Sv.style.visibi
     try { const b = AC.createBuffer(1, Math.round(AC.sampleRate * .05), AC.sampleRate), s = AC.createBufferSource(); s.buffer = b; s.connect(AC.destination); s.onended = fire; s.start(); } catch (e) {}
     Promise.resolve(AC.resume && AC.resume()).then(() => setTimeout(fire, 120), fire); setTimeout(fire, 450); }
   else go2();   /* 첫 그림이 화면에 오른 뒤부터 시간을 셈 (늦게 뜬 첫 장면 때문에 앞부분이 건너뛰지 않게), 소리도 그때 같이 */ }
-for (const n of ['pointerdown', 'pointerup']) addEventListener(n, (e) => { if (done) return; e.stopImmediatePropagation(); e.preventDefault(); if (n !== 'pointerup') return; if (!started) start(true); else finish(); }, { capture: true });   /* 처음 누르면 소리와 함께 시작, 인트로 중에 또 누르면 바로 끝 (판은 안 눌림) */
+for (const n of ['pointerdown', 'pointerup']) addEventListener(n, (e) => { if (done || (e.target && e.target.closest && e.target.closest('#a2l'))) return; /* 저장 안내를 누르는 중엔 인트로 시작 안 함 */ e.stopImmediatePropagation(); e.preventDefault(); if (n !== 'pointerup') return; if (!started) start(true); else finish(); }, { capture: true });   /* 처음 누르면 소리와 함께 시작, 인트로 중에 또 누르면 바로 끝 (판은 안 눌림) */
 if (!FULL) start(false);
 window.__introSeek = (t) => { if (!started) start(false); t0 = performance.now() - t * 1000; frame(performance.now()); };   /* 점검용 */
 })();
-</script><script src="../../listen/tut.js?v=15"></script></body></html>
+</script><script src="../../listen/a2hs.js?v=1"></script><script src="../../listen/tut.js?v=16"></script></body></html>
