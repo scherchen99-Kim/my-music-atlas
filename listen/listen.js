@@ -1466,11 +1466,11 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
       el.classList.add('open'); const c = el.querySelector('.cur'); if (c) el.scrollTop = c.offsetTop - el.clientHeight / 2 + c.offsetHeight / 2; };
     const fingers = new Set(); addEventListener('pointerdown', (e) => { fingers.add(e.pointerId); if (fingers.size >= 2) { if (hold) { clearTimeout(hold); hold = 0; } if (held) { held = false; open(false); } skip = true; } }, true); addEventListener('pointerup', (e) => fingers.delete(e.pointerId), true); addEventListener('pointercancel', (e) => fingers.delete(e.pointerId), true);   /* 형 12/16 '라디오 2 크기 조절하는데 채널 선택창이 자꾸 뜸': 두 손가락이면 아래 곡·채널 목록 안 엶 */
     const farR = (e) => { if (!land()) return false; return !(e.target && e.target.closest && e.target.closest('.pp-run,#pp-al,#pp-cp,#pp-tm')); };   /* 형 12/18 '라디오는 오른쪽 채널 눌러도 목록이 안 뜨고 가운데 아래만 됨': 가로는 글자(곡·채널 이름) 위만 목록을 엶, 빈 곳은 안 엶 */   /* 형 12/16 '가로에선 오른쪽(볼륨 쪽)에선 곡명 안 뜨게': 가로는 곡 칸 왼쪽 절반만 목록을 엶 */
-    now.addEventListener('pointerdown', (e) => { held = false; clearTimeout(hold); skip = false; if (farR(e) || fingers.size >= 2) { skip = true; return; } if (deck === 'tv') return; hold = setTimeout(() => { hold = 0; held = true; open(true); }, 280); });
+    now.addEventListener('pointerdown', (e) => { held = false; clearTimeout(hold); skip = false; if (farR(e) || fingers.size >= 2) { skip = true; return; } hold = setTimeout(() => { hold = 0; held = true; open(true); }, 280); });
     addEventListener('pointermove', (e) => { if (!held) return; const b = document.elementFromPoint(e.clientX, e.clientY); hv(b && b.closest ? b.closest('#tstrip button') : null); });
     addEventListener('pointerup', () => { if (hold) { clearTimeout(hold); hold = 0; } if (!held) return; held = false; skip = true; const b = hov; open(false); if (b) b.click(); }, true);
     addEventListener('pointercancel', () => { if (hold) { clearTimeout(hold); hold = 0; } if (held) { held = false; open(false); } }, true);
-    now.addEventListener('click', () => { if (skip) { skip = false; return; } if (deck === 'tv' && $('albtn')) { $('albtn').click(); return; }   /* 형 12/18 'TV 음반 아이콘도 빼고': 아이콘은 숨기고, 아래 채널 이름을 누르면 같은 영상 고르기 창 */ open(!isOpen()); });
+    now.addEventListener('click', () => { if (skip) { skip = false; return; } open(!isOpen()); });
     document.addEventListener('pointerdown', (e) => { if (isOpen() && !held && !e.target.closest('#tstrip') && !e.target.closest('.t-now')) open(false); }, true);
     document.addEventListener('click', (e) => { if (isOpen() && !held && e.target.closest && e.target.closest('#tstrip button')) setTimeout(() => open(false), 180); }); }
   // 처음엔 조작부를 꽉 채워 보여 주고(가까이), 단추로 전체 ↔ 가까이 (형 2026-12-02) — 둘 다 FREE라 돌려 볼 수 있음
