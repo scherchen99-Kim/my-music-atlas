@@ -393,7 +393,8 @@ export class CdRenderer {
     const sq = document.createElement('canvas'); sq.width = sq.height = 1024; sq.getContext('2d').drawImage(c, 0, 0, 1024, 1024);   /* 정사각 그림으로 — 상자 비율(142×125)이 되돌려 줌 */
     this._upload(this.tex.sleeve, sq); this._slOk = true;
     { const q = document.createElement('canvas'); q.width = 256; q.height = 1024; const y2 = q.getContext('2d'); y2.save(); y2.scale(256 / 103, 1); y2.fillStyle = bg; y2.fillRect(0, 0, 103, 1024); try { y2.drawImage(img, (w - n) / 2, (hh - n) / 2, n * 0.103 / 0.17, n, 0, 0, 103, 170); } catch (e) {}
-      y2.translate(51, 190); y2.rotate(Math.PI / 2); y2.fillStyle = '#fff'; y2.textBaseline = 'middle'; y2.textAlign = 'left'; let z = 46; for (; z > 24; z -= 2) { y2.font = '600 ' + z + 'px ' + SER; if (y2.measureText(T + (A ? '   ' + A : '')).width < 800) break; } y2.fillText(T, 0, 2, 800); const tw = y2.measureText(T).width; if (A && tw < 640) { y2.globalAlpha = 0.75; y2.font = (z * 0.8 | 0) + 'px ' + SER; y2.fillText(A, tw + 26, 2, 800 - tw - 26); } y2.restore();
+      y2.translate(51, 190); y2.rotate(Math.PI / 2); y2.fillStyle = '#fff'; y2.textBaseline = 'middle'; y2.textAlign = 'left'; let z = 48, tt = T; for (; z > 40; z -= 2) { y2.font = '600 ' + z + 'px ' + SER; if (y2.measureText(T + (A ? '   ' + A : '')).width < 800) break; } y2.font = '600 ' + z + 'px ' + SER; while (tt.length > 4 && y2.measureText(tt + (tt === T ? '' : '…')).width > 800) tt = tt.slice(0, -1).replace(/[\s,.:;(\-]+$/, '');   /* 긴 제목: 찌그러뜨리지 않고 … 로 */
+      y2.fillText(tt + (tt === T ? '' : '…'), 0, 2); const tw = y2.measureText(tt).width; if (A && tt === T && tw < 560) { y2.globalAlpha = 0.75; y2.font = (z * 0.8 | 0) + 'px ' + SER; let aa = A; while (aa.length > 3 && tw + 26 + y2.measureText(aa + (aa === A ? '' : '…')).width > 800) aa = aa.slice(0, -1).trimEnd(); y2.fillText(aa + (aa === A ? '' : '…'), tw + 26, 2); } y2.restore();
       this._upload(this.tex.spine, q); }
   }
   _art() {
