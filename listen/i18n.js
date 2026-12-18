@@ -7,6 +7,9 @@ const D = {
   /* 내 앨범 상자 (형 12/17) */
   'Write': ['쓰기', '書く', '写', 'Escribir'],
   'Remove this album?': ['이 앨범을 뺄까요?', 'このアルバムを削除しますか?', '要移除这张专辑吗?', '¿Quitar este álbum?'],
+  'Indigo waves': ['쪽빛 물결', '青海波', '靛蓝波纹', 'Olas índigo'],
+  'Pearl lotus': ['자개 연꽃', '螺鈿 蓮', '螺钿 莲花', 'Loto de nácar'],
+  'Plum blossom': ['붉은 매화', '紅梅', '红梅', 'Flor de ciruelo'],
   'Pearl magnolia': ['자개 목련', '螺鈿 木蓮', '螺钿 玉兰', 'Magnolia de nácar'],
   'Pearl notes': ['자개 음표', '螺鈿 音符', '螺钿 音符', 'Notas de nácar'],
   'Pearl pine': ['자개 소나무', '螺鈿 松', '螺钿 松树', 'Pino de nácar'],
