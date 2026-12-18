@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { PopRoom } from './poproom.js?v=45';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { PopRoom } from './poproom.js?v=53';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -196,7 +196,7 @@ function toBack(d, x, y, z) { const o = new Float32Array(d.length); for (let i =
 export class CdRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, CD_FS); this.popR = new PopRoom(gl, CD.FLOOR, { fx: CD.X1, fy: CD.Y1, ph: { x: 0.235, y: 0.208, r: 0.55 } });   /* 형 12/16 CD 무드 = 컬러 방 */
+    this.prog = G.program(gl, STD_VS, CD_FS); this.popR = new PopRoom(gl, CD.FLOOR, { fx: CD.X1, fy: CD.Y1, ph: { x: 0.255, y: 0.04, r: 0.5 } });   /* 형 12/16 CD 무드 = 컬러 방 */
     this.CD = CD;   /* CD 2가 픽업을 빌려 씀 */
     const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]], [dx, dy] = CD.D;
     const foot = L([[0, CD.FLOOR], [0.022, CD.FLOOR], [0.024, CD.FLOOR + 0.002], [0.024, CD.BOTTOM - 0.001], [0.020, CD.BOTTOM + 0.001], [0, CD.BOTTOM + 0.001]], 32);
@@ -481,7 +481,7 @@ export class CdRenderer {
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
     gl.uniform1f(u.uTopS, 0);
-    if (POP) (this.popR.dev = { c: bodyCol, r: rough, m: metal }, this.popR.cs = caseOn(this.base, st) && st.cdCase !== 'digipak' ? (() => { const x = st.amp ? CX : -0.35; return { x: x.length ? x[0] : x, y: x.length ? x[1] : -0.03, k: CD.R * CD.DS / 0.060 }; })() : null, this.popR.draw(u, off));   /* 컬러 방: 벽·바닥·받침대·펜던트 */
+    if (POP) (this.popR.dev = { c: bodyCol, r: rough, m: metal, cap: F === CD_FIN.steel ? [[0.69, 0.675, 0.645], 0.30, 0.52, [0.6, 1.4], F.mode, [0.030, 0.029, 0.027], 1] /* 은색: 모래시계는 CD 그늘 안이라 햇빛 받는 CD와 같은 색으로 보이게 잰 값 (윗면 215/212/208) */ : [bodyCol, rough, metal * 0.7, [1.0, 1.4], F.mode, bodyCol.map((v) => v * 0.04), 1] /* 몸체·윗판과 같은 재질(유리 윗판 반사는 코팅으로) — 모래시계 위아래 (형 12/18 'CD 기기 색이랑 맞춰') */ }, this.popR.cs = caseOn(this.base, st) && st.cdCase !== 'digipak' ? (() => { const x = st.amp ? CX : -0.35; return { x: x.length ? x[0] : x, y: x.length ? x[1] : -0.03, k: CD.R * CD.DS / 0.060 }; })() : null, this.popR.cam = cam, this.popR.draw(u, off));   /* 컬러 방: 벽·바닥·받침대·펜던트 */
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u);
     gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
