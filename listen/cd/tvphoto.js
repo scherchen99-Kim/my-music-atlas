@@ -1,7 +1,7 @@
 // 형 12/16 'TV는 고정, 방은 아리가 실제 인테리어처럼': 각도가 고정이라 방은 아리 사진 한 장(tv/room/), TV만 3D로 그 위에 얹음.
 // 사진은 화면 높이에 맞춤(3D 카메라와 같은 방식) — 화면이 사진보다 넓으면 가로로 꽉 채움. TV 밑에는 부드러운 그림자 한 줄.
 
-import { FireSnow } from './firesnow.js?v=6';
+import { FireSnow } from './firesnow.js?v=8';
 /* 형 12/17 '여기 시계 실제 사용자 시계랑 동기화': 낮 방(tv1·tv2-day, 밤 -n 포함) 탁자 위 초록 플립시계 숫자를 지금 시각으로 다시 그림. 위치는 네 사진이 같음(1672×941 기준) */
 const CLK = { re: /tv[12]-day(-n)?\.webp/, hx: [1212, 1245], mx: [1249, 1291], y: [479, 507], split: 493, dh: 22, dw: 13.5, dy: 483, hR: 1242, mC: 1269, lw: 3.6 };
 const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
@@ -21,7 +21,7 @@ function clkPaint(img, cv, kind) { const W = img.naturalWidth, H = img.naturalHe
   return hh + ':' + mm; }
 
 /* 형 12/17 '다른 시계들도 다': 콘크리트 방(conc) 검은 플립시계 흰 숫자 · 하운드투스 방(hound) 빨간 바늘 시계. 위치는 tv1·tv2, 낮·밤 모두 같음 */
-function clkKind(src) { return /tv[12]-day(-n)?\.webp/.test(src) ? 'flip' : /tv[12]-conc(-n)?\.webp/.test(src) ? 'conc' : /tv[12]-hound(-n)?\.webp/.test(src) ? 'hound' : /tv[12]-fire\.webp/.test(src) ? 'fire' : ''; }
+function clkKind(src) { return /tv[12]-day(-n)?\.webp/.test(src) ? 'flip' : /tv[12]-conc(-n)?\.webp/.test(src) ? 'conc' : /tv[12]-hound(-n)?\.webp/.test(src) ? 'hound' : /tv[12]-fire(-n)?\.webp/.test(src) ? 'fire' : ''; }
 /* 형 12/18 'TV 아래 선반에 가로형 디지털시계, 어제처럼 실제 시간': 겨울 방 선반의 시계 — 빈 숫자판 두 칸(x 900~943 · 950~995, y 602~643)에 7세그먼트 숫자 */
 function paintFire(g, P) { const w = 14.2, h = 25, t = 3.7, i = t / 2, gp = 0.55, Y = 610.5, gap = 3.2; for (const [x, y] of [[893, 613], [893, 620], [943.6, 620], [995.4, 620]]) g.drawImage(g.canvas, P(x), P(y - 7.5), P(5), P(6), P(x), P(y), P(5), P(6)); /* 앞판의 작은 점 지움 (형 12/17 '점 삭제') */
   const dig = (ch, x) => { const x0 = x + i, x1 = x + w - i, y0 = Y + i, y1 = Y + h - i, ym = Y + h / 2, tp = SEG[ch].includes('a') ? 0 : i + gp, bt = SEG[ch].includes('d') ? 0 : i + gp, hz = (xa, xb, y) => [[xa, y], [xa + i, y - i], [xb - i, y - i], [xb, y], [xb - i, y + i], [xa + i, y + i]], vt = (q, ya, yb) => [[q, ya], [q + i, ya + i], [q + i, yb - i], [q, yb], [q - i, yb - i], [q - i, ya + i]];
@@ -76,7 +76,7 @@ export class TvPhoto {
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.useProgram(this.p); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.uniform1i(this.u.uT, 0);
     this.map = [mx * fx, my * fx, F[1], F[2]];
     gl.uniform4f(this.u.uMap, mx * fx, my * fx, F[1], F[2]); gl.uniform4f(this.u.uSh, (A[0] + B[0]) / 2, (A[1] + B[1]) / 2, Math.abs(B[0] - A[0]) * 0.6, window.__tvShH ?? 0.012); gl.uniform1f(this.u.uShK, this.noSh ? 0 : window.__tvShK ?? 0.55); /* 홈시어터엔 TV 밑 그림자 없음 (형 12/16 '하단에 그림자') */ const N = this.kn || [], k0 = N[0] || [0, 0, 0, 0, 0], k1 = N[1] || [0, 0, 0, 0, 0]; gl.uniform4f(this.u.uK0, k0[0], k0[1], k0[2], k0[3]); gl.uniform4f(this.u.uK1, k1[0], k1[1], k1[2], k1[3]); gl.uniform2f(this.u.uKa, k0[4], k1[4]); gl.uniform1f(this.u.uAr, this.ar); gl.uniform1f(this.u.uHasB, this.texB ? 1 : 0); if (this.texB) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.texB); gl.uniform1i(this.u.uB, 1); gl.activeTexture(gl.TEXTURE0); } else gl.uniform1i(this.u.uB, 0); const W = window.__thScr || this.scr; gl.uniform2f(this.u.uRB, this.roll, this.beam); gl.uniform4f(this.u.uScr, W[0], W[1], W[2], W[3]);   /* 형 12/16 '채널부분만 우리가': 사진 속 다이얼 [u, v, 반지름(세로 비율), 0=돌림/1=점만, 각도] */
-    const FR = /-fire\.webp/.test(this.src); if (FR && !this.fs) this.fs = new FireSnow(gl); gl.uniform2f(this.u.uFl, FR ? 1 : 0, FR ? this.fs.glow() : 0); gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); if (FR) { try { this.fs.draw(this.map, this.tex); } catch (e) { this.fs.dead = true; } } /* 형 12/18 겨울 벽난로 방: 불꽃·눈 */ gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); return true; }
+    const FR = /-fire(-n)?\.webp/.test(this.src), FD = FR && !/-fire-n/.test(this.src); if (FR && !this.fs) this.fs = new FireSnow(gl); gl.uniform2f(this.u.uFl, FR ? (FD ? 0.35 : 1) : 0, FR ? this.fs.glow() : 0); gl.bindVertexArray(this.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); if (FR) { try { this.fs.day = FD; this.fs.draw(this.map, this.tex); } catch (e) { this.fs.dead = true; } } /* 형 12/18 겨울 벽난로 방: 불꽃·눈 */ gl.enable(gl.DEPTH_TEST); gl.clear(gl.DEPTH_BUFFER_BIT); return true; }
   /* 사진 속 자리(u, v: 0~1, 위에서 아래) → 화면 CSS 좌표. 사진 TV의 화면 네 모서리에 영상을 얹을 때 */
   toCss(u, v, r) { const M = this.map; if (!M) return null; const px = 0.5 + (u - 0.5 + M[2]) / M[0], py = 0.5 - (v - 0.5 - M[3]) / M[1]; return [r.left + px * r.width, r.top + (1 - py) * r.height]; }
 }
