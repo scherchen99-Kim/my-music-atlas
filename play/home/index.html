@@ -148,6 +148,7 @@ let tickBuf = null; function tickSnd() { const ac = window.__apAC; if (!ac || ac
   const o = ac.createOscillator(), g2 = ac.createGain(); o.frequency.value = 1750; g2.gain.setValueAtTime(0, at); g2.gain.linearRampToValueAtTime(.004, at + .001); g2.gain.exponentialRampToValueAtTime(.0003, at + .012); o.connect(g2).connect(ac.destination); o.start(at); o.stop(at + .02); }
 /* 넘길 때만 '딸깍'·햅틱 — 저절로 흐를 땐 조용히 */
 let hapRi = null, hapAt = 0; function hapTick() { const ri = Math.round(pos), by = drag || tgt != null || Math.abs(vel) > .5; if (OPEN || hapRi === null || !by) { hapRi = ri; return; } if (ri === hapRi) return; hapRi = ri; const now = performance.now(); if (now - hapAt < 70) return; hapAt = now; tickSnd(); try { window.webkit.messageHandlers.apHaptic.postMessage(1); } catch (x) {} }
+const BKSH = .5;
 function draw() { text(sel >= 0 ? sel : cur()); if (CAPO != null) sty.style.opacity = CAPO;
   cards.forEach((c, i) => { const u0 = near(i); let u = u0;
     const op = OPEN ? OPEN(Math.abs(u0)) : 1; if (op < 1) u += (1 - op) * 1.5;   /* 인트로: 가운데 판부터 감겨 오르며 나타남 */
@@ -156,7 +157,7 @@ function draw() { text(sel >= 0 ? sel : cur()); if (CAPO != null) sty.style.opac
     c._p = p; c._q = q; c._s = s; c._u = u; c._h = hide; const vis = hide ? 'hidden' : ''; if (c._v !== vis) { c._v = vis; c.style.visibility = vis; } if (hide) return; c.style.zIndex = c._z = i === sel ? 9999 : 5000 - Math.round(Math.abs(u) * 300);   /* 앞뒤 순서 = 앞에서 감긴 차례. 깊이로 정하면 맨 뒤에서 두 장의 깊이가 같아지는 순간 순서가 뒤집혀 튐 */
     const [x, y, z, w] = q, m = [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0, 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0, 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0, p[0], p[1], p[2], 1]; for (let j = 0; j < 11; j++) m[j] *= j % 4 === 3 ? 1 : s;
     c.style.transform = 'matrix3d(' + m.map((v) => v.toFixed(5)).join(',') + ')';
-    c.style.setProperty('--fog', fog.toFixed(3)); const nl = cl(Math.abs(m[8] / s * -.20 + m[9] / s * -.30 + m[10] / s * .93)); c.style.setProperty('--sh', (Math.max(0, .93 - nl) * .30).toFixed(3)); }); }
+    c.style.setProperty('--fog', fog.toFixed(3)); const nl = cl(Math.abs(m[8] / s * -.20 + m[9] / s * -.30 + m[10] / s * .93)); const bk = p[1] < 0 && i !== sel ? BKSH * Math.min(1, fog * 1.6) : 0;   /* 형 12/19 '상단 뒷부분 카드가 살짝 더 어두울 수 있나': 뒤로 갈수록 분홍으로 뜨지 않고 그늘지게 */ c.style.setProperty('--sh', (1 - (1 - Math.max(0, .93 - nl) * .30) * (1 - bk)).toFixed(3)); }); }
 function flow(now) { requestAnimationFrame(flow); const dt = Math.min(.04, Math.max(0, now - last) / 1000); last = now; if (OPEN) { idle = now; return; }   /* 인트로 중엔 인트로가 그림 */
   if (sel < 0 && !drag) {   /* 형 12/18 '멈추지 말고 계속 돌아가도 될 듯': 손을 떼면 민 힘이 풀리면서 그대로 천천히 흐름 */
     if (tgt != null) { const d = tgt - pos; pos += d * (1 - Math.exp(-dt * 7)); if (Math.abs(d) < .002) { pos = tgt; tgt = null; idle = now; } }

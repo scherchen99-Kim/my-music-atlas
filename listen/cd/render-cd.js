@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { PopRoom } from './poproom.js?v=53';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy87'; import { PopRoom } from './poproom.js?v=53';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -42,15 +42,15 @@ export function caseItems(base, cm, st, x, floorZ, ks) {
   const off = [0, 0, 0], dig = st.cdCase === 'digipak', obi = st.cdCase === 'obi', P = caseP(x, floorZ, ks);
   if (dig) { const k = 0.125 / 0.314; return [[base.jacket, G.chain(P, SCm(k, k, 2.0)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]]; }   /* 종이 디지팩 */
   if (st.cdCase === 'sleeve') return [[base.jacket, sleeveM(P), [0.5, 0.5, 0.5], 0.6, 0, 9, off]];   /* 종이 슬리브: 일단 표지로 그리고, caseClear에서 같은 자리에 슬리브 그림을 덧그림 */
-    const out = [[cm.caseInsert, P, [0.008, 0.008, 0.009], 0.35, 0, 0, off, [0.4, 0.5]], [cm.caseEdge, P, [0.30, 0.31, 0.33], 0.18, 0, 0, off, [1.0, 0.6]], [cm.caseSpine, P, [0.006, 0.006, 0.007], 0.92, 0, 0, off, [0, 0.15]], [cm.caseRibs, P, [0.008, 0.008, 0.009], 0.80, 0, 0, off, [0, 0.15]],   /* 무광 검정: 위 조명이 비쳐 회색으로 뜨지 않게 */   /* 검은 트레이: 투명 바닥 안에 들어간 검정 받침 */
-    [cm.caseFloor, P, [0.020, 0.020, 0.022], 0.5, 0, 0, off],   /* 케이스 바닥판 아래 그림자 자리 (투명 바닥 너머 바닥) */
-    [base.jacket, G.chain(P, G.T(0.0070, 0, 0.0094), SCm(0.1234 / 0.314, 0.1215 / 0.314, 0.3)), [0.5, 0.5, 0.5], 0.5, 0, 9, off],   /* 속지 = 앨범 표지, 뚜껑 바로 아래 — 검은 등 옆부터 오른쪽 테두리까지 꽉 (형 2026-12-07) */
-  ];
+  /* 형 12/19 '알려준 사이트 참조하라니까' (X 영상 7~11초): 통째로 투명한 케이스, 둥근 모서리, 하얗게 빛나는 모서리 선, 등에는 제목 종이, 속은 검은 받침 + 판 + 네 귀퉁이 고리 */
+  const cover = st.cdIn !== 'disc' /* 형 12/19 'CD는 CDP 안에 들어가 있잖아': 케이스엔 표지 */, out = [[cm.jTray, P, [0.012, 0.012, 0.013], 0.40, 0, 0, off, [0.35, 0.4]], [cm.jDent, P, [0.012, 0.012, 0.013], 0.40, 0, 0, off, [0.35, 0.4]], [cm.jPaper, P, [0.50, 0.49, 0.46], 0.8, 0, 0, off]];
+  if (cover) out.push([base.jacket, G.chain(P, G.T(0.0070, 0, 0.0079), SCm(0.1240 / 0.314, 0.1212 / 0.314, 0.36)), [0.5, 0.5, 0.5], 0.5, 0, 9, off]);
+  else out.push([cm.jDisc, G.chain(P, G.T(0.0069, 0, 0.0034), SCm(0.1190 / 0.314, 0.1190 / 0.314, 1)), [0.5, 0.5, 0.5], 0.5, 0, 9, off], [cm.jDiscE, P, [0.55, 0.56, 0.58], 0.25, 0, 0, off, [0.6, 0.8]], [cm.jHub, P, [0.009, 0.009, 0.010], 0.62, 0, 0, off, [0.05, 0.12]]);   /* 네 귀퉁이는 고리가 아니라 받침판이 살짝 눌린 사출 자국 = jDent (형 12/19) */
   if (obi) out.push([cm.obiW, P, [0.82, 0.81, 0.78], 0.7, 0, 0, off], [cm.obiR, P, [0.55, 0.03, 0.04], 0.6, 0, 0, off]);
   return out;
 }
 /* 투명 플라스틱: 색 없이 반사만 더함 (CD 윗판 유리와 같은 방식) — 불투명 그림 다 그린 뒤 부름 */
-export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks) {
+export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks, spineTex) {
   if (!caseOn(base, st) || st.cdCase === 'digipak') return;
   const P = caseP(x, floorZ, ks), u = base.std.u; gl.useProgram(base.std.p); common(u);
   if (st.cdCase === 'sleeve') {   /* 종이 슬리브 (형 2026-12-07 Esoteric 사진): 같은 상자에 슬리브 그림을 다시 그림 (깊이 같음 → LEQUAL) */
@@ -60,7 +60,20 @@ export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks) {
     gl.depthFunc(gl.LEQUAL); gl.bindVertexArray(base.jacket.vao); gl.drawArrays(gl.TRIANGLES, 0, base.jacket.count); gl.depthFunc(gl.LESS);
     gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.activeTexture(gl.TEXTURE0); return;
   }
+  if (spineTex) {   /* 등 종이: 표지 색 + 제목 */
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, spineTex); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0);
+    gl.uniformMatrix4fv(u.uM, false, G.chain(P, G.T(-0.0630, 0, 0.0068), SCm(0.0124 / 0.314, 0.1206 / 0.314, 0.36))); gl.uniform3fv(u.uCol, [0.5, 0.5, 0.5]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.6); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 9); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
+    gl.bindVertexArray(base.jacket.vao); gl.drawArrays(gl.TRIANGLES, 0, base.jacket.count);
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.activeTexture(gl.TEXTURE0);
+  }
   if (st.toon) return;
+  gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); gl.depthMask(false);   /* 아래에서 위로: 바닥 벽, 뚜껑 벽, 뚜껑 윗면, 빛나는 모서리 선 */
+  for (const [mesh, col, amb, eg, rf] of JW) {
+    gl.uniformMatrix4fv(u.uM, false, P); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, [0, 0, 0]);
+    gl.uniform1f(u.uRough, rf); gl.uniform1f(u.uMetal, eg); gl.uniform1i(u.uMode, 41); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, amb);
+    gl.bindVertexArray(cm[mesh].vao); gl.drawArrays(gl.TRIANGLES, 0, cm[mesh].count);
+  }
+  gl.depthMask(true); gl.disable(gl.BLEND); return;
   gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); gl.depthMask(false);   /* 반사 세기: 뚜껑 윗면은 약하게(표지가 바래지 않게), 모서리·줄무늬는 또렷하게 */
   for (const [mesh, col, ro, k] of [[cm.caseShell, [0.004, 0.004, 0.005], 0.03, 0.16], [cm.caseRim, [0.030, 0.031, 0.034], 0.05, 1.0]]) {
     gl.blendColor(k, k, k, 1);
@@ -69,6 +82,13 @@ export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks) {
     gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
   gl.depthMask(true); gl.disable(gl.BLEND);
+}
+const JW = [['jWallB', [0.80, 0.81, 0.82], 0.50, 0.5, 1], ['jWallL', [0.92, 0.93, 0.94], 0.42, 0.8, 1], ['jLid', [0.5, 0.5, 0.5], 0, 0.3, 0.55], ['jLine2', [1, 1, 1], 0.34, 0.6, 1], ['jLine', [1.3, 1.3, 1.3], 0.86, 1, 1]];   /* 면, 색, 진하기, 빛 모음, 반사 */
+/* 둥근 네모 둘레를 따라 두 단면(안쪽으로 들어간 거리, 높이)을 잇는 띠 */
+function ringStrip(x0, y0, x1, y1, rad, pairs, n = 7) {
+  const at = (d) => { const r = Math.max(rad - d, 0.0002), o = []; for (const [cx, cy, a0] of [[x1 - d - r, y1 - d - r, 0], [x0 + d + r, y1 - d - r, 0.5], [x0 + d + r, y0 + d + r, 1], [x1 - d - r, y0 + d + r, 1.5]]) for (let i = 0; i <= n; i++) { const a = (a0 + 0.5 * i / n) * Math.PI; o.push([cx + r * Math.cos(a), cy + r * Math.sin(a), Math.cos(a), Math.sin(a)]); } return o; };
+  const v = []; for (const [d0, z0, d1, z1] of pairs) { const A = at(d0), B = at(d1), L = Math.hypot(d1 - d0, z1 - z0) || 1, h = (z1 - z0) / L, u = (d1 - d0) / L; for (let i = 0; i < A.length; i++) { const k = (i + 1) % A.length, q = (p, z) => [p[0], p[1], z, p[2] * h, p[3] * h, u]; v.push(...q(A[i], z0), ...q(A[k], z0), ...q(B[k], z1), ...q(A[i], z0), ...q(B[k], z1), ...q(B[i], z1)); } }
+  return new Float32Array(v);
 }
 export const CD_FIN = {
   steel: { col: [0.60, 0.61, 0.63], rough: 0.30, metal: 1, mode: 6, btn: [0.46, 0.47, 0.49], knob: [0.62, 0.63, 0.65] },
@@ -238,6 +258,19 @@ export class CdRenderer {
       caseSpine: m(G.box(-0.0710, -0.0609, 0.0004, -0.0561, 0.0609, 0.0102)),
       caseEdge: m(G.merge(G.box(-0.0710, -0.0625, 0, 0.0710, -0.0611, 0.0099), G.box(-0.0710, 0.0611, 0, 0.0710, 0.0625, 0.0099), G.box(0.0696, -0.0611, 0, 0.0710, 0.0611, 0.0099))),   /* 앞·뒤·오른쪽 벽: 두꺼운 투명 플라스틱은 옆에서 보면 은빛 회색 (형 사진 2026-12-07) */   /* 형 2026-12-07: 10% 좁게 */   /* 왼쪽 검은 등 (형 참고 사진 2026-12-07): 불투명 검정 띠 */
       caseRibs: m(G.merge(...Array.from({ length: 21 }, (_, i) => G.box(-0.0707 + i * 0.00070, -0.0607, 0.0102, -0.07035 + i * 0.00070, 0.0607, 0.01045)))),   /* 등 위 가는 세로 줄무늬 */
+      ...(() => { const O = [-0.0710, -0.0625, 0.0710, 0.0625], cx = 0.0069;
+        return {
+          jDent: m(G.merge(...[[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([sx, sy]) => { const X = cx + sx * 0.0455, Y = sy * 0.0455, R0 = 0.0096, W = 0.0016, v = [], N = 56, K = 6, q = (i, j) => { const t = j / K, rr = R0 - W * t, a = i / N * 2 * Math.PI, c = Math.cos(a), n = Math.sin(a), b = 0.55 * Math.sin(Math.PI * t), l = Math.hypot(b, 1); return [X + rr * c, Y + rr * n, 0.00503, -b * c / l, -b * n / l, 1 / l]; };   /* 높이는 그대로, 테두리 1.6mm만 안쪽으로 기운 면처럼 빛을 받음 = 얕게 눌린 자국 */
+            for (let i = 0; i < N; i++) for (let j = 0; j < K; j++) v.push(...q(i, j), ...q(i + 1, j), ...q(i + 1, j + 1), ...q(i, j), ...q(i + 1, j + 1), ...q(i, j + 1)); return new Float32Array(v); }))),
+          jPaper: m(G.box(-0.0692, -0.0603, 0.0010, 0.0692, 0.0603, 0.0013)),
+          jTray: m(G.merge(G.rbox(-0.0548, -0.0604, 0.0688, 0.0604, 0.0014, 0.0050, 0.0016, 0.0005))),
+          jDisc: m(G.annulus(0.0165 / 0.1190 * 0.314, 0.157, 4, 160).map((v, i) => i % 6 === 2 ? 0.0036 : v)), jDiscE: m(at(L([[0.0595, 0.0058], [0.0595, 0.0070]], 160), cx, 0)),
+          jHub: m(G.merge(at(L([[0.0168, 0.0055], [0.0168, 0.0069], [0.0165, 0.00705], [0.0098, 0.0071], [0.0094, 0.0078], [0.0086, 0.0080], [0.0050, 0.0074], [0, 0.0072]], 72), cx, 0), ...Array.from({ length: 12 }, (_, i) => { const a = i / 12 * 2 * Math.PI, c = Math.cos(a), q = Math.sin(a); return G.tube([[cx + 0.0022 * c, 0.0022 * q, 0.0076], [cx + 0.0055 * c, 0.0055 * q, 0.0081], [cx + 0.0084 * c, 0.0084 * q, 0.0082]], 0.0006, 8); }))),
+          jWallB: m(ringStrip(...O, 0.0022, [[0, 0.0000, 0, 0.0030]])), jWallL: m(ringStrip(...O, 0.0022, [[0, 0.0034, 0, 0.0099]])),
+          jLid: m(G.rbox(-0.0704, -0.0619, 0.0704, 0.0619, 0.0100, 0.0104, 0.0018, 0.0001)),
+          jLine2: m(G.merge(ringStrip(...O, 0.0022, [[0.0005, 0.0104, 0.0015, 0.0104]]), G.box(-0.0566, -0.0612, 0.0070, -0.0550, 0.0612, 0.0104))),
+          jLine: m(G.merge(ringStrip(...O, 0.0022, [[0, 0.0099, 0.0005, 0.0104], [0.0015, 0.01045, 0.0018, 0.01045], [0, 0.0030, 0, 0.0034]]), G.box(-0.0568, -0.0612, 0.0103, -0.0565, 0.0612, 0.01045), G.box(-0.0552, -0.0612, 0.0103, -0.0549, 0.0612, 0.01045))),
+        }; })(),
       obiW: m(G.box(-0.0712, -0.0630, 0.0104, -0.0470, 0.0630, 0.0110)),   /* 일본반 띠(오비): 흰 종이 */
       obiR: m(G.box(-0.0712, 0.0230, 0.0110, -0.0470, 0.0480, 0.0112)),   /* 띠 위 빨간 칸 */
       puckS: m(L([[0, 0], [0.0205, 0], [0.021, 0.0005], [0.021, 0.0078], [0.0200, 0.0090], [0.0185, 0.0094], [0, 0.0094]], 96)),   /* 작은 자석 누름쇠 (형 2026-12-06: 스테빌라이저 교체) */
@@ -287,7 +320,7 @@ export class CdRenderer {
         };
       })(),
     };
-    this.tex = { art: gl.createTexture(), disp: gl.createTexture(), lbl: gl.createTexture(), lblt: gl.createTexture(), lblv: gl.createTexture(), lblp: gl.createTexture(), sleeve: gl.createTexture() };
+    this.tex = { art: gl.createTexture(), disp: gl.createTexture(), lbl: gl.createTexture(), lblt: gl.createTexture(), lblv: gl.createTexture(), lblp: gl.createTexture(), sleeve: gl.createTexture(), spine: gl.createTexture() };
     { // 뒷면 인쇄 (형 2026-12-01): 단자 이름 · 전원 표기 · 주의 문구 — 상표·모델명 없음. 뒤에서 볼 때 왼쪽 = +x
       const PPM = 11000, x0 = CD.X1 - 0.004, x1 = CD.X0 + 0.004, z0 = CD.BOTTOM + 0.003, z1 = CD.BODY_TOP - 0.002, c = document.createElement('canvas'); c.width = Math.round((x0 - x1) * PPM); c.height = Math.round((z1 - z0) * PPM);
       const x = c.getContext('2d'), P = (wx, wz) => [(x0 - wx) * PPM, (z1 - wz) * PPM], F = (mm, w = 500) => { x.font = w + ' ' + Math.round(mm * 0.001 * PPM) + 'px "Helvetica Neue", Helvetica, Pretendard, sans-serif'; };
@@ -333,7 +366,7 @@ export class CdRenderer {
   /* 인쇄면 (형 2026-12-06): 'cover' 표지 그림 / 'silver'·'gold' 반사면에 글자만 / 'white' 흰 인쇄에 글자 / 그림 판(미미 등)은 setPrintImg */
   setPrint(p, pimg) { this.pr = p || 'cover'; this._pimg = pimg || null; this._art(); }
   caseItems(st, x, z, ks) { return caseItems(this.base, this.m, st, x, z, ks); }
-  caseClear(st, x, z, common, ks) { caseClear(this.gl, this.base, this.m, st, x, z, common, this._slOk ? this.tex.sleeve : null, ks); }
+  caseClear(st, x, z, common, ks) { caseClear(this.gl, this.base, this.m, st, x, z, common, this._slOk ? this.tex.sleeve : null, ks, this._slOk ? this.tex.spine : null); }
   get prCode() { return INK_KEYS.includes(this.pr) || (this.pr === 'walk' && !this._pimg) || this.pr === 'piano' || this.pr === 'horse' ? 4 : ({ silver: 1, white: 2, gold: 3 }[this.pr] || 0); }
   _sleeve() {   /* 종이 슬리브 그림 (형 2026-12-07): 표지 평균 색으로 종이, 왼쪽 물결 칸에 작곡가·곡명·연주자, 오른쪽에 표지 */
     const img = this._img; this._slOk = false; if (!img) return;
@@ -359,6 +392,9 @@ export class CdRenderer {
     x.font = '600 20px ' + SAN; x.fillStyle = 'rgba(255,255,255,.7)'; x.fillText('STEREO · COMPACT DISC', 150, H - 60);
     const sq = document.createElement('canvas'); sq.width = sq.height = 1024; sq.getContext('2d').drawImage(c, 0, 0, 1024, 1024);   /* 정사각 그림으로 — 상자 비율(142×125)이 되돌려 줌 */
     this._upload(this.tex.sleeve, sq); this._slOk = true;
+    { const q = document.createElement('canvas'); q.width = 256; q.height = 1024; const y2 = q.getContext('2d'); y2.save(); y2.scale(256 / 103, 1); y2.fillStyle = bg; y2.fillRect(0, 0, 103, 1024); try { y2.drawImage(img, (w - n) / 2, (hh - n) / 2, n * 0.103 / 0.17, n, 0, 0, 103, 170); } catch (e) {}
+      y2.translate(51, 190); y2.rotate(Math.PI / 2); y2.fillStyle = '#fff'; y2.textBaseline = 'middle'; y2.textAlign = 'left'; let z = 46; for (; z > 24; z -= 2) { y2.font = '600 ' + z + 'px ' + SER; if (y2.measureText(T + (A ? '   ' + A : '')).width < 800) break; } y2.fillText(T, 0, 2, 800); const tw = y2.measureText(T).width; if (A && tw < 640) { y2.globalAlpha = 0.75; y2.font = (z * 0.8 | 0) + 'px ' + SER; y2.fillText(A, tw + 26, 2, 800 - tw - 26); } y2.restore();
+      this._upload(this.tex.spine, q); }
   }
   _art() {
     const S = 1024, C = S / 2, c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
