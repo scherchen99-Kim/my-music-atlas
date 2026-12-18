@@ -42,7 +42,7 @@ export class DayRoom {
   /* 소품 (블렌더 radio/props.glb) — 처음 켤 때 한 번 읽음 */
   /* 형 12/17 '라디오 옆 공간에 시계': 빨간 탁상 바늘 시계(clock3d.js), 실제 시각. o.clock = 라디오 오른쪽 몇 m */
   clockM() { return G.chain(G.T(this.o.fx + this.o.clock, -0.004, this.F), G.Rz(-0.16)); }
-  items(items, off) { if (!this.on) return; const gl = this.gl;
+  items(items, off) { if (!this.on || (typeof window !== 'undefined' && window.__phNoProps) /* 형 12/18 아이폰 가로: 책·커피·시계 없음 */) return; const gl = this.gl;
     if (this.o.clock) { if (!this.ck) { this.ck = { c: null }; import('./clock3d.js?v=8').then(({ Clock3D }) => { this.ck.c = new Clock3D(gl); }).catch((e) => console.warn('clock', e)); } if (this.ck.c) this.ck.c.items(items, this.clockM(), off); }
     if (!this.props) { this.props = { g: null }; import('../vinyl/glb.js?v=1').then(({ loadGLB }) => loadGLB(new URL('../radio/props.glb?v=20', import.meta.url).href)).then((parts) => { this.props.g = parts.map((p) => [p.mat, G.mesh(gl, p.data)]); }).catch((e) => console.warn('props', e)); }
     if (this.props.g) for (const [mt, me] of this.props.g) { const cer = /Ceramic/.test(mt.name || ''); if (/Silver/.test(mt.name || '')) mt.metal = 1;   /* 형 12/14 '왜 플라스틱': 블렌더는 금속 1을 기본값이라 파일에 안 적음 → 읽을 때 0으로 되던 것 */ items.push([me, this.PM, cer ? mt.col.slice(0, 3).map((v) => v * 0.88) : mt.col.slice(0, 3), cer ? 0.30 : mt.rough, mt.metal, 0, off, mt.metal > 0.5 ? null : cer ? [1.0, 0.08] : [mt.rough < 0.3 ? 0.7 : 0, 0.4]]); } }   /* 도자기: 유약 한 겹(코팅 1) — 속은 살짝 무르게, 겉은 창·해가 또렷이 비침 (형 12/14) */

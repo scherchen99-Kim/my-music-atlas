@@ -1,30 +1,34 @@
 /* 형 12/16 첫 방문 튜토리얼 — 아이폰 기준, 처음 한 번, 따라 해야 넘어감(강제).
-   첫 화면(play/home) 3단계 → 감상실 LP 2 여섯 단계. 상태는 localStorage apTut ('H1'…'L6', 'done').
+   형 12/18 순서 다시: 첫 화면 2단계(밀기 → 누르면 바로 들어감) → 감상실 5단계(CD 1 돌려 보기 → 기기 아이콘으로 LP 1 → 바늘 → 단추 → 가로 낮·밤) → 끝.
+   형 12/18 '처음엔 각 기기의 1번으로 들어가는데 LP 2에서 LP 1 이동은 말이 안 됨, CD를 눌러서 기기 변경해서 LP로'.
+   더 알아보기 = 앨범 · 바탕 · 라벨 · 내 앨범. 단계 사이엔 안내가 사라졌다 나오는 쉼(REST). 상태는 localStorage apTut ('H1'…'L7c', 'done').
    다시 보려면: localStorage.removeItem('apTut') 후 첫 화면 새로 열기. 끄려면 localStorage.setItem('apTut','done'). */
 (() => {
   const K = 'apTut', HOME = /\/play\/home\//.test(location.pathname), LISTEN = /\/listen\//.test(location.pathname);
   const get = () => { try { return localStorage.getItem(K) || ''; } catch (e) { return 'done'; } }, set = (v) => { try { localStorage.setItem(K, v); } catch (e) {} };
-  if (get() === 'done' || (!HOME && !LISTEN)) return;
+  if (HOME && /[?&]tut=1/.test(location.search)) try { localStorage.removeItem(K); } catch (e) {}   /* 시험용: 첫 화면 주소에 ?tut=1 → 처음부터 다시 */
+  const XK = 'apTutX', X0 = (() => { try { const v = LISTEN ? sessionStorage.getItem(XK) || '' : ''; sessionStorage.removeItem(XK); return v; } catch (e) { return ''; } })();   /* 더 알아보기에서 음반을 고르면 화면이 새로 열림 → 이어 갈 단계 */
+  if ((get() === 'done' && !X0) || (!HOME && !LISTEN)) return;
   const small = (Math.min(screen.width, screen.height) < 600 && navigator.maxTouchPoints > 0) || /iPad/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   if (HOME && !small) return;
   if (LISTEN && !/[?&]phone=1/.test(location.search)) return;
-  if (LISTEN && !/^L/.test(get())) return;   /* 감상실은 첫 화면에서 LP 2로 들어온 뒤에만 */
+  if (LISTEN && !X0 && !/^[LX]/.test(get())) return;   /* 감상실은 첫 화면에서 LP 2로 들어온 뒤에만 */
 
   const LG = (() => { const A = ['en', 'ko', 'ja', 'zh', 'es']; try { const v = localStorage.getItem('apLang'), b = (navigator.language || 'en').slice(0, 2); return A.includes(v) ? v : A.includes(b) ? b : 'en'; } catch (e) { return 'en'; } })();
   const TX = {
     H1: ['Swipe the cards left or right', '카드를 좌우로 밀어 보세요', 'カードを左右にスワイプ', '左右滑动卡片', 'Desliza las tarjetas'],
-    H2: ['Tap TURNTABLE 2', 'TURNTABLE 2를 누르세요', 'TURNTABLE 2 をタップ', '点按 TURNTABLE 2', 'Toca TURNTABLE 2'],
-    H3: ['Tap to enter', '눌러서 들어가세요', 'タップして入る', '点按进入', 'Toca para entrar'],
+    H2: ['Tap CD PLAYER 1', 'CD PLAYER 1을 누르세요', 'CD PLAYER 1 をタップ', '点按 CD PLAYER 1', 'Toca CD PLAYER 1'],
+    H2F: ['Tap CD PLAYER', 'CD PLAYER를 누르세요', 'CD PLAYER をタップ', '点按 CD PLAYER', 'Toca CD PLAYER'],
+    Da: ['Tap the player icon to switch', '기기 아이콘을 누르면 기기가 바뀌어요', 'プレーヤーアイコンで切り替え', '点按设备图标切换设备', 'Toca el icono para cambiar de equipo'],
+    Db: ['Once more for the turntable', '한 번 더 누르면 턴테이블이에요', 'もう一度でターンテーブル', '再按一次就是唱机', 'Una vez más: el tocadiscos'],
     L1a: ['Tap the album icon', '음반 아이콘을 누르세요', 'アルバムアイコンをタップ', '点按专辑图标', 'Toca el icono de álbumes'],
     L1b: ['Tap Demo', '데모를 누르세요', 'デモをタップ', '点按演示', 'Toca Demo'],
     L1c: ['Tap the front album', '맨 앞 음반을 누르세요', '一番手前のアルバムをタップ', '点按最前面的专辑', 'Toca el primer álbum'],
-    L1d: ['Tap play', '재생을 누르세요', '再生をタップ', '点按播放', 'Toca reproducir'],
+    L1d: ['Tap ▶ to put this album on', '▶를 누르면 이 음반이 올라가요', '▶ をタップするとこのアルバムに', '点按 ▶ 换上这张专辑', 'Toca ▶ para poner este álbum'],
     L2: ['Drag the needle to the outer edge of the record', '바늘을 잡아 판 맨 바깥에 놓으세요', '針をレコードの一番外側へ', '把唱针拖到唱片最外圈', 'Lleva la aguja al borde del disco'],
     L3: ['Tap STOP ↩. The needle goes back', 'STOP ↩ 버튼을 누르세요. 바늘이 제자리로 갑니다', 'STOP ↩ をタップ。針が戻ります', '点按 STOP ↩，唱针归位', 'Toca STOP ↩. La aguja vuelve'],
-    L4a: ['Press and hold the player', '기기를 꾸욱 누르세요', 'プレーヤーを長押し', '长按播放器', 'Mantén pulsado el tocadiscos'],
-    L4b: ['Tap 1 for LP 1', '1을 누르세요 (LP 1)', '1 をタップ (LP 1)', '点按 1 (LP 1)', 'Toca 1 (LP 1)'],
     L5a: ['Press and hold the background', '바탕을 꾸욱 누르세요', '背景を長押し', '长按背景', 'Mantén pulsado el fondo'],
-    L5b: ['Choose the rainbow', '무지개를 고르세요', '虹色を選ぶ', '选择彩虹', 'Elige el arcoíris'],
+    L5b: ['Pick a background', '마음에 드는 바탕을 고르세요', '好きな背景を選ぶ', '选择喜欢的背景', 'Elige un fondo'],
     L6: ['Tap PLAY', 'PLAY를 누르세요', 'PLAY をタップ', '点按 PLAY', 'Toca PLAY'],
     L7a: ['Turn your phone sideways', '휴대폰을 가로로 돌려 보세요', 'スマホを横に向けて', '把手机横过来', 'Gira el teléfono en horizontal'],
     L7as: ['The mood room opens', '무드 방이 열려요', 'ムードルームが開きます', '进入氛围房间', 'Se abre la sala de ambiente'],
@@ -39,16 +43,20 @@
     X3a: ['Press and hold the label', '라벨을 꾸욱 누르세요', 'ラベルを長押し', '长按唱片标签', 'Mantén pulsada la etiqueta'],
     X3b: ['Pick a label', '마음에 드는 라벨을 고르세요', '好きなラベルを選ぶ', '选择一个标签', 'Elige una etiqueta'],
     MORE: ['Learn more', '더 알아보기', 'もっと見る', '了解更多', 'Saber más'],
-    MOREt: ['Rotate · Favorites · Labels', '회전 · 즐겨찾기 · 라벨', '回転 · お気に入り · ラベル', '旋转 · 收藏 · 标签', 'Girar · Favoritos · Etiquetas'],
+    MOREt: ['Albums · Background · Label · My Albums', '앨범 · 바탕 · 라벨 · 내 앨범', 'アルバム · 背景 · ラベル · マイアルバム', '专辑 · 背景 · 标签 · 我的专辑', 'Álbumes · Fondo · Etiqueta · Mis álbumes'],
     CLOSE: ['Close', '닫기', '閉じる', '关闭', 'Cerrar'],
     END: ['Done. Enjoy your music', '끝! 이제 자유롭게 들어 보세요', '完了。音楽をお楽しみください', '完成，尽情聆听吧', 'Listo. Disfruta la música'],
   };
+  if (window.__apFive) TX.H2 = TX.H2F;
   const tx = (k) => TX[k][['en', 'ko', 'ja', 'zh', 'es'].indexOf(LG)] || TX[k][0];
-  const NUM = { H1: [1, 3], H2: [2, 3], H3: [3, 3], L1a: [1, 7], L1b: [1, 7], L1c: [1, 7], L1d: [1, 7], L2: [2, 7], L3: [3, 7], L4a: [4, 7], L4b: [4, 7], L5a: [5, 7], L5b: [5, 7], L6: [6, 7], L7a: [7, 7], L7b: [7, 7], L7c: [7, 7], L7d: [7, 7], X1: [1, 3], X1b: [1, 3], X2: [2, 3], X3a: [3, 3], X3b: [3, 3] };
+  const NUM = { H1: [1, 2], H2: [2, 2], X1: [1, 5], X1b: [1, 5], Da: [2, 5], Db: [2, 5], L2: [3, 5], L3: [4, 5], L6: [4, 5], L7a: [5, 5], L7b: [5, 5], L7c: [5, 5], L1a: [1, 4], L1b: [1, 4], L1c: [1, 4], L1d: [1, 4], L5a: [2, 4], L5b: [2, 4], X3a: [3, 4], X3b: [3, 4], X2: [4, 4] };
+  const MAIN = ['X1', 'X1b', 'Da', 'Db', 'L2', 'L3', 'L6', 'L7a', 'L7b', 'L7c'], BR = window.__apBrowser && !/^(192\.168\.|localhost$)/.test(location.hostname);   /* BR = 주소창 있는 브라우저: 가로 단계 건너뜀 (집 시험 주소에선 형이 볼 수 있게 나옴) */
+  /* 형 12/18 '숨 쉴 틈 없이 진행하니까 복잡하게만 느껴져': 한 단계를 마치면 안내가 사라지고 결과를 보는 시간(ms) */
+  const REST = { H1: 900, X1: 500, X1b: 1600, Da: 1400, Db: 2400, L2: 4000, L3: 2200, L6: 4000, L7a: 2800, L7b: 400, L7c: 2400, L1a: 600, L1b: 600, L1c: 600, L1d: 3500, L5a: 350, L5b: 2600, X3a: 350, X3b: 2600, X2: 2000 };
 
   /* 화면 */
   const css = document.createElement('style');
-  css.textContent = '#aptut{position:fixed;inset:0;z-index:2147483000;pointer-events:none}#aptut .tb{position:fixed;background:transparent;pointer-events:auto;touch-action:none}'
+  css.textContent = 'html.tuth .snav{display:none!important}#aptut{transition:opacity .45s}#aptut.rs{opacity:0}#aptut{position:fixed;inset:0;z-index:2147483000;pointer-events:none}#aptut .tb{position:fixed;background:transparent;pointer-events:auto;touch-action:none}'
     + '#aptut .tr{position:fixed;border:2px solid #fff;pointer-events:none;box-sizing:border-box;box-shadow:0 0 0 200vmax rgba(0,0,0,.58)}#aptut .tr.nb{border-color:transparent}#aptut .tr::after{content:"";position:absolute;inset:-2px;border-radius:inherit;animation:tutp 1.4s ease-in-out infinite}#aptut .tr.nb::after{display:none}@keyframes tutp{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 8px rgba(255,255,255,0)}}#aptut .tr.full{box-shadow:0 0 0 200vmax rgba(0,0,0,.58);border:0;width:0!important;height:0!important}'
     + '#aptut .tx{position:fixed;left:0;right:0;margin:0 auto;width:max-content;max-width:calc(100vw - 40px);background:#111;color:#fff;border-radius:6px;padding:8px 13px;font:600 15px/1.35 -apple-system,system-ui,sans-serif;text-align:center;pointer-events:none;box-shadow:0 4px 18px rgba(0,0,0,.35)}'
     + '#aptut .tx.ask{pointer-events:auto}#aptut .tx .bt{display:flex;gap:8px;justify-content:center;margin-top:9px}#aptut .tx .bt button{font:600 13px/1 -apple-system,system-ui,sans-serif;padding:7px 13px;border-radius:5px;border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff}#aptut .tx .bt button.pr{background:#fff;color:#000;border-color:#fff}'
@@ -69,7 +77,7 @@
   const q = (s) => document.querySelector(s);
 
   let step = '', t0 = 0, mem = {}, hAt = 0;
-  const go = (s) => { step = s; t0 = performance.now(); mem = {}; if (/^[HL]/.test(s)) set(s); if (S[s] && S[s].in) try { S[s].in(); } catch (e) {} };
+  const go = (s) => { step = s; t0 = performance.now(); mem = {}; if (/^H/.test(s) || MAIN.includes(s)) set(s); try { window.__apTut && (window.__apTut.step = s); sessionStorage.removeItem(XK); } catch (e) {} if (S[s] && S[s].in) try { S[s].in(); } catch (e) {} };
 
   /* 첫 화면 */
   const cardsOk = () => { try { return Array.isArray(cards) && cards.length > 1; } catch (e) { return false; } };
@@ -77,7 +85,9 @@
   const band = () => { const rs = cards.map(cR).filter((r) => r.width > 2 && r.right > 0 && r.left < innerWidth); if (!rs.length) return null; return { l: 0, t: Math.max(0, Math.min(...rs.map((r) => r.top)) - 10), r: innerWidth, b: Math.min(innerHeight, Math.max(...rs.map((r) => r.bottom)) + 10), rad: 0 }; };
   const shown = () => { try { return shownCard(); } catch (e) { return null; } };
   const P = () => { try { return pos; } catch (e) { return 0; } };
-  window.__tutOk = (card) => { const s = get(); if (!/^H/.test(s)) return true; const ok = card === cards[1]; if (ok) set('L1a'); return ok; };
+  /* 튜토리얼이 들어갈 카드 = CD 1 (첫 화면 5종 시안은 두 바퀴라 두 장) */
+  const FIVE = !!window.__apFive, isGo = (c) => !!c && (FIVE ? c === cards[1] || c === cards[6] : c === cards[3]);
+  window.__tutOk = (card) => { const s = get(); if (!/^H/.test(s)) return true; const ok = isGo(card); if (ok) set('X1'); return ok; };
 
   /* 감상실 */
   const T = () => window.__apTut, st = () => { try { return T().st(); } catch (e) { return {}; } };
@@ -90,33 +100,32 @@
 
   const S = {
     H1: { hole: band, in: () => { mem.p0 = P(); }, done: () => Math.abs(P() - mem.p0) >= 0.9 },
-    H2: { hole: band, done: () => { const s = shown(); return s === cards[1] && (s.f || 0) > 0.5; } },
-    H3: { hole: () => { const r = cR(cards[1]); return r.width > 2 ? R(r, 4) : null; }, done: () => { const s = shown(); if (s !== cards[1]) { go('H2'); } return false; } },
-    L1a: { hole: () => R(vis(q('.albtn')), 2), in: () => { try { dispatchEvent(new Event('apsrc')); } catch (e) {} try { if (window.__setDjFin) window.__setDjFin('silver'); } catch (e) {} }   /* 튜토리얼 LP 2는 흰색 — 4단계에서 LP 1(검정)으로 바뀌는 게 보이게 (형 12/16) */ /* 데모 칸을 꺼 둔 사람: 이미 열린 음반 창 칸 줄을 다시 그림 */, done: () => !!vis(q('[data-src="demo"]')) },
+    H2: { hole: band, in: () => { mem.cdAt = performance.now(); }, done: () => { try { if (FIVE && !mem.cd && performance.now() - mem.cdAt > 500 && !gone && sx === null && Math.abs(P() - Math.round(P())) < 0.01) { mem.cd = 1; let d = (((1 - Math.round(P())) % 5) + 5) % 5; if (d > 2) d -= 5; if (Math.abs(d) > 1) stepBy(d); } } catch (e) {} return false; } },   /* 형 12/18 5종: CD가 화면 끝에 걸려 있으면 가운데로 데려옴 (끝에 있으면 화살표에 가려 못 누름) */
+      /* 누르면 판이 돌아 나오며 바로 감상실로 (형 12/18: '눌러서 들어가세요' 단계 뺌) */
+    L1a: { hole: () => R(vis(q('.albtn')), 2), in: () => { try { dispatchEvent(new Event('apsrc')); } catch (e) {}  /* 데모 칸을 꺼 둔 사람: 이미 열린 음반 창 칸 줄을 다시 그림 */ }, done: () => !!vis(q('[data-src="demo"]')) },
     L1b: { hole: () => R(vis(q('[data-src="demo"]')), 4), done: () => { if (demoOn()) return true; if (!vis(q('[data-src="demo"]'))) go('L1a'); return false; } },
-    L1c: { hole: () => R(vis(demoRow()), 2), in: () => { mem.h = (e) => { const r = demoRow(); if (r && r.matches('.al-row') && e.target.closest && e.target.closest('.al-row') === r) { document.removeEventListener('click', mem.h, true); go('L2'); } }; document.addEventListener('click', mem.h, true); }, done: () => { if (vis(playB())) return true; if (!vis(q('[data-src="demo"]'))) go('L1a'); else if (!demoOn() && !vis(demoRow())) go('L1b'); return false; } },
-    L1d: { hole: () => R(vis(playB()), 4), in: () => { const m = mem; m.h = (e) => { if (e.target.closest && e.target.closest('[data-cr="play"]')) { m.ok = true; set('L2'); /* 음반을 고르면 화면을 새로 여니 먼저 적어 둠 */ document.removeEventListener('click', m.h, true); } }; document.addEventListener('click', m.h, true); }, done: () => { if (mem.ok) return true; if (!vis(playB())) go('L1c'); return false; } },
+    L1c: { hole: () => R(vis(demoRow()), 2), in: () => { mem.h = (e) => { const r = demoRow(); if (r && r.matches('.al-row') && e.target.closest && e.target.closest('.al-row') === r) { document.removeEventListener('click', mem.h, true); mem.ok = true; try { sessionStorage.setItem(XK, 'L5a'); } catch (x) {} rest = { n: 'L5a', t: performance.now() + REST.L1d }; } }; document.addEventListener('click', mem.h, true); }, done: () => { if (vis(playB())) return true; if (!vis(q('[data-src="demo"]'))) go('L1a'); else if (!demoOn() && !vis(demoRow())) go('L1b'); return false; } },
+    L1d: { hole: () => R(vis(playB()), 4), in: () => { const m = mem; m.h = (e) => { if (e.target.closest && e.target.closest('[data-cr="play"]')) { m.ok = true; try { sessionStorage.setItem(XK, 'L5a'); } catch (x) {} /* 음반을 고르면 화면을 새로 여니 먼저 적어 둠 */ document.removeEventListener('click', m.h, true); } }; document.addEventListener('click', m.h, true); }, done: () => { if (mem.ok) return true; if (!vis(playB())) go('L1c'); return false; } },
     L2: { hole: () => { const b = T().deckBox(); return b && { l: Math.max(0, b[0]), t: Math.max(90, b[1]), r: Math.min(innerWidth, b[2]), b: Math.min(innerHeight - 90, b[3]), rad: 10 }; }, done: () => { const s = st(), n = performance.now(); if (s.drag === 'arm') mem.inArm = true; else if (mem.inArm) { mem.inArm = false; mem.armEnd = n; } return !!mem.armEnd && n - mem.armEnd < 8000 && s.playing && !s.parked; } },   /* 바늘을 손으로 놓아 재생될 때만 (PLAY 단추로는 안 넘어감) */
     L3: { hole: () => C(T().btn('ret'), 26), done: () => { const s = st(); return s.parked && !s.playing; } },
-    L4a: { hole: () => { if (!mem.pt || performance.now() - (mem.ptAt || 0) > 1500) { mem.pt = T().bodyPt(); mem.ptAt = performance.now(); } return C(mem.pt, 30); }, in: () => { try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => !!vis(q('#pp-row [data-o="md:0"]')) },
-    L4b: { hole: () => R(vis(q('#pp-row [data-o="md:0"]')), 4), done: () => { if (st().model === 'modern') return true; if (!vis(q('#pp-row [data-o="md:0"]'))) go('L4a'); return false; } },
     L5a: { hole: () => { if (!mem.pt || performance.now() - (mem.ptAt || 0) > 1500) { mem.pt = T().bgPt(); mem.ptAt = performance.now(); } return C(mem.pt, 34); }, in: () => { try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => !!vis(q('[data-mk="cycle"]')) },
-    L5b: { hole: () => R(vis(q('[data-mk="cycle"]')), 4), done: () => { if (st().mono === 'cycle') return true; if (!vis(q('[data-mk="cycle"]'))) go('L5a'); return false; } },
+    L5b: { hole: () => { const b = q('[data-mk="cycle"]'); return b && R(vis(b.closest('.lbpop') || b.parentElement), 4); }, in: () => { const m = mem; m.h = (e) => { if (e.target.closest && e.target.closest('[data-mk]')) { m.ok = true; document.removeEventListener('click', m.h, true); } }; document.addEventListener('click', m.h, true); }, done: () => { if (mem.ok) return true; if (!vis(q('[data-mk="cycle"]'))) go('L5a'); return false; } },
     L6: { hole: () => C(T().btn('play'), 26), in: () => { document.querySelectorAll('.lbpop,.pp-what').forEach((p) => p.remove()); try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => st().playing },
     /* 형 12/18 '가로로 돌려서 활용도 하나 넣어주고, 무드 소개가 없어서': 가로 = 무드 방 → 바탕 톡(아이콘) → 낮·밤 → 세로 */
     L7a: { hole: () => null, wait: 1, done: () => land() && hc('phmood') && hc('phclean') },
     L7b: { hole: () => ({ l: 0, t: 0, r: innerWidth, b: innerHeight, rad: 0 }), done: () => { if (!land()) { go('L7a'); return false; } return hc('phmood') && !hc('phclean'); } },
     L7c: { hole: () => R(vis(q('#dnbtn')), 2), in: () => { const m = mem; m.h = (e) => { if (e.target.closest && e.target.closest('#dnbtn')) { m.ok = performance.now(); document.removeEventListener('click', m.h, true); } }; document.addEventListener('click', m.h, true); }, done: () => { if (mem.ok) return performance.now() - mem.ok > 1600; if (!land()) go('L7a'); else if (hc('phclean')) go('L7b'); return false; } },
-    L7d: { hole: () => null, wait: 1, clear: 1, done: () => !land() && !hc('phmood') },
     /* 형 12/16 '더 알아보기' 누른 사람만: 회전(→집 아이콘으로 원래대로) · 즐겨찾기 · 라벨 */
-    X1: { hole: () => ({ l: 0, t: 80, r: innerWidth, b: innerHeight - 110, rad: 0 }), done: () => { const b = q('#pp-back'); return !!(b && b.classList.contains('on') && vis(b)); } },
+    X1: { hole: () => ({ l: 0, t: 80, r: innerWidth, b: innerHeight - 110, rad: 0 }), done: () => { const b = q('#pp-back'), n = performance.now(); if (st().drag || !mem.last) mem.last = n; return !!(b && b.classList.contains('on') && vis(b)) && n - mem.last > 1500; } },   /* 실컷 돌려 보게: 손을 떼고 1.5초 지나야 다음 */
+    Da: { hole: () => R(vis(q('#dvbtn')), 2), done: () => st().deck !== 'cd' },   /* CD → TAPE → LP 차례로 바뀜 */
+    Db: { hole: () => R(vis(q('#dvbtn')), 2), done: () => st().deck === 'lp' },
     X1b: { hole: () => R(vis(q('#pp-back')), 2), done: () => { const b = q('#pp-back'); return !b || !b.classList.contains('on'); } },
-    X2: { hole: () => R(favEl(), 6), in: () => { mem.h = (e) => { if (e.target.closest && e.target.closest('.myfav') === favEl.el) mem.ok = true; }; document.addEventListener('click', mem.h, true); }, done: () => { if (!favEl()) return true; if (mem.ok) { document.removeEventListener('click', mem.h, true); return true; } return false; } },
+    X2: { hole: () => R(favEl(), 6), in: () => { document.querySelectorAll('.lbpop').forEach((p) => p.remove()); mem.h = (e) => { if (e.target.closest && e.target.closest('.myfav') === favEl.el) mem.ok = true; }; document.addEventListener('click', mem.h, true); }, done: () => { if (!favEl()) return true; if (mem.ok) { document.removeEventListener('click', mem.h, true); return true; } return false; } },
     X3a: { hole: () => { const l = T().labelPt(); return l && C([l[0], l[1]], Math.max(26, l[2])); }, in: () => { document.querySelectorAll('.lbpop,.pp-what').forEach((p) => p.remove()); try { window.__ppClose && window.__ppClose(); } catch (e) {} }, done: () => !!vis(q('#lbpop')) },
     X3b: { hole: () => R(vis(q('#lbpop')), 4), in: () => { mem.h = (e) => { if (e.target.closest && e.target.closest('#lbpop [data-lbk]')) mem.ok = true; }; document.addEventListener('click', mem.h, true); }, done: () => { if (mem.ok) { document.removeEventListener('click', mem.h, true); return true; } if (!vis(q('#lbpop'))) go('X3a'); return false; } },
   };
   const favEl = () => { const e = [...document.querySelectorAll('.myfav')].find((b) => !b.hidden && vis(b)); favEl.el = e || null; return e ? vis(e) : null; };
-  const ORDER = ['H1', 'H2', 'H3', 'L1a', 'L1b', 'L1c', 'L1d', 'L2', 'L3', 'L4a', 'L4b', 'L5a', 'L5b', 'L6', 'L7a', 'L7b', 'L7c', 'L7d', 'ASK', 'X1', 'X1b', 'X2', 'X3a', 'X3b', 'END'];
+  const ORDER = ['H1', 'H2', ...MAIN, 'ASK', 'L1a', 'L1b', 'L1c', 'L1d', 'L5a', 'L5b', 'X3a', 'X3b', 'X2', 'END'];
 
   const place = (h) => {
     const W = innerWidth, H = innerHeight;
@@ -133,27 +142,31 @@
   };
 
   const busy = () => !!(vis(q('#a2l')) || vis(q('.a2hs')));   /* 홈 화면 추가 안내가 떠 있으면 잠시 쉼 */
-  const ready = () => HOME ? cardsOk() && !document.documentElement.classList.contains('intro') && cards.some((c) => cR(c).width > 2) : !!(T() && T().btn('ret') && document.documentElement.classList.contains('phone'));
+  const ready = () => HOME ? cardsOk() && !document.documentElement.classList.contains('intro') && cards.some((c) => cR(c).width > 2) : !!(T() && st().deck && document.documentElement.classList.contains('phone'));
 
-  const ask = () => { const t = T(); if (t) { t.lock = false; t.step = ''; } set('done'); go('ASK'); box.className = 'tx ask'; box.innerHTML = '<b>' + tx('END') + '</b><i>' + tx('MOREt') + '</i><span class="bt"><button type="button" class="pr" data-k="more">' + tx('MORE') + '</button><button type="button" data-k="close">' + tx('CLOSE') + '</button></span>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.40) + 'px'; };
+  const askDraw = () => { const l = land(), k = (l ? 'l' : 'p') + innerWidth; box.className = 'tx ask'; say('<b>' + tx('END') + '</b><i>' + tx(l ? 'L7d' : 'MOREt') + '</i><span class="bt"><button type="button" class="pr" data-k="more">' + tx('MORE') + '</button><button type="button" data-k="close">' + tx('CLOSE') + '</button></span>'); if (mem.k === k) return; mem.k = k; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight / 2 - box.offsetHeight / 2) + 'px'; };
+  const ask = () => { const t = T(); set('done'); go('ASK'); if (t) { t.lock = false; t.step = ''; } askDraw(); };
+  let rest = null;
+  const next = (nx) => { if (nx === 'END') { go('END'); box.className = 'tx'; say('<b>' + tx('END') + '</b>'); place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.42) + 'px'; } else if (nx === 'ASK') ask(); else go(nx); };
   const tick = () => {
-    if (!step) { if (!ready()) return; let s = get(); if (HOME) s = 'H1'; if (!S[s]) s = HOME ? 'H1' : 'L1a'; mount(); go(s); }
+    if (!step) { if (!ready()) return; let s = get(); if (HOME) { s = 'H1'; set(s); } else if (X0 && S[X0]) s = X0; else if (!MAIN.includes(s)) s = 'X1'; else if (MAIN.indexOf(s) > 3 && st().deck !== 'lp') s = 'Da'; mount(); step = '-'; root.classList.add('rs'); rest = { n: s, t: performance.now() + (HOME ? 900 : X0 ? 3500 : 2200) }; }   /* 들어오자마자 말하지 않고 기기부터 보여 줌 */
     if (busy()) { root.style.display = 'none'; return; }
     root.style.display = '';
-    if (step === 'ASK') return;
+    if (rest) { root.classList.add('rs'); if (HOME) B.forEach((x) => (x.style.display = 'none')); else { place(null); if (T()) T().lock = true; } if (performance.now() < rest.t) return; const n = rest.n; rest = null; next(n); }
+    root.classList.remove('rs');
+    if (step === 'ASK') { askDraw(); return; }
     if (step === 'END') { if (T()) { T().lock = false; T().step = ''; } if (performance.now() - t0 > 2800) { root.remove(); set('done'); step = 'Z'; } return; }
     if (step === 'Z') return;
-    const n = NUM[step] && (window.__apBrowser && NUM[step][1] === 7 ? [NUM[step][0], 6] : NUM[step]), num = n ? '<i>' + n[0] + ' / ' + n[1] + '</i>' : '', L7 = /^L7/.test(step), t = T && T(); if (LISTEN && t) { t.step = step; t.lock = !/^X1/.test(step); }
+    if (HOME) document.documentElement.classList.add('tuth');   /* 첫 화면 안내 중엔 양옆 화살표 숨김: 카드 위에 겹쳐 카드 대신 눌림 */
+    const n = NUM[step] && (BR && MAIN.includes(step) ? [NUM[step][0], 4] : NUM[step]), num = n ? '<i>' + n[0] + ' / ' + n[1] + '</i>' : '', L7 = /^L7/.test(step), t = T && T(); if (LISTEN && t) { t.step = step; t.lock = !/^X1/.test(step); }
     const mid = () => { place(null); box.style.top = Math.round(innerHeight / 2 - box.offsetHeight / 2) + 'px'; };
     if (LISTEN && !L7 && land()) { hAt = performance.now(); box.className = 'tx'; say(PH + '<b>' + tx('UP') + '</b>'); mid(); return; }   /* 안내 중에 폰이 눕혀지면 자리가 다 틀어짐 → 세로로 세울 때까지 기다림 */
     if (S[step].wait) { hAt = performance.now(); const a = step === 'L7a'; box.className = 'tx ask'; say((a ? PH : '') + '<b>' + tx(step) + '</b>' + (a ? '<i>' + tx('L7as') + '</i>' : '') + num + (a && performance.now() - t0 > 5000 ? '<span class="bt"><button type="button" data-k="skip">' + tx('SKIP') + '</button></span>' : '')); mid(); if (S[step].clear) ring.style.display = 'none'; }   /* 세로 고정을 켜 둔 폰은 안 돌아가니 5초 뒤 건너뛰기 */
     else { box.className = 'tx'; say('<b>' + tx(step) + '</b>' + num); }
-    let h = null; try { h = S[step].hole(); } catch (e) {} if (!S[step].wait) place(h); { const n2 = performance.now(); if (h) hAt = n2; else if (document.hidden) hAt = n2; else if (n2 - Math.max(hAt, t0) > 8000) { root.remove(); set('done'); step = 'Z'; if (T()) T().lock = false; return; } }   /* 누를 자리가 8초 넘게 없으면 손님을 가두지 않고 끝냄 */
+    let h = null; try { h = S[step].hole(); } catch (e) {} if (!S[step].wait) place(h); { const n2 = performance.now(); if (h) hAt = n2; else if (document.hidden) hAt = n2; else if (n2 - Math.max(hAt, t0) > 8000) { root.remove(); document.documentElement.classList.remove('tuth'); set('done'); step = 'Z'; if (T()) T().lock = false; return; } }   /* 누를 자리가 8초 넘게 없으면 손님을 가두지 않고 끝냄 */
     let d = false; try { d = performance.now() - t0 > 250 && S[step].done(); } catch (e) {}
-    if (d) { const i = ORDER.indexOf(step); let nx = ORDER[i + 1]; if (nx === 'L7a' && window.__apBrowser) nx = 'ASK'; /* 주소창이 있는 브라우저: 가로가 좁아 무드 단계 건너뜀 (홈 화면 앱·설치한 앱에서만) */ if (nx === 'L1b' && demoOn()) nx = 'L1c'; /* 데모가 이미 열려 있으면 바로 음반으로 */ if (nx === 'END') { go('END'); box.className = 'tx'; box.innerHTML = '<b>' + tx('END') + '</b>'; place(null); B.forEach((x) => (x.style.display = 'none')); box.style.top = Math.round(innerHeight * 0.42) + 'px'; }
-      else if (nx === 'ASK') ask();
-      else go(nx); }
+    if (d) { let nx = ORDER[ORDER.indexOf(step) + 1]; if (nx === 'L7a' && BR) nx = 'ASK'; if (nx === 'L1b' && demoOn()) nx = 'L1c'; /* 데모가 이미 열려 있으면 바로 음반으로 */ rest = { n: nx, t: performance.now() + (REST[step] || 500) }; }
   };
-  box.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-k]'); if (b && b.dataset.k === 'skip' && step === 'L7a') { e.stopPropagation(); ask(); return; } if (!b || step !== 'ASK') return; e.stopPropagation(); say.h = ''; box.className = 'tx'; if (b.dataset.k === 'more') go('X1'); else { root.remove(); step = 'Z'; } });   /* 끝 화면: 더 알아보기(회전·즐겨찾기·라벨) 또는 닫기 — 본 튜토리얼은 이미 done */
+  box.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('button[data-k]'); if (b && b.dataset.k === 'skip' && step === 'L7a') { e.stopPropagation(); ask(); return; } if (!b || step !== 'ASK') return; e.stopPropagation(); say.h = ''; box.className = 'tx'; if (b.dataset.k === 'more') go('L1a'); else { root.remove(); step = 'Z'; } });   /* 끝 화면: 더 알아보기(앨범·바탕·라벨·내 앨범) 또는 닫기 — 본 튜토리얼은 이미 done */
   setInterval(tick, 40);
 })();
