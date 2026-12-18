@@ -370,6 +370,7 @@ export class CdRenderer {
     } else if (this.pr === 'piano') { drawPiano(x, S); this._upload(this.tex.art, c, true); return;
     } else if (this.pr === 'walk' && !this._pimg) { drawWalk(x, S); this._upload(this.tex.art, c, true); return;
     } else if (this.prCode === 4) { const [T, A] = this._ti || ['', '']; drawInk(x, this.pr, T, A, this._tr || []); this._upload(this.tex.art, c, true); return;
+    } else if (this.prCode === 1 || this.prCode === 3) {   /* 은색·금색 = 글자 없는 맨 거울 판 (형 12/18 '도는데 글자 타이틀 나오는 게 의미가 없더라구') — 투명 그대로. 옛 글자는 아래 흰 인쇄에만 남음 */
     } else {   /* 글자만: 투명 바탕에 검은 잉크 — 위엔 앨범 이름·연주자, 아래엔 ANALOG PLAY */
       const [T, A] = this._ti || ['', ''], F = '"Helvetica Neue", Arial, sans-serif';
       x.fillStyle = '#000'; x.textAlign = 'center'; x.textBaseline = 'middle';
