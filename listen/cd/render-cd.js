@@ -403,7 +403,7 @@ export class CdRenderer {
     { const q = document.createElement('canvas'); q.width = 256; q.height = 1024; const y2 = q.getContext('2d'); y2.save(); y2.scale(256 / 103, 1); y2.fillStyle = bg; y2.fillRect(0, 0, 103, 1024); try { y2.drawImage(img, (w - n) / 2, (hh - n) / 2, n * 0.103 / 0.17, n, 0, 0, 103, 170); } catch (e) {}
       y2.translate(51, 190); y2.rotate(Math.PI / 2); y2.fillStyle = '#fff'; y2.textBaseline = 'middle'; y2.textAlign = 'left'; const fit = (t, lo) => { let z = 48; for (; z > lo; z -= 2) { y2.font = '600 ' + z + 'px ' + SER; if (y2.measureText(t).width <= 800) return z; } y2.font = '600 ' + lo + 'px ' + SER; return y2.measureText(t).width <= 800 ? lo : 0; };
       let tt = spineTitle(T), z = fit(tt, 38); if (!z) { tt = tt.split(/\s+[-–—\/|]\s+|\s*;\s*/)[0]; z = fit(tt, 38); } while (!z && /\s/.test(tt)) { tt = trimEnd2(tt.replace(/\s+\S+$/, '')); z = fit(tt, 38); } z = z || 38;   /* 형 12/19 '… 들어가면 어떡해, 딱 끊어야지 · 작곡가 제목만': 낱말 단위로 딱 끊음, 말줄임표 없음 */
-      y2.fillText(tt, 0, 2, 800); if (A && !comp) { const tw = y2.measureText(tt).width; y2.font = (z * 0.8 | 0) + 'px ' + SER; if (tw + 26 + y2.measureText(A).width <= 800) { y2.globalAlpha = 0.75; y2.fillText(A, tw + 26, 2); } }   /* 작곡가가 없는 앨범(팝·재즈)만, 통째로 들어갈 때 가수 이름 */ y2.restore();
+      y2.fillText(tt, 0, 2, 800);   /* 가수 이름은 안 넣음 (형 12/19 '가수 이름도 빼줘') */ y2.restore();
       this._upload(this.tex.spine, q); }
   }
   _art() {
