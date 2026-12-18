@@ -482,13 +482,13 @@ void main() {
   vec2 pdX = dFdx(vQ) / 0.304, pdY = dFdy(vQ) / 0.304;   /* 판 그림 흐림 단계는 갈래 밖에서 계산: 라벨 경계에 점선이 생기던 것 (12/18) */
   vec3 c, va = uVc.rgb, c0 = vec3(0.0); float cov0 = 0.0, gvi = 0.0, gcv = 0.0; vec3 gl6 = vec3(0.0); /* 앨범 색 판 반짝이 (형 12/13) */   /* va = 판 그림·무늬 색 (일러스트에서도 씀) */
   bool bh = uVc.a > 8.5;
-  if (bh) {   /* 블랙홀 (형 12/18 '검은색 판 반사골이 느껴지면서 중심 라벨에만'): 판은 보통 검은 판 그대로, 울퉁불퉁한 LED 빛은 라벨 안에만. 블랙 라벨이 아니면(uVc2.y = 0) 라벨 바로 바깥에 얇게. uVc2.x = 흐른 시간 */
-    float tt = uVc2.x, inl = step(0.5, uVc2.y);
-    float lump = smoothstep(0.05, 0.85, 0.5 + 0.17 * sin(phi * 3.0 + tt * 0.5 + 0.6) + 0.20 * sin(phi * 5.0 - tt * 0.7 + 2.1) + 0.15 * sin(phi * 8.0 + tt * 0.9));   /* 0 = 얇은 자리, 1 = 부푼 자리 */
-    float e = r - (mix(0.0513, 0.0335, inl) + 0.0005 * (1.0 + sin(phi * 4.0 - tt * 0.5)) + 0.0003 * (1.0 + sin(phi * 7.0 + tt * 0.6))), edge = smoothstep(-px, px, e); e = max(e, 0.0);
-    float th = 0.0022 + 0.0058 * lump, rim = exp(-pow(e / th, 2.0)), big = exp(-e / 0.0065) * (1.0 - smoothstep(0.010, mix(0.030, 0.0155, inl), e));
-    vec3 hotc = mix(uVc.rgb, vec3(0.45, 0.78, 1.0), 0.55);
-    gl6 = (mix(uVc.rgb, hotc, rim * rim * (0.35 + 0.65 * lump)) * rim * (0.8 + 1.5 * lump) + uVc.rgb * big * (0.26 + 0.12 * lump)) * edge * (inl > 0.5 ? 1.0 - smoothstep(0.0485, 0.0498, r) : 1.0);
+  if (bh) {   /* 블랙홀 (형 12/18): 판은 보통 검은 판 그대로(홈 반사·곡 사이 줄), 검은 라벨 제 크기. 빛은 형이 좋다고 한 첫 버전(커밋 52b0acd)의 가운데 테두리 빛 식 그대로 — 점선만 뺌. uVc2.x = 흐른 시간 */
+    float tt = uVc2.x, dd = r - 0.0515;
+    float wb = 0.0011 * sin(phi * 3.0 + tt * 0.9) + 0.0008 * sin(phi * 5.0 - tt * 1.3) + 0.0005 * sin(phi * 9.0 + tt * 1.9);
+    float e = max(dd + wb * 1.3, 0.0), th = 0.0046 + 0.0019 * sin(phi * 4.0 - tt * 1.1) + 0.0011 * sin(phi * 7.0 + tt * 0.8), rim = exp(-pow(e / max(th, 0.0007), 1.35));
+    float hot = exp(-e / max(th * 0.42, 0.0006)), big = exp(-e / 0.016);
+    vec3 wr = mix(uVc.rgb, vec3(0.6, 0.85, 1.0), 0.5);
+    gl6 = (uVc.rgb * rim * 2.2 + wr * hot * 2.0 + uVc.rgb * big * 0.30) * smoothstep(0.0500, 0.0500 + px * 0.8, r);
   }
   if (r < 0.05) {                                              // paper label
     vec3 lab = texture(uLabel, vQ / 0.1 + 0.5).rgb;
@@ -597,6 +597,11 @@ void main() {
   if (pic && uDark > 0.001 && uToon < 0.5) {   /* 형 12/12 '흰색 판인데 갈색, 라벨과 다르네': 무드에서 그림 판도 라벨(종이)과 똑같이 빛을 받음. 홈은 결만 살짝 눌러 보이게 */
     vec3 gl0 = max(c0 - vec3(0.0016), vec3(0.0)); gAmb = 0.9; vec3 q = shade(vP, N, va, 0.6, 0.0, 1.0); gAmb = 0.0;
     float cv = r < 0.1492 ? cov0 : 0.0; q = q * (1.0 - 0.16 * cv) + gl0 * (1.0 - uDark) * 1.1;
+    if (r > 0.05 && r < 0.1492 && !(uVc.a > 4.5 && uVc.a < 5.5 && uVc.r < 0.005)) {   /* 형 12/18 '홈 반사를 살렸을 때 좋은 게 있을 것 같아서': 무드에서도 색·그림 판 홈이 검은 판처럼 부채꼴로 반짝임. 다알리아만 빼고 (꽃 선이 가려짐) */ vec3 El = lampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0), Ea = ampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0); float wl = 0.0, wa = 0.0, sg = 0.045 + 0.10 * gvi;
+      if (uLampL.w > 0.0) { vec3 H = normalize(normalize(uLampL.xyz - vP) + V); float th = dot(Tw, H), s2 = sg + 0.05; wl = exp(-th * th / (2.0 * s2 * s2)); }
+      if (uAmpL.w > 0.0) for (int k = 0; k < 2; k++) { vec3 H = normalize(normalize(uAmpL.xyz + vec3(k == 0 ? -0.061 : 0.061, 0.0, 0.0) - vP) + V); float th = dot(Tw, H); wa += 0.5 * exp(-th * th / (2.0 * sg * sg)); }
+      float g2 = mix(0.35, 0.55 + 0.45 * smoothstep(0.02, 0.35, gvi), gcv); vec3 sp = El * (uVcK.x * g2 * wl) + Ea * (uVcK.y * g2 * wa); sp = mix(sp, vec3(dot(sp, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.92), 0.74);
+      q = q * (1.0 - 0.22 * cv) + sp * 1.3; }
     c = mix(c, q, clamp(uDark / 0.9, 0.0, 1.0)); }
   c += gl6;
   o = vec4(tone(c), uClear > 0.5 ? 0.62 : 1.0);   /* 투명 기기 (형 2026-12-09 '판도 투명'): 판 몸통만 비침, 종이 라벨은 그대로 */
