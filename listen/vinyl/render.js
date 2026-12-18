@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy77';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy78';
 import { SolidAmp } from './amp-solid.js?v=7'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=53';
 import { TAU } from './dsp.js';
@@ -1344,7 +1344,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (K === 'std') items.push([m.lpStabS, sM, [0.62, 0.63, 0.66], 0.24, 0.5, 0, off, [0.8, 1.8]], [m.lpStabSt, sM, [0.42, 0.72, 0.12], 0.12, 0, 0, [0.05, 0.10, 0.01], [1.0, 0.8]]);
       else if (K === 'black') items.push([m.lpStabC, sM, [0.020, 0.020, 0.022], 0.30, 0.6, 1, off, [0.4, 1.6]], [m.lpStabCt, sM, [0.10, 0.28, 0.66], 0.12, 0, 0, [0.01, 0.03, 0.08], [1.0, 0.8]]);
       else if (K === 'wood') items.push([m.lpStabW, sM, [0.016, 0.016, 0.018], 0.40, 0.3, 0, off, [0.4, 0.6]], [m.lpStabWt, sM, [0.045, 0.020, 0.011], 0.24, 0, 0, off, [0.9, 0.5]]); }   /* 흑단: 아주 짙은 갈색 광택 */
-    if (info) items.push([m.edge, discM, vc[0][3] > 0.5 ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);   /* 투명 판은 검은 옆테 없음 */
+    if (info) items.push([m.edge, discM, vc[0][3] > 0.5 && vc[0][3] < 8.5 /* 블랙홀은 검은 판 */ ? vc[0].slice(0, 3) : [0.008, 0.008, 0.008], 0.22, 0, 0, off]);   /* 투명 판은 검은 옆테 없음 */
     if (st.mono) { const Mo = st.mono, BODY = [m.body, m.vPlinth, m.djBody, m.cBody], PLATE = [m.plate, m.vPlate, m.djPlate], CPB_ON = Mo.keepBody ? [] : [m.cSpk, m.cKnob, m.cKnobRing, ...(m.cBtn || [])];   /* 한 색 모드 (형 2026-12-07): 바닥·본체·플래터·톤암·버튼·볼륨까지 고른 한 색의 명도 단계로 — 원목·다른 색 없음. 원래 밝기 순서는 지킴 */
       for (let k = 0; k < items.length; k++) { const it = items[k]; if (it[5] === 9) continue; /* 바닥 재킷은 앨범 그대로 */ if (Mo.keepBody && (BODY.includes(it[0]) || PLATE.includes(it[0]))) continue; /* SET 뒤 본체 색을 바꾸면 본체는 그 색 */
         if (CPB_ON.includes(it[0])) { items[k] = [it[0], it[1], it[0] === m.cKnobRing ? Mo.body.map((v) => v * 0.8) : Mo.body, it[3], it[4], it[5], it[6], it[7]]; continue; }   /* 형 2026-12-09: LP 4 볼륨·단추·스피커도 한 색 모드에서 몸체 색 */
