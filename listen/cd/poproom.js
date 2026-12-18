@@ -46,7 +46,7 @@ export class PopRoom {
     this.LP = [-0.30, 0.24, F + 0.30];
     /* 형 12/16 캡처: 젖빛 유리 공 펜던트 여러 개 — 크기·높이 다르게, 가는 줄, 은은하게 켜짐 [x, y, 공 가운데 z, 반지름] */
     this.GLB = [[-0.40, 0.08, F + 0.35, 0.062], [-0.20, 0.26, F + 0.22, 0.040], [-0.62, 0.10, F + 0.23, 0.050]];   /* 형 12/16 스피커가 오른쪽에 서서 펜던트는 왼쪽 위로 */
-    this.SP = [o && o.spx != null ? o.spx : 0.40, o && o.spy != null ? o.spy : 0.06, F];   /* CD 3은 작아서 스피커를 가까이 (형 12/16) */   /* 스피커 자리 (바닥 가운데) */   /* 펜던트 갓 아래 끝 자리: 기기 오른쪽 뒤 위 */
+    this._SP = [o && o.spx != null ? o.spx : 0.40, o && o.spy != null ? o.spy : 0.06, F];   /* CD 3은 작아서 스피커를 가까이 (형 12/16) */   /* 스피커 자리 (바닥 가운데) */   /* 펜던트 갓 아래 끝 자리: 기기 오른쪽 뒤 위 */
     this.m = { back: m(G.box(-4, 0.30, F - 0.95, 4, 0.33, F + 1.8)), backL: m(G.box(-4, 0.30, F - 0.95, -0.42, 0.33, F + 1.8)), backR: m(G.box(-0.42, 0.30, F - 0.95, 4, 0.33, F + 1.8)), backB: m(G.box(-4, 0.30, F - 0.95, 4, 0.33, F + 0.16)), backT: m(G.box(-4, 0.30, F + 0.16, 4, 0.33, F + 1.8)), floor: m(G.box(-6, -6, F - 0.02, 6, 6, F)),   /* 형 12/16 '탁자 말고 그냥 바닥과 벽': 기기가 바로 바닥에 */
       side: m(G.merge(G.box(-1.63, -4, F - 0.95, -1.60, 0.33, F + 0.10), G.box(-1.63, -4, F + 1.25, -1.60, 0.33, F + 1.8), G.box(-1.63, -4, F + 0.10, -1.60, -1.60, F + 1.25), G.box(-1.63, -0.10, F + 0.10, -1.60, 0.33, F + 1.25))),
       glass: m(G.box(-1.70, -1.62, F + 0.08, -1.66, -0.08, F + 1.27)),
@@ -70,6 +70,7 @@ export class PopRoom {
   clear() { const c = this.P.clr, k = this.k; this.gl.clearColor(0.004 + c[0] * k, 0.004 + c[1] * k, 0.005 + c[2] * k, 1); }
   uni(u) { const gl = this.gl; if (u.uGlb) gl.uniform4fv(u.uGlb, this.GLB.flatMap(([x, y, z, r]) => [x, y, z, this.on ? this.k * 5 * r / 0.06 : 0])); if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.on ? this.k : 0); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 3, 0.4, 0.55, performance.now() / 1000); }   /* 3 = 나뭇잎 (창 너머 나무가 살랑) */
   /* 그림자 지도에 넣을 것: 펜던트 */
+  get SP() { const q = typeof window !== 'undefined' && window.__phPopSP; return q ? [(this.o.fx || 0) + q[0], q[1], this._SP[2]] : this._SP; }   /* q[0] = 기기 오른쪽 끝에서 떨어진 거리 */   /* 형 12/18 아이폰 가로: 스피커 조금 뒤로·CD 가까이 */
   spkBase() { const S = this.SP, a = -0.32, c = Math.cos(a), n = Math.sin(a), r = G.ident(); r[0] = c; r[1] = n; r[4] = -n; r[5] = c; return G.chain(G.T(S[0], S[1], S[2]), r); }   /* 형 12/16 '스피커 자연스럽게 각도 틀어, 앰프(CD)랑 같은 각도 말고': 약 18° 안쪽(CD 쪽)으로 */
   shadowItems() { if (!this.on || this.o.noSpk) return []; const S = this.SP, sc = (r) => { const k = G.ident(); k[0] = k[5] = k[10] = r; return k; }; return [[this.m.spk, G.chain(this.spkBase(), G.T(0, 0, 0.002))]]; }
   draw(u, off) { if (!this.on) return; const gl = this.gl, I = G.ident(), m = this.m, P = this.P, M = G.T(...this.LP);
