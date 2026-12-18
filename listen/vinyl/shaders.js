@@ -486,6 +486,7 @@ void main() {
     if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114)));   /* 한 색 모드: 라벨도 그 색의 명암만 */
     if (uClear > 1.5 && uClear < 2.5) { o = vec4(1.0); return; }   /* 곱하기 판: 라벨 자리는 그대로 둠 (다음 번에 라벨만 그림) */
     if (uClear > 0.5 && uClear < 1.5) { float lm = dot(lab, vec3(0.299, 0.587, 0.114)); o = vec4(tone(vec3(0.10, 0.20, 0.32) * (0.35 + 1.1 * lm)), 0.55); return; }   /* 투명(엑스레이) 기기: 라벨 그림도 한 색 푸른빛으로 비침 (형 2026-12-09) */
+    if (uVc.a > 8.5 && uVc2.y > 0.5) { va = vec3(0.0015); c = vec3(0.0012); }   /* 소용돌이 판: 라벨 자리 = 검은 구멍 */ else
     if (uVc.a > 4.5 && uVc.a < 5.5 && uVc.r + uVc.g < 0.005) { vec3 alb = pow(textureGrad(uPd, vQ / 0.304 + 0.5, pdX, pdY).rgb, vec3(2.2)) * 0.9; va = alb; gAmb = 0.3; c = shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55; gAmb = 0.0; }   /* 다알리아 (형 12/18): 판·라벨이 한 송이 — 라벨 자리도 판과 같은 재질로, 이음새 없이 */ else {
     gAmb = 0.9; gPic = 1.0; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */ }
   } else {
@@ -519,6 +520,21 @@ void main() {
     }
     if (uVc.a > 0.5) {   /* 컬러 바이닐: 색 몸통 위에 홈 반짝임만 얹음 */
       vec3 alb = uVc.rgb;
+      if (uVc.a > 8.5) {   /* 소용돌이 판 (형 12/18): 가운데 검은 구멍 + 일렁이는 빛 테두리 + 점선 고리가 안으로 빨려 듦. uVc2.x = 흐른 시간 */
+        alb = vec3(0.004, 0.004, 0.005); float tt = uVc2.x, dd = r - 0.0515;
+        float wb = 0.0011 * sin(phi * 3.0 + tt * 0.9) + 0.0008 * sin(phi * 5.0 - tt * 1.3) + 0.0005 * sin(phi * 9.0 + tt * 1.9);   /* 테두리 일렁임, 바깥으로 갈수록 잦아듦 */
+        float pt = 0.0082, rw = r + wb * exp(-max(dd, 0.0) / 0.022), q = rw / pt + tt * 0.32, id = floor(q), rc = (id + 0.5 - tt * 0.32) * pt;
+        float hw = max(0.00032, px * 0.16), ln = clamp((hw - abs(rw - rc)) / (px * 0.5) + 0.5, 0.0, 1.0);
+        float m = mod(id, 64.0), h1 = hash(vec2(m, 3.7)), nd = 25.0;
+        float ds = fract((phi - 1.9 * log(max(rc, 0.02) / 0.05)) / 6.28318531 * nd + m * 0.40 + 0.25 * h1), len = 0.46 + 0.24 * h1, aw = max(px / max(r, 0.01) / 6.28318531 * nd, 0.02);
+        float dm = smoothstep(0.0, aw, ds) * (1.0 - smoothstep(len - aw, len, ds));
+        float fd = smoothstep(0.0060, 0.0120, dd) * (1.0 - smoothstep(0.128, 0.148, r)) * mix(1.0, 0.45, clamp(dd / 0.095, 0.0, 1.0));
+        float e = max(dd + wb * 1.3, 0.0), th = 0.0046 + 0.0019 * sin(phi * 4.0 - tt * 1.1) + 0.0011 * sin(phi * 7.0 + tt * 0.8), rim = exp(-pow(e / max(th, 0.0007), 1.35));
+        float da = abs(rw - rc), sd = smoothstep(-0.10, 0.10, ds) * (1.0 - smoothstep(len - 0.10, len + 0.10, ds)), hal = exp(-da / 0.0011) * sd * fd;   /* LED 느낌 (형 12/18 '빛이 나는 느낌, LED'): 선 가운데는 희게 타고 둘레로 색 빛이 번짐 */
+        float hot = exp(-e / max(th * 0.42, 0.0006)), big = exp(-e / 0.016);
+        vec3 wh = uVc.rgb + vec3(0.06, 0.22, 0.0), wr = mix(uVc.rgb, vec3(0.6, 0.85, 1.0), 0.5);
+        gl6 = (wh * ln * dm * fd * 1.9 + uVc.rgb * hal * 0.95 + uVc.rgb * rim * 2.2 + wr * hot * 2.0 + uVc.rgb * big * 0.30) * smoothstep(0.0500, 0.0500 + px * 0.8, r);
+      } else
       if (uVc.a > 7.5) {   /* 빛 고리 판 (형 12/13 '검은 LP 테두리에 감각적인 동심원 불빛'): 검은 판 + 바깥 가장자리에 짧은 점선 고리 4줄이 은은히 빛남, 밝은 물결이 고리를 따라 천천히 돎. uVc.rgb = 빛 색, uVc2.x = 시간 */
         alb = vec3(0.012, 0.012, 0.013); float tt = uVc2.x, gsum = 0.0;
         for (int k = 0; k < 4; k++) { float rk = 0.1455 - float(k) * 0.0042, nd = 96.0 - float(k) * 12.0;
@@ -566,7 +582,7 @@ void main() {
         float vein = 1.0 - smoothstep(0.0, 0.035, abs(w - 0.5) - 0.012);
         alb = mix(uVc.rgb, uVc2, clamp(0.9 * vein + 0.55 * smoothstep(0.58, 0.72, w), 0.0, 1.0));
       }
-      float gk = uVc.a > 4.5 && uVc.a < 5.5 && uVc.r < 0.005 ? 0.2 : 1.0;   /* 다알리아 판 (형 12/18): 흰 홈 반사가 꽃을 가려 약하게 */ va = alb; c0 = groove * cover * gk; cov0 = cover; gAmb = 0.3; c *= gk; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - 0.62 * cover) + (groove - vec3(0.0016)) * cover * 1.6 * gk; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
+      float gk = uVc.a > 4.5 && uVc.a < 5.5 && uVc.r < 0.005 ? 0.2 : uVc.a > 8.5 ? 0.2 : 1.0;   /* 다알리아 판 (형 12/18): 흰 홈 반사가 꽃을 가려 약하게 */ va = alb; c0 = groove * cover * gk; cov0 = cover; gAmb = 0.3; c *= gk; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - 0.62 * cover) + (groove - vec3(0.0016)) * cover * 1.6 * gk; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
     }
     vec2 cell = floor(vQ / 4e-4);                              // dust specks
     if (hash(cell) < uDust * 0.0016) c += 0.05 * (0.3 + key) * (1.0 - smoothstep(0.0, 6e-5 + px, length(vQ / 4e-4 - cell - 0.5) * 4e-4));
