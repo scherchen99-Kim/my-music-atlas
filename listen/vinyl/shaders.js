@@ -488,7 +488,7 @@ void main() {
     if (uClear > 0.5 && uClear < 1.5) { float lm = dot(lab, vec3(0.299, 0.587, 0.114)); o = vec4(tone(vec3(0.10, 0.20, 0.32) * (0.35 + 1.1 * lm)), 0.55); return; }   /* 투명(엑스레이) 기기: 라벨 그림도 한 색 푸른빛으로 비침 (형 2026-12-09) */
     if (uVc.a > 8.5 && uVc2.y > 0.5) { va = vec3(0.0015); c = vec3(0.0012); }   /* 소용돌이 판: 라벨 자리 = 검은 구멍 */ else
     if (uVc.a > 4.5 && uVc.a < 5.5 && uVc.r + uVc.g < 0.005) { vec3 alb = pow(textureGrad(uPd, vQ / 0.304 + 0.5, pdX, pdY).rgb, vec3(2.2)) * 0.9; va = alb; gAmb = 0.3; c = shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55; gAmb = 0.0; }   /* 다알리아 (형 12/18): 판·라벨이 한 송이 — 라벨 자리도 판과 같은 재질로, 이음새 없이 */ else {
-    gAmb = 0.9; gPic = 1.0; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */ }
+    gAmb = 0.9; gPic = 1.0; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0) * (uMonoA.a > 0.2 && uMonoA.a < 0.3 ? 0.22 : 1.0) /* 블랙 라벨: 종이 반사로 회색이 되지 않게 (12/18) */), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */ }
   } else {
     float revs = lut(r);
     float pitch = 2e-4 / max(1e-5, abs(lut(r - 1e-4) - lut(r + 1e-4)));   // metres between neighbouring grooves
