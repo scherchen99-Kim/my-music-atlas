@@ -487,7 +487,7 @@ void main() {
     if (uClear > 1.5 && uClear < 2.5) { o = vec4(1.0); return; }   /* 곱하기 판: 라벨 자리는 그대로 둠 (다음 번에 라벨만 그림) */
     if (uClear > 0.5 && uClear < 1.5) { float lm = dot(lab, vec3(0.299, 0.587, 0.114)); o = vec4(tone(vec3(0.10, 0.20, 0.32) * (0.35 + 1.1 * lm)), 0.55); return; }   /* 투명(엑스레이) 기기: 라벨 그림도 한 색 푸른빛으로 비침 (형 2026-12-09) */
     if (uVc.a > 8.5 && uVc2.y > 0.5) { va = vec3(0.0015); c = vec3(0.0012); }   /* 소용돌이 판: 라벨 자리 = 검은 구멍 */ else
-    if (uVc.a > 4.5 && uVc.a < 5.5 && uVc.r + uVc.g < 0.005) { vec3 alb = pow(textureGrad(uPd, vQ / 0.304 + 0.5, pdX, pdY).rgb, vec3(2.2)) * 0.9; va = alb; gAmb = 0.3; c = shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55; gAmb = 0.0; if (uVc.b > 0.035) { c *= 0.5; gl6 = alb * 0.75; } }   /* 다알리아 (형 12/18): 판·라벨이 한 송이 — 라벨 자리도 판과 같은 재질로, 이음새 없이 */ else {
+    if (uVc.a > 4.5 && uVc.a < 5.5 && uVc.r + uVc.g < 0.005) { vec3 alb = pow(textureGrad(uPd, vQ / 0.304 + 0.5, pdX, pdY).rgb, vec3(2.2)) * 0.9; va = alb; gAmb = 0.3; c = shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55; gAmb = 0.0; }   /* 다알리아 (형 12/18): 판·라벨이 한 송이 — 라벨 자리도 판과 같은 재질로, 이음새 없이 */ else {
     gAmb = 0.9; gPic = 1.0; o = vec4(tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0) * (uMonoA.a > 0.2 && uMonoA.a < 0.3 ? 0.22 : 1.0) /* 블랙 라벨: 종이 반사로 회색이 되지 않게 (12/18) */), 1.0); return; /* 라벨 = 종이: 판과 같은 조명·그림자 (형 2026-11-30: 조명 없이 혼자 튐 → 카세트처럼 예외). 인쇄·코팅 흉내는 여전히 금지 */ }
   } else {
     float revs = lut(r);
@@ -520,20 +520,15 @@ void main() {
     }
     if (uVc.a > 0.5) {   /* 컬러 바이닐: 색 몸통 위에 홈 반짝임만 얹음 */
       vec3 alb = uVc.rgb;
-      if (uVc.a > 8.5) {   /* 소용돌이 판 (형 12/18): 가운데 검은 구멍 + 일렁이는 빛 테두리 + 점선 고리가 안으로 빨려 듦. uVc2.x = 흐른 시간 */
-        alb = vec3(0.004, 0.004, 0.005); float tt = uVc2.x, dd = r - 0.0515;
-        float wb = 0.0011 * sin(phi * 3.0 + tt * 0.9) + 0.0008 * sin(phi * 5.0 - tt * 1.3) + 0.0005 * sin(phi * 9.0 + tt * 1.9);   /* 테두리 일렁임, 바깥으로 갈수록 잦아듦 */
-        float pt = 0.0082, rw = r + wb * exp(-max(dd, 0.0) / 0.022), q = rw / pt + tt * 0.32, id = floor(q), rc = (id + 0.5 - tt * 0.32) * pt;
-        float hw = max(0.00032, px * 0.16), ln = clamp((hw - abs(rw - rc)) / (px * 0.5) + 0.5, 0.0, 1.0);
-        float m = mod(id, 64.0), h1 = hash(vec2(m, 3.7)), nd = 25.0;
-        float ds = fract((phi - 1.9 * log(max(rc, 0.02) / 0.05)) / 6.28318531 * nd + m * 0.40 + 0.25 * h1), len = 0.46 + 0.24 * h1, aw = max(px / max(r, 0.01) / 6.28318531 * nd, 0.02);
-        float dm = smoothstep(0.0, aw, ds) * (1.0 - smoothstep(len - aw, len, ds));
-        float fd = smoothstep(0.0060, 0.0120, dd) * (1.0 - smoothstep(0.128, 0.148, r)) * mix(1.0, 0.45, clamp(dd / 0.095, 0.0, 1.0));
-        float e = max(dd + wb * 1.3, 0.0), th = 0.0046 + 0.0019 * sin(phi * 4.0 - tt * 1.1) + 0.0011 * sin(phi * 7.0 + tt * 0.8), rim = exp(-pow(e / max(th, 0.0007), 1.35));
-        float da = abs(rw - rc), sd = smoothstep(-0.10, 0.10, ds) * (1.0 - smoothstep(len - 0.10, len + 0.10, ds)), hal = exp(-da / 0.0011) * sd * fd;   /* LED 느낌 (형 12/18 '빛이 나는 느낌, LED'): 선 가운데는 희게 타고 둘레로 색 빛이 번짐 */
-        float hot = exp(-e / max(th * 0.42, 0.0006)), big = exp(-e / 0.016);
-        vec3 wh = uVc.rgb + vec3(0.06, 0.22, 0.0), wr = mix(uVc.rgb, vec3(0.6, 0.85, 1.0), 0.5);
-        gl6 = (wh * ln * dm * fd * 1.9 + uVc.rgb * hal * 0.95 + uVc.rgb * rim * 2.2 + wr * hot * 2.0 + uVc.rgb * big * 0.30) * smoothstep(0.0500, 0.0500 + px * 0.8, r);
+      if (uVc.a > 8.5) {   /* 블랙홀 판 (형 12/18 '라인 안 쓰고 중심부분의 울퉁불퉁한 빛만 LED 조명처럼'): 검은 구멍 둘레로 두께가 들쭉날쭉한 빛. 덩어리는 판과 같이 돌고 천천히 일렁임. uVc2.x = 흐른 시간 */
+        alb = vec3(0.004, 0.004, 0.005); float tt = uVc2.x;
+        float w1 = sin(phi * 3.0 + tt * 0.5 + 0.6), w2 = sin(phi * 5.0 - tt * 0.7 + 2.1), w3 = sin(phi * 8.0 + tt * 0.9);
+        float lump = clamp(0.5 + 0.17 * w1 + 0.20 * w2 + 0.15 * w3, 0.0, 1.0); lump = smoothstep(0.05, 0.85, lump);   /* 0 = 빛이 거의 사라지는 자리, 1 = 부푼 자리 */
+        float e = r - (0.0513 + 0.0006 * (1.0 + sin(phi * 4.0 - tt * 0.5)) + 0.0004 * (1.0 + sin(phi * 7.0 + tt * 0.6)));
+        float edge = smoothstep(-px, px, e); e = max(e, 0.0);
+        float th = 0.0024 + 0.0068 * lump, rim = exp(-pow(e / th, 2.0)), big = exp(-e / 0.0095) * (1.0 - smoothstep(0.03, 0.05, e));
+        vec3 hotc = mix(uVc.rgb, vec3(0.45, 0.78, 1.0), 0.55);
+        gl6 = (mix(uVc.rgb, hotc, rim * rim * (0.35 + 0.65 * lump)) * rim * (0.8 + 1.5 * lump) + uVc.rgb * big * (0.26 + 0.12 * lump)) * edge;
       } else
       if (uVc.a > 7.5) {   /* 빛 고리 판 (형 12/13 '검은 LP 테두리에 감각적인 동심원 불빛'): 검은 판 + 바깥 가장자리에 짧은 점선 고리 4줄이 은은히 빛남, 밝은 물결이 고리를 따라 천천히 돎. uVc.rgb = 빛 색, uVc2.x = 시간 */
         alb = vec3(0.012, 0.012, 0.013); float tt = uVc2.x, gsum = 0.0;
@@ -564,7 +559,7 @@ void main() {
           gl6 = vec3(1.0, 0.97, 0.92) * g * (1.0 - smoothstep(0.20, 0.45, d)) * 2.2; }
       } else
       if (uVc.a > 4.5) {   /* 내 사진 판: 판 전체에 사진 인쇄 (픽처 디스크) — 사진 색 그대로, 판과 같이 돎 */
-        alb = pow(textureGrad(uPd, vQ / 0.304 + 0.5, pdX, pdY).rgb, vec3(2.2)) * 0.9; if (uVc.b > 0.035) gl6 = alb * 0.75;   /* 개기일식: 햇빛 테두리는 조명 없이도 빛남 (형 12/18) */
+        alb = pow(textureGrad(uPd, vQ / 0.304 + 0.5, pdX, pdY).rgb, vec3(2.2)) * 0.9;
       } else
       if (uVc.a > 3.5) {   /* 최면 나선 (형 2026-12-07: 바둑판 나선 대신, 형이 고름) — 흑백 두 줄 아르키메데스 나선, 판이 돌면 안으로 빨려 드는 것처럼 보임 */
         float a = ph * 2.0 + r * 60.0, wa = 0.5 * px * (2.0 / (6.28318531 * max(r, 1e-3)) + 60.0);   /* 가장자리 흐림은 한 화소만 */
