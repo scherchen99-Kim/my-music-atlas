@@ -70,6 +70,7 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
   c += roomK() * 4.0 * k * softbox(r, L3, vec3(0.0, 0.0, 1.0), vec2(0.34, 0.10), s) * vec3(0.85, 0.92, 1.0);
   return c;
 }
+uniform float uTopS; /* 형 12/18 'CD 버튼 그림자 거슬려, 상단만 조명 조정': 컬러 방 햇빛을 이 부품에서만 부드럽게 (0 = 끔) */
 uniform float uShSoft; /* 투명 기기: 유리 너머 바닥 그림자를 흐리고 연하게 (형 2026-12-09 '도드라진다, 블러에 약하게') */
 float shadow(vec3 P, vec3 N) {
   vec4 q = uLVP * vec4(P + N * 0.0012, 1.0); vec3 s = q.xyz / q.w * 0.5 + 0.5;
@@ -181,7 +182,8 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   /* 형 12/12 '불 켜졌을 때 이 그림자 맞나': 무드엔 방 불이 꺼져 방 조명 그림자 없음 — 그림자는 탁상 조명·관 불빛 것만 */ float sh = mix(gShMin + (1.0 - gShMin) * shadow(P, N), 1.0, uDark), nv = max(dot(N, V), 1e-3);
   float dD = uDay.w; vec3 LK = dD > 0.0 ? uDay.xyz : L1;
   if (dD > 0.0) sh *= smoothstep(0.0, 0.12, dot(N, uDay.xyz));   /* 형 12/14 '수납장·TV 옆면·뒷면 빛이 이상': 해를 등진 면에 그림자 지도를 읽어 얼룩 그늘이 생겼음 → 등진 면은 고르게 그늘 */   /* 햇살 거실: 위 조명 대신 왼쪽 창 햇빛 (그림자 지도도 해 방향) */
-  vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * sh * (dD > 0.0 ? gobo(P) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
+  float tS = dD > 0.0 ? min(uTopS, 1.0) : 0.0; sh = mix(sh, 1.0, 0.82 * tS);
+  vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * (1.0 - 0.58 * tS) * sh * (dD > 0.0 ? gobo(P) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
   if (dD > 0.0) c += diff * ao * dD * (1.0 - 0.30 * smoothstep(0.0, 1.0, N.x) * step(P.x, -0.80) * 0.0 - 0.30 * smoothstep(0.0, 1.0, N.x) * (1.0 - step(P.x, -0.80)) - 0.25 * smoothstep(0.0, 1.0, N.y)) * (mix(vec3(0.24, 0.19, 0.13), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z))   /* 형 12/14 '잔·접시 테두리 시커먼 선 — 가위로 오려 붙인 것 같아': 아래를 보는 면(접시 테 밑·잔 굽)에 밝은 나무 책상에서 튀어 오른 빛 */ + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x) + vec3(0.42, 0.40, 0.36) * smoothstep(0.5, 1.0, N.x) * (1.0 - smoothstep(-0.93, -0.80, P.x)) * (0.75 + 0.25 * smoothstep(0.0, 1.0, P.z)));   /* 형 12/14 '윗쪽은 여전히': 창이 난 왼쪽 벽은 해는 못 받아도 햇빛 든 방에서 튀어 온 빛으로 밝음 → 모서리에서 칼같이 시커멓게 갈리지 않게 */   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   if (dD > 0.0) for (int gi = 0; gi < 3; gi++) { if (uGlb[gi].w <= 0.0) continue; vec3 gp = uGlb[gi].xyz - P; float g2 = dot(gp, gp); c += diff * vec3(1.0, 0.86, 0.66) * uGlb[gi].w * (0.30 + 0.70 * max(dot(N, gp * inversesqrt(g2)), 0.0)) / (1.0 + g2 / 0.006); }   /* 공 둘레 벽·바닥이 따뜻하게 밝아짐 (가까울수록 진하게) */
@@ -206,8 +208,10 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
     vec3 coat = uDay.w > 0.0 ? brdf(N, V, uDay.xyz, vec3(0.04), vec3(0.0), 0.035) * SUNC * 3.0 * sh * gobo(P) * uDay.w + env(reflect(-V, N), 0.05) * Fc * ao * mix(0.35, 1.0, smoothstep(-0.3, 0.3, dot(N, uDay.xyz)))   /* 형 12/14 'TV 옆면 그림자 져야 하는데 밝아': 창을 등진 면은 방 반사도 줄임 */   /* 형 12/14 '테두리 시커먼 선': 햇살 거실 코팅에 방 반사가 빠져 있어 비스듬한 가장자리가 까맣게 됨 → 밝은 방이 비치게 */   /* 형 12/14 '도자기라 반사·역광': 햇살 거실에선 코팅이 해(창)를 또렷이 비춤 */
               : brdf(N, V, L1, vec3(0.04), vec3(0.0), 0.09) * KEYC * sh * mix(pool(P), 1.0, gFlat) * (1.0 - 0.85 * gFlat) + brdf(N, V, L3, vec3(0.04), vec3(0.0), 0.12) * RIMC * roomK()
               + env(reflect(-V, N), 0.05) * Fc * ao * (0.5 + 0.5 * sh) * (1.0 - 0.7 * gFlat);
+    coat *= 1.0 - 0.65 * tS;
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
+  if (uTopS > 1.5 && dD > 0.0) res *= 0.30;   /* 2 = 유리 윗판: 더해지는 반사 자체를 눌러 테두리 베이지 띠를 없앰 */
   vec3 warm = ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) * gLmpK; warm = mix(warm, vec3(dot(warm, vec3(0.30, 0.60, 0.10))) * vec3(1.06, 1.0, 0.95), gNeu);
   if (gNeu > 0.0 && metal > 0.5 && uDark > 0.01) { float gz = mix(0.06, 1.0, smoothstep(0.05, 0.60, nv)), dk = min(uDark * 2.0, 1.0); warm *= gz; warm = warm / (1.0 + warm * 9.0); res = mix(res, res * gz / (1.0 + res * gz * 2.5), dk); }   /* 검정 톤암 봉의 맨 가장자리에 한 점 폭으로 튀던 흰 점선 (형 12/13): 스치는 각도의 반짝임만 눌러 줌 */
   float flk = 1.0; if (uFlA.z > uFlA.x && N.z > 0.9 && P.z < uFlB.w + 0.004) { vec2 c = (uFlA.xy + uFlA.zw) * 0.5, h = (uFlA.zw - uFlA.xy) * 0.5, q = abs(P.xy - c) - h; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);

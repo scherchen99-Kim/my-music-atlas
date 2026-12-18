@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy59'; import { PopRoom } from './poproom.js?v=42';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { PopRoom } from './poproom.js?v=42';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -473,12 +473,14 @@ export class CdRenderer {
     let u = base.std.u;
     gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform4f(u.uFoot, 0, 0, 0.175, 0.145); gl.uniform1f(u.uBot, CD.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0);   /* 케이스 앨범 그림 */ base.roomTex(u, st);
     if (st.mono) monoItems(items, st.mono, m.floor, [m.body], [m.steelTop]);   /* 한 색 모드 (형 2026-12-07) */
+    const TOPS = new Set([m.steelTop, ...m.btnN, ...m.iconN]);   /* 윗면 부품 (형 12/18) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
-      gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0);
+      gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0); gl.uniform1f(u.uTopS, POP && TOPS.has(mesh) ? 1 : 0); if (POP && (mesh === m.plateEdge || mesh === m.wellWall)) { gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uRough, 0.75); gl.uniform1f(u.uAmb, 0.6); }   /* 테두리가 해를 되비쳐 베이지 띠로 보이던 것 */ if (POP && m.btnN.includes(mesh)) { gl.uniform1f(u.uCoat, 0.1); gl.uniform1f(u.uAmb, 0.5); }   /* 버튼 옆면이 하얗게 날아가던 것 */
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
+    gl.uniform1f(u.uTopS, 0);
     if (POP) (this.popR.dev = { c: bodyCol, r: rough, m: metal }, this.popR.cs = caseOn(this.base, st) && st.cdCase !== 'digipak' ? (() => { const x = st.amp ? CX : -0.35; return { x: x.length ? x[0] : x, y: x.length ? x[1] : -0.03, k: CD.R * CD.DS / 0.060 }; })() : null, this.popR.draw(u, off));   /* 컬러 방: 벽·바닥·받침대·펜던트 */
     u = this.prog.u;
     gl.useProgram(this.prog.p); common(u);
@@ -499,13 +501,14 @@ export class CdRenderer {
     // 3. 투명 유리 윗판 (형 2026-11-29): 색 없이 반사만 더함 — 아래 스틸 헤어라인이 비쳐 보이고, 단면은 초록빛
     u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform4f(u.uFoot, 0, 0, 0.175, 0.145); gl.uniform1f(u.uBot, CD.BOTTOM);
     gl.colorMask(false, false, false, false); gl.uniformMatrix4fv(u.uM, false, I); gl.bindVertexArray(m.btnCap.vao); gl.drawArrays(gl.TRIANGLES, 0, m.btnCap.count); gl.colorMask(true, true, true, true); /* 버튼 구멍 자리엔 유리 반사 없음 */
+    gl.uniform1f(u.uTopS, POP ? 2 : 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
-    for (const [mesh, emis] of [[m.plate, [0, 0, 0]], ...(st.toon ? [] : [[m.btnHole, [0, 0, 0]]])]) {
+    for (const [mesh, emis] of [[m.plate, [0, 0, 0]], ...(st.toon || POP ? [] : [[m.btnHole, [0, 0, 0]]])]) {
       gl.uniformMatrix4fv(u.uM, false, I); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0);
       gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
     }
-    gl.depthMask(true); gl.disable(gl.BLEND);
+    gl.uniform1f(u.uTopS, 0); gl.depthMask(true); gl.disable(gl.BLEND);
     { // 버튼 글자: 유리 윗면에 찍은 실크 → 유리 반사 위에 (형 2026-11-29: L45에서 반사에 묻혀 안 보이던 것)
       u = this.prog.u; gl.useProgram(this.prog.p); common(u); gl.uniformMatrix4fv(u.uM, false, I); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(u.uTex, 0);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR); gl.depthMask(false); /* 바탕을 뒤집는 글자: 밝은 반사 위엔 검정, 어두운 판 위엔 흰색 — 어느 각도·색에서도 보임 (형 2026-11-29: R45 검정 CD에서 안 보임) */
