@@ -82,11 +82,11 @@
   /* 첫 화면 */
   const cardsOk = () => { try { return Array.isArray(cards) && cards.length > 1; } catch (e) { return false; } };
   const cR = (c) => { const rs = [...c.querySelectorAll('.face,.sp')].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 1); if (!rs.length) return { width: 0 }; const l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top)), r = Math.max(...rs.map((x) => x.right)), b = Math.max(...rs.map((x) => x.bottom)); return { left: l, top: t, right: r, bottom: b, width: r - l, height: b - t }; };
-  const band = () => { const rs = cards.map(cR).filter((r) => r.width > 2 && r.right > 0 && r.left < innerWidth); if (!rs.length) return null; return { l: 0, t: Math.max(0, Math.min(...rs.map((r) => r.top)) - 10), r: innerWidth, b: Math.min(innerHeight, Math.max(...rs.map((r) => r.bottom)) + 10), rad: 0 }; };
+  const band = () => { if (window.__apBand) return window.__apBand(); const rs = cards.map(cR).filter((r) => r.width > 2 && r.right > 0 && r.left < innerWidth); if (!rs.length) return null; return { l: 0, t: Math.max(0, Math.min(...rs.map((r) => r.top)) - 10), r: innerWidth, b: Math.min(innerHeight, Math.max(...rs.map((r) => r.bottom)) + 10), rad: 0 }; };
   const shown = () => { try { return shownCard(); } catch (e) { return null; } };
   const P = () => { try { return pos; } catch (e) { return 0; } };
   /* 튜토리얼이 들어갈 카드 = CD 1 (첫 화면 5종 시안은 두 바퀴라 두 장) */
-  const FIVE = !!window.__apFive, isGo = (c) => !!c && (FIVE ? c === cards[1] || c === cards[6] : c === cards[3]);
+  const FIVE = !!window.__apFive, isGo = (c) => !!c && (FIVE ? cards.indexOf(c) % 5 === 1 : c === cards[3]);
   window.__tutOk = (card) => { const s = get(); if (!/^H/.test(s)) return true; const ok = isGo(card); if (ok) set('X1'); return ok; };
 
   /* 감상실 */
@@ -99,8 +99,8 @@
   const PH = '<svg class="ph" viewBox="0 0 48 48"><rect x="14" y="5" width="20" height="38" rx="4"/><path d="M22 38h4"/></svg>';
 
   const S = {
-    H1: { hole: band, in: () => { mem.p0 = P(); }, done: () => Math.abs(P() - mem.p0) >= 0.9 },
-    H2: { hole: band, in: () => { mem.cdAt = performance.now(); }, done: () => { try { if (FIVE && !mem.cd && performance.now() - mem.cdAt > 500 && !gone && sx === null && Math.abs(P() - Math.round(P())) < 0.01) { mem.cd = 1; let d = (((1 - Math.round(P())) % 5) + 5) % 5; if (d > 2) d -= 5; if (Math.abs(d) > 1) stepBy(d); } } catch (e) {} return false; } },   /* 형 12/18 5종: CD가 화면 끝에 걸려 있으면 가운데로 데려옴 (끝에 있으면 화살표에 가려 못 누름) */
+    H1: { hole: band, in: () => { mem.p0 = P(); mem.s0 = window.__apSwiped || 0; }, done: () => window.__apSwiped != null ? window.__apSwiped - mem.s0 >= 0.9 && sx === null : Math.abs(P() - mem.p0) >= 0.9 },   /* 회오리는 저절로 흐르니 손님이 민 만큼만 셈 */
+    H2: { hole: band, in: () => { mem.cdAt = performance.now(); window.__apHold = true; /* 누를 동안 회오리 멈춤 */ }, done: () => { try { if (FIVE && !mem.cd && performance.now() - mem.cdAt > 500 && !gone && sx === null && Math.abs(P() - Math.round(P())) < 0.01) { mem.cd = 1; let d = (((1 - Math.round(P())) % 5) + 5) % 5; if (d > 2) d -= 5; if (Math.abs(d) > (window.__apBand ? 0 : 1)) stepBy(d); } } catch (e) {} return false; } },   /* 형 12/18 5종: CD가 화면 끝에 걸려 있으면 가운데로 데려옴 (끝에 있으면 화살표에 가려 못 누름) */
       /* 누르면 판이 돌아 나오며 바로 감상실로 (형 12/18: '눌러서 들어가세요' 단계 뺌) */
     L1a: { hole: () => R(vis(q('.albtn')), 2), in: () => { try { dispatchEvent(new Event('apsrc')); } catch (e) {}  /* 데모 칸을 꺼 둔 사람: 이미 열린 음반 창 칸 줄을 다시 그림 */ }, done: () => !!vis(q('[data-src="demo"]')) },
     L1b: { hole: () => R(vis(q('[data-src="demo"]')), 4), done: () => { if (demoOn()) return true; if (!vis(q('[data-src="demo"]'))) go('L1a'); return false; } },
