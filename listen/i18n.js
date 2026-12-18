@@ -70,6 +70,7 @@ const D = {
   'Electronic dancers': ["일렉트로닉 댄서", "エレクトロニック ダンサー", "电子舞者", "Electrónica con bailarines"],
   'Violinists': ['바이올리니스트', 'バイオリニスト', '小提琴手', 'Violinistas'],
   'Neon rings': ['네온 고리', 'ネオンリング', '霓虹圆环', 'Anillos de neón'],
+  'Dahlia': ['다알리아', 'ダリア', '大丽花', 'Dalia'],
   'Lotus': ['연꽃', '蓮', '莲花', 'Loto'],
   'Waves': ['물결', '波', '波浪', 'Olas'],
   'Saxophonists': ['색소포니스트', 'サックス奏者', '萨克斯手', 'Saxofonistas'],
