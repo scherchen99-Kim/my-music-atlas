@@ -50,6 +50,14 @@ export function caseItems(base, cm, st, x, floorZ, ks) {
   return out;
 }
 /* 투명 플라스틱: 색 없이 반사만 더함 (CD 윗판 유리와 같은 방식) — 불투명 그림 다 그린 뒤 부름 */
+/* CD 등 글자: '작곡가: 제목'만 — 작품 번호·리마스터 같은 꼬리는 뺌 (형 12/19) */
+const trimEnd2 = (t) => { let p; do { p = t; t = t.replace(/[\s,.:;&+\-–—\/(]+$/, '').replace(/\s+(?:and|y|et|und|the|a|of|in|for|from|by|with|on|to|Nos?|Vol|Op|Opp)$/i, ''); } while (t !== p); return t; };
+export function spineTitle(T) {
+  let t = String(T || '').replace(/\s+:\s*/, ': ').trim(); for (let p = ''; p !== t;) { p = t; const q = t.replace(/\s*[([][^()[\]]*[)\]]\s*$/, ''); if (q) t = q; }
+  t = t.replace(/(\S)\s+[([][^()[\]]*[)\]]/g, '$1');   /* 중간 괄호도 통째로 */
+  const i = t.indexOf(': '); if (i > 0) { const w = t.slice(i + 2), m = w.search(/[\s,]+(?:Opp?|Opus|BWV|KV?|RV|HWV|WoO|Hob|D|S|Sz|TWV|SWV)\.?\s*(?:\d|post|[IVX]+:)/); if (m > 2) t = trimEnd2(t.slice(0, i + 2) + w.slice(0, m)); }
+  return t;
+}
 export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks, spineTex) {
   if (!caseOn(base, st) || st.cdCase === 'digipak') return;
   const P = caseP(x, floorZ, ks), u = base.std.u; gl.useProgram(base.std.p); common(u);
@@ -393,8 +401,9 @@ export class CdRenderer {
     const sq = document.createElement('canvas'); sq.width = sq.height = 1024; sq.getContext('2d').drawImage(c, 0, 0, 1024, 1024);   /* 정사각 그림으로 — 상자 비율(142×125)이 되돌려 줌 */
     this._upload(this.tex.sleeve, sq); this._slOk = true;
     { const q = document.createElement('canvas'); q.width = 256; q.height = 1024; const y2 = q.getContext('2d'); y2.save(); y2.scale(256 / 103, 1); y2.fillStyle = bg; y2.fillRect(0, 0, 103, 1024); try { y2.drawImage(img, (w - n) / 2, (hh - n) / 2, n * 0.103 / 0.17, n, 0, 0, 103, 170); } catch (e) {}
-      y2.translate(51, 190); y2.rotate(Math.PI / 2); y2.fillStyle = '#fff'; y2.textBaseline = 'middle'; y2.textAlign = 'left'; let z = 48, tt = T; for (; z > 40; z -= 2) { y2.font = '600 ' + z + 'px ' + SER; if (y2.measureText(T + (A ? '   ' + A : '')).width < 800) break; } y2.font = '600 ' + z + 'px ' + SER; while (tt.length > 4 && y2.measureText(tt + (tt === T ? '' : '…')).width > 800) tt = tt.slice(0, -1).replace(/[\s,.:;(\-]+$/, '');   /* 긴 제목: 찌그러뜨리지 않고 … 로 */
-      y2.fillText(tt + (tt === T ? '' : '…'), 0, 2); const tw = y2.measureText(tt).width; if (A && tt === T && tw < 560) { y2.globalAlpha = 0.75; y2.font = (z * 0.8 | 0) + 'px ' + SER; let aa = A; while (aa.length > 3 && tw + 26 + y2.measureText(aa + (aa === A ? '' : '…')).width > 800) aa = aa.slice(0, -1).trimEnd(); y2.fillText(aa + (aa === A ? '' : '…'), tw + 26, 2); } y2.restore();
+      y2.translate(51, 190); y2.rotate(Math.PI / 2); y2.fillStyle = '#fff'; y2.textBaseline = 'middle'; y2.textAlign = 'left'; const fit = (t, lo) => { let z = 48; for (; z > lo; z -= 2) { y2.font = '600 ' + z + 'px ' + SER; if (y2.measureText(t).width <= 800) return z; } y2.font = '600 ' + lo + 'px ' + SER; return y2.measureText(t).width <= 800 ? lo : 0; };
+      let tt = spineTitle(T), z = fit(tt, 38); if (!z) { tt = tt.split(/\s+[-–—\/|]\s+|\s*;\s*/)[0]; z = fit(tt, 38); } while (!z && /\s/.test(tt)) { tt = trimEnd2(tt.replace(/\s+\S+$/, '')); z = fit(tt, 38); } z = z || 38;   /* 형 12/19 '… 들어가면 어떡해, 딱 끊어야지 · 작곡가 제목만': 낱말 단위로 딱 끊음, 말줄임표 없음 */
+      y2.fillText(tt, 0, 2, 800); if (A && !comp) { const tw = y2.measureText(tt).width; y2.font = (z * 0.8 | 0) + 'px ' + SER; if (tw + 26 + y2.measureText(A).width <= 800) { y2.globalAlpha = 0.75; y2.fillText(A, tw + 26, 2); } }   /* 작곡가가 없는 앨범(팝·재즈)만, 통째로 들어갈 때 가수 이름 */ y2.restore();
       this._upload(this.tex.spine, q); }
   }
   _art() {
