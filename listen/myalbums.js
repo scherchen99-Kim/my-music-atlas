@@ -195,7 +195,7 @@ let crG = (() => { try { return localStorage.getItem('apMyCrate') || ''; } catch
 const crList = () => { const L = crAll(); if (crG === ALLG) return L; return L.filter((x) => gOf(x) === crG); };
 const crGroups = () => { const L = crAll(), G = {}; L.forEach((x) => { const f = gOf(x); G[f] = (G[f] || 0) + 1; }); return { n: L.length, G }; };
 const crFix = () => { const { G } = crGroups(); if (crG !== ALLG && !G[crG]) crG = (CS === 'my' ? VIS().find((f) => G[f]) : '') || ALLG; const n = crList().length; crI = Math.max(0, Math.min(crI, n)); crF = crI; /* 형 12/17 '맨 마지막도 앞으로 넘어가게': n = 다 넘긴 빈 상자 */ };
-const fmtD = (t) => { try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
+const fmtD = (t) => { if (!t || isNaN(new Date(t))) return ''; /* 데모·Roon 판은 담은 날이 없음 ('Invalid Date'가 보였음) */ try { return new Date(t).toLocaleDateString(document.documentElement.lang || undefined, { year: 'numeric', month: 'short', day: 'numeric' }); } catch (e) { return ''; } };
 const crCss = () => { if ($('cr-css')) return; const s = document.createElement('style'); s.id = 'cr-css'; s.textContent = `
 .cr-wrap{grid-column:1/-1;width:auto;position:relative;margin:2px -2px 0;border-radius:6px;background:#000;overflow:hidden;user-select:none;-webkit-user-select:none;color:#fff;transition:none}
 .cr-stage{position:relative;z-index:1;isolation:isolate;overflow:hidden;background:var(--crw,url(crate-wood.webp?v=1)) 50% 100%/calc(340px * var(--crk,1)) calc(311px * var(--crk,1)) no-repeat;height:clamp(400px,calc(100dvh - 290px),560px);perspective:820px;perspective-origin:50% -30%;touch-action:none;cursor:grab}
