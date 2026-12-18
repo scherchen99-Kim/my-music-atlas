@@ -8,6 +8,7 @@ const D = {
   'Write': ['쓰기', '書く', '写', 'Escribir'],
   'Remove this album?': ['이 앨범을 뺄까요?', 'このアルバムを削除しますか?', '要移除这张专辑吗?', '¿Quitar este álbum?'],
   'Indigo waves': ['쪽빛 물결', '青海波', '靛蓝波纹', 'Olas índigo'],
+  'Twin dragons': ['쌍룡', '双龍', '双龙', 'Dos dragones'],
   'Pearl lotus': ['자개 연꽃', '螺鈿 蓮', '螺钿 莲花', 'Loto de nácar'],
   'Plum blossom': ['붉은 매화', '紅梅', '红梅', 'Flor de ciruelo'],
   'Pearl magnolia': ['자개 목련', '螺鈿 木蓮', '螺钿 玉兰', 'Magnolia de nácar'],
