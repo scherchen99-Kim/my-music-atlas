@@ -4,7 +4,7 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=54'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=91'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvtuvwxyzabcdefghiAz6xtl';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvtuvwxyzabcdefghiAz6xtln';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl27' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an129ckbghijqrstupvLstuxhz6x4';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs28Lb';
@@ -2888,6 +2888,7 @@ function tick() {
   if (PHONE) { const n = performance.now(); if (innerWidth !== fitW) { if (fitW) fitT = n; fitW = innerWidth; lastDraw = -1e4; } if (innerHeight !== fitH) { fitH = innerHeight; lastDraw = -1e4; } if (fitT) { const on = n - fitT < 900, a = on ? innerWidth + 'px' : '', b = on ? innerHeight + 'px' : ''; if (canvas.style.width !== a) canvas.style.width = a; if (canvas.style.height !== b) canvas.style.height = b; if (!on) { fitT = 0; lastDraw = -1e4; } } }   /* 형 12/18 '작은 이미지가 떴다가 원래대로 (화면 꺼짐에서 돌아올 때)': 돌아가는 동안 아이폰이 캔버스를 잠깐 정사각형으로 잡고, 그리기 쉼(최대 0.25초) 때문에 옛 크기 그림이 눌려 보였음 → 폭이 바뀌면 0.9초 동안 창 크기로 못 박고 쉬지 않고 바로 그림 */
   if (PHONE) { const n = performance.now(), idle = !(now && now.state === 'playing') && !(S.spd > 0.01) && !drag && !cue && !flip && !camT && !phTv() && Math.abs(S.zoomT - S.zoom) < 1e-3 && n - (window.__apTouchT || 0) > 3000 && n > 15000 && (!ampOn || ampG >= 0.999); /* 형 12/16 '처음 조명 켜지는 게 늦게 뜸': 처음 15초와 진공관·스탠드가 데워지는 동안은 쉬지 않음 */ { const dm = Math.min(100, n - (window.__motL || n)); window.__motL = n; if (!idle) window.__motC = (window.__motC || 0) + dm; }   /* 형 12/16 'Stop moving': 쉬는 동안(초당 4장)은 배경 움직임 시계도 멈춤 → 뚝뚝 끊겨 보이지 않음, 다시 움직이면 그 자리에서 이어감 */ window.__dprCap = phMood() || phTv() ? (window.__phMoodDpr || 1.5) : 0; if (n - lastDraw < (idle || (phTv() && tvFsOn) /* 전체화면이면 뒤 방은 쉼 */ ? 250 : phMood() || phTv() ? (window.__phMoodMs || 49) : 31)) return; /* 형 12/18 '벌써 뜨뜻해지는데': 가로 무드는 초당 20장 · 해상도 1.5배 (원래 30장 · 2배) */ lastDraw = n; window.__apFrame = (window.__apFrame || 0) + 1; } /* 형 12/16 '폰 뜨뜻·밧데리': 멈춰 있고 3초간 손 안 대면 초당 4장만 */ // 아이폰: 초당 30장만 (120Hz 화면에서 너무 무거워 손가락이 늦게 따라옴)
   const t = performance.now(), dt = Math.min(0.1, (t - last) / 1000); last = t;
+  if (deck !== 'lp' && renderer) renderer._kItems = null;   /* 다른 기기가 화면을 쓰면 LP 그려 둔 그림은 버림 (형 12/18 가볍게) */
   if (monoK === 'cycle') { MONOS.cycle = cycNow(Date.now()); if (t - cycCss > 250) { cycCss = t; monoCss(); } }   /* 색 흐름: 매 장면 색 새로, 아래 단추 줄 색은 0.25초마다 */
   if (window.__ppSnap) window.__ppSnap();
   S.zoom += (S.zoomT - S.zoom) * 0.12;

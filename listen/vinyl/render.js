@@ -2,7 +2,7 @@
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import * as G from './gl-util.js';
 import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=dy85';
-import { SolidAmp } from './amp-solid.js?v=7'; import { ModernAmp } from './amp-modern.js?v=6';
+import { SolidAmp } from './amp-solid.js?v=7k'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=53';
 import { TAU } from './dsp.js';
 import { POST_END, PLUG_LEN, bindPost, bananaPlug, rcaPlug, RCA_LEN, SPK_R, RCA_R, braided } from './post.js?v=2';
@@ -13,7 +13,7 @@ import {
 
 /* 오래된 아이폰(최대 그림 4096px) 대비: 그보다 큰 글씨 그림은 올릴 때 줄여서 — 안 줄이면 그 글씨가 통째로 안 나옴 (코덱스 검사, 2026-12-02) */
 if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.prototype.__capTex) { const P = WebGL2RenderingContext.prototype, orig = P.texImage2D; P.__capTex = true;
-  P.texImage2D = function (...a) { const src = a.length === 6 ? a[5] : null, w = src && (src.width || src.videoWidth), h = src && (src.height || src.videoHeight);
+  P.texImage2D = function (...a) { if (a.length === 6) this.__up = (this.__up || 0) + 1; /* 그림이 새로 올라오면 화면 전체를 다시 그림 (가만히 있는 건 그대로 두기) */ const src = a.length === 6 ? a[5] : null, w = src && (src.width || src.videoWidth), h = src && (src.height || src.videoHeight);
     if (w && h && (src instanceof HTMLCanvasElement || src instanceof HTMLImageElement)) { const M = this.__maxTex || (this.__maxTex = this.getParameter(this.MAX_TEXTURE_SIZE) || 4096);
       if (w > M || h > M) { const k = M / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1, Math.floor(w * k)); c.height = Math.max(1, Math.floor(h * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); a[5] = c; } }
     return orig.apply(this, a); }; }
@@ -32,6 +32,7 @@ if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.pro
   P.clear = function (m) { if (this.__shSkip) return; return cl.call(this, m); }; }
 const MD = -0.010; /* 스타일 1: 몸체를 1cm 낮춰 플래터가 두꺼워 보이게 — 판·바늘·암 높이는 그대로 */
 const PIVOT_H = 0.030, DECK_Z = -0.022, FLOOR_Z = -0.080, FOV = 30 * Math.PI / 180, PHONE_Q = new URLSearchParams(location.search).get('phone') === '1', LITE = !PHONE_Q && (() => { try { return localStorage.getItem('apLite') === '1'; } catch (e) { return false; } })(), SHADOW = PHONE_Q ? 3072 : LITE ? 2048 : 4096; /* 형 12/16 가벼운 무드: 사양 낮은 PC(무드에서 3D 멈춤)는 아이폰처럼 — 그림자 2048·바닥 반사 없음·그림자 덜 그림·화면 1배 */ /* 형 12/16 '아이폰은 메모리 드는 빛 계산 빼': 1024는 판 둘레 그림자 깨짐 → 2048 (64MB → 16MB) */ if (PHONE_Q || LITE) window.__noRefl = true; if (LITE) window.__apLite = true; /* CD·카세트·라디오·TV 그리기도 화면 1배 (형 12/16 '라디오에도 안 들어갔어') */ /* 아이폰: 바닥 반사(거울 그리기) 안 함 — 기기 하나라 주변과의 관계 계산 필요 없음 */ /* 형 2026-12-09 '그림자 부분 표시 많이 남': FREE 첫 각도가 가까워져 그림자 칸이 크게 보임 → 4096(칸 절반). 되돌리려면 2048 + shaders.js 의 4096.0 도 2048.0 */
+const KEEP = !PHONE_Q;
 const CB = Math.cos(ARM_BETA), SB = Math.sin(ARM_BETA), lerp = (a, b, t) => a + (b - a) * t;
 // arm tube: a J-shaped bend from the pivot to the headshell collar, in the arm frame (+x = pivot -> stylus)
 const P3 = [ARM_LE - 0.040 * CB, 0.040 * SB, -0.0125];
@@ -162,7 +163,7 @@ const PH_LAMP4 = { wood: [0.600, 0.840, -0.010], desk: [0.600, 0.820, -0.070], a
 const PH_LAMP = { wood: [[0.740, 0.560, 0.315], [0.760, 0.475, 0.262]], desk: [[1.150, 0.535, 0.315], [0.880, 0.450, 0.240]], arch: [[1.010, 0.535, 0.315], [0.920, 0.420, 0.300]] /* 형 12/13 '전체 사이즈 좀 줄여' ×0.88 */ /* 관절 스탠드 가로: 받침이 턴테이블 뒤로 안 숨게 조금 뒤·오른쪽 */ /* 형 12/13 '갓조명은 좀 잘려도 되니 키워줘, 스케일상 너무 작아 더 위에서 비춰야' (전: 0.94 / 0.70) */, globe: [[1.000, 0.555, 0.315], [0.940, 0.490, 0.270]], shade: [[0.840, 0.565, 0.315], [0.740, 0.475, 0.262]], clef: [[0.780, 0.550, 0.310], [0.620, 0.480, 0.255]], jazz: [[0.780, 0.550, 0.310], [0.620, 0.480, 0.255]], logo: [[0.820, 0.625, 0.375], [0.840, 0.530, 0.305]] };   /* 가로의 높은음자리는 더 키우면 위가 많이 잘려 그대로 */
 export class Renderer {
   constructor(canvas) {
-    const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false });
+    const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, stencil: KEEP, preserveDrawingBuffer: KEEP });   /* KEEP: 형 12/18 '무드 화면 무거운 거 고쳐줘' — 안 움직이는 건 그려 둔 걸 그대로 둠 */
     if (!gl) throw new Error('WebGL2 is required');
     this.canvas = canvas;
     this.std = G.program(gl, STD_VS, STD_FS); this.txt = G.program(gl, STD_VS, TXT_FS); this.rec = G.program(gl, REC_VS, REC_FS); this.dep = G.program(gl, STD_VS, DEPTH_FS); this.pane = G.program(gl, STD_VS, PANE_FS); this.cover = G.program(gl, STD_VS, COVER_FS);
@@ -772,17 +773,19 @@ export class Renderer {
     gl.activeTexture(gl.TEXTURE0);
     if (T.W !== W || T.H !== H) { T.W = W; T.H = H; gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [a, b] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, a, b);
       gl.bindRenderbuffer(gl.RENDERBUFFER, T.rb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, T.tex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, T.rb); }
-    /* 1. 유리 면을 거울로 뒤집은 눈에서 앰프를 그림 (빛 계산은 실제 자리 그대로) */
-    const cc = gl.getParameter(gl.COLOR_CLEAR_VALUE), Mi = G.ident(); Mi[10] = -1; Mi[14] = 2 * h; const VP = G.mul(this.cam.vp, Mi), E = this.cam.eye, eye = [E[0], E[1], 2 * h - E[2]], u = this.std.u;
+    /* 1. 유리 면을 거울로 뒤집은 눈에서 앰프를 그림 (빛 계산은 실제 자리 그대로). 가만히 있는 화면이면 지난 그림 그대로 */
+    const E = this.cam.eye; if (!this._part) {
+    const cc = gl.getParameter(gl.COLOR_CLEAR_VALUE), Mi = G.ident(); Mi[10] = -1; Mi[14] = 2 * h; const VP = G.mul(this.cam.vp, Mi), eye = [E[0], E[1], 2 * h - E[2]], u = this.std.u;
     const cR = (v) => { common(v); if (v.uVP) gl.uniformMatrix4fv(v.uVP, false, VP); if (v.uEye) gl.uniform3fv(v.uEye, eye); };
     gl.bindTexture(gl.TEXTURE_2D, null); gl.bindFramebuffer(gl.FRAMEBUFFER, T.fbo); gl.viewport(0, 0, W, H); gl.disable(gl.BLEND); gl.depthMask(true); gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.std.p); cR(u); gl.uniform2f(u.uClip, 1, h); gl.uniform1f(u.uGlass, 0);
     for (const [mesh, M, col, rough, metal, mode, emis, ex] of IT) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, rough); gl.uniform1f(u.uMetal, metal); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, ex ? ex[0] : 0); gl.uniform1f(u.uAmb, ex ? ex[1] : 0); gl.uniform1f(u.uChrome, ex && ex[2] ? 1 : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.uniform1f(u.uChrome, 0); if (u.uDim) gl.uniform2f(u.uDim, 0, 0); this._ampGlass(st, cR, true); gl.useProgram(this.std.p); gl.uniform2f(u.uClip, 0, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(vp[0], vp[1], vp[2], vp[3]); gl.clearColor(cc[0], cc[1], cc[2], cc[3]);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.generateMipmap(gl.TEXTURE_2D); }
     /* 2. 유리판을 얹음 */
     const q = this.pane.u; gl.useProgram(this.pane.p); gl.uniformMatrix4fv(q.uVP, false, this.cam.vp); gl.uniformMatrix4fv(q.uM, false, A); gl.uniform3fv(q.uEye, E); gl.uniform2f(q.uRes, vp[2], vp[3]); gl.uniform4f(q.uRect, L.R[0], L.R[1], L.R[2], L.R[3]); gl.uniform3fv(q.uHole, L.holes); gl.uniform1f(q.uG, 0.25 + 0.75 * g); if (q.uR) gl.uniform1f(q.uR, (window.__phM || {}).ar == null ? 0.45 : window.__phM.ar);   /* 유리에 비친 트랜스 주황을 줄여 윗판이 검게 (형 12/13) */
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.generateMipmap(gl.TEXTURE_2D); gl.uniform1i(q.uTex, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(L.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, L.mesh.count); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, null); }
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, T.tex); gl.uniform1i(q.uTex, 0); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.SRC_ALPHA); gl.depthMask(false); gl.bindVertexArray(L.mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, L.mesh.count); gl.depthMask(true); gl.disable(gl.BLEND); gl.bindTexture(gl.TEXTURE_2D, null); }
   _ampGlass(st, common, refl) {   /* 진공관 유리 + 미터 유리: 정면은 맑고 둘레만 빛남 (LP 투명과 같은 유리), 관 아래쪽은 히터 빛으로 주황이 살짝 번짐 */
     const A = this._ampM; if ((!A && !this._lampP) || st.toon === 2) return; const gl = this.gl, u = this.std.u, g = Math.max(0, Math.min(1, (st.amp && st.amp.g) || 0));
     if (!refl && !this._mir) { const SH = [].concat((!this._noCord && this._cords && this._cords.sh) || [], this._xSh || [] /* CD 3 헤드폰·선 그림자 */, ...(this._rcaC && this._rcaOn ? [this._rcaC.sh || [], (this._rcaC.dc && this._rcaC.dc.sh) || []] : [])), Lq = this._lampP; if (SH.length && Lq) { gl.useProgram(this.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, G.ident()); gl.uniform3fv(u.uCol, [0, 0, 0]); gl.uniform1f(u.uRough, 1); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); if (u.uGlass) gl.uniform1f(u.uGlass, 0); if (u.uCoat) gl.uniform1f(u.uCoat, 0); if (u.uAmb) gl.uniform1f(u.uAmb, 0);
@@ -874,7 +877,7 @@ export class Renderer {
     return this.cam;
   }
   mirror(owner, st, floor) {   /* 기기마다 draw() 맨 앞에서 부름: 같은 그리기를 뒤집은 눈으로 작은 그림에 한 번 → 흐리게 → 바닥 셰이더(5번)가 얹음 */
-    if (this._mir) return; const gl = this.gl, dk = Math.max(0, Math.min(1, (st.dark || 0) / 0.8)), key = owner.constructor.name + (st.model || ''), same = this._fzKey === key; this._fzKey = key;
+    if (this._mir || this._part) return; const gl = this.gl, dk = Math.max(0, Math.min(1, (st.dark || 0) / 0.8)), key = owner.constructor.name + (st.model || ''), same = this._fzKey === key; this._fzKey = key;
     const off = () => { if (this._flOn) { this._flOn = false; gl.useProgram(this.std.p); gl.uniform3f(this.std.u.uReflP, 1, 1, 0); } };
     if (!st.amp || dk < 0.02 || st.toon || !same || this._fz == null || !floor || window.__shotBare || window.__noRefl) { off(); return; }
     off(); const c = this.canvas; if (!c.width) return; const k = Math.min(1, 1200 / c.width), W = Math.max(2, Math.round(c.width * k)), H = Math.max(2, Math.round(c.height * k));
@@ -1209,7 +1212,24 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (u.uDark) gl.uniform1f(u.uDark, 0); for (const n of ['uAmpL', 'uLampL', 'uLedL']) if (u[n]) gl.uniform4f(u[n], 0, 0, 0, 0); }
     if (this._flOn) { this._flOn = false; gl.useProgram(this.std.p); gl.uniform3f(this.std.u.uReflP, 1, 1, 0); }
     this._ampM = this._occ = this.ampSpots = this._ampL = this._ampO = this._lampP = this._ledL = this._spkL = null; this.lampBtn = this.lampHead = null; }
-  draw(st) { this.mirror(this, st, this.m.floor); this._ledL = null;
+  /* 가만히 있는 건 그대로 (형 12/18 '무드화면부터 무거운거 고쳐줘'): 한 장 그리는 시간의 대부분이 바닥·스피커·앰프·반사처럼 안 움직이는 것이었음.
+     눈·불빛·색이 지난 장면과 같으면 → 움직인 것(판·플래터·암)이 덮는 자리만 새로 칠하고 나머지는 그려 둔 그림을 남김. 화면은 한 줄씩 차례로(48번에 한 바퀴) 다시 칠해 암 그림자 같은 느린 변화도 따라감.
+     조금이라도 애매하면(돌려 보기·바늘 옮기기·불 켜지는 중·낮 햇살·투명 기기·일러스트) 예전처럼 전부 그림. 끄기: window.__noPart = 1 */
+  _keepKey(st) { const a = st.amp, o = [], ids = this._kIds = this._kIds || new WeakMap(), idOf = (k, v) => { if (typeof v === 'number') return Math.round(v * 1e5); /* 눈에 안 보이는 떨림은 무시 */ if (!v || typeof v !== 'object' || Array.isArray(v) || Object.getPrototypeOf(v) === Object.prototype) return v; if (ArrayBuffer.isView(v)) return Array.from(v); let n = ids.get(v); if (!n) ids.set(v, n = this._kIdN = (this._kIdN || 0) + 1); return '#' + n; }; for (const k in st) { if (k === 'thp' || k === 'al' || k === 'zt' || k === 'amp' || k === 'ledPitch') continue; const v = st[k]; o.push(k, v && typeof v === 'object' ? JSON.stringify(v, idOf) : typeof v === 'number' ? Math.round(v * 1e5) : v); } return o.join('|') + '|' + [a.g, a.t, a.tk, a.vol, this.canvas.clientWidth, this.canvas.clientHeight, window.devicePixelRatio, window.__dprCap || 0, window.__noRefl ? 1 : 0, window.__apSmoke ? 1 : 0, String(window.__apSmokeCol || ''), this.jkOn ? 1 : 0, this._ampWant || '', this.ampG ? 1 : 0, this.gl.__up].join('|'); }
+  _movers(items, st, discM) {   /* 지난 장면과 견줘 움직인 것들. 크게 움직였거나 색이 바뀌었으면 null = 전부 그림 */
+    const K = this._kItems, N = items.map((it) => ({ m: it[0], M: it[1], c: it[2], e: it[6], r: it[3], t: it[4], o: it[5] })), ch = (a, b) => a && b && (Math.abs(a[0] - b[0]) > 2e-4 || Math.abs(a[1] - b[1]) > 2e-4 || Math.abs(a[2] - b[2]) > 2e-4); this._kItems = N; const D0 = this._kDisc; this._kDisc = discM;
+    if (!K || K.length !== N.length || !D0) return null; const out = [[this.m.disc, D0], [this.m.disc, discM]];
+    for (let i = 0; i < N.length; i++) { const a = K[i], b = N[i]; if (a.m !== b.m || a.r !== b.r || a.t !== b.t || a.o !== b.o || ch(a.c, b.c) || ch(a.e, b.e)) return null; if (a.M === b.M) continue; let d = 0, ax = 0; for (let k = 0; k < 16; k++) { const q = Math.abs(a.M[k] - b.M[k]); if (q > d) d = q; if (k > 7 && q > ax) ax = q; } if (!d) continue; if (ax > 1e-3 || (d > 3e-4 && Math.max(Math.abs(b.M[8]), Math.abs(b.M[9])) > 1e-3)) return null; out.push([b.m, a.M], [b.m, b.M]); }
+    if (Math.hypot(discM[12] - D0[12], discM[13] - D0[13], discM[14] - D0[14]) > 1e-3) return null; if (this._solidOn && this._solid && this._ampM) if (this._solid.masks) out.push(...this._solid.masks(this._ampM));   /* 미터 바늘 */ return out; }
+  _keepBegin(mv, w, h, vp) {   /* 새로 칠할 자리를 표시(스텐실)하고 그 자리만 지움 */
+    const gl = this.gl; if (!this._kClr) { this._kClr = { ...G.program(gl, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(p, 1.0, 1.0); }', '#version 300 es\nprecision highp float; out vec4 o; void main() { o = vec4(0.004, 0.004, 0.005, 1.0); }'), vao: gl.createVertexArray() }; }
+    gl.disable(gl.SCISSOR_TEST); gl.stencilMask(255); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); const n = 48, i = this._kRow = ((this._kRow || 0) + 1) % n, y0 = Math.floor(h * i / n), y1 = Math.ceil(h * (i + 1) / n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, w, y1 - y0); gl.clearStencil(1); gl.clear(gl.STENCIL_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); gl.clearStencil(0);
+    gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(this.dep.p);
+    for (const [dx, dy] of [[0, 0], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) { const J = G.ident(); J[12] = 0; const V = new Float32Array(vp); for (let c = 0; c < 4; c++) { V[c * 4] += vp[c * 4 + 3] * dx * 2 / w; V[c * 4 + 1] += vp[c * 4 + 3] * dy * 2 / h; } gl.uniformMatrix4fv(this.dep.u.uVP, false, V); for (const [me, M] of mv) { gl.uniformMatrix4fv(this.dep.u.uM, false, M); gl.bindVertexArray(me.vao); gl.drawArrays(gl.TRIANGLES, 0, me.count); } }   /* 가장자리는 1.5픽셀 넉넉히 */
+    gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.useProgram(this._kClr.p); gl.bindVertexArray(this._kClr.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(this._kDF || gl.LESS); }
+  draw(st) { if (this._mir) return this._draw(st); if (window.__gpuT) { window.__st = st; window.__R = this; } const gl = this.gl, ok = KEEP && st.amp && !st.amp.ph && !st.toon && !this._clr && !window.__lpDay && !window.__noPart && !(st.bare || window.__shotBare) && !gl.isContextLost(), k = ok ? this._keepKey(st) : ''; this._part = !!(ok && k === this._kKey && this._kItems && Math.abs(st.al - this._kAl) < 0.02 /* 암이 꽤 갔으면 바닥에 비친 것도 새로 */); if (!this._part) this._kAl = st.al; this._kKey = k; if (!ok) this._kItems = null;
+    try { this._draw(st); } catch (e) { if (ok && !window.__noPart) { window.__noPart = 1; gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); } throw e; /* 부분 그리기에서 탈이 나면 다음 장면부터 예전 방식 */ } finally { this._part = false; if (KEEP) gl.disable(gl.STENCIL_TEST); } if (!ok || this._clr) this._kItems = null; }
+  _draw(st) { this.mirror(this, st, this.m.floor); this._ledL = null;
     const gl = this.gl, c = this.canvas, m = this.m, I = G.ident(), info = this.info, ecc = info ? info.ecc : [0, 0];
     const dpr = LITE ? 1 : window.__dprCap ? Math.min(window.__dprCap, window.devicePixelRatio || 1) /* 형 12/18 '벌써 뜨뜻': 아이폰 가로 무드는 해상도 낮춤 */ : Math.min(2, window.devicePixelRatio || 1) /* 아이폰도 2배 (형 2026-12-07 '톱니 느낌') — 예전 1.5 */, w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
@@ -1376,7 +1396,8 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     if (st.bare || window.__shotBare) gl.clearColor(0, 0, 0, 1); else gl.clearColor(0.004, 0.004, 0.005, 1);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    const mv = this._mir || !KEEP || !this._kKey ? null : this._movers(items, st, info ? discM : I); if (this._part && !mv) { this._part = false; this._kKey = ''; } if (!this._mir) window.__partN = (window.__partN || 0) + (this._part ? 1 : 0);
+    if (this._part) this._keepBegin(mv, w, h, cam.vp); else gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);
     const common = (u) => {
       if (u.uDark) gl.uniform1f(u.uDark, Math.max(0, Math.min(0.95, st.dark || 0)));   /* 무드: 방 불 끄기 */
@@ -1391,6 +1412,26 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (u.uShSoft) gl.uniform1f(u.uShSoft, !PHONE_Q && !this._day && this._clr && GLASSL ?   /* 형 12/16 '투명으로 가면 스피커 그림자도 사라져': 낮 햇살 그림자 지도는 넓어서 흐림·연하게가 그림자를 지워버림 → 낮엔 보통 그림자 */ (st.model === 'vintage' ? 2 : 1) : 0);   /* 아이폰: 49번 읽는 부드러운 그림자 뺌 */   /* 투명 기기면 그림자 흐리게·연하게 */
       gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
+    const drawDisc = () => { let u;
+    u = this.rec.u;
+    gl.useProgram(this.rec.p); common(u); if (u.uVcK) gl.uniform2fv(u.uVcK, window.__vcK || [0.50, 0.45]); gl.uniformMatrix4fv(u.uM, false, discM);
+    gl.uniform3fv(u.uWarp, info.warp); gl.uniform4fv(u.uScr, info.scr); gl.uniform1i(u.uNScr, info.nScr);
+    gl.uniform1f(u.uRLo, info.rLo); gl.uniform1f(u.uRHi, info.rHi); gl.uniform1f(u.uRows, info.rows);
+    gl.uniform1f(u.uRevEnd, info.revEnd); gl.uniform1f(u.uW, GROOVE_W); gl.uniform1f(u.uDust, info.dust); gl.uniform4fv(u.uVc, vc[0]); gl.uniform3fv(u.uVc2, vc2); gl.uniform4fv(u.uMonoA, st.mono && !st.mono.keepLabel ? [...st.mono.labA, 1] : [0, 0, 0, st.lbBlk ? 0.25 : 0]); gl.uniform3fv(u.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);
+    [['uLut', this.tex.lut], ['uVis', this.tex.vis], ['uLabel', this.tex.label]].forEach(([name, tex], i) => {
+      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
+    });
+    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tex.pd); gl.uniform1i(u.uPd, 8); gl.activeTexture(gl.TEXTURE0);   /* 내 사진 판: 8번 칸 (3번은 그림자) */
+    { const clr = false && !!(this._clr && !st.toon);   /* 형 2026-12-10 'LP판이랑 라벨은 원래 재질 살리자 투명하지 말고': 투명 기기여도 판·라벨은 보통 그대로 (되살리려면 false && 지우기) */ gl.uniform1f(u.uClear, clr ? 1 : 0); if (clr) { gl.uniform4fv(u.uVc, [0.05, 0.055, 0.065, 1]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (XRAY) gl.depthMask(false); }   /* 투명 기기면 판도 맑은 투명 바이닐 */
+      gl.bindVertexArray(m.disc.vao); if (clr && GLASSL) { gl.uniform1f(u.uClear, 2); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(u.uClear, 3); }   /* 크롬+유리: 판은 곱하기로 한 번, 라벨은 보통으로 한 번 */
+      gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); if (clr) { gl.disable(gl.BLEND); gl.depthMask(true); } }
+    };
+    /* 판에 가려 안 보이는 바닥·몸체·플래터는 조명 계산을 건너뜀 (형 12/18): 깊이만 먼저 깔고 → 판 → 나머지 */
+    const PZ = KEEP && st.amp && !this._mir && !st.toon && !this._clr && !window.__noPz;
+    if (PZ) { gl.useProgram(this.dep.p); gl.uniformMatrix4fv(this.dep.u.uVP, false, cam.vp); gl.colorMask(false, false, false, false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1, 4);
+      for (const it of st.bare || window.__shotBare ? items.slice(1) : items) { if (it[5] === 31) continue; gl.uniformMatrix4fv(this.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+      gl.disable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(0, 0); gl.colorMask(true, true, true, true); }
+    const discFirst = PZ && info && !this._xr; if (discFirst) drawDisc();
     let u = this.std.u;
     gl.useProgram(this.std.p); common(u); gl.uniform2f(u.uPivot, PIVOT_X, PIVOT_Y); { const s1w = st.model !== 'vintage' && st.skin && st.skin.wood, wt0 = st.model === 'vintage' ? this.woodTex(st.vwood && st.vwood !== 'clear' ? st.vwood : 'walnut') : s1w ? this.woodTex(st.skin.wood) : null, wantW = st.model === 'vintage' || !!s1w, wt = wt0 || (wantW ? this._lastWt || null : null); if (wt0) this._lastWt = wt0;   /* 형 12/14 '나무 질감이 한 번에 안 바뀌고 이전 나무 같은 게 보이고 덧씌워짐': 새 나무 사진을 읽는 동안 임시 그린 결(다른 나무처럼 보임) 대신 직전 사진을 그대로 */ if (st.model === 'vintage') gl.uniform4f(u.uWoodBox, -0.2137, 0.2907, -0.200, -0.028); else gl.uniform4f(u.uWoodBox, -0.185, 0.27, -0.19, DECK_Z + MD); /* 스타일 1 원목 (형 2026-11-29) */ gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); const wtint = st.vwood === 'bubinga' ? [0.72, 0.86, 0.95, 0.75] : [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, wtint[0], wtint[1], wtint[2], wtint[3]); if (u.uWood2) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, st.amp ? this.woodTex('honey') : null); gl.uniform1i(u.uWood2, 6); } gl.activeTexture(gl.TEXTURE0); } if (st.model === 'vintage') { gl.uniform4f(u.uFoot, 0.0385, 0, 0.2522, 0.200); gl.uniform1f(u.uBot, -0.11045); } else if (st.model === 'compact') { gl.uniform4f(u.uFoot, (CPB.x0 + CPB.x1) / 2, (CPB.y0 + CPB.y1) / 2, (CPB.x1 - CPB.x0) / 2, (CPB.y1 - CPB.y0) / 2); gl.uniform1f(u.uBot, CPB.z0); } else { gl.uniform4f(u.uFoot, 0.0425, 0, 0.2275, 0.19); gl.uniform1f(u.uBot, -0.062); }
     if (st.jacket && this.jkOn && !(st.bare || window.__shotBare)) { const fz = st.model === 'vintage' ? FLOOR_Z - 0.0325 : st.model === 'compact' ? FLOOR_Z + CP_DROP : st.model === 'dj' ? FLOOR_Z : FLOOR_Z + MD; const mo = st.amp ? 1 : 0 /* 형 12/12 '움직이지 말고 바로 나와야지': 재킷은 미끄러지지 않고 제자리에 바로 */, jx0 = st.model === 'vintage' ? -0.43 : -0.40, jx1 = (st.model === 'vintage' ? -0.2137 : -0.185) - 0.185; items.push([this.jacket, G.chain(G.T(jx0 + (jx1 - jx0) * mo, -0.02 + (-0.186 + 0.02) * mo, fz + 0.0004), G.Rz(0.34 + 0.02 * mo)), [0.3, 0.3, 0.3], 0.55, 0, 9, off]); }   /* 형 12/12 무드 배치: 재킷은 조명 앞쪽으로 */   /* 바닥 재킷: 받침 왼쪽 바닥에 살짝 비스듬히 */
@@ -1427,18 +1468,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     const OL = st.toon ? [...items.slice(1).map((it) => [it[0], it[1], 0, null, 0, false, null, /^(lr|vr)/.test(Object.keys(m).find((k) => m[k] === it[0]) || '')]), ...(info ? [[m.disc, discM]] : [])] : null; /* 일러스트 선 그을 부품들 */
     if (!info) { this._clear(st, common); this._lid(st, common); this._ampGlass(st, common); if (OL) this.outline(OL, cam.vp, st.toon); return; }
     if (this._xr) this._clear(st, common);   /* 엑스레이: 속 빛을 먼저, 판은 그 위에 (형 2026-12-09 '너무 하얘서 플레이를 못함' — 판·홈이 보여야 바늘을 놓음) */
-    u = this.rec.u;
-    gl.useProgram(this.rec.p); common(u); if (u.uVcK) gl.uniform2fv(u.uVcK, window.__vcK || [0.50, 0.45]); gl.uniformMatrix4fv(u.uM, false, discM);
-    gl.uniform3fv(u.uWarp, info.warp); gl.uniform4fv(u.uScr, info.scr); gl.uniform1i(u.uNScr, info.nScr);
-    gl.uniform1f(u.uRLo, info.rLo); gl.uniform1f(u.uRHi, info.rHi); gl.uniform1f(u.uRows, info.rows);
-    gl.uniform1f(u.uRevEnd, info.revEnd); gl.uniform1f(u.uW, GROOVE_W); gl.uniform1f(u.uDust, info.dust); gl.uniform4fv(u.uVc, vc[0]); gl.uniform3fv(u.uVc2, vc2); gl.uniform4fv(u.uMonoA, st.mono && !st.mono.keepLabel ? [...st.mono.labA, 1] : [0, 0, 0, st.lbBlk ? 0.25 : 0]); gl.uniform3fv(u.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);
-    [['uLut', this.tex.lut], ['uVis', this.tex.vis], ['uLabel', this.tex.label]].forEach(([name, tex], i) => {
-      gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(u[name], i);
-    });
-    gl.activeTexture(gl.TEXTURE8); gl.bindTexture(gl.TEXTURE_2D, this.tex.pd); gl.uniform1i(u.uPd, 8); gl.activeTexture(gl.TEXTURE0);   /* 내 사진 판: 8번 칸 (3번은 그림자) */
-    { const clr = false && !!(this._clr && !st.toon);   /* 형 2026-12-10 'LP판이랑 라벨은 원래 재질 살리자 투명하지 말고': 투명 기기여도 판·라벨은 보통 그대로 (되살리려면 false && 지우기) */ gl.uniform1f(u.uClear, clr ? 1 : 0); if (clr) { gl.uniform4fv(u.uVc, [0.05, 0.055, 0.065, 1]); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); if (XRAY) gl.depthMask(false); }   /* 투명 기기면 판도 맑은 투명 바이닐 */
-      gl.bindVertexArray(m.disc.vao); if (clr && GLASSL) { gl.uniform1f(u.uClear, 2); gl.blendFunc(gl.ZERO, gl.SRC_COLOR); gl.depthMask(false); gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); gl.disable(gl.BLEND); gl.depthMask(true); gl.uniform1f(u.uClear, 3); }   /* 크롬+유리: 판은 곱하기로 한 번, 라벨은 보통으로 한 번 */
-      gl.drawArrays(gl.TRIANGLES, 0, m.disc.count); if (clr) { gl.disable(gl.BLEND); gl.depthMask(true); } }
+    if (!discFirst) drawDisc();
     if (!this._xr) this._clear(st, common); this._lid(st, common); this._ampGlass(st, common);
     if (OL) this.outline(OL, cam.vp, st.toon);
   }
