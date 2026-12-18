@@ -25,13 +25,13 @@ html:not(.intro) #s{opacity:1;transition:opacity .5s} /* 형 12/18 '엠블럼 �
 .bk{display:grid;place-items:center} .bk i{width:34%;height:34%;display:block}
 #t{position:fixed;left:0;right:0;z-index:6;text-align:center;pointer-events:none;transition:opacity .25s}
 #t strong{display:block;font-size:clamp(30px,4.2vw,56px);font-weight:800;letter-spacing:-.02em;line-height:1.1} #t span{display:block;margin-top:.5em;font-size:clamp(15px,1.5vw,21px);font-weight:500;opacity:.85}
-#cpy a{padding:10px 4px;margin:-10px -4px}
+#cpy a{padding:8px 10px;margin:-8px -10px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* 형 12/18: 아이폰이 가로에서 긴 글줄을 저절로 키우던 것 막음 */
 #go{position:fixed;left:50%;top:46%;transform:translate(-50%,-100%);z-index:950;pointer-events:none;text-align:center;color:#fff;transition:opacity .5s} #go.off{opacity:0} #go .r{position:relative;display:block;width:46px;height:46px;margin:0 auto} #go .r::before{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff} #go .r::after{display:none}   /* 형 12/14: 시작 화면엔 원 빼고 점만 */ #go b i{display:inline-block;font-style:normal;transform-origin:50% 100%;transition:transform .09s ease-in} #go b i.sq{transform:scaleY(0);opacity:0;transition:transform .09s ease-in,opacity .12s}   /* 형 12/14: 눌린 자국도 안 남게 */ #go b{display:block;margin-top:0;font:300 12px/1 -apple-system,'Helvetica Neue',sans-serif;letter-spacing:.32em;padding-left:.32em;opacity:.8}   /* 형 12/14: 인트로는 눌러서 시작 (소리 나게) */
 #bg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 30px);display:flex;z-index:6;touch-action:manipulation}
 #bg button{all:unset;width:36px;height:42px;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #bg button i{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)} #bg button.on i{outline:1.5px solid #fff;outline-offset:3px}
-#cpy{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) * .4 + 14px);   /* 형 12/14 '너무 창에 붙었어, 조금 올려' */   /* 형 12/14: 맨 아래로 (아이폰 홈 막대 바로 위) */z-index:6;text-align:center;font:400 10px/1 -apple-system,system-ui,sans-serif;letter-spacing:.04em;opacity:.35;pointer-events:none}
+#cpy{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) * .4 + 14px);   /* 형 12/14 '너무 창에 붙었어, 조금 올려' */   /* 형 12/14: 맨 아래로 (아이폰 홈 막대 바로 위) */z-index:6;text-align:center;font:500 14px/1.5 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:.01em;opacity:.9;pointer-events:none}   /* 형 12/19 '글자 하나도 안 보인다, 좀 더 키우고 밝게' (전: 10px 35%) */ #cpy span{white-space:nowrap} @media (max-width:599px){#cpy{font-size:13px}#cpy span{display:block}#cpy .dot{display:none}}   /* 세로 휴대폰은 두 줄 */
 .fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s ease-in;z-index:99} .fade.on{opacity:1}
 #slg{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) * .4 + 32px);z-index:6;text-align:center;font:300 13px/1 Pretendard,-apple-system,system-ui,sans-serif;letter-spacing:.03em;color:#fff;opacity:.85;pointer-events:none}   /* 형 12/16 '메인화면에도 슬로건': 저작권 줄 바로 위 (12/14에 로고 줄이며 빠졌던 것) */ @media (orientation:landscape) and (max-height:500px){#slg{left:max(18px, calc(env(safe-area-inset-left,0px) - 36px));right:auto;top:calc(env(safe-area-inset-top,0px) + 86px);bottom:auto;width:auto;text-align:left;font-size:12px;line-height:1.45}#slg span{display:block}}   /* 형 12/16 '슬로건 글자 위치 가로형 오류': 아이폰 가로는 왼쪽 안전 여백 때문에 판과 겹침 → 로고 바로 아래, 로고와 같은 왼쪽 줄에 두 줄로 */   /* 가로 폰: 가운데 판과 겹쳐서 왼쪽 위 로고 옆으로 */
 #cpy a{color:inherit;text-decoration:none;pointer-events:auto;cursor:pointer}#cpy a:hover{text-decoration:underline}/* 형 12/14 메일 주소 누르면 메일 쓰기 */
@@ -55,7 +55,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}   /* 형 12/18: 아이
 <div id="t"></div>
 <div id="bg" style="display:none"></div>
 <!-- 형 12/16 '이 글자는 여기서 빼고 메일·대표 이미지 문구로' --><div id="slg" style="display:none"><span>Streaming,</span> <span>with an analog feel.</span></div>
-<div id="cpy">© 2026 Analog Play. All rights reserved. · <a href="mailto:hello@analogplay.app">hello@analogplay.app</a></div>
+<div id="cpy"><span>© 2026 Analog Play. All rights reserved.</span><i class="dot" style="font-style:normal"> · </i><span><a href="mailto:hello@analogplay.app">hello@analogplay.app</a></span></div>
 <div class="fade" id="fade"></div>
 <script>
 document.getElementById('body').setAttribute('r', 47.01); document.getElementById('label').setAttribute('r', 20.41);
