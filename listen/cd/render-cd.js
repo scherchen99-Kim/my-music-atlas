@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { PopRoom } from './poproom.js?v=43';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { PopRoom } from './poproom.js?v=45';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -196,7 +196,7 @@ function toBack(d, x, y, z) { const o = new Float32Array(d.length); for (let i =
 export class CdRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, CD_FS); this.popR = new PopRoom(gl, CD.FLOOR, { fx: CD.X1, fy: CD.Y1 });   /* 형 12/16 CD 무드 = 컬러 방 */
+    this.prog = G.program(gl, STD_VS, CD_FS); this.popR = new PopRoom(gl, CD.FLOOR, { fx: CD.X1, fy: CD.Y1, ph: { x: 0.235, y: 0.208, r: 0.55 } });   /* 형 12/16 CD 무드 = 컬러 방 */
     this.CD = CD;   /* CD 2가 픽업을 빌려 씀 */
     const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]], [dx, dy] = CD.D;
     const foot = L([[0, CD.FLOOR], [0.022, CD.FLOOR], [0.024, CD.FLOOR + 0.002], [0.024, CD.BOTTOM - 0.001], [0.020, CD.BOTTOM + 0.001], [0, CD.BOTTOM + 0.001]], 32);

@@ -5,7 +5,7 @@
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { DayRoom } from './dayroom.js?v=34';
+import { DayRoom } from './dayroom.js?v=37';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
@@ -117,7 +117,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
 export class DabRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, DAB_FS); this.dayR = new DayRoom(gl, DAB.FLOOR, { ps: 1, dx: 0.05, fx: DAB.X1, fy: DAB.Y1, clock: 0.12 });   /* 형 12/14 RADIO 2도 햇살 거실: 실제 크기(27cm) 그대로, 소품은 라디오 옆으로 5cm */ this.ant = antMeshes(gl, DAB.ANT_SEG, DAB.ANT_L, 0.0015, 0.0028); this.antExt = 1; /* 막대 밑동이 구슬 속에서 시작 (형 2026-12-01: 떨어져 보임) */
+    this.prog = G.program(gl, STD_VS, DAB_FS); this.dayR = new DayRoom(gl, DAB.FLOOR, { ps: 1, dx: 0.05, fx: DAB.X1, fy: DAB.Y1, clock: 0.12, ph: { k: 'red', x: 0.168, y: 0.22, r: 0.35 } });   /* 형 12/14 RADIO 2도 햇살 거실: 실제 크기(27cm) 그대로, 소품은 라디오 옆으로 5cm */ this.ant = antMeshes(gl, DAB.ANT_SEG, DAB.ANT_L, 0.0015, 0.0028); this.antExt = 1; /* 막대 밑동이 구슬 속에서 시작 (형 2026-12-01: 떨어져 보임) */
     const m = (d) => G.mesh(gl, d), L = G.lathe, R = DAB, FY = R.Y0 + R.INSET, IX0 = R.X0 + R.WALL, IX1 = R.X1 - R.WALL, IZ0 = R.BOTTOM + R.WALL, IZ1 = R.TOP - R.WALL; this.FY = FY;
     const [d0, dz0, d1, dz1] = R.DISP;
     this.m = {
@@ -227,9 +227,10 @@ export class DabRenderer {
       ...[[-0.112, -0.054], [0.112, -0.054], [-0.112, 0.064], [0.112, 0.064]].map(([x, z]) => [m.bkScrew, G.chain(G.T(x, R.Y1 - R.INSET, z), Rx(-Math.PI / 2)), [0.40, 0.40, 0.42], 0.35, 0.5, 0, off, [0.3, 0.6]]),
       [m.disp, I, F.col, F.rough ?? 0.8, F.metal || 0, F.mode || 0, F.col.map((v) => v * (F.emis || 0)), F.e2 || [0.0, 0.9]],   /* 깎인 경사면 = 앞판과 같은 재질 */
       [m.btn, btnM(0), F.key, 0.5, 0, 0, off, amb], [m.btn, btnM(1), F.key, 0.5, 0, 0, off, amb], [m.btn, btnM(2), F.key, 0.5, 0, 0, off, amb], [m.btn, btnM(3), F.key, 0.5, 0, 0, off, amb],
+      ...(st.noAnt ? [] : [   /* 형 12/18 '안테나 고장났어?': 아이폰은 짧은 꼭지만 남아 고장처럼 보임 → 통째로 안 그림 */
       [m.antBase, G.T(R.ANT[0], R.ANT[1], R.TOP - 0.0005), [0.03, 0.03, 0.032], 0.6, 0, 0, off, [0, 0.2]],
       [m.antKnuckle, G.chain(this.antM(st.ant || this.antDef()), G.T(0, 0, -0.0037)), /* 구슬 관절이 막대와 같이 돎 */ [0.92, 0.92, 0.94], 0.3, 1, 0, off],
-      ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.3, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
+      ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.3, 1, off)]),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
       [m.knob, knobM, F.knob, F.kr, F.km, F.km ? 1 : 0, off, F.ke || amb], [m.knurl, knobM, F.knob.map((v) => v * 0.85), 0.5, F.km, 0, off, F.ke || amb], [m.knobDot, knobM, [0.02, 0.03, 0.08], 0.4, 0, 0, st.on ? [1.6, 2.6, 8.0] : [0, 0, 0]],
     ];
     this.dayR.items(items, off);   /* 햇살 거실 소품 (dayroom.js) */

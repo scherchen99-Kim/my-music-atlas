@@ -2,7 +2,7 @@
 // 앞면: 왼쪽 표시창 · 단추 넷(◀◀ ▶❚❚ ■ ▶▶) · 전원. 오른쪽 옆면 볼륨 단추·헤드폰 구멍. 상표·모델명 없음.
 // 판 그림·표시창·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2와 같은 방식).
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=43';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=45';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
@@ -232,7 +232,7 @@ export class Cd3Renderer {
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
     const CX = st.amp ? [-0.182, -0.030] /* 케이스는 CD보다 살짝 뒤 */ : -0.20;
     base.roomFor(items, POP ? { ...st, amp: 0 } : st, { key: 'cd3', fz: T.FLOOR, box: [-T.A, -T.B, T.BOTTOM, T.A, T.B, T.TOP], noAmp: true, noSpk: true, lk: 0.72, lx: -0.005, ly: 0.085 /* 형 12/12 '스탠드 20% 줄이고 뒤로, CD가 주인공' */ });   /* 무드: 휴대용이라 스탠드 + 케이스만 (형 12/12) */
-    if (!window.__phNoProps /* 형 12/18 아이폰 가로: 헤드폰·선 없음 */ && ((st.amp && base._lampP) || POP) && !(st.amp && st.amp.ph && base.canvas.clientWidth < base.canvas.clientHeight)) items.push(...this._hpItems()); /* 형 12/13 '헤드폰이 안 보이고 선만 보여': 아이폰 세로 무드에선 헤드폰·선 빼기 (화면 밖이라) */   /* 헤드폰 (형 12/12) */
+    if (/* 형 12/18 'cd3은 헤드폰 다시 살리고 원래 구도' */ ((st.amp && base._lampP) || POP) && !(st.amp && st.amp.ph && base.canvas.clientWidth < base.canvas.clientHeight)) items.push(...this._hpItems()); /* 형 12/13 '헤드폰이 안 보이고 선만 보여': 아이폰 세로 무드에선 헤드폰·선 빼기 (화면 밖이라) */   /* 헤드폰 (형 12/12) */
     items.push(...cd.caseItems(st, CX, T.FLOOR, cd.CD.R * T.DISC_S / 0.060));
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], ...this.popR.shadowItems()]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
