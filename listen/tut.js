@@ -38,7 +38,7 @@
     UP: ['Turn your phone upright', '휴대폰을 세로로 돌려 주세요', 'スマホを縦に向けて', '请把手机竖起来', 'Pon el teléfono en vertical'],
     SKIP: ['Skip', '건너뛰기', 'スキップ', '跳过', 'Omitir'],
     X1: ['Drag the player to rotate it', '기기를 손가락으로 돌려 보세요', 'プレーヤーをドラッグして回す', '拖动旋转播放器', 'Arrastra para girar el tocadiscos'],
-    X1b: ['Tap Fix to reset the view', '고정 아이콘을 누르면 처음 각도로 돌아와요', '固定アイコンで元の角度に', '点按固定图标恢复原角度', 'Toca Fijar para volver al inicio'], /* 형 12/17 집 모양 → 고정 모양 */
+    X1b: ['Tap this icon to reset the view', '이 아이콘을 누르면 처음 각도로 돌아와요', 'このアイコンで元の角度に', '点按此图标恢复原角度', 'Toca este icono para volver al inicio'], /* 형 12/17 집 모양 → 고정 모양 */
     X2: ['Tap the heart to add to My Albums', '하트를 누르면 내 앨범에 담겨요', 'ハートでマイアルバムに追加', '点按爱心加入我的专辑', 'Toca el corazón para guardar en Mis álbumes'],
     X3a: ['Press and hold the label', '라벨을 꾸욱 누르세요', 'ラベルを長押し', '长按唱片标签', 'Mantén pulsada la etiqueta'],
     X3b: ['Pick a label', '마음에 드는 라벨을 고르세요', '好きなラベルを選ぶ', '选择一个标签', 'Elige una etiqueta'],
