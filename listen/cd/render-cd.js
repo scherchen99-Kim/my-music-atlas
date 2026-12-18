@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=3'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy87'; import { PopRoom } from './poproom.js?v=53';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy87'; import { PopRoom } from './poproom.js?v=53'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -50,14 +50,6 @@ export function caseItems(base, cm, st, x, floorZ, ks) {
   return out;
 }
 /* 투명 플라스틱: 색 없이 반사만 더함 (CD 윗판 유리와 같은 방식) — 불투명 그림 다 그린 뒤 부름 */
-/* CD 등 글자: '작곡가: 제목'만 — 작품 번호·리마스터 같은 꼬리는 뺌 (형 12/19) */
-const trimEnd2 = (t) => { let p; do { p = t; t = t.replace(/[\s,.:;&+\-–—\/(]+$/, '').replace(/\s+(?:and|y|et|und|the|a|of|in|for|from|by|with|on|to|Nos?|Vol|Op|Opp)$/i, ''); } while (t !== p); return t; };
-export function spineTitle(T) {
-  let t = String(T || '').replace(/\s+:\s*/, ': ').trim(); for (let p = ''; p !== t;) { p = t; const q = t.replace(/\s*[([][^()[\]]*[)\]]\s*$/, ''); if (q) t = q; }
-  t = t.replace(/(\S)\s+[([][^()[\]]*[)\]]/g, '$1');   /* 중간 괄호도 통째로 */
-  const i = t.indexOf(': '); if (i > 0) { const w = t.slice(i + 2), m = w.search(/[\s,]+(?:Opp?|Opus|BWV|KV?|RV|HWV|WoO|Hob|D|S|Sz|TWV|SWV)\.?\s*(?:\d|post|[IVX]+:)/); if (m > 2) t = trimEnd2(t.slice(0, i + 2) + w.slice(0, m)); }
-  return t;
-}
 export function caseClear(gl, base, cm, st, x, floorZ, common, sleeveTex, ks, spineTex) {
   if (!caseOn(base, st) || st.cdCase === 'digipak') return;
   const P = caseP(x, floorZ, ks), u = base.std.u; gl.useProgram(base.std.p); common(u);

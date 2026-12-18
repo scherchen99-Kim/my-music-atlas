@@ -6,7 +6,7 @@
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { DayRoom } from './dayroom.js?v=37';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63'; import { DayRoom } from './dayroom.js?v=37'; import { spineTitle, cutFit } from './title.js?v=1';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
@@ -437,9 +437,9 @@ export class TapeRenderer {
     for (const [cx, a] of [[455, aL], [1103.5, aR]]) {                                                               // 허브: 바퀴와 톱니 (돌아감)
       x.beginPath(); x.arc(cx, 476, 58, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.arc(cx, 476, 26, 0, Math.PI * 2); x.stroke();
       for (let i = 0; i < 6; i++) { const t = a + i * Math.PI / 3; x.beginPath(); x.moveTo(cx + Math.cos(t) * 26, 476 + Math.sin(t) * 26); x.lineTo(cx + Math.cos(t) * 42, 476 + Math.sin(t) * 42); x.stroke(); } }
-    const fit = (t, f, max) => { x.font = f; let s2 = String(t || ''); const o = s2; while (s2.length > 3 && x.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === o ? s2 : s2.replace(/\s+$/, '') + '…'; };
+    const fit = (t, f, max, nm) => { x.font = f; return cutFit(x, nm ? t : spineTitle(t), max, nm); };   /* … 없이 딱 끊음 (형 12/19) */
     x.fillStyle = W; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-    x.fillText(fit(this.title, '700 62px Pretendard, -apple-system, sans-serif', 1150), 205, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, '500 42px Pretendard, -apple-system, sans-serif', 1150), 205, 284); /* 문 창 안쪽에 들어오게 */
+    x.fillText(fit(this.title, '700 62px Pretendard, -apple-system, sans-serif', 1150), 205, 212); x.globalAlpha = 0.72; x.fillText(fit(this.artist, '500 42px Pretendard, -apple-system, sans-serif', 1150, true), 205, 284); /* 문 창 안쪽에 들어오게 */
     x.globalAlpha = 0.8; x.lineWidth = 3; x.strokeStyle = W; rr(205, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 230, 673);
     x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; x.fillText('C - 6 0', 1375, 672); x.globalAlpha = 1;
     this._faceUp(c);
@@ -494,10 +494,10 @@ export class TapeRenderer {
     x.restore();
     if (LS === 'cover' && this.img) { x.save(); rr6(133, 140, 178, 178, 6); x.clip(); const im = this.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(178 / w, 178 / h); try { x.drawImage(im, 222 - w * s / 2, 229 - h * s / 2, w * s, h * s); } catch (e) {} x.restore(); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.25)'; rr6(133, 140, 178, 178, 6); x.stroke(); }
     if (LS !== 'pic') { /* 그림 라벨엔 글자 없음 (형 2026-12-08) */
-    const fit = (t, f, max) => { x.font = f; let s2 = String(t || ''); const o = s2; while (s2.length > 3 && x.measureText(s2).width > max) s2 = s2.slice(0, -2); return s2 === o ? s2 : s2.replace(/\s+$/, '') + '…'; };
+    const fit = (t, f, max, nm) => { x.font = f; return cutFit(x, nm ? t : spineTitle(t), max, nm); };   /* … 없이 딱 끊음 (형 12/19) */
     x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     const f1 = '700 62px Pretendard, -apple-system, sans-serif', f2 = '500 42px Pretendard, -apple-system, sans-serif';
-    { const hand = LS === 'white', tx = LS === 'cover' && this.img ? 345 : 150, mw = 1430 - tx, F1 = hand ? '400 66px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f1, F2 = hand ? '400 46px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f2; const sv = LS === 'stereo' ? 58 : 0; /* 띠 아래로 내림 */ x.fillText(fit(this.title, F1, mw), tx, (hand ? 222 : 212) + sv); x.globalAlpha = hand ? 0.85 : 0.72; x.fillText(fit(this.artist, F2, mw), tx, (hand ? 290 : 284) + sv * 0.62); }
+    { const hand = LS === 'white', tx = LS === 'cover' && this.img ? 345 : 150, mw = 1430 - tx, F1 = hand ? '400 66px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f1, F2 = hand ? '400 46px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f2; const sv = LS === 'stereo' ? 58 : 0; /* 띠 아래로 내림 */ x.fillText(fit(this.title, F1, mw), tx, (hand ? 222 : 212) + sv); x.globalAlpha = hand ? 0.85 : 0.72; x.fillText(fit(this.artist, F2, mw, true), tx, (hand ? 290 : 284) + sv * 0.62); }
     x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(133, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 158, 673);
     x.globalAlpha = 0.6; x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; { /* 테이프 종류 표시 (형 2026-12-07 '변화가 없는데?'): 작은 글자 대신 라벨 오른쪽 아래 색 띠 — Normal 선만 / Chrome 파란 띠 / Metal 금속 띠 */
       const TT = this.ttype || 'normal', bw = 330, bh = 58, bx = 1432 - bw, by = 632; x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle';

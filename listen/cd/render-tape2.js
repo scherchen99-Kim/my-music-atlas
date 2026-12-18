@@ -4,8 +4,8 @@
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=37';
-import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an59mstux';
+import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=37'; import { spineTitle, cutTo } from './title.js?v=1';
+import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an60mstux';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,
@@ -189,8 +189,9 @@ export class Tape2Renderer {
     const sb = t1.lstyle === 'stereo' ? 78 : 0; if (sb) stereoBand(x, 0, 0, W, sb, t1.title);   /* 라벨이 '스테레오 띠'면 속지 위에도 같은 띠 (형 2026-12-07) */
     const cs = H - 60 - sb, cx0 = W - cs - 30, cy0 = 30 + sb, w = img.naturalWidth || img.width, hh = img.naturalHeight || img.height, n = Math.min(w, hh); try { x.drawImage(img, (w - n) / 2, (hh - n) / 2, n, n, cx0, cy0, cs, cs); } catch (e) {}
     const tx = 34, mw = cx0 - tx - 26, wrap = (s, font, max) => { x.font = font; const out = []; let line = ''; for (const wd of String(s || '').split(/\s+/)) { const tryL = line ? line + ' ' + wd : wd; if (x.measureText(tryL).width > mw && line) { out.push(line); line = wd; if (out.length === max) break; } else line = tryL; } if (out.length < max && line) out.push(line); return out; };
-    x.fillStyle = 'rgba(255,255,255,.95)'; x.textBaseline = 'top'; let y = 44 + sb; for (const ln of wrap(t1.title, '700 40px Georgia, "Times New Roman", serif', 6)) { x.fillText(ln, tx, y); y += 50; }
-    x.fillStyle = 'rgba(255,255,255,.7)'; y += 14; for (const ln of wrap(t1.artist, '400 30px "Helvetica Neue", Helvetica, Arial, sans-serif', 3)) { x.fillText(ln, tx, y); y += 38; }
+    const wrapCut = (s, font, max, nm) => wrap(cutTo(s, (q) => wrap(q, font, max).join(' ').length >= q.split(/\s+/).join(' ').length, nm), font, max);   /* 줄 수를 넘치면 곡·이름 단위로 딱 끊음 (형 12/19) */
+    x.fillStyle = 'rgba(255,255,255,.95)'; x.textBaseline = 'top'; let y = 44 + sb; for (const ln of wrapCut(spineTitle(t1.title), '700 40px Georgia, "Times New Roman", serif', 6)) { x.fillText(ln, tx, y); y += 50; }
+    x.fillStyle = 'rgba(255,255,255,.7)'; y += 14; for (const ln of wrapCut(t1.artist, '400 30px "Helvetica Neue", Helvetica, Arial, sans-serif', 3, true)) { x.fillText(ln, tx, y); y += 38; }
     x.fillStyle = 'rgba(255,255,255,.45)'; x.font = '600 24px "Helvetica Neue", Helvetica, Arial, sans-serif'; x.fillText('STEREO  ·  C-60', tx, H - 64);
     const sq = document.createElement('canvas'); sq.width = sq.height = 1024; sq.getContext('2d').drawImage(c, 0, 0, 1024, 1024);   /* 셰이더는 윗면 전체에 그림을 펴므로 정사각으로 올려도 비율은 상자 모양대로 */
     this.cd1._upload(this.tex.jcard, sq); this._jcOk = true; return true; }
