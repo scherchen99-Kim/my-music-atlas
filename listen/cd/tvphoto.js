@@ -1,7 +1,7 @@
 // 형 12/16 'TV는 고정, 방은 아리가 실제 인테리어처럼': 각도가 고정이라 방은 아리 사진 한 장(tv/room/), TV만 3D로 그 위에 얹음.
 // 사진은 화면 높이에 맞춤(3D 카메라와 같은 방식) — 화면이 사진보다 넓으면 가로로 꽉 채움. TV 밑에는 부드러운 그림자 한 줄.
 
-import { FireSnow } from './firesnow.js?v=8';
+import { FireSnow } from './firesnow.js?v=10';
 /* 형 12/17 '여기 시계 실제 사용자 시계랑 동기화': 낮 방(tv1·tv2-day, 밤 -n 포함) 탁자 위 초록 플립시계 숫자를 지금 시각으로 다시 그림. 위치는 네 사진이 같음(1672×941 기준) */
 const CLK = { re: /tv[12]-day(-n)?\.webp/, hx: [1212, 1245], mx: [1249, 1291], y: [479, 507], split: 493, dh: 22, dw: 13.5, dy: 483, hR: 1242, mC: 1269, lw: 3.6 };
 const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
