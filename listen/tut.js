@@ -48,6 +48,7 @@
     END: ['Done. Enjoy your music', '끝! 이제 자유롭게 들어 보세요', '完了。音楽をお楽しみください', '完成，尽情聆听吧', 'Listo. Disfruta la música', "انتهينا. استمتع بموسيقاك"],
   };
   if (window.__apFive) TX.H2 = TX.H2F;
+  if (window.__apDisc) { TX.H1 = ['Roll the discs left or right', '원판을 좌우로 굴려 보세요', 'ディスクを左右に転がしてみて', '左右滚动圆盘', 'Haz rodar los discos', "دحرج الأقراص يمينًا أو يسارًا"]; TX.H2 = ['Tap CD', 'CD를 누르세요', 'CD をタップ', '点按 CD', 'Toca CD', "المس CD"]; }   /* 첫 화면이 원판으로 바뀜 (형 12/19) */
   const tx = (k) => TX[k][['en', 'ko', 'ja', 'zh', 'es', 'ar'].indexOf(LG)] || TX[k][0];
   const NUM = { H1: [1, 2], H2: [2, 2], X1: [1, 5], X1b: [1, 5], Da: [2, 5], Db: [2, 5], L2: [3, 5], L3: [4, 5], L6: [4, 5], L7a: [5, 5], L7b: [5, 5], L7c: [5, 5], L1a: [1, 4], L1b: [1, 4], L1c: [1, 4], L1d: [1, 4], L5a: [2, 4], L5b: [2, 4], X3a: [3, 4], X3b: [3, 4], X2: [4, 4] };
   const MAIN = ['X1', 'X1b', 'Da', 'Db', 'L2', 'L3', 'L6', 'L7a', 'L7b', 'L7c'], BR = window.__apBrowser && !/^(192\.168\.|localhost$)/.test(location.hostname);   /* BR = 주소창 있는 브라우저: 가로 단계 건너뜀 (집 시험 주소에선 형이 볼 수 있게 나옴) */
