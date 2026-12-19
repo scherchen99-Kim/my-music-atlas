@@ -4,8 +4,8 @@
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=44'; import { spineTitle, cutTo } from './title.js?v=1';
-import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an60mstuxn1';
+import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=45'; import { spineTitle, cutTo } from './title.js?v=1';
+import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an60mstuxn1n1';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,
@@ -45,7 +45,7 @@ const keyX = (i) => T.KEY.x0 + (i === 5 ? 4 : i) * (T.KEY.w + T.KEY.gap) + T.KEY
 /* 스피커 출력 (형 12/12): 뒤에서 볼 때 왼쪽부터 R+ R- L+ L- */
 const SPKZ = -0.012, SPK = { r: [[0.150, SPKZ], [0.125, SPKZ]], l: [[0.095, SPKZ], [0.070, SPKZ]] };
 export class Tape2Renderer {
-  constructor(base, tape1, cd1) { this.dayR = new DayRoom(base.gl, TAPE2.FLOOR, { stone: [0.60, 0.595, 0.58] /* 형 12/19 '돌은 테이프의 책상 전체를 까는 걸로' */, ps: 41 / 35, dx: 0, fx: TAPE2.X1, fy: TAPE2.Y1 }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
+  constructor(base, tape1, cd1) { this.dayR = new DayRoom(base.gl, TAPE2.FLOOR, { phLit: [TAPE2.X0 - 0.20, 0.02, 1.0, -0.5, 0.5], box: [TAPE2.X0, TAPE2.Y0, TAPE2.BOTTOM, TAPE2.X1, TAPE2.Y1, TAPE2.TOP], stone: [0.60, 0.595, 0.58] /* 형 12/19 '돌은 테이프의 책상 전체를 까는 걸로' */, ps: 41 / 35, dx: 0, fx: TAPE2.X1, fy: TAPE2.Y1 }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
     this.base = base; this.t1 = tape1; this.cd1 = cd1; const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe;
     const FY = this.FY = T.Y0 + T.INSET, PX0 = T.X0 + T.WOOD, PX1 = T.X1 - T.WOOD, PZ0 = T.BOTTOM + 0.004, PZ1 = T.TOP - T.WOOD, [bx0, bz0, bx1, bz1] = T.BAY;
     const foot = L([[0, T.FLOOR], [0.016, T.FLOOR], [0.018, T.FLOOR + 0.002], [0.018, T.BOTTOM + 0.001], [0, T.BOTTOM + 0.001]], 28);
@@ -248,7 +248,7 @@ export class Tape2Renderer {
       [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */ ...(st.amp && !st.day && !window.__shotBare ? [[m.bCordL, I, [0.010, 0.010, 0.011], 0.62, 0, 22, off]] : []), /* 무드에선 바닥까지 이어진 긴 전원선 (형 12/16) */
       ...this._caseItems(st, off),   /* 카세트 케이스 (형 2026-12-07) */
     ];
-    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape2', sr: st.day > 0 ? 0.225 : 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) · 햇살 거실은 왼쪽과 같은 간격 — 정면에서 좌우 똑같이 잘리게 (형 12/16) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 }); if (st.day > 0) base.dropCords(items); /* 형 12/16 '커피랑 책은 여기 쓰지 마, 햇살 분위기만': 소품 안 넣음 */   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
+    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape2', sr: st.day > 0 ? 0.225 : 0.115 /* 오른쪽 스피커 바깥쪽으로 (형 12/12) · 햇살 거실은 왼쪽과 같은 간격 — 정면에서 좌우 똑같이 잘리게 (형 12/16) */, fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - 0.003, spk: SPK, noAmp: true, sl: 0.225 }); if (st.day > 0) base.dropCords(items); this.dayR.phLamp(base, st); /* 형 12/16 '커피랑 책은 여기 쓰지 마, 햇살 분위기만': 소품 안 넣음 */   /* 무드 방: 앰프 없이 스탠드·스피커만, 왼쪽 스피커는 스탠드 바로 옆 (형 12/12) */
     // 1. 그림자
     const SZ = base.shadowSize || 2048; gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT); gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP);
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);

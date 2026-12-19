@@ -6,7 +6,7 @@
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import { monoItems, softSlot } from './mono.js?v=6';
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dz2'; import { DayRoom } from './dayroom.js?v=44'; import { spineTitle, cutFit } from './title.js?v=1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dz2'; import { DayRoom } from './dayroom.js?v=45'; import { spineTitle, cutFit } from './title.js?v=1';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
@@ -178,7 +178,7 @@ const GRL = [CPX(300), CPZ(905)], GRR = [CPX(1268), CPZ(905)], GR = 0.00225, TZ 
 const HX = CPX(784), FWX = CPX(1010), FWZ = TZ + 0.0013, MX = CPX(784), MZ = 0.079;   /* TAPE 1 투명 속: 헤드 · 캡스턴(=플라이휠 축, 테이프 바로 위) · 모터(위 가운데) */
 const TY0 = -0.0590, TY1 = -0.0533;   /* 테이프 폭 (앞뒤) */
 export class TapeRenderer {
-  constructor(base) { this.dayR = new DayRoom(base.gl, TAPE.FLOOR, { stone: [0.60, 0.595, 0.58] /* 형 12/19 '돌은 테이프의 책상 전체를 까는 걸로' */, ps: 41 / 35, dx: 0, fx: TAPE.X1, fy: TAPE.Y1, ph: { k: 'flip', x: 0.265, y: 0.10, r: 0.35 } }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
+  constructor(base) { this.dayR = new DayRoom(base.gl, TAPE.FLOOR, { phLit: [TAPE.X0 - 0.20, 0.02, 1.0, -0.5, 0.5], box: [TAPE.X0, TAPE.Y0, TAPE.BOTTOM, TAPE.X1, TAPE.Y1, TAPE.TOP], stone: [0.60, 0.595, 0.58] /* 형 12/19 '돌은 테이프의 책상 전체를 까는 걸로' */, ps: 41 / 35, dx: 0, fx: TAPE.X1, fy: TAPE.Y1, ph: { k: 'flip', x: 0.265, y: 0.10, r: 0.35 } }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
     this.base = base; const gl = this.gl = base.gl;
     this.prog = G.program(gl, STD_VS, TAPE_FS);
     const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]], T = TAPE, Y0 = T.Y0;
@@ -557,7 +557,7 @@ export class TapeRenderer {
         SV(m.iPcb), CH(m.iCaps), SV(m.iSink), DK(m.iChips), SV(m.iCans), SV(m.iJack), SV(m.iAnt), SV(m.iKeys), DK(m.iWires));
       if (tapeIn) items.push(TP(m.cPack, G.chain(Cm, G.T(RL[0], 0, RL[1]), S3(cl, 1, cl))), TP(m.cPack, G.chain(Cm, G.T(RR[0], 0, RR[1]), S3(cr, 1, cr))), WP(m.cHub, G.chain(Cm, G.T(RL[0], 0, RL[1]), Ry(aL))), WP(m.cHub, G.chain(Cm, G.T(RR[0], 0, RR[1]), Ry(aR))), WP(m.cRoll, Cm),
         TP(m.cTape, sp([RL[0] - cl * 0.6, RL[1] - cl * 0.8], [GRL[0] - GR * 0.7, GRL[1] - GR * 0.7])), TP(m.cTape, sp([GRL[0], TZ], [GRR[0], TZ])), TP(m.cTape, sp([GRR[0] + GR * 0.7, GRR[1] - GR * 0.7], [RR[0] + cr * 0.6, RR[1] - cr * 0.8]))); }   /* 투명 카세트 속: 감긴 테이프 둘 · 허브 · 롤러 · 풀려 지나가는 테이프 */
-    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape1', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - T.INSET, out: this._rca, noAmp: true, noSpk: true }); if (st.day > 0) { base.dropCords(items); this.dayR.phClock(items, off); } /* 형 12/16 '커피랑 책은 여기 쓰지 마, 햇살 분위기만': 소품 안 넣음 */   /* 무드 방: 자체 스피커가 있으니 스탠드만 + 바닥에 카세트 케이스 (형 12/12) */
+    const LVP = this.dayR.begin(st, base.lvp); base.roomFor(items, st, { key: 'tape1', fz: T.FLOOR, box: [T.X0, T.Y0, T.BOTTOM, T.X1, T.Y1, T.TOP], by: T.Y1 - T.INSET, out: this._rca, noAmp: true, noSpk: true }); if (st.day > 0) { base.dropCords(items); this.dayR.phClock(items, off); this.dayR.phLamp(base, st); } /* 형 12/16 '커피랑 책은 여기 쓰지 마, 햇살 분위기만': 소품 안 넣음 */   /* 무드 방: 자체 스피커가 있으니 스탠드만 + 바닥에 카세트 케이스 (형 12/12) */
     const CO = st.jacket && st.amp && this.caseOf && st.toon !== 2 ? this.caseOf : null, cst = { ...st, caseAt: [-0.270, -0.060] }; if (CO) items.push(...CO._caseItems(cst, off));
     // 1. shadow map
     const SZ = base.shadowSize || 2048;
