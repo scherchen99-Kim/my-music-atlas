@@ -36,6 +36,8 @@ function diceCube(h, r, k = 8) { const v = [], a = h - r, T = []; for (let i = 0
     const pt = (u, w) => { const p = [0, 0, 0]; p[ax] = sg * h; p[ua] = u; p[va] = w; return map(p); };
     const A = pt(T[i], T[j]), B = pt(T[i + 1], T[j]), C = pt(T[i + 1], T[j + 1]), D = pt(T[i], T[j + 1]); v.push(...A, ...B, ...C, ...A, ...C, ...D); }
   return new Float32Array(v); }
+/* 형 12/19 'CD도 밤 모드, 천장조명 활용': 해를 끄고 천장에 매달린 공 조명이 빛과 그림자를 만듦. p = 화면 밖 앞쪽에 매달린 공(주 조명), c = 빛 색, R = 퍼지는 크기 */
+const PEN = { p: [-0.20, -0.30, 0.52], c: [13.6, 11.0, 8.2], R: 0.045, g: 5, gr: 0.016, e: [1.35, 1.06, 0.70], dark: 0.86 };
 const SUN = { d: [-0.78, -0.40, 0.48], c: [3.3, 3.05, 2.55] };   /* 왼쪽 위 창으로 드는 오후 햇살 */
 
 export class PopRoom {
@@ -65,10 +67,12 @@ export class PopRoom {
       const t = performance.now() / 1000, sp = st.spin || 0, mv = Math.abs(sp - (this._sp ?? sp)) > 1e-5; this._sp = sp; this._mv = mv ? t : (this._mv || 0); this.env = (this.env || 0) + (((t - this._mv) < 0.4 ? 1 : 0) - (this.env || 0)) * 0.06;
       const ph = (t * 2) % 1, ac = Math.floor(t * 2) % 4 === 0 ? 1 : 0.7; this.pump = this.env * (0.0042 * ac * Math.exp(-ph * 6) + 0.0006 * Math.sin(t * 13)); }
     const k = Math.max(0, Math.min(1, st.pop ? st.popK ?? 1 : 0)), l = Math.hypot(...SUN.d), SD = SUN.d.map((x) => x / l);
-    if (!this.lvp) { const c0 = [0, 0.08, -0.04], eye = c0.map((v, i) => v + SD[i] * 1.2); this.lvp = G.mul(G.ortho(-0.85, 0.85, -0.85, 0.85, 0.2, 2.6), G.lookAt(eye, c0).m); }
+    { const t = performance.now(), dt = t - (this.nt || 0), g = st.pop && st.pop.n ? 1 : 0; this.nt = t; this.n = this.n == null || dt > 400 ? g : this.n + Math.sign(g - this.n) * Math.min(Math.abs(g - this.n), dt / 700); }   /* 낮→밤: 햇빛이 먼저 지고, 그다음 펜던트가 켜짐 */
+    const ni = this.n > 0.5, Q = this.Q = (typeof window !== 'undefined' && window.__pen) || PEN, c0 = [0, 0.08, -0.04]; this.KP = [Q.p[0], Q.p[1], this.F + Q.p[2]]; if (ni) { const v = this.KP.map((x, i) => x - c0[i]), q = Math.hypot(...v); v.forEach((x, i) => { SD[i] = x / q; }); } this.ni = ni; this.nk = ni ? this.n * 2 - 1 : 1 - this.n * 2; if (k > 0) st.dark = this.n * Q.dark * k;
+    if (!this.lvp || this.lni !== ni) { this.lni = ni; const eye = c0.map((v, i) => v + SD[i] * 1.2); this.lvp = G.mul(G.ortho(-0.85, 0.85, -0.85, 0.85, 0.2, 2.6), G.lookAt(eye, c0).m); }
     this.k = k; this.SD = SD; this.P = POPS[(st.pop && st.pop.c) || POP0] || POPS[POP0]; this.on = k > 0 && !window.__shotBare; return this.on ? this.lvp : baseLvp; }
-  clear() { const c = this.P.clr, k = this.k; this.gl.clearColor(0.004 + c[0] * k, 0.004 + c[1] * k, 0.005 + c[2] * k, 1); }
-  uni(u) { const gl = this.gl; if (u.uGlb) gl.uniform4fv(u.uGlb, this.GLB.flatMap(([x, y, z, r]) => [x, y, z, this.on ? this.k * 5 * r / 0.06 : 0])); if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.on ? this.k : 0); if (u.uSunC) gl.uniform3fv(u.uSunC, SUN.c); if (u.uGobo) gl.uniform4f(u.uGobo, 3, 0.4, 0.55, performance.now() / 1000); }   /* 3 = 나뭇잎 (창 너머 나무가 살랑) */
+  clear() { const c = this.P.clr, k = this.k * (1 - 0.92 * this.n); this.gl.clearColor(0.004 + c[0] * k, 0.004 + c[1] * k, 0.005 + c[2] * k, 1); }
+  uni(u) { const gl = this.gl; if (u.uGlb) gl.uniform4fv(u.uGlb, this.GLB.flatMap(([x, y, z, r]) => [x, y, z, this.on ? this.k * (5 + (this.Q.g - 5) * this.n) * r / 0.06 : 0])); if (u.uDay) gl.uniform4f(u.uDay, this.SD[0], this.SD[1], this.SD[2], this.on ? this.k : 0); if (u.uSunC) gl.uniform3fv(u.uSunC, (this.ni ? this.Q.c : SUN.c).map((v) => v * (this.nk ?? 1))); if (u.uKeyP && this.KP) gl.uniform3fv(u.uKeyP, this.KP); if (u.uGobo && this.ni) gl.uniform4f(u.uGobo, -2, this.Q.R, this.Q.gr, 0); else if (u.uGobo) gl.uniform4f(u.uGobo, 3, 0.4, 0.55, performance.now() / 1000); }   /* 3 = 나뭇잎 (창 너머 나무가 살랑) */
   /* 그림자 지도에 넣을 것: 펜던트 */
   get SP() { const q = typeof window !== 'undefined' && window.__phPopSP; return q ? [(this.o.fx || 0) + q[0], q[1], this._SP[2]] : this._SP; }   /* q[0] = 기기 오른쪽 끝에서 떨어진 거리 */   /* 형 12/18 아이폰 가로: 스피커 조금 뒤로·CD 가까이 */
   spkBase() { const S = this.SP, a = -0.32, c = Math.cos(a), n = Math.sin(a), r = G.ident(); r[0] = c; r[1] = n; r[4] = -n; r[5] = c; return G.chain(G.T(S[0], S[1], S[2]), r); }   /* 형 12/16 '스피커 자연스럽게 각도 틀어, 앰프(CD)랑 같은 각도 말고': 약 18° 안쪽(CD 쪽)으로 */
@@ -83,8 +87,8 @@ export class PopRoom {
       if (this.phc && this.ck && this.ck.c) { const p = this.phc, t = this.ck.c.foot || [0.052, 0.020, p.r, 0.018, 0.85]; A.splice(8, 4, p.x, p.y, t[0], t[1]); B.splice(6, 3, t[2], t[3], t[4]); }
       gl.uniform4fv(u.uCtA, A); gl.uniform3fv(u.uCtB, B); gl.uniform1f(u.uCtZ, this.F); }   /* 형 12/16 '제품들 밑에 그림자 좀 더 어두운 게 조금 부드럽게 있어야 입체감': CD·스피커·케이스 바로 밑 진한 그늘 + 둘레에 넓고 옅은 그늘 (전: CD만 0.30) */
     gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uMetal, 0); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0); if (u.uChrome) gl.uniform1f(u.uChrome, 0);
-    const D = [...(P.backLo ? [[m.backB, I, P.backLo, 0.95], [m.backT, I, P.back, 0.95]] : P.backL ? [[m.backL, I, P.backL, 0.95], [m.backR, I, P.back, 0.95]] : [[m.back, I, P.back, 0.95]]), [m.side, I, P.side, 0.95], [m.floor, I, P.floor, P.fr], [m.glass, I, [0, 0, 0], 1, [2.6 * this.k, 2.55 * this.k, 2.4 * this.k]],
-      ...this.GLB.flatMap(([x, y, z, r], i) => { const k = G.ident(); k[0] = k[5] = k[10] = r; return [[m.globe, G.chain(G.T(x, y, z), k), [0.95, 0.90, 0.82], 0.9, [0.75, 0.62, 0.42]], [m.gCord[i], G.T(x, y, z), [0.80, 0.80, 0.80], 0.6]]; })];   /* 젖빛 공: 흰 무광 + 은은한 빛, 줄·꼭지 흰색 */
+    const D = [...(P.backLo ? [[m.backB, I, P.backLo, 0.95], [m.backT, I, P.back, 0.95]] : P.backL ? [[m.backL, I, P.backL, 0.95], [m.backR, I, P.back, 0.95]] : [[m.back, I, P.back, 0.95]]), [m.side, I, P.side, 0.95], [m.floor, I, P.floor, P.fr], [m.glass, I, [0, 0, 0], 1, [2.6, 2.55, 2.4].map((v, i) => this.k * (v * (1 - this.n) * (1 - this.n) + [0.05, 0.085, 0.17][i] * this.n))],
+      ...this.GLB.flatMap(([x, y, z, r], i) => { const k = G.ident(); k[0] = k[5] = k[10] = r; return [[m.globe, G.chain(G.T(x, y, z), k), [0.95, 0.90, 0.82], 0.9, [0.75, 0.62, 0.42].map((v, i) => v + (this.Q.e[i] - v) * this.n)], [m.gCord[i], G.T(x, y, z), [0.80, 0.80, 0.80], 0.6]]; })];   /* 젖빛 공: 흰 무광 + 은은한 빛, 줄·꼭지 흰색 */
     if (!this.noSpk) { const S = this.SP, Z = this.spkBase(), B = G.chain(Z, G.T(0, 0, 0.002)), R = (() => { const r = G.ident(); r[5] = 0; r[6] = 1; r[9] = -1; r[10] = 0; return r; })(), W = G.chain(Z, G.T(0, -0.088, 0.102), R), Wf = G.chain(Z, G.T(0, -0.1, 0.102), R), Wc = G.chain(W, G.T(0, 0, this.pump || 0)), dk = [0.035, 0.035, 0.04], dv = this.dev || { c: P.back, r: 0.75, m: 0 }, SC = dv.c, sr = 0.95, sm = 0;   /* 형 12/16 '광택 내지 마' — 색만 따라가고 무광 */   /* 형 12/16 '스피커 색은 CD 색에 연동': 몸통·콘·나사·가운데 = CD 몸통 색·마감 */
       D.push([m.spk, B, SC, sr, null, sm], [m.spkFront, G.chain(Z, G.T(0, -0.024, 0.002)), SC, sr, null, sm], [m.wSur, W, SC.map((v) => v * 0.85), 0.95, null, 0], [m.wCone, Wc, SC.map((v) => v * 0.9), Math.max(0.5, sr), null, sm * 0.5], [m.wCap, Wc, SC, sr, null, 0],
         ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => [m.screw, G.chain(Wf, G.T(a * 0.071, b * 0.071, 0)), SC, sr, null, 0])); }   /* 형 12/16 '나사·가운데도 같은 색': 고무 테만 짙은 회색 */
