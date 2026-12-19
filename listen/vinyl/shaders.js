@@ -499,6 +499,9 @@ float lut(float r) {
 }
 float vno(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y); }
 float vfb(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { v += a * vno(p); p = p * 2.03 + 17.1; a *= 0.5; } return v; }
+/* 황금 판 (형 12/20): 금속 골에 빛이 부채꼴로 퍼짐. w = 빛 세기, 어두운 곳은 짙은 호박색 → 금색 → 밝은 크림빛 */
+vec3 auTone(float w, vec3 g) { vec3 d = g * vec3(0.20, 0.145, 0.10), h = vec3(0.92, 0.53, 0.175); return mix(mix(d, g, smoothstep(0.0, 0.55, w)), h, smoothstep(0.50, 1.25, w)); }
+float auFan(vec3 T, vec3 H, vec3 N, float s) { vec3 h = H - N * dot(N, H); float th = dot(T, h) / sqrt(dot(h, h) + 0.004); return exp(-th * th / (2.0 * s * s)); }   /* 빛 쪽으로 난 골에서만 반짝: 각도로 재서 어느 시점에서도 같은 폭 */
 void main() {
   float r = length(vQ), phi = atan(vQ.y, vQ.x), ph = phi / 6.28318531;
   vec3 N = normalize(vN), V = normalize(uEye - vP); gSN = N;
@@ -506,7 +509,7 @@ void main() {
   float px = fwidth(vQ.x) + fwidth(vQ.y), sh = mix(shadow(vP, N), 1.0, uDark), key = sh * pool(vP);
   vec2 pdX = dFdx(vQ) / 0.304, pdY = dFdy(vQ) / 0.304;   /* 판 그림 흐림 단계는 갈래 밖에서 계산: 라벨 경계에 점선이 생기던 것 (12/18) */
   vec3 c, va = uVc.rgb, c0 = vec3(0.0); float cov0 = 0.0, gvi = 0.0, gcv = 0.0; vec3 gl6 = vec3(0.0); /* 앨범 색 판 반짝이 (형 12/13) */   /* va = 판 그림·무늬 색 (일러스트에서도 씀) */
-  bool bh = uVc.a > 8.5;
+  bool bh = uVc.a > 8.5, au = uVc.a > 1.1 && uVc.a < 1.4; float auR = 1.0, auS = 0.2;
   if (bh) {   /* 블랙홀 (형 12/18): 판은 보통 검은 판 그대로(홈 반사·곡 사이 줄), 검은 라벨 제 크기. 빛은 형이 좋다고 한 첫 버전(커밋 52b0acd)의 가운데 테두리 빛 식 그대로 — 점선만 뺌. uVc2.x = 흐른 시간 */
     float tt = uVc2.x, dd = r - 0.0515;
     float wb = 0.0011 * sin(phi * 3.0 + tt * 0.9) + 0.0008 * sin(phi * 5.0 - tt * 1.3) + 0.0005 * sin(phi * 9.0 + tt * 1.9);
@@ -603,6 +606,19 @@ void main() {
       }
       float gk = uVc.a > 4.5 && uVc.a < 5.5 && uVc.r < 0.005 ? 0.45 : 1.0;   /* 다알리아 판 (형 12/18): 홈 반사 넣되 꽃이 가려지지 않게 조금 약하게 */ va = alb; c0 = groove * cover * gk; cov0 = cover; gAmb = 0.3; c *= gk; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - 0.62 * cover) + (groove - vec3(0.0016)) * cover * 1.6 * gk; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
     }
+    if (au) {
+      float gap = inside * (1.0 - smoothstep(0.004, 0.03, vis)), flatz = 1.0 - inside, fine = 1.0 - smoothstep(1.2e-4, 5e-4, px);
+      auR = 1.0 + fine * 0.16 * (hash(vec2(floor(r / 2.2e-4), 3.0)) - 0.5) + 0.10 * (vno(vec2(r * 900.0, 1.7)) - 0.5) + 0.50 * gap - 0.16 * cover * fine * (1.0 - sharp);
+      auS = mix(0.22, 0.42, flatz) + 0.07 * vis;
+      vec3 Hn = normalize(vec3(0.53, -0.85, 0.0) * 0.55 + vec3(0.0, 0.0, 1.0));
+      vec3 H1 = normalize(L1 + V), h1 = H1 - N * dot(N, H1), k1 = cross(N, h1); float kk = 0.35 + 0.65 * key;   /* 큰 빛 하나 + 방 안 다른 조명이 비친 가는 빛줄기 셋 → 어두운 쪽도 결이 살아 있음 */
+      float w = 0.13 + 0.80 * auFan(Tw, H1, N, auS) * kk + 0.36 * auFan(Tw, H1, N, 0.08) * kk + 0.30 * auFan(Tw, Hn, N, 0.13)
+        + 0.34 * auFan(Tw, N + h1 * 0.45 + k1 * 0.90, N, 0.16) * kk + 0.20 * auFan(Tw, N + h1 * 0.78 - k1 * 0.62, N, 0.09) * kk + 0.13 * auFan(Tw, N - h1 * 0.12 + k1, N, 0.07);
+      w = mix(w, 0.26 + 0.40 * w, flatz * step(r, 0.1480)) * auR;
+      vec3 Rw = normalize(mat3(uM) * vec3(cos(phi), sin(phi), 0.0)); float bx = clamp((r - 0.1468) / 0.0030, 0.0, 1.0), bn = (bx - 0.45) * 2.0;   /* 도톰한 테두리: 안쪽·바깥쪽 면이 서로 다른 빛을 받음 */
+      if (r > 0.1468) { vec3 Nb = normalize(N + Rw * bn * 1.1); w = 0.12 + 0.95 * pow(max(dot(Nb, normalize(L1 + V)), 0.0), 9.0) * kk + 0.30 * pow(max(dot(Nb, Hn), 0.0), 14.0); w *= 1.0 - 0.55 * exp(-pow((bx - 0.03) / 0.09, 2.0)); }
+      c = auTone(w, uVc.rgb) * (0.62 + 0.38 * sh) + c * 0.10;
+    }
     vec2 cell = floor(vQ / 4e-4);                              // dust specks
     if (hash(cell) < uDust * 0.0016) c += 0.05 * (0.3 + key) * (1.0 - smoothstep(0.0, 6e-5 + px, length(vQ / 4e-4 - cell - 0.5) * 4e-4));
     if (uToon > 1.5) { float w = px * 1.2; c = vec3(0.03); if (inside > 0.5 && vis < 0.025) c = vec3(0.35); /* 곡 사이 홈만 (처음 들어가는 홈·끝나고 도는 홈은 빼고) */ if (abs(r - 0.0505) < w || abs(r - 0.1492) < w) c = vec3(3.0); if (vQ.x > 0.0 && r < 0.1492 && abs(vQ.y) < fwidth(vQ.y) * 1.1) c = vec3(3.0); /* 라벨 끝 → 바늘 시작점 한 줄: 판이 도는 게 보이게 (형 2026-12-04) */ } /* 선만: 라벨 경계·판 끝(바늘 놓는 끝선)은 흰 원, 곡 사이 빈 홈은 옅은 원 — 어디에 바늘을 놓을지 보이게 (형 2026-12-01) */
@@ -610,7 +626,12 @@ void main() {
   if (uToon > 0.5 && uToon < 1.5) c = toonShade(vP, N, uVc.a > 0.5 && !bh ? va : vec3(0.012), 1.0); /* 일러스트: 판은 홈 반짝임 없이 고른 면. 그림·무늬 판은 그 그림 그대로 (형 12/12 '이미지 추가한 건 안 먹네') */
   if (uClear > 2.5 && uClear < 3.5) discard; if (uClear > 1.5 && uClear < 2.5) { o = vec4(clamp(vec3(uShSoft > 1.5 ? 0.62 : 0.16) + tone(c) * 1.6, 0.0, 1.0), 1.0); return; }   /* LP 2는 판을 덜 눌러 밑 기계가 비침 */   /* 곱하기(멀티플라이) 판: 밑에 비치는 것을 어둡게 누름, 홈 반사는 덜 눌러 결이 보임 (형 12/9) */
   bool pic = uVc.a > 0.5 && (!bh || r < 0.05); if (pic) gPic = 1.0;   /* 형 12/12 '무드 때에는 조명 때문에 그림이 묻힘': 색·그림 판은 조명이 회색 막으로 덮지 않고 그 그림 색을 비춤 (라벨과 같은 방식) */
-  if (pic || uToon > 0.5) c = c * dimK() + ampLight(vP, N, V, vec3(0.04), pic ? va : vec3(0.008), 0.28) + lampLight(vP, N, V, vec3(0.012), pic ? va : vec3(0.13), 0.55);
+  if (au && r >= 0.05 && uToon < 0.5) {   /* 무드: 스탠드·진공관 불빛도 금속 골에 부채꼴로 */
+    vec3 El = lampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0), Ea = ampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0); float wl = 0.0, wa = 0.0;
+    if (uLampL.w > 0.0) wl = auFan(Tw, normalize(normalize(uLampL.xyz - vP) + V), N, auS);
+    if (uAmpL.w > 0.0) wa = auFan(Tw, normalize(normalize(uAmpL.xyz - vP) + V), N, auS);
+    c = c * dimK() + uVc.rgb * auR * (El * (0.28 + 1.9 * wl) + Ea * (0.28 + 1.9 * wa)); }
+  else if (pic || uToon > 0.5) c = c * dimK() + ampLight(vP, N, V, vec3(0.04), pic ? va : vec3(0.008), 0.28) + lampLight(vP, N, V, vec3(0.012), pic ? va : vec3(0.13), 0.55);
   else {   /* 형 12/13 'LP가 블랙인데 조명 효과 먹이다 보니 갈색이 되어버렸넹': 판 전체에 주황을 얹던 것(회색 판처럼 13% 되비침)을 없앰. 검은 판은 검게 두고, 홈이 빛 쪽으로 부채꼴로 반짝이는 줄만 — 낮 조명과 같은 홈 거울 계산을 스탠드·관 두 개에 */
     gPic = 1.0; vec3 El = lampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0), Ea = ampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0); float wl = 0.0, wa = 0.0, sg = 0.045 + 0.10 * gvi;
     if (uLampL.w > 0.0) { vec3 H = normalize(normalize(uLampL.xyz - vP) + V); float th = dot(Tw, H), s2 = sg + 0.05; wl = exp(-th * th / (2.0 * s2 * s2)); }
@@ -619,7 +640,7 @@ void main() {
     vec3 sp = El * (0.006 + uVcK.x * gk * wl) + Ea * (0.006 + uVcK.y * gk * wa); sp = mix(sp, vec3(dot(sp, vec3(0.30, 0.60, 0.10))) * vec3(1.08, 1.0, 0.92), 0.74);
     c = c * dimK() + sp; }
   c *= contactSh(vP, N);
-  if (pic && uDark > 0.001 && uToon < 0.5) {   /* 형 12/12 '흰색 판인데 갈색, 라벨과 다르네': 무드에서 그림 판도 라벨(종이)과 똑같이 빛을 받음. 홈은 결만 살짝 눌러 보이게 */
+  if (pic && !(au && r >= 0.05) && uDark > 0.001 && uToon < 0.5) {   /* 형 12/12 '흰색 판인데 갈색, 라벨과 다르네': 무드에서 그림 판도 라벨(종이)과 똑같이 빛을 받음. 홈은 결만 살짝 눌러 보이게 */
     vec3 gl0 = max(c0 - vec3(0.0016), vec3(0.0)); gAmb = 0.9; vec3 q = shade(vP, N, va, 0.6, 0.0, 1.0); gAmb = 0.0;
     float cv = r < 0.1492 ? cov0 : 0.0; q = q * (1.0 - 0.16 * cv) + gl0 * (1.0 - uDark) * 1.1;
     if (r > 0.05 && r < 0.1492 ) {   /* 형 12/18 '홈 반사를 살렸을 때 좋은 게 있을 것 같아서': 무드에서도 색·그림 판 홈이 검은 판처럼 부채꼴로 반짝임. */ vec3 El = lampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0), Ea = ampLight(vP, N, V, vec3(0.0), vec3(1.0), 1.0); float wl = 0.0, wa = 0.0, sg = 0.045 + 0.10 * gvi;

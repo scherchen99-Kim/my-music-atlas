@@ -6,7 +6,7 @@ const LOGO = new Image(); LOGO.src = new URL('../labels/ap-logo.png?v=1', import
 export function setCover(img) { cover = img || null; }
 /* 옛 LP 라벨 (형 2026-12-06): 아리가 그린 1950~60년대 라벨 그림 + 비워 둔 자리에 앨범 이름·연주자를 그 시절 인쇄처럼 */
 export function setVintage(v) { vint = v || null; }
-const SIDE_MARK = false; /* 형 2026-12-12 '라벨 A·B는 작고 돌아서 안 보임': 라벨엔 안 씀, 면은 곡 정보 줄에 'SIDE A' — 되살리려면 true */ let side = '', noSide = false; export function setSide(v) { side = v || ''; } export function setNoSide(v) { noSide = !!v; }   /* 착시 판엔 A·B 표시 없음 (형 12/12) */   /* LP A·B면 (형 2026-12-09): 라벨에 면 글자 */
+const SIDE_MARK = false; /* 형 2026-12-12 '라벨 A·B는 작고 돌아서 안 보임': 라벨엔 안 씀, 면은 곡 정보 줄에 'SIDE A' — 되살리려면 true */ let side = '', noSide = false; let sideT = []; export function setSide(v, t) { side = v || ''; sideT = t || []; } export function setNoSide(v) { noSide = !!v; }   /* 착시 판엔 A·B 표시 없음 (형 12/12) */   /* LP A·B면 (형 2026-12-09): 라벨에 면 글자 */
 function sideMark(x, out) { if (!side || noSide || !SIDE_MARK) return; const r = S * (out ? 0.05 : 0.043), cx = out ? C + C * 0.8 : C + C * 0.62, cy = out ? C : C + C * 0.47; /* 형 2026-12-09 'A·B는 보통 아래나 오른쪽': 앨범 표지 라벨 = 오른쪽 가장자리, AP·옛 라벨 = 오른쪽 아래 빈자리(P 다리 오른쪽) */ x.save(); x.fillStyle = 'rgba(0,0,0,.62)'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#fff'; x.font = '700 ' + Math.round(r * 1.25) + 'px ' + COND; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(side, cx, cy + r * 0.06); x.restore(); } /* 라벨 가운데 위, 바깥 가장자리 쪽 (형 2026-12-09) */
 export function setLabelInfo(o) { info = { title: (o && o.title) || '', artist: (o && o.artist) || '' }; }
@@ -72,9 +72,36 @@ function vintText(x, k) {   /* 형 2026-12-06: 글자 크게 — 3D에서 무슨
     put(x, A.toUpperCase(), S * 0.62, S * 0.52, 46, 26, '', 2, 'rgba(246,241,232,.95)', 1.15);
   }
 }
+/* 화이트 라벨 (형 2026-12-20 핀터레스트 'A Night in Kyoto' 라벨 사진): 아이보리 종이에 지금 듣는 앨범을 활자로 찍음 — 위 연주자(좁고 굵은 글씨) + 기울임 한 줄, 왼쪽 33RPM, 오른쪽 면, 아래 앨범 이름과 이 면의 곡목. 검정 한 색, 차이는 투명도로만. 그림 파일 없이 모두 코드 */
+const INK = (a) => 'rgba(8,8,8,' + a + ')', MONO = '"SF Mono", Menlo, Consolas, "Courier New", monospace', SQ = 0.80;
+function arcText(x, s, R, mid, fs, col, ls) { x.save(); x.font = '600 ' + fs + 'px ' + COND; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; let w = 0; for (const ch of s) w += x.measureText(ch).width + ls; let a = mid - (w - ls) / R / 2;
+  for (const ch of s) { const cw = x.measureText(ch).width; a += cw / 2 / R; x.save(); x.translate(C + R * Math.cos(a), C + R * Math.sin(a)); x.rotate(a + Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a += (cw / 2 + ls) / R; } x.restore(); }
+function cond(x, s, y, maxW, size, min, lines, up) {   /* 좁고 굵은 글씨: 가로로 눌러 그림 (한글·일본어도 같은 모양). up = y가 마지막 줄 (위로 쌓임). 쓴 높이를 돌려줌 */
+  s = String(s || '').trim(); if (!s) return 0; let z = size, rows = null; const F = '"Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif', mw = maxW / SQ;
+  for (let n = 1; n <= lines && !rows; n++) for (z = size; z >= (n < lines ? Math.max(min, size * 0.66) : min); z -= 2) { x.font = '800 ' + z + 'px ' + F; rows = wrap(x, s, mw, n); if (rows) break; }
+  if (!rows) { z = min; x.font = '800 ' + z + 'px ' + F; rows = wrap(x, s, mw, lines, true); while (rows.some((t) => x.measureText(t).width > mw * 1.01)) rows = rows.map((t) => x.measureText(t).width > mw * 1.01 ? t.replace(/…$/, '').slice(0, -1) + '…' : t); }
+  x.fillStyle = INK(1); x.textAlign = 'center'; x.textBaseline = 'middle'; const lh = z * 0.98, y0 = up ? y - (rows.length - 1) * lh : y;
+  rows.forEach((t, i) => { x.save(); x.translate(C, y0 + i * lh); x.scale(SQ, 1); x.fillText(t, 0, 0); x.restore(); }); return { h: (rows.length - 1) * lh, z }; }
+function paperLabel(x) {
+  x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.fillStyle = '#b8b19b' /* 3D 조명에서 밝아지므로 한 톤 낮춰 아이보리로 보이게 */; x.fillRect(0, 0, S, S);
+  const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };
+  ring(S * 0.447, 0.07, 5); ring(S * 0.4435, 0.05, 2); for (const r of [0.070, 0.107, 0.140, 0.163]) ring(S * r, 0.13, 2);   /* 눌린 자국 */
+  arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.468, -Math.PI * 0.78, 25, INK(0.85), 3); arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.468, Math.PI * 0.22, 25, INK(0.85), 3);
+  const T = info.title, A = info.artist, Y = S * 0.205;
+  const h = cond(x, (A || T).toUpperCase(), Y, S * 0.56, 104, 44, 2, false); const yy = Y + (h ? h.h + h.z * 0.5 : 0) + 34;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; if (yy < S * 0.325) { x.font = 'italic 700 50px ' + SERIF; x.fillStyle = INK(0.95); x.fillText('Analog Play.', C, yy); }
+  const two = (cx, a, b) => { x.fillStyle = INK(0.95); x.font = '700 43px ' + MONO; x.fillText(a, cx, C - 14); x.fillStyle = INK(0.78); x.font = '600 26px ' + MONO; x.fillText(b, cx, C + 26); };
+  two(S * 0.188, '33RPM', 'STEREO'); two(S * 0.812, side ? 'SIDE ' + side : 'SIDE A', 'LONG PLAY');
+  const ty = S * 0.700, t = cond(x, T, ty, S * 0.68, 74, 38, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 30;
+  const L = sideT.filter(Boolean).map((s, i) => (side || 'A') + (i + 1) + ' ' + String(s).trim()), fs = 31, lh = 37, F2 = '"Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif';
+  const half = (v) => Math.sqrt(Math.max(0, Math.pow(S * 0.425, 2) - Math.pow(v + lh / 2 - C, 2))) * 2 * 0.94; x.font = '500 ' + fs + 'px ' + F2; x.fillStyle = INK(0.92);   /* 원 안에 들어가는 폭 */
+  let i = 0; while (i < L.length && y < S * 0.885) { const mw = Math.min(S * 0.70, half(y)), last = y + lh >= S * 0.885; let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];   /* 짧은 곡은 한 줄에 나란히 */
+    if (last && i < L.length) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(r, C, y); y += lh; }
+  x.restore(); }
 export function drawLabel() {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);
+  if (vint && vint.k === 'paper') { paperLabel(x); return c; }
   if (vint && vint.img) {   /* 그림 속 라벨 원(cx, cy, r)을 라벨 자리 전체에 맞춤 */
     const [cx, cy, r] = vint.c; x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip();
     x.drawImage(vint.img, cx - r, cy - r, 2 * r, 2 * r, 0, 0, S, S); rimText(x, vint.k); vintText(x, vint.k); x.restore(); if (!String(vint.k).startsWith('zoe-') && vint.k !== 'vortex') sideMark(x); /* 착시 라벨엔 A·B 표시 없음 (형 12/12 '여기선 빼자') */ return c;
