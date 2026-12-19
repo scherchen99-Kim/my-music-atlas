@@ -14,41 +14,41 @@
   if (LISTEN && !/[?&]phone=1/.test(location.search)) return;
   if (LISTEN && !X0 && !/^[LX]/.test(get())) return;   /* 감상실은 첫 화면에서 LP 2로 들어온 뒤에만 */
 
-  const LG = (() => { const A = ['en', 'ko', 'ja', 'zh', 'es']; try { const v = localStorage.getItem('apLang'), b = (navigator.language || 'en').slice(0, 2); return A.includes(v) ? v : A.includes(b) ? b : 'en'; } catch (e) { return 'en'; } })();
+  const LG = (() => { const A = ['en', 'ko', 'ja', 'zh', 'es', 'ar']; try { const v = localStorage.getItem('apLang'), b = (navigator.language || 'en').slice(0, 2); return A.includes(v) ? v : A.includes(b) ? b : 'en'; } catch (e) { return 'en'; } })();
   const TX = {
-    H1: ['Swipe the cards left or right', '카드를 좌우로 밀어 보세요', 'カードを左右にスワイプ', '左右滑动卡片', 'Desliza las tarjetas'],
-    H2: ['Tap CD PLAYER 1', 'CD PLAYER 1을 누르세요', 'CD PLAYER 1 をタップ', '点按 CD PLAYER 1', 'Toca CD PLAYER 1'],
-    H2F: ['Tap CD PLAYER', 'CD PLAYER를 누르세요', 'CD PLAYER をタップ', '点按 CD PLAYER', 'Toca CD PLAYER'],
-    Da: ['Tap the player icon to switch', '기기 아이콘을 누르면 기기가 바뀌어요', 'プレーヤーアイコンで切り替え', '点按设备图标切换设备', 'Toca el icono para cambiar de equipo'],
-    Db: ['Once more for the turntable', '한 번 더 누르면 턴테이블이에요', 'もう一度でターンテーブル', '再按一次就是唱机', 'Una vez más: el tocadiscos'],
-    L1a: ['Tap the album icon', '음반 아이콘을 누르세요', 'アルバムアイコンをタップ', '点按专辑图标', 'Toca el icono de álbumes'],
-    L1b: ['Tap Demo', '데모를 누르세요', 'デモをタップ', '点按演示', 'Toca Demo'],
-    L1c: ['Tap the front album', '맨 앞 음반을 누르세요', '一番手前のアルバムをタップ', '点按最前面的专辑', 'Toca el primer álbum'],
-    L1d: ['Tap ▶ to put this album on', '▶를 누르면 이 음반이 올라가요', '▶ をタップするとこのアルバムに', '点按 ▶ 换上这张专辑', 'Toca ▶ para poner este álbum'],
-    L2: ['Drag the needle to the outer edge of the record', '바늘을 잡아 판 맨 바깥에 놓으세요', '針をレコードの一番外側へ', '把唱针拖到唱片最外圈', 'Lleva la aguja al borde del disco'],
-    L3: ['Tap STOP ↩. The needle goes back', 'STOP ↩ 버튼을 누르세요. 바늘이 제자리로 갑니다', 'STOP ↩ をタップ。針が戻ります', '点按 STOP ↩，唱针归位', 'Toca STOP ↩. La aguja vuelve'],
-    L5a: ['Press and hold the background', '바탕을 꾸욱 누르세요', '背景を長押し', '长按背景', 'Mantén pulsado el fondo'],
-    L5b: ['Pick a background', '마음에 드는 바탕을 고르세요', '好きな背景を選ぶ', '选择喜欢的背景', 'Elige un fondo'],
-    L6: ['Tap PLAY', 'PLAY를 누르세요', 'PLAY をタップ', '点按 PLAY', 'Toca PLAY'],
-    L7a: ['Turn your phone sideways', '휴대폰을 가로로 돌려 보세요', 'スマホを横に向けて', '把手机横过来', 'Gira el teléfono en horizontal'],
-    L7as: ['The mood room opens', '무드 방이 열려요', 'ムードルームが開きます', '进入氛围房间', 'Se abre la sala de ambiente'],
-    L7b: ['Tap the background to show the icons', '바탕을 한 번 누르면 아이콘이 나와요', '背景をタップするとアイコンが出ます', '点一下背景显示图标', 'Toca el fondo para ver los iconos'],
-    L7c: ['Tap to switch day and night', '누르면 낮과 밤이 바뀌어요', 'タップで昼と夜を切り替え', '点按切换白天和夜晚', 'Toca para cambiar día y noche'],
-    L7d: ['Turn it upright to go back', '세로로 돌리면 원래대로 돌아와요', '縦に戻すと元の画面に', '竖起手机即可返回', 'Ponlo en vertical para volver'],
-    UP: ['Turn your phone upright', '휴대폰을 세로로 돌려 주세요', 'スマホを縦に向けて', '请把手机竖起来', 'Pon el teléfono en vertical'],
-    SKIP: ['Skip', '건너뛰기', 'スキップ', '跳过', 'Omitir'],
-    X1: ['Drag the player to rotate it', '기기를 손가락으로 돌려 보세요', 'プレーヤーをドラッグして回す', '拖动旋转播放器', 'Arrastra para girar el tocadiscos'],
-    X1b: ['Tap this icon to reset the view', '이 아이콘을 누르면 처음 각도로 돌아와요', 'このアイコンで元の角度に', '点按此图标恢复原角度', 'Toca este icono para volver al inicio'], /* 형 12/17 집 모양 → 고정 모양 */
-    X2: ['Tap the heart to add to My Albums', '하트를 누르면 내 앨범에 담겨요', 'ハートでマイアルバムに追加', '点按爱心加入我的专辑', 'Toca el corazón para guardar en Mis álbumes'],
-    X3a: ['Press and hold the label', '라벨을 꾸욱 누르세요', 'ラベルを長押し', '长按唱片标签', 'Mantén pulsada la etiqueta'],
-    X3b: ['Pick a label', '마음에 드는 라벨을 고르세요', '好きなラベルを選ぶ', '选择一个标签', 'Elige una etiqueta'],
-    MORE: ['Learn more', '더 알아보기', 'もっと見る', '了解更多', 'Saber más'],
-    MOREt: ['Albums · Background · Label · My Albums', '앨범 · 바탕 · 라벨 · 내 앨범', 'アルバム · 背景 · ラベル · マイアルバム', '专辑 · 背景 · 标签 · 我的专辑', 'Álbumes · Fondo · Etiqueta · Mis álbumes'],
-    CLOSE: ['Close', '닫기', '閉じる', '关闭', 'Cerrar'],
-    END: ['Done. Enjoy your music', '끝! 이제 자유롭게 들어 보세요', '完了。音楽をお楽しみください', '完成，尽情聆听吧', 'Listo. Disfruta la música'],
+    H1: ['Swipe the cards left or right', '카드를 좌우로 밀어 보세요', 'カードを左右にスワイプ', '左右滑动卡片', 'Desliza las tarjetas', "مرّر البطاقات يمينًا أو يسارًا"],
+    H2: ['Tap CD PLAYER 1', 'CD PLAYER 1을 누르세요', 'CD PLAYER 1 をタップ', '点按 CD PLAYER 1', 'Toca CD PLAYER 1', "المس CD PLAYER 1"],
+    H2F: ['Tap CD PLAYER', 'CD PLAYER를 누르세요', 'CD PLAYER をタップ', '点按 CD PLAYER', 'Toca CD PLAYER', "المس CD PLAYER"],
+    Da: ['Tap the player icon to switch', '기기 아이콘을 누르면 기기가 바뀌어요', 'プレーヤーアイコンで切り替え', '点按设备图标切换设备', 'Toca el icono para cambiar de equipo', "المس أيقونة الجهاز للتبديل"],
+    Db: ['Once more for the turntable', '한 번 더 누르면 턴테이블이에요', 'もう一度でターンテーブル', '再按一次就是唱机', 'Una vez más: el tocadiscos', "مرة أخرى لمشغّل الأسطوانات"],
+    L1a: ['Tap the album icon', '음반 아이콘을 누르세요', 'アルバムアイコンをタップ', '点按专辑图标', 'Toca el icono de álbumes', "المس أيقونة الألبومات"],
+    L1b: ['Tap Demo', '데모를 누르세요', 'デモをタップ', '点按演示', 'Toca Demo', "المس «تجريبي»"],
+    L1c: ['Tap the front album', '맨 앞 음반을 누르세요', '一番手前のアルバムをタップ', '点按最前面的专辑', 'Toca el primer álbum', "المس الألبوم الأمامي"],
+    L1d: ['Tap ▶ to put this album on', '▶를 누르면 이 음반이 올라가요', '▶ をタップするとこのアルバムに', '点按 ▶ 换上这张专辑', 'Toca ▶ para poner este álbum', "المس ▶ لوضع هذا الألبوم"],
+    L2: ['Drag the needle to the outer edge of the record', '바늘을 잡아 판 맨 바깥에 놓으세요', '針をレコードの一番外側へ', '把唱针拖到唱片最外圈', 'Lleva la aguja al borde del disco', "اسحب الإبرة إلى الحافة الخارجية للأسطوانة"],
+    L3: ['Tap STOP ↩. The needle goes back', 'STOP ↩ 버튼을 누르세요. 바늘이 제자리로 갑니다', 'STOP ↩ をタップ。針が戻ります', '点按 STOP ↩，唱针归位', 'Toca STOP ↩. La aguja vuelve', "المس STOP ↩. تعود الإبرة"],
+    L5a: ['Press and hold the background', '바탕을 꾸욱 누르세요', '背景を長押し', '长按背景', 'Mantén pulsado el fondo', "اضغط مطولًا على الخلفية"],
+    L5b: ['Pick a background', '마음에 드는 바탕을 고르세요', '好きな背景を選ぶ', '选择喜欢的背景', 'Elige un fondo', "اختر خلفية"],
+    L6: ['Tap PLAY', 'PLAY를 누르세요', 'PLAY をタップ', '点按 PLAY', 'Toca PLAY', "المس PLAY"],
+    L7a: ['Turn your phone sideways', '휴대폰을 가로로 돌려 보세요', 'スマホを横に向けて', '把手机横过来', 'Gira el teléfono en horizontal', "أدر هاتفك أفقيًا"],
+    L7as: ['The mood room opens', '무드 방이 열려요', 'ムードルームが開きます', '进入氛围房间', 'Se abre la sala de ambiente', "تُفتح غرفة الأجواء"],
+    L7b: ['Tap the background to show the icons', '바탕을 한 번 누르면 아이콘이 나와요', '背景をタップするとアイコンが出ます', '点一下背景显示图标', 'Toca el fondo para ver los iconos', "المس الخلفية لإظهار الأيقونات"],
+    L7c: ['Tap to switch day and night', '누르면 낮과 밤이 바뀌어요', 'タップで昼と夜を切り替え', '点按切换白天和夜晚', 'Toca para cambiar día y noche', "المس للتبديل بين النهار والليل"],
+    L7d: ['Turn it upright to go back', '세로로 돌리면 원래대로 돌아와요', '縦に戻すと元の画面に', '竖起手机即可返回', 'Ponlo en vertical para volver', "أعده عموديًا للرجوع"],
+    UP: ['Turn your phone upright', '휴대폰을 세로로 돌려 주세요', 'スマホを縦に向けて', '请把手机竖起来', 'Pon el teléfono en vertical', "أدر هاتفك عموديًا"],
+    SKIP: ['Skip', '건너뛰기', 'スキップ', '跳过', 'Omitir', "تخطٍّ"],
+    X1: ['Drag the player to rotate it', '기기를 손가락으로 돌려 보세요', 'プレーヤーをドラッグして回す', '拖动旋转播放器', 'Arrastra para girar el tocadiscos', "اسحب الجهاز لتدويره"],
+    X1b: ['Tap this icon to reset the view', '이 아이콘을 누르면 처음 각도로 돌아와요', 'このアイコンで元の角度に', '点按此图标恢复原角度', 'Toca este icono para volver al inicio', "المس هذه الأيقونة لإعادة الزاوية"], /* 형 12/17 집 모양 → 고정 모양 */
+    X2: ['Tap the heart to add to My Albums', '하트를 누르면 내 앨범에 담겨요', 'ハートでマイアルバムに追加', '点按爱心加入我的专辑', 'Toca el corazón para guardar en Mis álbumes', "المس القلب للإضافة إلى ألبوماتي"],
+    X3a: ['Press and hold the label', '라벨을 꾸욱 누르세요', 'ラベルを長押し', '长按唱片标签', 'Mantén pulsada la etiqueta', "اضغط مطولًا على الملصق"],
+    X3b: ['Pick a label', '마음에 드는 라벨을 고르세요', '好きなラベルを選ぶ', '选择一个标签', 'Elige una etiqueta', "اختر ملصقًا"],
+    MORE: ['Learn more', '더 알아보기', 'もっと見る', '了解更多', 'Saber más', "اعرف المزيد"],
+    MOREt: ['Albums · Background · Label · My Albums', '앨범 · 바탕 · 라벨 · 내 앨범', 'アルバム · 背景 · ラベル · マイアルバム', '专辑 · 背景 · 标签 · 我的专辑', 'Álbumes · Fondo · Etiqueta · Mis álbumes', "الألبومات · الخلفية · الملصق · ألبوماتي"],
+    CLOSE: ['Close', '닫기', '閉じる', '关闭', 'Cerrar', "إغلاق"],
+    END: ['Done. Enjoy your music', '끝! 이제 자유롭게 들어 보세요', '完了。音楽をお楽しみください', '完成，尽情聆听吧', 'Listo. Disfruta la música', "انتهينا. استمتع بموسيقاك"],
   };
   if (window.__apFive) TX.H2 = TX.H2F;
-  const tx = (k) => TX[k][['en', 'ko', 'ja', 'zh', 'es'].indexOf(LG)] || TX[k][0];
+  const tx = (k) => TX[k][['en', 'ko', 'ja', 'zh', 'es', 'ar'].indexOf(LG)] || TX[k][0];
   const NUM = { H1: [1, 2], H2: [2, 2], X1: [1, 5], X1b: [1, 5], Da: [2, 5], Db: [2, 5], L2: [3, 5], L3: [4, 5], L6: [4, 5], L7a: [5, 5], L7b: [5, 5], L7c: [5, 5], L1a: [1, 4], L1b: [1, 4], L1c: [1, 4], L1d: [1, 4], L5a: [2, 4], L5b: [2, 4], X3a: [3, 4], X3b: [3, 4], X2: [4, 4] };
   const MAIN = ['X1', 'X1b', 'Da', 'Db', 'L2', 'L3', 'L6', 'L7a', 'L7b', 'L7c'], BR = window.__apBrowser && !/^(192\.168\.|localhost$)/.test(location.hostname);   /* BR = 주소창 있는 브라우저: 가로 단계 건너뜀 (집 시험 주소에선 형이 볼 수 있게 나옴) */
   /* 형 12/18 '숨 쉴 틈 없이 진행하니까 복잡하게만 느껴져': 한 단계를 마치면 안내가 사라지고 결과를 보는 시간(ms) */

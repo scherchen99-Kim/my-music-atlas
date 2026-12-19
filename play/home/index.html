@@ -93,8 +93,9 @@ const CPY = (() => { const T = {
   en: { lp: 'Rediscover the ritual of listening.', cd: 'Fall in love with albums again.', tape: 'Rewind to the way music felt.', radio: 'Tune in. Let music find you.', tv: 'When music becomes a scene.' },
   ja: { lp: '音楽を聴くときめきに、もう一度。', cd: 'アルバムを愛した、あの気持ちのまま。', tape: 'テープを巻き戻し、あの頃の感覚へ。', radio: 'ダイヤルで出会う、思いがけない音楽。', tv: '音楽がひとつのシーンになる瞬間。' },
   zh: { lp: '重新遇见聆听音乐的心动。', cd: '重拾爱上一张专辑的感觉。', tape: '像倒带一样，回到当时的感动。', radio: '转动频率，遇见意外的音乐。', tv: '当音乐成为一幕场景。' },
-  es: { lp: 'Redescubre el ritual de escuchar.', cd: 'Vuelve a enamorarte de los álbumes.', tape: 'Rebobina hasta aquella emoción.', radio: 'Sintoniza y déjate sorprender.', tv: 'Cuando la música se hace escena.' } };
-  let lg = 'en'; try { const v = localStorage.getItem('apLang'), b = (navigator.language || 'en').slice(0, 2); lg = T[v] ? v : T[b] ? b : 'en'; } catch (e) {} return T[lg]; })(); const CPH = { lp: 'Turntable', cd: 'CD Player', tape: 'Cassette Deck', radio: 'Radio', tv: 'TV/Screen' };   /* 형 12/16 '메인 화면에서는 TV/Screen' */   /* 형 12/16 '애플 광고처럼 위에 간단한 문구, 아래 설명': 위 = 기기 이름(애플 제품명처럼 영어 그대로), 아래 = 장르 문구 */ const cpHTML = (k) => '<strong>' + (CPH[k] || '') + '</strong><span>' + (CPY[k] || '') + '</span>';   /* 형 12/16 'Modern 없애고 그 자리에 직접적인 광고 문구, 애플처럼': 장르 5개 한 줄씩 (형이 아리 카피와 합쳐 고름, 라디오 A). 원문 한국어, 언어는 꾸욱 안내와 같은 방식 */
+  es: { lp: 'Redescubre el ritual de escuchar.', cd: 'Vuelve a enamorarte de los álbumes.', tape: 'Rebobina hasta aquella emoción.', radio: 'Sintoniza y déjate sorprender.', tv: 'Cuando la música se hace escena.' },
+  ar: { lp: 'استعد طقوس الاستماع.', cd: 'اعشق الألبومات من جديد.', tape: 'أعد الشريط إلى ذلك الإحساس.', radio: 'أدر المؤشر ودع الموسيقى تجدك.', tv: 'حين تصبح الموسيقى مشهدًا.' } };
+  let lg = 'en'; try { const v = localStorage.getItem('apLang'), b = (navigator.language || 'en').slice(0, 2); lg = T[v] ? v : T[b] ? b : 'en'; } catch (e) {} return T[lg]; })(); const CPH = { lp: 'Turntable', cd: 'CD Player', tape: 'Cassette Deck', radio: 'Radio', tv: 'TV/Screen' };   /* 형 12/16 '메인 화면에서는 TV/Screen' */   /* 형 12/16 '애플 광고처럼 위에 간단한 문구, 아래 설명': 위 = 기기 이름(애플 제품명처럼 영어 그대로), 아래 = 장르 문구 */ if (/[\u0600-\u06ff]/.test(CPY.lp)) { const c = document.createElement('style'); c.textContent = '#sty,#t,#sty *,#t *,#aptut *{unicode-bidi:plaintext;letter-spacing:0!important}'; document.head.appendChild(c); } /* 아랍어: 오른쪽부터, 자간 0 (형 12/19) */ const cpHTML = (k) => '<strong>' + (CPH[k] || '') + '</strong><span>' + (CPY[k] || '') + '</span>';   /* 형 12/16 'Modern 없애고 그 자리에 직접적인 광고 문구, 애플처럼': 장르 5개 한 줄씩 (형이 아리 카피와 합쳐 고름, 라디오 A). 원문 한국어, 언어는 꾸욱 안내와 같은 방식 */
 const SPI = { lp: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r=".6"/>',   /* 등 아이콘: LP판 · CD · 카세트 · 라디오 · TV */
   cd: '<circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="2.2"/><path d="M12 5.2a6.8 6.8 0 0 1 6.8 6.8"/>',
   tape: '<rect x="2.5" y="5.5" width="19" height="13" rx="1.8"/><circle cx="8.5" cy="11" r="2"/><circle cx="15.5" cy="11" r="2"/><path d="M10.5 11h3M6.5 18.5l1.5-3h8l1.5 3"/>',
@@ -298,4 +299,4 @@ for (const n of ['pointerdown', 'pointerup']) addEventListener(n, (e) => { if (d
 if (!FULL) start(false);
 window.__introSeek = (t) => { if (!started) start(false); t0 = performance.now() - t * 1000; frame(performance.now()); };   /* 점검용 */
 })();
-</script><script src="../../listen/a2hs.js?v=1"></script><script src="../../listen/tut.js?v=26"></script></body></html>
+</script><script src="../../listen/a2hs.js?v=2"></script><script src="../../listen/tut.js?v=27"></script></body></html>
