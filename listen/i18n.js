@@ -6,6 +6,8 @@ const L = ['ko', 'ja', 'zh', 'es', 'ar'];
 const D = {
   /* 내 앨범 상자 (형 12/17) */
   'Swipe for the previous or next album': ['좌우로 밀면 이전·다음 앨범', '左右にスワイプで前後のアルバム', '左右滑动切换专辑', 'Desliza para ver el álbum anterior o siguiente', 'مرّر للألبوم السابق أو التالي'],
+  'Menu': ['메뉴', 'メニュー', '菜单', 'Menú', 'القائمة'],
+  'Show or hide the menu': ['메뉴 보이기 / 숨기기', 'メニューの表示 / 非表示', '显示 / 隐藏菜单', 'Mostrar u ocultar el menú', 'إظهار القائمة أو إخفاؤها'],
   'Write': ['쓰기', '書く', '写', 'Escribir', "اكتب"],
   'Remove this album?': ['이 앨범을 뺄까요?', 'このアルバムを削除しますか?', '要移除这张专辑吗?', '¿Quitar este álbum?', "هل تريد إزالة هذا الألبوم؟"],
   'Indigo waves': ['쪽빛 물결', '青海波', '靛蓝波纹', 'Olas índigo', "أمواج نيلية"],
