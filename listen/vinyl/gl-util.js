@@ -89,6 +89,7 @@ export function program(gl, vs, fs) {
   if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, name); }
+  if (u.uLeaf || u.uGran) { const c = gl.getParameter(gl.CURRENT_PROGRAM); gl.useProgram(p); if (u.uLeaf) gl.uniform1i(u.uLeaf, 14); if (u.uGran) gl.uniform1i(u.uGran, 15); gl.useProgram(c); }   /* 잎·돌 그림 자리 고정 (형 12/19) */
   return { p, u };
 }
 

@@ -4,7 +4,7 @@
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=42'; import { spineTitle, cutTo } from './title.js?v=1';
+import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=44'; import { spineTitle, cutTo } from './title.js?v=1';
 import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an60mstuxn1';
 
 export const TAPE2 = {
@@ -45,7 +45,7 @@ const keyX = (i) => T.KEY.x0 + (i === 5 ? 4 : i) * (T.KEY.w + T.KEY.gap) + T.KEY
 /* 스피커 출력 (형 12/12): 뒤에서 볼 때 왼쪽부터 R+ R- L+ L- */
 const SPKZ = -0.012, SPK = { r: [[0.150, SPKZ], [0.125, SPKZ]], l: [[0.095, SPKZ], [0.070, SPKZ]] };
 export class Tape2Renderer {
-  constructor(base, tape1, cd1) { this.dayR = new DayRoom(base.gl, TAPE2.FLOOR, { ps: 41 / 35, dx: 0, fx: TAPE2.X1, fy: TAPE2.Y1 }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
+  constructor(base, tape1, cd1) { this.dayR = new DayRoom(base.gl, TAPE2.FLOOR, { stone: [0.60, 0.595, 0.58] /* 형 12/19 '돌은 테이프의 책상 전체를 까는 걸로' */, ps: 41 / 35, dx: 0, fx: TAPE2.X1, fy: TAPE2.Y1 }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
     this.base = base; this.t1 = tape1; this.cd1 = cd1; const gl = this.gl = base.gl, m = (d) => G.mesh(gl, d), L = G.lathe;
     const FY = this.FY = T.Y0 + T.INSET, PX0 = T.X0 + T.WOOD, PX1 = T.X1 - T.WOOD, PZ0 = T.BOTTOM + 0.004, PZ1 = T.TOP - T.WOOD, [bx0, bz0, bx1, bz1] = T.BAY;
     const foot = L([[0, T.FLOOR], [0.016, T.FLOOR], [0.018, T.FLOOR + 0.002], [0.018, T.BOTTOM + 0.001], [0, T.BOTTOM + 0.001]], 28);

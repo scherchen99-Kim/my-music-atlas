@@ -2,7 +2,7 @@
    원점 = 받침 가운데 바닥, z 위, 앞 = -y, 단위 m. 'wood' 는 render.js 에 있던 첫 스탠드 그대로 */
 import * as G from './gl-util.js';
 import LOGO from './logo-shape.js?v=1';
-export const LAMP_IDS = ['desk', 'arch', 'wood', 'globe', 'shade', 'clef', 'logo', 'jazz'];   /* 형 12/17 재즈 피규어(트럼펫) 시험. 색소폰·기타·진공관 시도 후 '진공관은 그만해': 칸 뺌. tube() 코드는 MAKE 에 남김 — 다시 켜려면 여기와 listen.js LAMPT 에 'tube' 넣기 */
+export const LAMP_IDS = ['desk', 'arch', 'dome', 'wood', 'globe', 'shade', 'clef', 'logo', 'jazz'];   /* 형 12/17 재즈 피규어(트럼펫) 시험. 색소폰·기타·진공관 시도 후 '진공관은 그만해': 칸 뺌. tube() 코드는 MAKE 에 남김 — 다시 켜려면 여기와 listen.js LAMPT 에 'tube' 넣기 */
    /* 형 12/13 '갓조명을 맨 앞으로' + 관절 둘 스탠드 */
 const T = (d, f, n) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { const p = f([d[i], d[i + 1], d[i + 2]]), q = (n || f)([d[i + 3], d[i + 4], d[i + 5]]); o.set(p, i); o.set(q, i + 3); } return o; };
 const mv = (d, x, y, z) => G.merge([d, [x, y, z]]);
@@ -83,6 +83,13 @@ const MAKE = {
         L.G = { arm: new Float32Array([c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), lo: seg(p1, S0), up: seg(p2, E), head: new Float32Array([...ex, 0, ...ey, 0, ...ax, 0, ...o, 1]) };
         L.light = { p: P(0.085), d: [...ax, 0.42], k: 2.6 }; L.occ = [m[0] - 0.06, m[1] - 0.06, m[2] - 0.05, m[0] + 0.06, m[1] + 0.06, m[2] + 0.05]; L.head = { o, ax, len: 0.100, r0: 0.018, r1: 0.0565 }; } };
     L.pose(); return L; },
+  dome() { /* 형 12/19 '조명도 고급스럽구만': 와인색 유광 돔 스탠드 — 우리 모양 (얇은 원판 받침, 가는 봉, 반구 갓 + 우윳빛 전구알, 황동 꼭지) */
+    const WN = [0.052, 0.0026, 0.0052], SM = (pts, seg = 96) => { const n = pts.map((p, k) => { const a = pts[Math.max(0, k - 1)], b = pts[Math.min(pts.length - 1, k + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), o = []; for (let k = 0; k + 1 < pts.length; k++) for (let i = 0; i < seg; i++) { const V = (q, t) => { const a = t / seg * 2 * Math.PI, c = Math.cos(a), s = Math.sin(a); return [pts[q][0] * c, pts[q][0] * s, pts[q][1], n[q][0] * c, n[q][0] * s, n[q][1]]; }; o.push(...V(k, i), ...V(k, i + 1), ...V(k + 1, i + 1), ...V(k, i), ...V(k + 1, i + 1), ...V(k + 1, i)); } return new Float32Array(o); };
+    const R = 0.092, z0 = 0.196, H = 0.078, arc = (r, h, n = 28) => Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI / 2 * i / n; return [r * Math.cos(a), z0 + h * Math.sin(a)]; }), out = arc(R, H), inn = arc(R - 0.0016, H - 0.0016).reverse();
+    const foot = [[0.0560, 0], [0.0568, 0.0010], [0.0568, 0.0060], [0.0562, 0.0078], [0.0545, 0.0088], [0.030, 0.0110], [0.0105, 0.0150], [0.0062, 0.0210], [0.0052, 0.0300]];
+    return { base: [[SM(foot), WN, 0.22, 0, 0, 0, [1, 0.9]], [G.cyl(0.0052, 0.0052, 0.028, 0.170, 40), WN, 0.22, 0, 0, 0, [1, 0.9]], [SM(out), WN, 0.20, 0, 0, 0, [1, 1]], [SM([[R - 0.0016, z0], [R - 0.0004, z0 - 0.0007], [R, z0]]), WN, 0.20, 0, 0, 0, [1, 1]]],
+      parts: [[SM(inn), [0.80, 0.74, 0.64], 0.7, 0, 0, (C) => C.l.map((v) => v * 0.55), [0, 0.6]], [mv(sph(0.034, 36, 0.20), 0, 0, 0.192), [0.66, 0.63, 0.58], 0.28, 0, 24, (C) => GL(C, 1.05, 0.40), [0.3, 0.8]], [SM([[0.0036, z0 + H - 0.001], [0.0036, z0 + H + 0.003], [0.0058, z0 + H + 0.0052], [0.0064, z0 + H + 0.0085], [0.0050, z0 + H + 0.0122], [0, z0 + H + 0.0136]], 40), [0.80, 0.60, 0.30], 0.22, 1, 26, MET(0.2), [0.3, 1]], [G.merge(...knob(0, 0)), [0.80, 0.60, 0.30], 0.3, 1, 0, 0, [0.3, 1], (q) => [q[0], -0.040 - q[1] * 0.6, 0.0102 + q[2] * 0.5]]],
+      light: { p: [0, 0, 0.178], k: 1.05, f: [0.020, 0.090, 0.7] }, cone: 0, cord: [0.020, 0.052], btn: [0, -0.040, 0.014, 0.020], occ: [-R * 0.7, -R * 0.7, z0 + 0.02, R * 0.7, R * 0.7, z0 + H] }; },
   globe() { /* 우윳빛 유리 공 + 낮고 곧은 은색 원통 (형 12/12 '황동 아니어도 돼, 공 모양 모던한 게 컨셉') */
     const R = 0.074, zc = 0.1085, SV = [0.80, 0.80, 0.81], ST = (C) => { const m = Math.max(...C.l); return C.l.map((v) => (v / m * 0.30 + 0.70) * 0.30); };
     return { base: [[G.lathe([[0, 0], [0.0385, 0], [0.0392, 0.0008], [0.0392, 0.0020], [0.0400, 0.0024], [0.0400, 0.0412], [0.0394, 0.0420], [0.0380, 0.0422], [0.0372, 0.0405], [0, 0.0400]], 96), SV, 0.26, 1, 26, ST, [0.4, 1.3]]],

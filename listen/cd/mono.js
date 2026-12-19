@@ -10,3 +10,5 @@ export function monoItems(items, Mo, floor, body = [], plate = [], keepEmis = fa
     if (em > 0 && !keepEmis) e = em < 0.2 ? c.map((v) => v * 0.04) /* 몸체 은은한 빛 */ : Mo.glow(e); /* 표시등 */
     const n = it.slice(); n[2] = c; n[6] = e; if (n[5] === 7) n[5] = 0; items[k] = n; }
 }
+/* 형 12/19 '볼륨바 너무 시커멓다, 이런 색이면 투명도를 대폭 약하게': 색 있는 몸체에선 홈을 검정 대신 몸체 색이 비치는 옅은 그늘로. 검정·흰색·은색·나무 몸체는 그대로 */
+export function softSlot(items, slot, bodies, k) { if (!slot) return; let c = null; for (const it of items) if (Array.isArray(it) && bodies.includes(it[0]) && it[5] !== 7) c = it[2]; if (!c) return; const hi = Math.max(c[0], c[1], c[2]), lo = Math.min(c[0], c[1], c[2]); if (hi < 0.06 || hi - lo < hi * 0.3) return; const K = window.__slotK || k || 0.22; for (const it of items) if (Array.isArray(it) && it[0] === slot) { it[2] = c.map((v) => v * K); it[3] = 0.95; } }

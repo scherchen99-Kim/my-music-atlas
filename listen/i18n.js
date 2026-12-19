@@ -209,6 +209,8 @@ const D = {
   'Streaming needs Roon. Qobuz and TIDAL favorites come through Roon.': ["스트리밍은 Roon이 필요합니다. Qobuz·TIDAL 즐겨찾기 앨범은 Roon을 통해 불러옵니다.", "ストリーミングには Roon が必要です。Qobuz・TIDAL のお気に入りは Roon から読み込みます。", "流媒体需要 Roon。Qobuz 和 TIDAL 收藏通过 Roon 载入。", "El streaming requiere Roon. Los favoritos de Qobuz y TIDAL llegan a través de Roon.", "البث يحتاج إلى Roon. مفضلات Qobuz وTIDAL تأتي عبر Roon."],
   'Demo': ['데모', 'デモ', '演示', 'Demo', "تجريبي"],
   'Reload': ['새로고침', '再読み込み', '刷新', 'Recargar', "إعادة التحميل"],
+  'Bring albums from another device': ['다른 기기의 앨범 가져오기', '別の端末のアルバムを取り込む', '从其他设备导入专辑', 'Traer álbumes de otro dispositivo', "إحضار الألبومات من جهاز آخر"],
+  'Crate': ['나무 상자', 'レコード箱', '唱片箱', 'Caja', "صندوق"],
   'Grid': ['격자', 'グリッド', '网格', 'Cuadrícula', "شبكة"],
   'Covers': ['표지', 'ジャケット', '封面', 'Portadas', "أغلفة"],
   'List': ['목록', 'リスト', '列表', 'Lista', "قائمة"],

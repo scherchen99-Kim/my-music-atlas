@@ -82,7 +82,7 @@ const CPY = (() => { const T = {
 window.__apDisc = true;   /* 튜토리얼 문구용: 카드가 아니라 원판 */
 const N = 5, st = document.getElementById('st'), PM0 = Math.min(screen.width, screen.height) < 600;
 const L = L5;   /* 들어가는 기기·모델 = 그림과 같은 것 */
-const cards = L.map((e, i) => { const k = e[1], c = document.createElement('div'); c.className = 'c'; c.dataset.i = i; c.innerHTML = '<img class="im face" alt="" src="disc/' + (PM0 ? 'm_' : '') + k + '.jpg?v=7"><div class="lb"><b>' + CPH[k] + '</b><span>' + CPY[k] + '</span></div>'; st.appendChild(c); c._im = c.firstChild; c._lb = c.lastChild; return c; });
+const cards = L.map((e, i) => { const k = e[1], c = document.createElement('div'); c.className = 'c'; c.dataset.i = i; c.innerHTML = '<img class="im face" alt="" src="disc/' + (PM0 ? 'm_' : '') + k + '.jpg?v=8"><div class="lb"><b>' + CPH[k] + '</b><span>' + CPY[k] + '</span></div>'; st.appendChild(c); c._im = c.firstChild; c._lb = c.lastChild; return c; });
 { const BR = { ja: ['音楽を聴く|ときめきに、|もう一度。', 'アルバムを|愛した、|あの気持ちの|まま。', 'テープを|巻き戻し、|あの頃の|感覚へ。', 'ダイヤルで|出会う、|思いがけない|音楽。', '音楽が|ひとつの|シーンに|なる瞬間。'], zh: ['重新遇见|聆听音乐的|心动。', '重拾爱上|一张专辑的|感觉。', '像倒带一样，|回到当时的|感动。', '转动频率，|遇见意外的|音乐。', '当音乐|成为|一幕场景。'] }, b = /[\u3040-\u30ff]/.test(CPY.lp) ? BR.ja : /[\u4e00-\u9fff]/.test(CPY.lp) ? BR.zh : null; if (b) cards.forEach((c, i) => { c._lb.children[1].innerHTML = b[i].split('|').join('<wbr>'); }); }   /* 일본어·중국어는 띄어쓰기가 없어 끊을 자리를 정해 둠 (문구는 위와 같음) */
 const cl = (v) => Math.max(0, Math.min(1, v));
 /* ---- 화면 크기: 원판 크기·자리는 시안에서 형이 정한 값 (전체 85%, 글자는 그대로) ---- */
@@ -248,4 +248,4 @@ for (const n of ['pointerdown', 'pointerup']) addEventListener(n, (e) => { if (d
 if (!FULL) start(false);
 window.__introSeek = (t) => { if (!started) start(false); t0 = performance.now() - t * 1000; frame(performance.now()); };   /* 점검용 */
 })();
-</script><script src="../../listen/a2hs.js?v=2"></script><script src="../../listen/tut.js?v=28"></script></body></html>
+</script><script src="../../listen/a2hs.js?v=2"></script><script src="../../listen/tut.js?v=29"></script></body></html>

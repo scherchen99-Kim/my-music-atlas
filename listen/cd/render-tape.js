@@ -4,9 +4,9 @@
 // 구조: 윗면·아랫면·양옆이 한 장으로 감긴 원목 통(두께 1cm, 바깥 모서리 둥글게, 결은 통을 따라 빙 돎),
 // 그 안에 4mm 들어가 끼운 앞판(도장) — 왼쪽 타공 스피커, 오른쪽 카세트 문(문 안에 실제 카세트), 오른쪽 아래 볼륨 노브.
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
-import { monoItems } from './mono.js?v=4';
+import { monoItems, softSlot } from './mono.js?v=6';
 import * as G from '../vinyl/gl-util.js';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy64'; import { DayRoom } from './dayroom.js?v=42'; import { spineTitle, cutFit } from './title.js?v=1';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dz2'; import { DayRoom } from './dayroom.js?v=44'; import { spineTitle, cutFit } from './title.js?v=1';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
@@ -178,7 +178,7 @@ const GRL = [CPX(300), CPZ(905)], GRR = [CPX(1268), CPZ(905)], GR = 0.00225, TZ 
 const HX = CPX(784), FWX = CPX(1010), FWZ = TZ + 0.0013, MX = CPX(784), MZ = 0.079;   /* TAPE 1 투명 속: 헤드 · 캡스턴(=플라이휠 축, 테이프 바로 위) · 모터(위 가운데) */
 const TY0 = -0.0590, TY1 = -0.0533;   /* 테이프 폭 (앞뒤) */
 export class TapeRenderer {
-  constructor(base) { this.dayR = new DayRoom(base.gl, TAPE.FLOOR, { ps: 41 / 35, dx: 0, fx: TAPE.X1, fy: TAPE.Y1, ph: { k: 'flip', x: 0.265, y: 0.10, r: 0.35 } }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
+  constructor(base) { this.dayR = new DayRoom(base.gl, TAPE.FLOOR, { stone: [0.60, 0.595, 0.58] /* 형 12/19 '돌은 테이프의 책상 전체를 까는 걸로' */, ps: 41 / 35, dx: 0, fx: TAPE.X1, fy: TAPE.Y1, ph: { k: 'flip', x: 0.265, y: 0.10, r: 0.35 } }); /* 형 12/16 'TAPE 무드 = 라디오처럼 햇살 거실': 램프·스피커·선은 그 자리 그대로 */
     this.base = base; const gl = this.gl = base.gl;
     this.prog = G.program(gl, STD_VS, TAPE_FS);
     const m = (d) => G.mesh(gl, d), L = G.lathe, at = (d, x, y, z = 0) => [d, [x, y, z]], T = TAPE, Y0 = T.Y0;
@@ -575,7 +575,7 @@ export class TapeRenderer {
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ base.moodU(u, st); };
     let u = base.std.u;
     gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); gl.uniform1f(u.uGlass, 0); gl.uniform1f(u.uChrome, 0); if (u.uShSoft) gl.uniform1f(u.uShSoft, CLR ? 1 : 0);   /* LP 투명에서 남은 값 지움 */ base.roomTex(u, st);
-    if (st.mono) monoItems(items, st.mono, m.floor, [m.slab, m.door, m.backP], []);   /* 한 색 모드 (형 2026-12-07) */
+    if (st.mono) monoItems(items, st.mono, m.floor, [m.slab, m.door, m.backP], []); softSlot(items, m.slot, [m.slab]);   /* 한 색 모드 (형 2026-12-07) */
     for (const it of items) {
       if (it === 'sleeve') { // 원목 통: 나무 사진을 통 둘레를 따라 감음
         const pu = this.prog.u, wt = !(st.mono && !st.mono.keepBody) && F.wood && base.woodTex ? base.woodTex(F.wood) : null /* 한 색 모드: 나무 없음 */; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, 3);
