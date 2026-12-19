@@ -2,18 +2,18 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=56'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=109'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=56'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=paper3';
-import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl30' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=paper4';
+import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl31' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an130ckbghijqrstupv1stLstuxhz6x4n5n1';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs29Lb';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p55L';
 import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k79ckbghijqrstuv1nLstukx4n5n1';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=w7Lstun1';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs124LstuxzFn1';
+import { CdRenderer, CD } from './cd/render-cd.js?v=cs124LstuxzFn2';
 import { POPS } from './cd/poproom.js?v=54';
-import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=3';
+import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=4';
 import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw77kbghijqrstuvstLstuxz6x4ncn1';
 import { Tuner, STATIONS, AP_F } from './radio/tuner.js?v=wh8';
 import { DabRenderer, DAB } from './cd/render-digital.js?v=d103skbghijqrstuv1Lstuxz6x4nn6n1';
@@ -2313,7 +2313,7 @@ function phMoodOff() { let p = null; try { p = JSON.parse(localStorage.getItem('
 function phMoodOn() { try { localStorage.setItem('apFocusBg', JSON.stringify({ m: motPick(), c: COV.wait ? 'cover' : monoK })); } catch (er) {} setMotion(''); setMono(''); lpJk = true; lampOn = true; lampV = 1; try { localStorage.setItem('alListenJk', '1'); localStorage.setItem('apLamp', '1'); } catch (er) {} }
 const covIco = () => { let u = ''; u = covURL(); return u ? ' style="background:url(&quot;' + u.replace(/["&<>]/g, (c) => ({ '"': '%22', '&': '&amp;', '<': '%3C', '>': '%3E' })[c]) + '&quot;) center/cover!important"' : ''; };   /* 단추 그림 = 지금 앨범 표지 */
 /* 바탕에 쓰는 우리 패턴 (형 2026-12-19): LP 판 무늬를 세로로 긴 화면에 맞게 다시 그림 (tools/bg-patterns.mjs) */
-const PT_BG = [['ptmag', 'Pearl magnolia'], ['ptume', 'Plum blossom'], ['ptwave', 'Indigo waves'], ['ptdrg', 'Twin dragons'], ['ptzod', 'Zodiac'], ['ptvan', 'Starry night'], ['ptbam', 'Ink bamboo']];   /* 쌍룡: 형 12/19 '용 이미지도, 중국 이용자 많아' · '원 패턴은 빼고 용만' */
+const PT_BG = [['ptmag', 'Pearl magnolia'], ['ptbam', 'Ink bamboo'], ['ptume', 'Plum blossom'], ['ptwave', 'Indigo waves'], ['ptdrg', 'Twin dragons'], ['ptzod', 'Zodiac'], ['ptvan', 'Starry night']];   /* 쌍룡: 형 12/19 '용 이미지도, 중국 이용자 많아' · '원 패턴은 빼고 용만' */
 const myBgHtml = () => MYB.list.map((x) => '<button type="button" data-bgp="' + x.id + '" title="' + (window.__t || ((y) => y))('My photo') + '"' + (motK === 'mine' && MYB.cur === x.id ? ' class="on"' : '') + '><i style="--c:url(' + x.th + ') center/cover"></i></button>').join('') + '<button type="button" data-bgp="+" class="add" aria-label="Add a photo"><i></i></button>';
 const phFull = () => { let d = $('aptoast'); if (!d) { d = document.createElement('div'); d.id = 'aptoast'; d.className = 'aptoast'; document.body.appendChild(d); } d.innerHTML = '<div>Up to 9 photos. Long-press one to delete it, then add.</div>'; d.classList.add('on'); clearTimeout(d._t); d._t = setTimeout(() => d.classList.remove('on'), 4500); };
 /* 내 사진 줄: 누르면 그 사진, + 새 사진, 꾸욱 = 지우기 표시 → 한 번 더 누르면 지움 (판·라벨 사진과 같게) */
@@ -2768,7 +2768,7 @@ function openVcPop(anchor) { let pop = $('lbpop'); if (pop) { pop.remove(); if (
   pop.addEventListener('click', (e) => { const b = e.target.closest('[data-vk]'); if (!b) return; e.stopPropagation(); setLpVc(b.dataset.vk); pop.remove(); });
 }
 /* CD 인쇄면 (형 2026-12-06): 표지 그림 / 은색 반사면에 글자만(초기 CD) / 흰 인쇄 / 골드 CD */
-const CDPR_LIST = [['cover', 'Album cover'], ['g-logo', 'Analog Play'], ['silver', 'Silver'], ['gold', 'Gold'], ['g-zoe-sax', 'Saxophonists'], ['g-zoe-lotus', 'Lotus'], ['g-zoe-dahlia', 'Dahlia'], ['dg', 'Yellow band'], ['emi', 'Red ring'], ['g-hiphop-type', 'Hip-hop type'], ['g-disco-heart', 'Disco heart'] /* 형 12/18 CD 판 정리: 20장 → 11장, 순서도 형이 부른 대로. 뺀 것(힙합 스타·디스코 별똥별·바이올린·네온·물결·빨간 띠·파랑·미미·해)은 그림·코드가 남아 있어 줄만 넣으면 되살아남 (옛 목록: git 5f2ddf8) */], cdList = () => CDPR_LIST.concat(phSlots().map((k) => [k, 'My photo']));   /* 형 2026-12-07: 흰색·조용한 은색 뺌(다시 넣으려면 ['white', 'White'], ['ecm', 'Quiet silver'] 를 이 목록에), 미미 끝, 내 사진 추가 */   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
+const CDPR_LIST = [['cover', 'Album cover'], ['g-logo', 'Analog Play'], ['paper', 'White label'], ['silver', 'Silver'], ['gold', 'Gold'], ['g-zoe-sax', 'Saxophonists'], ['g-zoe-lotus', 'Lotus'], ['g-zoe-dahlia', 'Dahlia'], ['dg', 'Yellow band'], ['emi', 'Red ring'], ['g-hiphop-type', 'Hip-hop type'], ['g-disco-heart', 'Disco heart'] /* 형 12/18 CD 판 정리: 20장 → 11장, 순서도 형이 부른 대로. 뺀 것(힙합 스타·디스코 별똥별·바이올린·네온·물결·빨간 띠·파랑·미미·해)은 그림·코드가 남아 있어 줄만 넣으면 되살아남 (옛 목록: git 5f2ddf8) */], cdList = () => CDPR_LIST.concat(phSlots().map((k) => [k, 'My photo']));   /* 형 2026-12-07: 흰색·조용한 은색 뺌(다시 넣으려면 ['white', 'White'], ['ecm', 'Quiet silver'] 를 이 목록에), 미미 끝, 내 사진 추가 */   /* 옛 CD 레이블 오마주 6장 (형 2026-12-06) — 그림은 아리, 이름·마크만 ANALOG/AP */   /* 미미: LP 미미 그림 그대로 (가운데 빈 원이 CD 인쇄 안쪽 경계와 거의 같음) */
 const CDPR_IMG = { mimi: './vinyl/mimi-disc.jpg?v=1', sun: './labels/ap-sun.jpg?v=2' };   /* 6종 CD 인쇄는 그림 대신 코드로 (형 2026-12-07, cd/cd-ink.js) — 옛 아리 그림은 cdprint/ 에 남겨 둠 */
 const CDPR_BG = { mimi: 'url(./vinyl/mimi-disc.jpg?v=1) center/cover', sun: 'url(labels/ap-sun-s.jpg?v=2) center/cover', dg: 'url(./cdprint/cd-dg-s.jpg?v=1) center/cover', philips: 'url(./cdprint/cd-philips-s.jpg?v=1) center/cover', decca: 'url(./cdprint/cd-decca-s.jpg?v=1) center/cover', emi: 'url(./cdprint/cd-emi-s.jpg?v=1) center/cover', ecm: 'url(./cdprint/cd-ecm-s.jpg?v=1) center/cover', bluenote: 'url(./cdprint/cd-bluenote-s.jpg?v=1) center/cover', silver: 'conic-gradient(from 30deg,#cfd2d6,#f2f3f5,#b9c4d0,#e9e2d4,#cfd2d6,#f4f4f6,#c3cbd6,#cfd2d6)', white: '#e8e6e1', gold: 'conic-gradient(from 30deg,#c9952f,#f3d27a,#b07d22,#e9c262,#c9952f,#f6dc8c,#b8862a,#c9952f)' };
 const inkThumbs = {}; function inkThumb(k) {   /* 고르기 칸 작은 그림: 은색 위에 그 인쇄를 작게 */

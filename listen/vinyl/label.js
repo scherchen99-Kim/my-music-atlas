@@ -98,6 +98,19 @@ function paperLabel(x) {
   let i = 0; while (i < L.length && y < S * 0.885) { const mw = Math.min(S * 0.70, half(y)), last = y + lh >= S * 0.885; let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];   /* 짧은 곡은 한 줄에 나란히 */
     if (last && i < L.length) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(r, C, y); y += lh; }
   x.restore(); }
+/* 같은 글자 디자인의 CD 인쇄 (형 12/20 '마지막 글자디자인은 CD 라벨에도 적용'): 흰 인쇄면(가운데 구멍 둘레·가장자리는 거울 그대로), 구멍이 넓어 글자는 위아래로 더 벌림. CD엔 면이 없어 곡 번호만 */
+export function paperDisc(x, T, A, tracks) {
+  x.fillStyle = '#cfcab8'; x.fillRect(0, 0, S, S); const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };
+  ring(S * 0.452, 0.08, 4); ring(S * 0.206, 0.16, 2); ring(S * 0.222, 0.10, 2);
+  arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.470, -Math.PI * 0.86, 21, INK(0.85), 3); arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.470, Math.PI * 0.14, 21, INK(0.85), 3);
+  const L0 = (tracks || []).filter(Boolean), Y = S * 0.172; cond(x, (A || T).toUpperCase(), Y, S * 0.56, 88, 40, 2, false);
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 700 40px ' + SERIF; x.fillStyle = INK(0.95); x.fillText('Analog Play.', C, S * 0.095);   /* 누름쇠에 가리지 않게 연주자 위로 */
+  const two = (cx, a, b) => { x.fillStyle = INK(0.95); x.font = '700 35px ' + MONO; x.fillText(a, cx, C - 13); x.fillStyle = INK(0.78); x.font = '600 22px ' + MONO; x.fillText(b, cx, C + 24); };
+  two(S * 0.165, 'STEREO', 'DIGITAL'); two(S * 0.835, L0.length ? L0.length + (L0.length > 1 ? ' TRACKS' : ' TRACK') : 'AUDIO', 'PLAY ALL');
+  const ty = S * 0.752, t = cond(x, T, ty, S * 0.62, 66, 34, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 26, i = 0;
+  const L = L0.map((s, n) => (n + 1) + ' ' + String(s).trim()), fs = 26, lh = 31, end = S * 0.925; x.font = '500 ' + fs + 'px "Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif'; x.fillStyle = INK(0.92);
+  while (i < L.length && y < end) { const mw = Math.min(S * 0.64, Math.sqrt(Math.max(0, Math.pow(S * 0.445, 2) - Math.pow(y + lh / 2 - C, 2))) * 2 * 0.92), last = y + lh >= end; let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];
+    if (last && i < L.length) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(r, C, y); y += lh; } }
 export function drawLabel() {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);

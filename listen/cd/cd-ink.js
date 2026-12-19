@@ -1,7 +1,8 @@
 /* CD 인쇄 6종 (형 2026-12-07): 실제 CD처럼 — 판은 거울(3D 반사 그대로), 색 잉크는 일부만, 앨범 이름·연주자를 크게.
    형 참고 사진 4장(노란 띠 / 빨간 띠+흰 인쇄 / 파랑·빨강 줄 / 파랑 L자)의 배치만 따름 — 음반사 이름·마크는 안 씀, 우리 표시는 작은 ANALOG PLAY.
    좌표는 1024 캔버스 기준. 인쇄되는 자리 = 반지름 195~500 (가운데 구멍·안쪽 거울 띠 바깥, 가장자리 거울 띠 안). 투명 = 거울. */
-export const INK_KEYS = ['dg', 'philips', 'decca', 'emi', 'ecm', 'bluenote', 'orange'];
+import { paperDisc } from '../vinyl/label.js?v=vl31';
+export const INK_KEYS = ['paper', 'dg', 'philips', 'decca', 'emi', 'ecm', 'bluenote', 'orange'];
 const S = 1024, C = S / 2, R0 = 198, R1 = 500;
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif', FUT = 'Futura, "Century Gothic", "Avenir Next", sans-serif';
 const RIM = 'ALL RIGHTS RESERVED · UNAUTHORISED COPYING, HIRING, LENDING, PUBLIC PERFORMANCE AND BROADCASTING PROHIBITED · ';
@@ -35,7 +36,8 @@ function info(x, T, A, col, o = {}) {
 
 export function drawInk(x, k, T = '', A = '', o_tracks = []) {
   x.save(); clipRing(x);
-  if (k === 'dg') {   /* 노란 띠: 두꺼운 노란 테 + 위에 노란 상자, 나머지는 거울, 글자는 검정 */
+  if (k === 'paper') { paperDisc(x, T, A, o_tracks);   /* 화이트 라벨 (형 12/20) */
+  } else if (k === 'dg') {   /* 노란 띠: 두꺼운 노란 테 + 위에 노란 상자, 나머지는 거울, 글자는 검정 */
     ring(x, 446, R1, '#f2c81c');
     arcText(x, RIM, 470, 15, 'rgba(40,30,0,.75)');
     x.fillStyle = '#f2c81c'; x.fillRect(C - 160, C - 420, 320, 118); x.strokeStyle = '#1a1a1a'; x.lineWidth = 2.5; x.strokeRect(C - 150, C - 410, 300, 98);
