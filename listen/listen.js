@@ -4,7 +4,7 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=54'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=91'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvtuvwxyzabcdefghiAz6xtlq';
+import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvtuvwxyzabcdefghiAz6xtlqg';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl27' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an130ckbghijqrstupvLstuxhz6x4';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs28Lb';
@@ -23,7 +23,7 @@ import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './settings.js?v=73'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=135bcdefghijklmnopqrst3'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=135bcdefghijklmnopqrst7'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius } from './vinyl/geometry.js?v=rs1';
@@ -997,9 +997,11 @@ for (const ev of ['wheel', 'touchmove']) $('list').addEventListener(ev, () => { 
 
 // START/STOP 버튼 자리 (vinyl render.js buttons 첫 상자, 윗면 높이)
 const cpHit = (x, y, cx, r) => { const fy = CPF.y - 0.004, p = renderer.pickFront && renderer.pickFront(x, y, fy); if (p && Math.hypot(p[0] - cx, p[1] - CPF.z) < r) return true; const c = cdToScreen([cx, fy, CPF.z]), e = cdToScreen([cx + r, fy, CPF.z]); return !!(c && e) && Math.hypot(x - c[0], y - c[1]) < Math.max(20, Math.hypot(e[0] - c[0], e[1] - c[1]) * 1.3); }; /* LP 4 앞면 가운데 단추·노브: 손가락 크기만큼 넉넉히 (형 2026-12-09) */
-const onStart = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[1], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.102 && p[0] - bxo() < -0.076 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.0975 && p[0] - bxo() < -0.0685 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159); /* 가운데 = 잠시 멈춤 (형 12/17 LP 1·DJ 버튼 커짐) */ };
+/* 형 12/19 '버튼 하나 더 추가: 재생 앞 뒤 리턴': 0 앞 곡 · 1 재생(누르면 일시정지) · 2 리턴(바늘 제자리) · 3 뒤 곡 (CD·TAPE와 같은 순서) — 네 모델 모두 */
+const LPB = 4, lpbX = (k) => model === 'compact' ? CPF.btn[k] : bxo() + (model === 'vintage' ? -0.117 + 0.028 * k : -0.115 + 0.032 * k);
+const lpBtnAt = (x, y) => { if (deck !== 'lp') return -1; if (model === 'compact') { let b = -1, bd = 1e9; for (let k = 0; k < LPB; k++) if (cpHit(x, y, CPF.btn[k], CPF.br + 0.002)) { const c = cdToScreen([CPF.btn[k], CPF.y - 0.004, CPF.z]), d = c ? Math.hypot(x - c[0], y - c[1]) : 1e8; if (d < bd) { bd = d; b = k; } } return b; } /* 가까운 단추 하나만 (작은 화면에선 손가락 범위가 겹침) */
+  const p = renderer.pick(x, y, btnZ()); if (!p || p[1] - byo() <= -0.177 || p[1] - byo() >= -0.159) return -1; const hw = model === 'vintage' ? 0.013 : 0.0150; for (let k = 0; k < LPB; k++) if (Math.abs(p[0] - lpbX(k)) < hw) return k; return -1; };
 // 곡 시작 버튼 (형 2026-11-29): 언제 누르든 바늘이 첫 곡 시작점으로 가서 재생
-const onCue = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[0], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.130 && p[0] - bxo() < -0.104 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.1295 && p[0] - bxo() < -0.0995 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159); /* 왼쪽 = 곡 시작 */ };
 const needleOn = () => !parked && (!!cue || !!hold || !!where());
 function cueButton() {
   if (!rec || !rec.tr[0]) return;
@@ -1007,13 +1009,23 @@ function cueButton() {
   liftNeedle(); parked = false; power = true;
   cueTo(grooveRadius(rec.rec.rTab, rec.tr[0].theta0 + 0.5), rec.off || 0);
 }
-// 셋째 버튼 = 멈춤 (형 2026-11-28): 누르면 소리 멈추고 바늘이 거치대로, 돌아가는 동안 빨간불
-const onStopBtn = (x, y) => { if (model === 'compact') return deck === 'lp' && cpHit(x, y, CPF.btn[2], CPF.br + 0.002); const p = renderer.pick(x, y, btnZ()); return !!p && (model === 'vintage' ? p[0] - bxo() > -0.074 && p[0] - bxo() < -0.048 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159 : p[0] - bxo() > -0.0655 && p[0] - bxo() < -0.0365 && p[1] - byo() > -0.177 && p[1] - byo() < -0.159); /* 오른쪽 = 멈춤 */ };
+function lpPlayPause() { if (flip || cue) return;   /* 판 뒤집는 중·바늘 옮기는 중엔 그대로 */
+  const w = where(); if (!needleOn() || (w && w.idx === album.tracks.length - 1 && w.frac > 0.985 && now.state !== 'playing')) return cueButton();   /* 바늘이 제자리거나 판이 끝났으면 첫 곡부터 */
+  if (power && w && now.state !== 'playing' && !hold) power = false;   /* 다른 곳(Roon·휴대폰)에서 멈춘 것: 한 번에 이어서 */
+  toggleMotor(); }
+function lpSkip(d) { if (!rec || !rec.tr[0] || flip || !album) return; const w = where(), n = album.tracks.length, at = cue ? (cue.idx != null && cue.idx >= 0 ? cue.idx : idxAtR(cue.r)) : hold && hold.idx >= 0 ? hold.idx : w ? w.idx : -1;
+  if (!needleOn() || at < 0) return cueButton();   /* 바늘이 제자리면 첫 곡부터 */
+  const k = d > 0 ? at + 1 : (!cue && !(hold && hold.idx >= 0) && w && w.pos > 3 ? at : Math.max(0, at - 1)); if (k >= n) return;   /* CD와 같은 규칙: 3초 넘게 들었으면 그 곡 처음 · 마지막 곡에서 뒤 곡은 없음 */
+  document.querySelectorAll('#list button').forEach((x) => x.classList.toggle('cur', +x.dataset.i === k));
+  if (sideOn() && sideOf(k) !== lpSide) { startFlip(sideOf(k), k); return; }   /* 다른 면이면 뒤집고 그 곡으로 (곡 목록 누를 때와 같음) */
+  const t = rec.tr[k - (rec.off || 0)]; if (!t) return; liftNeedle(); parked = false; power = true; cueTo(grooveRadius(rec.rec.rTab, t.theta0 + 0.5), k); }
+const lpButton = (k) => { lpPress = { i: k, until: Date.now() + 180 }; snd(k === 1 && !needleOn() ? 'cue' : 'lpkey'); if (k === 1) lpPlayPause(); else if (k === 2) stopButton(); else lpSkip(k === 0 ? -1 : 1); };
+// 넷째 버튼 = 리턴 (형 2026-11-28): 누르면 소리 멈추고 바늘이 거치대로, 돌아가는 동안 빨간불
 let stopUntil = 0;
 function stopButton() { if (cue && cue.raf) cancelAnimationFrame(cue.raf); cue = null; liftNeedle(); playAt(1); stopUntil = Date.now() + 700; }
 // 오른쪽 슬라이더 = 볼륨 (형 2026-11-28, 원래는 피치): 뒤로 밀면 크게, 앞으로 당기면 작게 · Roon에서 바꾸면 손잡이도 따라옴
-const FAD = { y0: 0.130, lo: 0.085, hi: 0.175, z: -0.013, cy: -0.168 }; /* 형 2026-12-06: 볼륨 가로 — y0·lo·hi는 이제 x(왼쪽 작게·오른쪽 크게), cy는 홈의 앞뒤 자리 */ const fdx = () => model === 'vintage' ? 0.080 : 0, fcy = () => FAD.cy + (model === 'vintage' ? 0.007 : 0); /* 재생 버튼 줄 (빈티지 버튼은 7mm 뒤) */ /* 빈티지는 나무 위 오른쪽 */
-const bxo = () => model === 'vintage' ? -0.033 : 0, byo = () => model === 'vintage' ? 0.007 : model === 'dj' ? -0.003 : 0; /* 빈티지 버튼은 글자 자리 때문에 7mm 뒤로 (형 2026-11-29) */ /* 빈티지 버튼은 왼쪽으로 */ const btnZ = () => model === 'vintage' ? -0.0175 : model === 'dj' ? -0.019 : -0.029; /* LP 3은 몸체가 LP 1보다 1cm 높음 */ /* 버튼 윗면 높이 */ const bdz = () => model === 'vintage' || model === 'dj' ? 0 : -0.010; /* 스타일 1은 몸체가 1cm 낮음 */ const CD_RPS = 100 / 3 / 60; /* 형 2026-12-06: LP처럼 33⅓회전 — 빠르면 판 그림이 안 보임 (예전: 3.5 = 초당 3.5바퀴) */ const CDK = 0.94; /* CD 화면 크기 = LP 몸체와 비슷하게 (형 2026-11-29) */ const fadZ = () => FAD.z - (model === 'vintage' ? 0.0055 : model === 'dj' ? 0 : 0.010); // 빈티지는 손잡이가 나무 윗면까지 내려가 있음 (형 2026-11-29: 볼륨이 안 먹던 것)
+const FAD = { y0: 0.130, lo: 0.085, hi: 0.175, z: -0.013, cy: -0.168 }; /* 형 2026-12-06: 볼륨 가로 — y0·lo·hi는 이제 x(왼쪽 작게·오른쪽 크게), cy는 홈의 앞뒤 자리 */ const fdx = () => model === 'vintage' ? 0.080 : 0, fcy = () => FAD.cy + (model === 'vintage' ? 0.003 : model === 'modern' ? -0.004 : 0); /* 재생 버튼 줄 (빈티지 버튼은 7mm 뒤) */ /* 빈티지는 나무 위 오른쪽 */
+const bxo = () => model === 'vintage' ? -0.033 : 0, byo = () => model === 'vintage' ? 0.003 : model === 'dj' ? -0.0120 : model === 'modern' ? -0.004 : 0; /* 빈티지 버튼은 글자 자리 때문에 7mm 뒤로 (형 2026-11-29) */ /* 빈티지 버튼은 왼쪽으로 */ const btnZ = () => model === 'vintage' ? -0.0175 : model === 'dj' ? -0.019 : -0.029; /* LP 3은 몸체가 LP 1보다 1cm 높음 */ /* 버튼 윗면 높이 */ const bdz = () => model === 'vintage' || model === 'dj' ? 0 : -0.010; /* 스타일 1은 몸체가 1cm 낮음 */ const CD_RPS = 100 / 3 / 60; /* 형 2026-12-06: LP처럼 33⅓회전 — 빠르면 판 그림이 안 보임 (예전: 3.5 = 초당 3.5바퀴) */ const CDK = 0.94; /* CD 화면 크기 = LP 몸체와 비슷하게 (형 2026-11-29) */ const fadZ = () => FAD.z - (model === 'vintage' ? 0.0055 : model === 'dj' ? 0 : 0.010); // 빈티지는 손잡이가 나무 윗면까지 내려가 있음 (형 2026-11-29: 볼륨이 안 먹던 것)
 let vol = null, volHoldTill = 0;   // vol: 0..1
 const volInfo = () => (now && now.ok && now.volume && now.volume.max > now.volume.min) ? now.volume : null; // dB 방식 출력도 (형 2026-11-29: 볼륨이 안 먹던 것 — 지금 출력이 dB 방식)
 const dialV = () => Math.max(0, Math.min(1, ((S.faderY || 0) + FAD.y0 - FAD.lo - 0.008) / (FAD.hi - FAD.lo - 0.016))); /* 볼륨 0~1 (화면에 보이는 값) */
@@ -1324,9 +1336,7 @@ canvas.addEventListener('pointerdown', (e) => {
   if (touches.size === 2 && (!view || e.pointerType === 'touch')) { const [a, b] = [...touches.values()]; drag = { type: 'pinch', d0: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, z0: view ? pinchK : freeK, mx: (a[0] + b[0]) / 2, my: (a[1] + b[1]) / 2 }; return; }
   if (e.button === 0 && !e.shiftKey && lampGrab(e)) { canvas.style.cursor = 'grabbing'; return; }
   if (deck !== 'lp') { if (!cdDown(e)) drag = { type: (!view && (e.button === 2 || e.shiftKey)) || zoomedTouch(e) ? 'pan' : 'orbit', x: e.clientX, y: e.clientY }; else if (drag && drag.type === 'cdtap') drag.zt = zoomedTouch(e); if (!drag || drag.type !== 'cdtap') canvas.style.cursor = 'grabbing'; return; }
-  if (onStart(e.clientX, e.clientY)) { drag = { type: 'cdtap', act: () => { lpPress = { i: 1, until: Date.now() + 180 }; snd('lpkey'); toggleMotor(); }, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, zt: zoomedTouch(e) }; return; }   /* 형 12/16 '돌리다 보니 불이 켜지고 판만 돎': 버튼 위에서 끌기 시작하면 누른 걸로 쳤음 → 떼는 순간 동작, 끌면 돌리기 */
-  if (onCue(e.clientX, e.clientY)) { drag = { type: 'cdtap', act: () => { lpPress = { i: 0, until: Date.now() + 180 }; snd('cue'); cueButton(); }, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, zt: zoomedTouch(e) }; return; }
-  if (onStopBtn(e.clientX, e.clientY)) { drag = { type: 'cdtap', act: () => { lpPress = { i: 2, until: Date.now() + 180 }; snd('lpkey'); stopButton(); }, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, zt: zoomedTouch(e) }; return; }
+  { const lb = lpBtnAt(e.clientX, e.clientY); if (lb >= 0) { drag = { type: 'cdtap', act: () => lpButton(lb), x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, zt: zoomedTouch(e) }; return; } }   /* 형 12/16 '돌리다 보니 불이 켜지고 판만 돎': 버튼 위에서 끌기 시작하면 누른 걸로 쳤음 → 떼는 순간 동작, 끌면 돌리기 */
   if (volInfo() && onFader(e.clientX, e.clientY)) { const p = renderer.pick(e.clientX, e.clientY, fadZ()); drag = { type: 'fader', sy: e.clientY, sx: e.clientX, v0: dialV(), kc: model === 'compact' ? cdToScreen([CPF.kx, CPF.y - 0.012, CPF.z]) : null, ka: null, off: p ? (model === 'dj' || model === 'compact' ? 0 : FAD.y0 + fdx() + (S.faderY || 0) - p[0]) : 0 }; canvas.style.cursor = 'grabbing'; return; }
   const pa = renderer.pick(e.clientX, e.clientY, 0.018), p = renderer.pick(e.clientX, e.clientY, 0);
   if (pa && renderer.armDistance(pa, S.al) < (e.pointerType === 'touch' ? 0.03 : 0.02) && !(lidOnNow() && !lidOpen && lidAt(e.clientX, e.clientY)) /* 형 2026-12-09 저녁 '뚜껑이랑 바늘이 같이 움직임': 닫힌 덮개 위를 누르면 톤암은 안 잡고 덮개만 (끌면 화면 돌리기) */) { const lidShut = lidOnNow() && !lidOpen; if (lidOnNow()) lidSet(true); /* 덮개가 닫혀 있으면 저절로 먼저 열림 */ drag = { type: 'arm', off: S.al - armAngle(pa), x0: e.clientX, y0: e.clientY, pend: e.pointerType === 'touch' || lidShut }; /* 형 2026-12-09 '뚜껑만 눌렀는데 재생됨': 닫힌 덮개 너머 톤암은 그냥 누르면 덮개만 열리고, 끌어야 톤암이 움직임 */ if (!drag.pend) liftNeedle(); } /* 형 2026-12-09 '확대하려는데 곡이 멈춤': 손가락은 실제로 끌 때만 바늘을 듦 — 두 손가락 확대의 첫 손가락이 바늘에 닿아도 안 멈춤 */
@@ -1347,7 +1357,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag && drag.type === 'slide') { const r = tapeSlide(e.clientX, e.clientY); if (r) setVol01(r.t); return; }
   if (drag && drag.type === 'knob') { const da = turnDelta(e); if (!da) return; drag.v = Math.max(0, Math.min(1, drag.v + da / (5 / 3 * Math.PI))); /* 시계 방향으로 돌리면 크게 (노브 눈금 270°) */ setVol01(drag.v); return; }
   if (drag && drag.type === 'cdtap') { if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.type = drag.zt ? 'pan' : 'orbit'; else return; }
-  if (!drag) { canvas.style.cursor = onStart(e.clientX, e.clientY) || onCue(e.clientX, e.clientY) || onStopBtn(e.clientX, e.clientY) ? 'pointer' : volInfo() && onFader(e.clientX, e.clientY) ? 'ns-resize' : 'grab'; return; }
+  if (!drag) { canvas.style.cursor = lpBtnAt(e.clientX, e.clientY) >= 0 ? 'pointer' : volInfo() && onFader(e.clientX, e.clientY) ? 'ns-resize' : 'grab'; return; }
   if (window.__apTut.lock && /^(orbit|pan|pinch)$/.test(drag.type)) return; /* 12/18 튜토리얼: 바늘을 잡다 빗나가면 기기가 돌아가 다음 안내 자리가 다 틀어졌음 */
   if (drag.type === 'pinch' && deck !== 'tv') { const [a, b] = [...touches.values()]; if (b) { const k = drag.z0 * drag.d0 / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1); if (view) { pinchK = Math.max(0.3, Math.min(3, k)); /* 형 2026-12-07: CD 3 FRONT가 너무 커서 줄여야 하는데 1.15배까지만 줄던 것 → 3배까지 */ const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, pz = deck === 'cd' && cdModel === 3 ? -0.064 : 0, p0 = renderer.pick(drag.mx, drag.my, pz), p1 = renderer.pick(mx, my, pz); if (p0 && p1 && Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 1e-5) { vMoved = true; S.pan[0] = phPanC(0, S.pan[0] - (p1[0] - p0[0])); S.pan[1] = phPanC(1, S.pan[1] - (p1[1] - p0[1])); } drag.mx = mx; drag.my = my; }   /* 고정 각도도 확대하면 두 손가락으로 옮길 수 있게 (형 2026-12-07: 맞춰서 저장) — 원래 크기로 돌아오면 기본 자리로 */ else { const lowCam = deck === 'dab' || deck === 'radio' || deck === 'tv'; freeK = Math.max(PHONE ? phMinK() : lowCam ? Math.min(0.3, drag.z0 * 0.85) : 0.2, Math.min(PHONE ? phDayMaxK() : 1.8, k) /* 형 12/18 '라디오 세로도 너무 작아짐 → 제한' */) /* 형 12/18 '가로 무드 너무 작게 줄면 바깥이 다 보여': 아이폰 무드는 조금만 줄어들게 */; phPanEase(); /* 형 2026-12-05: 라디오가 더 안 커짐 → 0.3에서 0.13까지 */ /* 아이폰은 카메라가 멀어서 더 당겨도 앞판에 안 닿음 */ /* 라디오·TV 시작 크기가 0.6보다 가까우면 손대자마자 0.6으로 튀던 것 (형 2026-12-02) */ const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2;
       if (lowCam) { const q0 = cdToScreen([0, 0, 0.05]), q1 = cdToScreen([0.1, 0, 0.05]), ppm = q0 && q1 ? Math.hypot(q1[0] - q0[0], q1[1] - q0[1]) / 0.1 : 0; if (ppm > 1) S.pan[0] = Math.max(-0.35, Math.min(0.35, S.pan[0] - (mx - drag.mx) / ppm)); if (PHONE && innerWidth > innerHeight) { const k0 = deck + '|' + (window.__devNm ? window.__devNm() : ''); if (window.__landYK !== k0) { window.__landYK = k0; window.__landY = window.__landYOf ? window.__landYOf() : 0.03; } window.__landY = Math.max(-0.6, Math.min(0.6, window.__landY - (my - drag.my) / innerHeight * 2)); } drag.mx = mx; drag.my = my; return; }   /* 형 12/16 '가로형 올리고 싶은데 조작 안 됨': 아이폰 가로는 두 손가락 위아래로 기기 높이 — 각도 저장에 같이 담김(6번째 값) */ /* 라디오·TV는 거의 정면(낮은 각도)이라 바닥에 찍어 옮기면 값이 널뛰어 크기·위치가 뚝뚝 튐 → 좌우 이동만, 화면 거리로 (형 2026-12-02) */
@@ -2039,16 +2049,16 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
   const parts = () => { try {
     if (deck === 'lp') { let [sx, sy] = stylusXY(S.al); if (model === 'modern') { const q = stylusXY(S.al + Math.PI), px = (sx + q[0]) / 2, py = (sy + q[1]) / 2; sx += (px - sx) * 0.35; sy += (py - sy) * 0.35; } /* LP1: 바늘 점이 볼륨 점과 겹쳐서 팔 안쪽으로 (형 2026-12-05) */
       return [[[sx, sy, 0.016], 'Tonearm', 'Drag it onto the record to play. Lift it to stop.', 'above'],
-        [[...(model === 'compact' ? [CPF.btn[1], CPF.y - 0.004, CPF.z] : [bxo() - 0.117, byo() - 0.168, btnZ()]), /* LP 4: 앞면 버튼 */ /* 점은 PLAY 위에 — 가운데 PAUSE는 눌러도 하는 일이 없어서 (형 2026-12-05) */], 'Buttons', 'First track · Pause · Stop', 'below'],
+        [[...(model === 'compact' ? [CPF.btn[1], CPF.y - 0.004, CPF.z] : [lpbX(1), byo() - 0.168, btnZ()]), /* LP 4: 앞면 버튼 */ /* 점은 PLAY 위에 — 가운데 PAUSE는 눌러도 하는 일이 없어서 (형 2026-12-05) */], 'Buttons', 'Previous · Play/Pause · Return · Next', 'below'],
         [model === 'compact' ? [CPF.kx, CPF.y - 0.012, CPF.z] : model === 'dj' ? [DJF.x, DJF.y0, fadZ()] : [FAD.y0 + fdx() + (S.faderY || 0), fcy(), fadZ()], 'Volume', model === 'compact' ? 'Turn the knob' : 'Slide to change the volume', model === 'dj' ? 'above' : model === 'compact' ? 'below' : 'right']]; }
     if (deck === 'cd' && CD2ON()) return [[mid(...[0, 1, 2, 3].map((k) => CDX().btnPos(k))), 'Buttons', BTNS, 'below'], [CDX().btnPos(4), 'Power', 'Turn on or off', 'left'],
       [mid(...CDX().lidQuad()), 'Lid', 'Tap to open or close', 'above'], [CDX().knobPos(), 'Volume', cdModel === 3 ? 'Hold + or − to change' : VOLD, 'right']];
     if (deck === 'cd') return [[mid(...CD.BTN_X.map((x) => [x, CD.BTN_Y, CD.BTN_Z])), 'Buttons', BTNS, 'above'], [[CD.D[0], CD.D[1], CD.DISC_Z], 'Disc', 'Tap to play or pause', 'above'],
       [[CD.PWR[0], CD.Y0 - 0.004, CD.PWR[1]], 'Power', 'Turn on or off', 'left'], [[CD.FKNOB[0], CD.Y0 - (CD.FKNOB_D || 0.018), CD.FKNOB[1]], 'Volume', VOLD, 'right']];
     if (deck === 'tape' && T3ON()) return [[mid(...[5, 1, 2, 3].map((k) => tape3.keyPos(k))), 'Keys', 'Stop/Eject · Rewind · Play · Fast-forward', 'below'], [mid(...tape3.doorQuad('door')), 'Door', 'Tap to open. Tap the tape to take it out.', 'above'], [tape3.knobPos(), 'Volume', 'Hold + or − to change', 'right']];
-    if (deck === 'tape' && T2ON()) return [[mid(...[0, 1, 2, 3, 4, 5].map((k) => tape2.keyPos(k))), 'Keys', 'Eject · Rewind · Play · Fast-forward · Pause · Stop', 'below'],
+    if (deck === 'tape' && T2ON()) return [[mid(...[0, 1, 2, 3, 4, 5].map((k) => tape2.keyPos(k))), 'Keys', 'Eject · Rewind · Play · Fast-forward · Stop', 'below'],
       [mid(...tape2.doorQuad('door')), 'Door', 'Tap to open. Tap the tape to take it out.', 'above'], [tape2.pwrPos(), 'Power', 'Turn on or off', 'left'], [tape2.knobPos(), 'Volume', VOLD, 'right']];
-    if (deck === 'tape') return [[mid(...TAPE.BTN_X.map((x) => [x, TAPE.BTN_Y, TAPE.BTN_Z])), 'Buttons', BTNS, 'left'],
+    if (deck === 'tape') return [[mid(...TAPE.BTN_X.map((x) => [x, TAPE.BTN_Y, TAPE.BTN_Z])), 'Buttons', '◀◀ Rewind · ▶ Play · ■ Stop · ▶▶ Fast-forward' /* 형 12/19 '테이프는 특성상 그냥 재생': 일시정지 없음 */, 'left'],
       [mid(...tape.doorQuad('door')), 'Door', 'Tap to open. Tap the tape to take it out.', 'above'], [[(TAPE.SLD[0] + TAPE.SLD[1]) / 2, TAPE.KY - 0.004, TAPE.SLD[2]], 'Volume', 'Slide right for louder, left for softer', 'below']];
     if (deck === 'radio' && radio) { const R = RADIO, at = (x) => [x, radio.FY, R.KZ];
       return [[at((R.SLD[0] + R.SLD[1]) / 2), 'Volume', 'Slide to change the volume', 'below'], [at(0), 'Tuning', 'Swipe to find stations', 'above'],
@@ -2743,7 +2753,7 @@ function alignPanels(L, Rr, W, H) { if (MINI || PHONE) return; // 형 2026-11-28
   let key = '';
   if (cam) {
     const m = cam.vp, H = innerHeight; let y0 = 1e9, y1 = -1e9;
-    for (const x of [-0.185, 0.27]) for (const y of [-0.19, 0.19]) for (const z of [-0.022]) {   // TOP에서 본 몸체 윗면 모서리
+    for (const x of [-0.185, 0.27]) for (const y of [model === 'compact' ? -0.19 : -0.198, 0.19]) for (const z of [-0.022]) {   // TOP에서 본 몸체 윗면 모서리
       const cy = m[1] * x + m[5] * y + m[9] * z + m[13], cw = m[3] * x + m[7] * y + m[11] * z + m[15];
       const sy = (1 - cy / cw) / 2 * H; y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
     }
@@ -2824,7 +2834,7 @@ function setDeck(d) { if (d !== 'tv' && typeof thS !== 'undefined') { thS.t0 = 0
   else { const w = where(); if (w && now.state === 'playing') { parked = false; power = true; } else { parked = true; power = false; } }
   if (!PHONE && !MINI && was && was !== deck) { setView('free'); if (camT) { S.az = camT.az; S.el = camT.el; camT = null; } } /* 데스크탑: 기기를 바꾸면 늘 FREE 처음 화면 (형 2026-12-04) */
   else { const on = document.querySelector('#views button[data-v].on'); const cur = on ? on.dataset.v : 'free'; if (cur !== 'free' && (deck === 'tv') !== /^tv_/.test(view || '')) setView(cur); else if (cur === 'free' && deck === 'tv' && was !== 'tv') camT = TV_FREE; else if (cur === 'free' && was === 'tv' && deck !== 'tv') camT = { az: VIEWS.front.az, el: VIEWS.front.el }; } /* TV에서 나가면 FREE 높이를 기본으로 */ /* TV ↔ 다른 기기: 같은 버튼의 그 기기 각도로 */
-  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'tv' ? 'Red button: on/off · Silver button: next video · Top dial: tap for next channel, drag or scroll to step · Bottom dial: drag or scroll for volume · Or pick a channel from the list' : deck === 'dab' ? '⏻ power · ■ stop · ◀ ▶ previous/next station · Turn the big knob or scroll for volume · Or pick a station from the list' : deck === 'radio' ? 'VOLUME slider: slide right to turn on and raise, far left turns off · TUNING wheel: swipe to find stations · ◀ ▶: previous/next station · Or pick a station from the list' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? 'Top buttons: ◀◀ previous · ▶❚❚ play/pause · ■ stop · ▶▶ next · Slider under the door: right for louder, left for softer · Door: tap to open, tap the tape to remove it, tap the empty door to insert and close' : (h.dataset.lp || h.textContent); }
+  const h = document.querySelector('.help'); if (h) h.textContent = deck === 'tv' ? 'Red button: on/off · Silver button: next video · Top dial: tap for next channel, drag or scroll to step · Bottom dial: drag or scroll for volume · Or pick a channel from the list' : deck === 'dab' ? '⏻ power · ■ stop · ◀ ▶ previous/next station · Turn the big knob or scroll for volume · Or pick a station from the list' : deck === 'radio' ? 'VOLUME slider: slide right to turn on and raise, far left turns off · TUNING wheel: swipe to find stations · ◀ ▶: previous/next station · Or pick a station from the list' : deck === 'cd' ? (h.dataset.cd || '') : deck === 'tape' ? 'Top buttons: ◀◀ rewind · ▶ play · ■ stop · ▶▶ fast-forward · Slider under the door: right for louder, left for softer · Door: tap to open, tap the tape to remove it, tap the empty door to insert and close' : (h.dataset.lp || h.textContent); }
 { const h = document.querySelector('.help'); if (h) { h.dataset.lp = h.textContent; h.dataset.cd = 'Top buttons: ◀◀ previous · ▶❚❚ play/pause · ■ stop · ▶▶ next · Tap the disc to play/pause · Drag the front knob right for louder, left for softer'; } }
 
 if (!PHONE && $('mdl')) { const one = $('one'); for (const id of ['lpm', 'radm', 'cdm', 'tpm', 'tvm']) if ($(id)) $('mdl').insertBefore($(id), one); } /* 데스크탑: 모델 1·2를 기기 칸에서 떼어 '모델' 칸으로 (형 2026-12-01) — 아이폰은 세로 막대 그대로 */
@@ -3043,9 +3053,11 @@ window.__dbgTuner = () => tuner && ({ on: tuner.on, ac: tuner.ac && tuner.ac.sta
 window.__apTut = {
   lock: false, step: '', /* 튜토리얼 중: lock = 손가락이 빗나가도 기기가 안 돌아감 */
   st: () => ({ deck, model, mono: monoK, playing: !!(now && now.state === 'playing'), parked, drag: drag ? drag.type : '' }),
-  btn: (k) => { if (deck !== 'lp' || model === 'compact') return null; const v = model === 'vintage', x = bxo() + (k === 'play' ? (v ? -0.117 : -0.115) : k === 'pause' ? (v ? -0.089 : -0.083) : (v ? -0.061 : -0.051)); return cdToScreen([x, byo() - 0.168, btnZ()]); },
+  cdb: (k) => cdToScreen(T2ON() ? tape2.keyPos(k) : CD2ON() ? CDX().btnPos(k) : deck === 'cd' ? [CD.BTN_X[k], CD.BTN_Y, CD.BTN_Z] : [TAPE.BTN_X[k], TAPE.BTN_Y, TAPE.BTN_Z]),
+  lpb: (k) => model === 'compact' ? cdToScreen([lpbX(k), CPF.y - 0.004, CPF.z]) : cdToScreen([lpbX(k), byo() - 0.168, btnZ()]),
+  btn: (k) => { if (deck !== 'lp' || model === 'compact') return null; return cdToScreen([lpbX({ prev: 0, play: 1, ret: 2, next: 3 }[k] ?? 1), byo() - 0.168, btnZ()]); },
   deckBox: () => { const q = [[-0.25, -0.2], [0.25, -0.2], [0.25, 0.2], [-0.25, 0.2]].map((p) => cdToScreen([p[0], p[1], 0])).filter(Boolean); if (q.length < 4) return null; const xs = q.map((p) => p[0]), ys = q.map((p) => p[1]); return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)]; },
-  bodyPt: () => { let best = null; for (let y = 110; y < innerHeight - 120; y += 10) for (let x = 40; x < innerWidth - 40; x += 10) { const p = renderer.pick(x, y, 0); if (!p || Math.abs(p[0]) > 0.21 || Math.abs(p[1]) > 0.165 || Math.hypot(p[0], p[1]) < R_DISC + 0.03) continue; if (onStart(x, y) || onCue(x, y) || onStopBtn(x, y) || (volInfo() && onFader(x, y))) continue; if (p[1] > -0.02) continue; /* 앞쪽 절반만 (뒤엔 톤암 무게추) */ const pa = renderer.pick(x, y, 0.018), ad = pa ? renderer.armDistance(pa, S.al) : 1; if (ad < 0.06) continue; const s = -Math.hypot(p[0] - 0.15, p[1] + 0.12); /* 앞 오른쪽 빈 몸체에 가장 가까운 곳 (단추·노브와 멀리) */ if (!best || s > best[2]) best = [x, y, s]; } return best; },
+  bodyPt: () => { let best = null; for (let y = 110; y < innerHeight - 120; y += 10) for (let x = 40; x < innerWidth - 40; x += 10) { const p = renderer.pick(x, y, 0); if (!p || Math.abs(p[0]) > 0.21 || Math.abs(p[1]) > 0.165 || Math.hypot(p[0], p[1]) < R_DISC + 0.03) continue; if (lpBtnAt(x, y) >= 0 || (volInfo() && onFader(x, y))) continue; if (p[1] > -0.02) continue; /* 앞쪽 절반만 (뒤엔 톤암 무게추) */ const pa = renderer.pick(x, y, 0.018), ad = pa ? renderer.armDistance(pa, S.al) : 1; if (ad < 0.06) continue; const s = -Math.hypot(p[0] - 0.15, p[1] + 0.12); /* 앞 오른쪽 빈 몸체에 가장 가까운 곳 (단추·노브와 멀리) */ if (!best || s > best[2]) best = [x, y, s]; } return best; },
   labelPt: () => { if (deck !== 'lp') return null; const c = cdToScreen([0, 0, 0]), e = cdToScreen([R_LABEL * 0.8, 0, 0]); return c && e ? [c[0], c[1], Math.hypot(e[0] - c[0], e[1] - c[1])] : null; },
   armPt: () => { let best = null; for (let y = 100; y < innerHeight - 100; y += 6) for (let x = 20; x < innerWidth - 20; x += 6) { const pa = renderer.pick(x, y, 0.018); if (!pa) continue; const d = renderer.armDistance(pa, S.al); if (d < 0.012) { const r = Math.hypot(pa[0], pa[1]); if (!best || r < best[2]) best = [x, y, r]; } } return best; },
   bgPt: () => { let best = null; for (let y = 120; y < innerHeight - 120; y += 10) for (let x = 40; x < innerWidth - 40; x += 10) { const p = renderer.pick(x, y, 0); if (p && Math.abs(p[0]) < 0.32 && Math.abs(p[1]) < 0.27) continue; const s = y - Math.abs(x - innerWidth / 2) * 0.3; if (!best || s > best[2]) best = [x, y, s]; } return best; },
