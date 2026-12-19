@@ -3,7 +3,7 @@
    - 앨범 창 맨 앞 '내 앨범' 칸 = 3층 선반(장르별, 선반 앞 종이 스티커), 표지는 아랫변이 선반에 붙고 윗변만 안쪽으로 낮아지는 투시 + 두께.
    - 표지 한 번 누르면 정면으로 나오고 아래 카드에 정보·메모, 한 번 더 누르면 재생. 메모는 카드에서 쓰고 고침.
    - 저장되는 건 목록·메모 글자뿐 (음악 파일 아님). 되돌리려면 listen.js 의 apMy 줄들과 이 파일, index.html #my-css 지우기 */
-import { sync } from './sync.js?v=2';
+import { sync } from './sync.js?v=3';
 const K = 'apMyAlbums';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

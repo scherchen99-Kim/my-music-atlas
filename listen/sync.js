@@ -52,7 +52,7 @@ const run = async (force) => { if (!C || !get(SK)) return false; if (st.busy) { 
 let tm = 0; const soon = () => { clearTimeout(tm); tm = setTimeout(() => run(), 1500); };
 const wait = async () => { for (let i = 0; i < 80 && st.busy; i++) await new Promise((r) => setTimeout(r, 200)); };
 
-const LIVE = /^(localhost|127\.|192\.168\.)/.test(location.hostname);   /* 맞추기 서버를 아직 안 올림 → 공개 사이트·앱에선 메뉴를 숨김. 서버를 올리면 true로 */
+const LIVE = location.port === '8800';   /* 맞추기 서버를 아직 안 올림 → 공개 사이트·앱(앱은 127.0.0.1:48800)에선 메뉴를 숨김, 작업용 8800에서만 보임. 서버를 올리면 true로 */
 export const sync = { ok: !!C && LIVE, st, on: () => !!get(SK), run,
   /* 코드 만들기: 처음이면 열쇠부터 만들고 목록을 올린 뒤, 코드로 잠근 열쇠를 10분짜리 쪽지로 */
   async code() { const neu = !get(SK); if (neu) { put(SK, { k: b64(crypto.getRandomValues(new Uint8Array(16))), v: 0 }); localStorage.removeItem(BK); } await wait(); if (!(await run())) { if (neu && !(get(SK) || {}).v) localStorage.removeItem(SK); tell(); throw new Error('net'); }
