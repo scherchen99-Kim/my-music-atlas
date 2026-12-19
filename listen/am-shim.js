@@ -35,7 +35,12 @@ const art = (a, n) => (a && a.url ? a.url.replace('{w}', n).replace('{h}', n) : 
 let pSeq = 0, pTail = Promise.resolve(), discUp = false;
 const chain = (fn) => { const r = pTail.then(fn); pTail = Promise.race([r.then(() => {}, () => {}), new Promise((k) => setTimeout(k, 5000))]); return r; };
 const playQ = (id, vol, q, after) => { const n = ++pSeq; stOn = id; qGone = true; discUp = false; const live = () => { if (n !== pSeq) throw new Error('replaced'); };
-  return loadMK().then((m) => chain(async () => { live(); if (vol != null) m.volume = vol; await m.setQueue(q); live(); await m.play(); live(); if (after) await after(m); return m; })).catch((e) => { if (n === pSeq && stOn === id) stOn = ''; throw e; }); };
+  return loadMK().then((m) => chain(async () => { live(); if (vol != null) m.volume = vol;
+    for (let k = 0; ; k++) { try { await m.setQueue(q); break; } catch (e) { live(); const bad = q.songs && k < 6 ? (String((e && e.message) || '').match(/\d{6,}/g) || []) : [], left = bad.length ? q.songs.filter((x) => !bad.includes(String(x))) : []; if (!left.length || left.length === q.songs.length) throw e; if (bad.includes(String(q.songs[0]))) after = null; /* 첫 곡이 빠졌으면 다음 곡은 처음부터 */ q = Object.assign({}, q, { songs: left }); } }   /* 형 12/19 'AP 라디오 안 나와': 그 나라 Apple에 없는 곡이 하나라도 있으면 줄 전체를 거절함(NOT_FOUND) → 그 곡만 빼고 다시 */
+    live(); await m.play(); live(); if (after) await after(m); return m; })).catch((e) => { if (n === pSeq && stOn === id) { stOn = ''; try { mk && mk.stop(); } catch (x) {} /* 못 틀었으면 먼저 나오던 방송도 멈춤 — 이름과 다른 소리가 남지 않게 */ } throw e; }); };
+/* 이 나라에서 들을 수 있는 곡 번호만 (순서 그대로) */
+const songOk = new Map();
+const availSongs = async (ids) => { const m = await loadMK(), ask = ids.filter((x) => !songOk.has(x)); for (let i = 0; i < ask.length; i += 200) { const k = ask.slice(i, i + 200), r = await m.api.music('/v1/catalog/' + sf() + '/songs', { ids: k.join(','), 'fields[songs]': 'playParams' }), got = new Set(((r.data || {}).data || []).filter((x) => x.attributes && x.attributes.playParams).map((x) => String(x.id))); k.forEach((x) => songOk.set(x, got.has(String(x)))); } return ids.filter((x) => songOk.get(x)); };
 let stOn = '', qGone = false, reQ = null;   /* 형 12/16 '0:00에서 재생 안 됨': 라디오·TV가 Apple Music 줄을 방송·영상으로 바꿔 놓으면 앨범 줄이 사라짐 → 표시해 두고 앨범으로 돌아올 때 다시 세움 */ const vart = (a) => (a && a.url ? a.url.replace('{w}', 320).replace('{h}', 180).replace('{c}', 'bb').replace('{f}', 'jpg') : ''); /* 영상 표지 16:9 */
 const row = (x) => ({ title: x.attributes.name || '', artist: x.attributes.artistName || '', img: art(x.attributes.artwork, 320), am: x.id, added: x.attributes.dateAdded || '', g: (x.attributes.genreNames || []).find((n) => n !== 'Music') || '' }); /* 정렬용: 보관함에 넣은 날·장르 (형 2026-12-07) */
 /* 글자 언어 (형 2026-12-08 '언어를 영어로 맞췄는데 연주자가 한국어'): Apple은 계정 나라 언어로 이름을 줌 → 앱 언어에 맞는 표기를 그 나라가 지원하면 l= 로 요청 */
@@ -66,6 +71,7 @@ window.apAM = {
   /* 형 12/11 'AP Radio = 우리 Discovery 채널만': 편성표 곡들을 구독자 Apple Music으로 — 시계 기준 자리(t초)부터, 다 끝나면 window.__discNext()로 다음 편성 */
   playSongs: async (ids, t, vol) => { const m = await playQ('disc', vol, { songs: ids, startWith: 0 }, async (k) => { if (t > 1) { try { await k.seekToTime(t); } catch (e) {} } }); if (stOn === 'disc') discUp = true;
     if (!m.__discEnd) { m.__discEnd = true; m.addEventListener('playbackStateDidChange', () => { const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}; if (stOn === 'disc' && discUp && [P.ended, P.completed].includes(m.playbackState) && window.__discNext) window.__discNext(); }); } return m; },
+  availSongs,
   stopStation: () => { ++pSeq; /* 준비 중이던 방송도 취소 */ if (!stOn) { if (qGone && reQ) reQ(); return; } stOn = ''; try { mk && mk.stop(); } catch (e) {} if (qGone && reQ) reQ(); },   /* 형 12/16 '또 재생 안 됨': 방송이 이미 멈춘 뒤라도 앨범 줄은 다시 세움 */
   requeue: () => { if (qGone && reQ && !stOn) reQ(); },   /* LP·CD·TAPE로 돌아오면 미리 앨범 줄을 다시 세움 — 바늘 놓는 순간엔 이미 준비돼 있게 */   /* 우리가 튼 방송일 때만 */
   get stationOn() { return stOn; },
