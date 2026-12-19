@@ -4,8 +4,8 @@
 // 카세트 그림·릴은 TAPE 1 것을 크기만 줄여 씀. 글자 인쇄·미터는 CD 1 셰이더를 씀. 상표·모델명 없음.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=37'; import { spineTitle, cutTo } from './title.js?v=1';
-import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an60mstux';
+import { bindPost } from '../vinyl/post.js?v=2'; import { DayRoom } from './dayroom.js?v=38'; import { spineTitle, cutTo } from './title.js?v=1';
+import { TAPE, TAPE_SHELL, stereoBand } from './render-tape.js?v=an60mstuxn1';
 
 export const TAPE2 = {
   X0: -0.200, X1: 0.200, Y0: -0.140, Y1: 0.140, BOTTOM: -0.064, TOP: 0.074, FLOOR: -0.080,

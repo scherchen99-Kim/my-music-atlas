@@ -5,8 +5,8 @@
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { DayRoom } from './dayroom.js?v=37';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63';
+import { DayRoom } from './dayroom.js?v=38';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy64';
 import { STATIONS, BAND, AP_F } from '../radio/tuner.js?v=wh8';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
@@ -125,7 +125,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
 export class RadioRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, RADIO_FS); this.dayR = new DayRoom(gl, RADIO.FLOOR, { ps: 41 / 35, dx: 0, fx: RADIO.X1, fy: RADIO.Y1, clock: 0.115 });   /* 형 12/14 '라디오를 35cm로 보고': 소품 41/35배 */ this.ant = antMeshes(gl, RADIO.ANT_SEG, RADIO.ANT_L, 0.0015, 0.003);
+    this.prog = G.program(gl, STD_VS, RADIO_FS); this.dayR = new DayRoom(gl, RADIO.FLOOR, { ps: 41 / 35, dx: 0, fx: RADIO.X1, fy: RADIO.Y1, clock: 0.115, lamp: [-0.285, 0.17, 0.85, -1.15, 0.62], box: [RADIO.X0, RADIO.Y0, RADIO.BOTTOM, RADIO.X1, RADIO.Y1, RADIO.TOP] });   /* 형 12/14 '라디오를 35cm로 보고': 소품 41/35배 */ this.ant = antMeshes(gl, RADIO.ANT_SEG, RADIO.ANT_L, 0.0015, 0.003);
     const m = (d) => G.mesh(gl, d), L = G.lathe, R = RADIO, FY = R.Y0 + R.INSET, PT = 0.004;
     const IX0 = R.X0 + R.WALL, IX1 = R.X1 - R.WALL, IZ0 = R.BOTTOM + R.WALL, IZ1 = R.TOP - R.WALL, [g0, gz0, g1, gz1] = R.GRILLE, [d0, dz0, d1, dz1] = R.DIAL;
     this.FY = FY;
@@ -187,20 +187,7 @@ export class RadioRenderer {
     };
     void knurl;
     this.tex = { hl: gl.createTexture(), lblWh: gl.createTexture(), ico0: gl.createTexture(), ico1: gl.createTexture(), ico2: gl.createTexture(), plate: gl.createTexture(), lblVol: gl.createTexture(), lblTune: gl.createTexture(), back: gl.createTexture() };
-    { // 눈금판 인쇄: 위 = 주파수 눈금·숫자, 아래 = 방송 이름 (옛 라디오의 도시 이름처럼). 글자는 종이 위 검정 (글자 원칙)
-      const D = R.DIAL, PPM = 9000, W = Math.round((D[2] - D[0]) * PPM), H = Math.round((D[3] - D[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-      const X = (f) => (fx(f) - D[0]) * PPM, mm = PPM / 1000; x.fillStyle = '#000'; x.strokeStyle = '#000';
-      const F = (w, s) => w + ' ' + Math.round(s * mm) + 'px Futura, "Futura PT", "Helvetica Neue", sans-serif';
-      const top = 4.5 * mm; x.lineWidth = 0.25 * mm; x.beginPath(); x.moveTo(X(BAND[0]), top); x.lineTo(X(BAND[1]), top); x.stroke();
-      for (let f = 88; f <= 108.001; f += 0.5) { const big = Math.abs(f - Math.round(f / 2) * 2) < 0.01, mid = !big && Math.abs(f - Math.round(f)) < 0.01; x.fillRect(X(f) - (big ? 0.24 : 0.16) * mm, top, (big ? 0.48 : 0.32) * mm, (big ? 3.8 : mid ? 2.6 : 1.6) * mm); } /* 눈금 한 단계 더 크게 (형 2026-11-30) */
-      /* 형 2026-11-30: 숫자·방송 이름이 안 보여 장식 같음 → 크고 굵게 (숫자 4.4mm, 이름 3.1mm), 맨 아래 작은 글씨는 뺌 */
-      x.font = F(600, 5.2); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 10.6 * mm);
-      x.font = F(700, 4.2); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 10.6 * mm); x.textAlign = 'right'; x.font = F(600, 3.2); x.fillText('MHz', W - 1.6 * mm, top + 10.6 * mm);
-      x.font = F(600, 3.7); x.textAlign = 'center'; this._names = [];
-      const rEnd = [-1e9, -1e9]; { const t = 'AP RADIO', hw = x.measureText(t).width / 2 + 1.2 * mm, y = 22.0 * mm; rEnd[0] = X(AP_F) + hw; x.fillRect(X(AP_F) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(t, X(AP_F), y); this._names.ap = { cx: X(AP_F), y, t }; } /* 형 12/16 우리 방송 자리 */ /* 형 12/11: 방송국이 바뀌어도 이름이 겹치지 않게 — 번갈아 두되 앞 이름과 닿으면 다른 줄 */ STATIONS.forEach((s, i) => { const hw = x.measureText(s.name.toUpperCase()).width / 2 + 1.2 * mm; let r = i % 2; if (X(s.f) - hw < rEnd[r] && X(s.f) - hw >= rEnd[1 - r]) r = 1 - r; rEnd[r] = X(s.f) + hw; const y = r ? 28.2 * mm : 22.0 * mm; x.fillRect(X(s.f) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase() }; });
-      this._plateW = W; this._plateH = H; this._plateF = F(600, 3.7); this._mm = mm;
-      this._plateCanvas = c;
-    }
+    this.drawPlate(null);
     { // 앞판 글자 (카세트와 같은 Futura, 굵게)
       const PPM = 60000, cap = 0.0031;
       const mk = (key, r, t, al) => { const W = Math.round((r[2] - r[0]) * PPM), H = Math.round((r[3] - r[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -224,11 +211,35 @@ export class RadioRenderer {
       this._backCanvas = c;
     }
   }
+  // L = 방송 이름 [{ id, t, f }] (Apple Music) / null = 우리 FM (형 12/19 'Apple Music이면 안의 그림도 Apple에 맞게')
+  drawPlate(L) { const R = RADIO; // 눈금판 인쇄: 위 = 주파수 눈금·숫자, 아래 = 방송 이름 (옛 라디오의 도시 이름처럼). 글자는 종이 위 검정 (글자 원칙)
+      const D = R.DIAL, PPM = 9000, W = Math.round((D[2] - D[0]) * PPM), H = Math.round((D[3] - D[1]) * PPM), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+      const X = (f) => (fx(f) - D[0]) * PPM, mm = PPM / 1000; x.fillStyle = '#000'; x.strokeStyle = '#000';
+      const F = (w, s) => w + ' ' + Math.round(s * mm) + 'px Futura, "Futura PT", "Helvetica Neue", sans-serif';
+      const top = 4.5 * mm; x.lineWidth = 0.25 * mm; x.beginPath(); x.moveTo(X(BAND[0]), top); x.lineTo(X(BAND[1]), top); x.stroke();
+      if (L) { /* Apple Music: FM 숫자 없이 눈금 + 방송 이름. 이름이 겹치면 글자를 줄임 */
+        for (let f = 88; f <= 108.001; f += 0.5) { const b = Math.abs(f - Math.round(f)) < 0.01; x.fillRect(X(f) - 0.14 * mm, top, 0.28 * mm, (b ? 2.6 : 1.6) * mm); }
+        x.textAlign = 'center'; x.textBaseline = 'alphabetic'; this._names = {}; let sz = 4.6, cap = 26; const full = L.map((a) => a.t); L = L.map((a) => ({ ...a })); const W2 = (a) => x.measureText(a.t).width / 2;
+        for (; cap > 8; ) { sz = Math.round((sz - 0.2) * 10) / 10; if (sz < 3) { sz = 3.6; cap -= 3; } L.forEach((a, i) => { a.t = full[i].length > cap ? full[i].slice(0, cap - 1).trim() + '…' : full[i]; }); /* 이름이 길면 (Roon) 끝을 줄임 */ x.font = F(600, sz); if (L.every((a, i) => { const b = L[i + 2]; return X(a.f) - W2(a) > 1.5 * mm && X(a.f) + W2(a) < W - 1.5 * mm && (!b || X(a.f) + W2(a) + 2.5 * mm < X(b.f) - W2(b)); })) break; }
+        L.forEach((a, i) => { const y = (i % 2 ? 25.2 : 15.8) * mm; const hit = i % 2 && [L[i - 1], L[i + 1]].some((b) => b && Math.abs(X(b.f) - X(a.f)) < W2(b) + 1 * mm); /* 윗줄 이름을 가로지르면 짧게 */ x.fillRect(X(a.f) - 0.24 * mm, top, 0.48 * mm, (i % 2 && !hit ? 25.2 : 15.8) * mm - (sz + 0.6) * mm - top); x.fillText(a.t, X(a.f), y); this._names[a.id] = { cx: X(a.f), y, t: a.t, hw: W2(a), sz }; });
+        this._plateW = W; this._plateH = H; this._plateF = F(600, sz); this._mm = mm; this._plateCanvas = c; this.hlIdx = -1; return; }
+      for (let f = 88; f <= 108.001; f += 0.5) { const big = Math.abs(f - Math.round(f / 2) * 2) < 0.01, mid = !big && Math.abs(f - Math.round(f)) < 0.01; x.fillRect(X(f) - (big ? 0.24 : 0.16) * mm, top, (big ? 0.48 : 0.32) * mm, (big ? 3.8 : mid ? 2.6 : 1.6) * mm); } /* 눈금 한 단계 더 크게 (형 2026-11-30) */
+      /* 형 2026-11-30: 숫자·방송 이름이 안 보여 장식 같음 → 크고 굵게 (숫자 4.4mm, 이름 3.1mm), 맨 아래 작은 글씨는 뺌 */
+      x.font = F(600, 5.2); x.textAlign = 'center'; x.textBaseline = 'alphabetic'; for (let f = 88; f <= 108; f += 2) x.fillText(String(f), X(f), top + 10.6 * mm);
+      x.font = F(700, 4.2); x.textAlign = 'left'; x.fillText('FM', 1.6 * mm, top + 10.6 * mm); x.textAlign = 'right'; x.font = F(600, 3.2); x.fillText('MHz', W - 1.6 * mm, top + 10.6 * mm);
+      x.font = F(600, 3.7); x.textAlign = 'center'; this._names = [];
+      const rEnd = [-1e9, -1e9]; { const t = 'AP RADIO', hw = x.measureText(t).width / 2 + 1.2 * mm, y = 22.0 * mm; rEnd[0] = X(AP_F) + hw; x.fillRect(X(AP_F) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(t, X(AP_F), y); this._names.ap = { cx: X(AP_F), y, t, hw: hw - 1.2 * mm, sz: 3.7 }; } /* 형 12/16 우리 방송 자리 */ /* 형 12/11: 방송국이 바뀌어도 이름이 겹치지 않게 — 번갈아 두되 앞 이름과 닿으면 다른 줄 */ STATIONS.forEach((s, i) => { const hw = x.measureText(s.name.toUpperCase()).width / 2 + 1.2 * mm; let r = i % 2; if (X(s.f) - hw < rEnd[r] && X(s.f) - hw >= rEnd[1 - r]) r = 1 - r; rEnd[r] = X(s.f) + hw; const y = r ? 28.2 * mm : 22.0 * mm; x.fillRect(X(s.f) - 0.18 * mm, top + 11.6 * mm, 0.36 * mm, y - 3.8 * mm - (top + 11.6 * mm)); x.fillText(s.name.toUpperCase(), X(s.f), y); this._names[i] = { cx: X(s.f), y, t: s.name.toUpperCase(), hw: hw - 1.2 * mm, sz: 3.7 }; });
+      this._plateW = W; this._plateH = H; this._plateF = F(600, 3.7); this._mm = mm;
+      this._plateCanvas = c; this.hlIdx = -1;
+  }
+  setPlate(L) { const k = L ? L.map((a) => a.id + a.t).join('|') : ''; if (k === (this._plateK || '')) return; this._plateK = k; this.drawPlate(L); this._upload(this.tex.plate, this._plateCanvas); }
+  // 방송 이름의 네 모서리 (누르기 판정용): [이름표, 모서리들]
+  nameQuads() { const D = RADIO.DIAL, P = 9000, yp = this.FY + 0.009, pad = 1.2 * this._mm, o = []; for (const k of Object.keys(this._names || {})) { const n = this._names[k], a = n.cx - n.hw - pad, b = n.cx + n.hw + pad, u = n.y - n.sz * this._mm * 0.85 - pad, v = n.y + pad; o.push([k, [[a, u], [b, u], [b, v], [a, v]].map(([x, y]) => [D[0] + x / P, yp, D[3] - y / P])]); } return o; }
   // 잡힌 방송: 눈금판 그 이름 뒤에 불 (형 2026-11-30) — 잡히는 순간 두 번 깜빡, 듣는 동안 은은하게
   antM(a) { const R = RADIO; return antFrame([R.ANT[0], R.Y1 - R.INSET + 0.0081, R.ANT[1]], Rx(-Math.PI / 2), a); }   // 뒤판에 박힌 밑동: 축 = +y
   antDef() { const o = G.chain(Ry(RADIO.ANT_TILT[1]), Rx(-RADIO.ANT_TILT[0])); return antFromDir(Rx(-Math.PI / 2), [o[8], o[9], o[10]]); }
   antSeg(a, ext) { return antSeg(this.ant, this.antM(a), ext); }
-  lightStation(i) { if (i === this.hlIdx) return; this.hlIdx = i; this.hlT0 = performance.now(); if (i < 0 || !this._names) return;
+  lightStation(i) { if (i === this.hlIdx) return; this.hlIdx = i; this.hlT0 = performance.now(); if (i === -1 || !this._names || !this._names[i]) return;
     const W = this._plateW, H = this._plateH, mm = this._mm, n = this._names[i], c = this._hlc || (this._hlc = Object.assign(document.createElement('canvas'), { width: W, height: H })), x = c.getContext('2d');
     x.clearRect(0, 0, W, H); x.font = this._plateF; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; const tw = x.measureText(n.t).width;
     const g = x.createRadialGradient(n.cx, n.y - 1.2 * mm, 0, n.cx, n.y - 1.2 * mm, tw * 0.7 + 3 * mm); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
@@ -252,7 +263,7 @@ export class RadioRenderer {
   // st: { finish, f (MHz), vol 0..1, on, sig 0..1, camera fields }
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), R = RADIO, FY = this.FY;
-    if (this._plateCanvas) { this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.ico0, this._ico0); this._upload(this.tex.lblWh, this._lblWh); this._upload(this.tex.ico1, this._ico1); this._upload(this.tex.ico2, this._ico2); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
+    if (!this._up0) { this._up0 = 1; this._upload(this.tex.plate, this._plateCanvas); this._upload(this.tex.lblVol, this._lblVol); this._upload(this.tex.lblTune, this._lblTune); this._upload(this.tex.ico0, this._ico0); this._upload(this.tex.lblWh, this._lblWh); this._upload(this.tex.ico1, this._ico1); this._upload(this.tex.ico2, this._ico2); this._upload(this.tex.back, this._backCanvas); this._plateCanvas = null; }
     const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.020], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
@@ -274,12 +285,12 @@ export class RadioRenderer {
       ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.30, 1, off),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
       'cloth', 'plate',
     ];
-    this.dayR.items(items, off);   /* 햇살 거실 소품 (dayroom.js) */
+    this.dayR.items(items, off); this.dayR.lamp(base, items, st);   /* 햇살 거실 소품 (dayroom.js) */
     // 1. 그림자
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.filter((it) => it[0] !== m.floor)) { if (typeof it === 'string' && it !== 'sleeve') continue; const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    for (const it of items.filter((it) => it[0] !== m.floor && !it[0].noSh /* 갓 그림자 없음 (형 12/12) */)) { if (typeof it === 'string' && it !== 'sleeve') continue; const [mesh, M] = it === 'sleeve' ? [m.sleeve, I] : it; gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     const OL = st.toon ? items.filter((it) => it[0] !== m.floor).map((it) => it === 'sleeve' ? [m.sleeve, I] : it === 'cloth' ? [m.cloth, I] : it === 'plate' ? [m.plate, I] : typeof it === 'string' || it[0] === m.needle ? null : it[0] === m.wheel ? [it[0], it[1], 0, null, 48] : [it[0], it[1]]).filter(Boolean) /* 바늘은 가늘어서 선을 두르면 굵은 검은 막대가 됨 → 선 없이 빨간 바늘 그대로 */ : null; /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const THIN = new Set([m.bVents, m.bScrews]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
     gl.disable(gl.POLYGON_OFFSET_FILL);
@@ -287,7 +298,7 @@ export class RadioRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     this.dayR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); if (this.dayR.lampAt) base.moodU(u, st); /* 밤: 방 어둡게 + 스탠드 불빛 */ gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     const stdOn = () => { const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); gl.uniform1f(u.uWoodOn, 0); return u; };
     const mine = (kind) => { const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, kind); return pu; };
     let u = stdOn();
@@ -317,7 +328,7 @@ export class RadioRenderer {
       gl.uniform3f(pu.uBody, 0.85, 0.85, 0.85); gl.uniform1f(pu.uGlow, 0.38); /* 흰색은 투명도로 낮춤 (형 2026-11-30: 너무 튐) */ R.BTN.forEach(([a, b], i) => { gl.uniformMatrix4fv(pu.uM, false, pressM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); gl.uniform4f(pu.uRect, a, R.KEY_Z[0], b, R.KEY_Z[1]); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); }); gl.uniformMatrix4fv(pu.uM, false, I);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88);
       for (const [k, r] of [['lblVol', R.LBL_VOL], ['lblTune', R.LBL_TUNE], ['lblWh', R.LBL_WH]]) { gl.bindTexture(gl.TEXTURE_2D, this.tex[k]); gl.uniform4f(pu.uRect, r[0], r[1], r[2], r[3]); gl.bindVertexArray(m[k].vao); gl.drawArrays(gl.TRIANGLES, 0, m[k].count); }
-      if (this.hlIdx >= 0 && on) { const t = (performance.now() - this.hlT0) / 1000, a = t < 0.9 ? 0.5 - 0.5 * Math.cos(t / 0.9 * Math.PI * 4) : 0.55; /* 두 번 깜빡 뒤 은은하게 */
+      if (this.hlIdx != null && this.hlIdx !== -1 && on) { const t = (performance.now() - this.hlT0) / 1000, a = t < 0.9 ? 0.5 - 0.5 * Math.cos(t / 0.9 * Math.PI * 4) : 0.55; /* 두 번 깜빡 뒤 은은하게 */
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE); gl.uniform3f(pu.uBody, 1.0, 0.72, 0.38); gl.uniform1f(pu.uGlow, a * glow); gl.bindTexture(gl.TEXTURE_2D, this.tex.hl); gl.uniform4f(pu.uRect, R.DIAL[0], R.DIAL[1], R.DIAL[2], R.DIAL[3]); gl.bindVertexArray(m.hlq.vao); gl.drawArrays(gl.TRIANGLES, 0, m.hlq.count); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); }
       gl.uniform1i(pu.uKind, 8); gl.bindTexture(gl.TEXTURE_2D, this.tex.back); gl.uniform4f(pu.uRect, R.X0 + R.WALL, R.BOTTOM + R.WALL, R.X1 - R.WALL, R.TOP - R.WALL); gl.bindVertexArray(m.bPrint.vao); gl.drawArrays(gl.TRIANGLES, 0, m.bPrint.count);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.disable(gl.BLEND); }

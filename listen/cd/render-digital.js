@@ -5,8 +5,8 @@
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { DayRoom } from './dayroom.js?v=37';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy63';
+import { DayRoom } from './dayroom.js?v=38';
+import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy64';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const DAB = {
@@ -117,7 +117,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
 export class DabRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, DAB_FS); this.dayR = new DayRoom(gl, DAB.FLOOR, { ps: 1, dx: 0.05, fx: DAB.X1, fy: DAB.Y1, clock: 0.12, ph: { k: 'red', x: 0.168, y: 0.22, r: 0.35 } });   /* 형 12/14 RADIO 2도 햇살 거실: 실제 크기(27cm) 그대로, 소품은 라디오 옆으로 5cm */ this.ant = antMeshes(gl, DAB.ANT_SEG, DAB.ANT_L, 0.0015, 0.0028); this.antExt = 1; /* 막대 밑동이 구슬 속에서 시작 (형 2026-12-01: 떨어져 보임) */
+    this.prog = G.program(gl, STD_VS, DAB_FS); this.dayR = new DayRoom(gl, DAB.FLOOR, { ps: 1, dx: 0.05, fx: DAB.X1, fy: DAB.Y1, clock: 0.12, lamp: [-0.21, 0.15, 0.75, -1.2, 0.7], box: [DAB.X0, DAB.Y0, DAB.BOTTOM, DAB.X1, DAB.Y1, DAB.TOP], ph: { k: 'red', x: 0.168, y: 0.22, r: 0.35 } });   /* 형 12/14 RADIO 2도 햇살 거실: 실제 크기(27cm) 그대로, 소품은 라디오 옆으로 5cm */ this.ant = antMeshes(gl, DAB.ANT_SEG, DAB.ANT_L, 0.0015, 0.0028); this.antExt = 1; /* 막대 밑동이 구슬 속에서 시작 (형 2026-12-01: 떨어져 보임) */
     const m = (d) => G.mesh(gl, d), L = G.lathe, R = DAB, FY = R.Y0 + R.INSET, IX0 = R.X0 + R.WALL, IX1 = R.X1 - R.WALL, IZ0 = R.BOTTOM + R.WALL, IZ1 = R.TOP - R.WALL; this.FY = FY;
     const [d0, dz0, d1, dz1] = R.DISP;
     this.m = {
@@ -233,11 +233,11 @@ export class DabRenderer {
       ...antItems(this.ant, this.antM(st.ant || this.antDef()), st.antExt ?? 1, [0.92, 0.92, 0.94], 0.3, 1, off)]),   /* 빼는 안테나: 끌어서 늘이고 기울임 (형 2026-11-30) */
       [m.knob, knobM, F.knob, F.kr, F.km, F.km ? 1 : 0, off, F.ke || amb], [m.knurl, knobM, F.knob.map((v) => v * 0.85), 0.5, F.km, 0, off, F.ke || amb], [m.knobDot, knobM, [0.02, 0.03, 0.08], 0.4, 0, 0, st.on ? [1.6, 2.6, 8.0] : [0, 0, 0]],
     ];
-    this.dayR.items(items, off);   /* 햇살 거실 소품 (dayroom.js) */
+    this.dayR.items(items, off); this.dayR.lamp(base, items, st);   /* 햇살 거실 소품 (dayroom.js) */
     const SZ = base.shadowSize || 2048;
     gl.bindFramebuffer(gl.FRAMEBUFFER, base.fbo); gl.viewport(0, 0, SZ, SZ); gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(base.dep.p); gl.uniformMatrix4fv(base.dep.u.uVP, false, LVP); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(2, 4);
-    for (const it of items.filter((it) => it[0] !== m.floor)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
+    for (const it of items.filter((it) => it[0] !== m.floor && !it[0].noSh /* 갓 그림자 없음 (형 12/12) */)) { gl.uniformMatrix4fv(base.dep.u.uM, false, it[1]); gl.bindVertexArray(it[0].vao); gl.drawArrays(gl.TRIANGLES, 0, it[0].count); }
     const OL = st.toon ? [...items.filter((it) => it[0] !== m.floor).map((it) => [it[0], it[1]]), [m.dispFace, I]] : null; /* 화면 면도 넣어 뒤쪽 선이 안 비치게 */ /* 일러스트 선 그을 부품들 (형 2026-12-01) */
     if (OL) { const kn = OL.findIndex((e) => e[0] === m.knurl); if (kn >= 0) OL.splice(kn, 1); } /* 노브 톱니 90개는 선에서 뺌 — 노브 둘레 윤곽만 깔끔하게 (형 2026-12-01: 지저분) */
     if (OL) { const THIN = new Set([m.bkGroove, m.bkLatch, m.bkRing, m.bkHole, m.bkUsb, m.bkScrew]); OL.forEach((e) => { if (THIN.has(e[0])) { const d = [null, null, 0, null, 0, false, null]; for (let j = e.length; j < 7; j++) e[j] = d[j]; e[7] = true; } }); } /* 뒷면 부품은 가는 선 (형 2026-12-01: 후면 선은 덜 중요) */
@@ -245,7 +245,7 @@ export class DabRenderer {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
     gl.clearColor(0.004, 0.004, 0.005, 1); this.dayR.clear(); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
-    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
+    const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); if (this.dayR.lampAt) base.moodU(u, st); /* 밤: 방 어둡게 + 스탠드 불빛 */ gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); { const wt = B.wood && base.woodTex ? base.woodTex(B.wood) : null; gl.uniform4f(u.uWoodBox, R.X0, R.X1, R.Y0, R.TOP); { const t = B.tint || [1, 1, 1, 0]; gl.uniform4f(u.uWoodTint, t[0], t[1], t[2], t[3]); } gl.activeTexture(gl.TEXTURE5); gl.bindTexture(gl.TEXTURE_2D, wt); gl.uniform1i(u.uWood, 5); gl.uniform1f(u.uWoodOn, wt ? 1 : 0); gl.activeTexture(gl.TEXTURE3); } /* 원목 통 */
     if (st.mono) monoItems(items, st.mono, m.floor, [m.body], [m.panel]);   /* 한 색 모드 (형 2026-12-07) */
     for (const [mesh, M, col, ro, me, mode, emis, e2] of items) {

@@ -177,8 +177,12 @@ if (Q.get('mini') !== '1') {
   const doReset = () => { try { clearLook(); } catch (e) {} location.reload(); };
   const mySave = (n) => { const o = {}; try { Object.keys(localStorage).forEach((k) => { if (LOOK(k)) o[k] = localStorage.getItem(k); }); } catch (e) {} const a = mySets().filter((x) => x.n !== n); a.push({ n, o }); myPut(a); myAdd = false; draw(); };   /* 같은 이름이면 덮어씀 */
   const myLoad = (i) => { const x = mySets()[i]; if (!x) return; try { clearLook(); Object.keys(x.o).forEach((k) => { if (LOOK(k)) localStorage.setItem(k, x.o[k]); }); } catch (e) {} location.reload(); };
+  /* 유료 구독 칸 (형 12/19, pro.js): 잠금이 켜졌을 때만 설정 맨 위에 — 무료면 안내 열기, 구독 중이면 관리(해지는 애플 화면) */
+  const plus = () => { const P = window.apPro; if (!P || !P.on) return ''; const l = apLang(), x = (o) => o[l] || o.en;
+    return G(R(P.name, '<span class="st-r"><i>' + (P.is ? x({ ko: '구독 중', ja: '登録中', zh: '已订阅', es: 'Activo', ar: 'مشترك', en: 'Subscribed' }) : '') + '</i><button class="st-b" data-act="plus">' + (P.is ? x({ ko: '관리', ja: '管理', zh: '管理', es: 'Gestionar', ar: 'إدارة', en: 'Manage' }) : x({ ko: '보기', ja: '見る', zh: '查看', es: 'Ver', ar: 'عرض', en: 'View' })) + '</button></span>')); };
+  addEventListener('appro', () => { try { draw(); } catch (e) {} });
   const draw = () => { let y = pn.querySelector('.st-body') ? pn.querySelector('.st-body').scrollTop : 0; const f = pn.querySelector('.st-add input'), fv = f ? f.value : '', ff = f && document.activeElement === f;
-    pn.innerHTML = '<div class="st-top"><b>' + t().set + '</b><button class="st-x" aria-label="' + t().close + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="st-body">' + (menu() + '<p class="st-cpy">© 2026 Analog Play. All rights reserved. · <a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a></p>') + '</div>'; /* Copyright — 아이폰에만 보임 (형 2026-12-08) */
+    pn.innerHTML = '<div class="st-top"><b>' + t().set + '</b><button class="st-x" aria-label="' + t().close + '"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="st-body">' + plus() + (menu() + '<p class="st-cpy">© 2026 Analog Play. All rights reserved. · <a href="/demo/credits.html" target="_blank" rel="noopener">Credits</a></p>') + '</div>'; /* Copyright — 아이폰에만 보임 (형 2026-12-08) */
     pn.querySelector('.st-body').scrollTop = y; const g = pn.querySelector('.st-add input'); if (g) { g.value = fv; if (ff) g.focus(); } };
 
   const load = () => (AB() ? fetch(AB() + '/api/state', { cache: 'no-store' }) : Promise.reject()).then((r) => (r.ok ? r.json() : Promise.reject())).then((d) => { st = d; err = ''; }).catch(() => { err = 'off'; })
@@ -209,6 +213,7 @@ if (Q.get('mini') !== '1') {
     const a = e.target.closest('[data-act]'); if (!a || a.disabled) return;
     if (a.dataset.act === 'myadd') { myAdd = true; draw(); const f = pn.querySelector('.st-my input'); if (f) f.focus(); return; }
     if (a.dataset.act === 'dock') { if (dockP) { const p = dockP; p.prompt(); (p.userChoice || Promise.resolve()).finally(() => { dockP = null; draw(); }); } else { dockNote = true; draw(); } return; } if (a.dataset.act === 'rst') { if (rstP) doReset(); else { rstP = true; draw(); } return; }
+    if (a.dataset.act === 'plus') { const P = window.apPro; if (P.is) P.send({ op: 'manage' }); else P.open(''); return; }
     if (a.dataset.act === 'am') { if (!window.apAM) return; if (amOn()) { if (!amOutP) { amOutP = true; draw(); return; } amOutP = false; amBusy = true; draw(); window.apAM.signOut().catch(() => {}).then(() => { amBusy = false; draw(); dispatchEvent(new CustomEvent('apsrc')); }); return; }
       amBusy = true; draw(); window.apAM.signIn().catch(() => {}).then(() => { amBusy = false; draw(); dispatchEvent(new CustomEvent('apsrc')); }); return; } /* 누른 순간 바로 Apple 로그인 창 */
     if (a.dataset.act === 'how') { close(); setTimeout(() => { const q = document.getElementById('hpbtn'); if (q) q.click(); }, 260); return; }   /* 사용법 = 예전 ? 단추와 같은 설명 화면 */
