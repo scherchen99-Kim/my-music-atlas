@@ -165,7 +165,7 @@ if (Q.get('mini') !== '1') {
   /* 처음 설정으로 (형 2026-12-10 '설정에 최초 설정 초기화'): 화면 모양·소리 설정만 지움 — 연결(Roon·출력)·언어·들은 기록은 그대로. 팝업 대신 두 번 누르기 */
   /* 형 2026-12-10 '설정은 두 가지: 우리가 정한 기본 / 본인이 정한 세트': 내 설정 = 지금 모양·소리 설정을 한 벌 저장(apMySet) → 불러오면 그대로 */
   let rstP = false, myAdd = false, myDelP = -1;
-  const LOOK = (k) => /^alListen|^alBg$|^alToonBg$/.test(k) || ['apMotion', 'apMyBg', 'apBgSet', 'apLbView', 'apLbCols', 'apLogo', 'apAlView', 'apAlSort', 'apLineBtn', 'apLidBtn', 'apSides', 'apAfter', 'apSfx', 'atlasDeckMode', 'apHomeCat'].includes(k);
+  const LOOK = (k) => /^alListen|^alBg$|^alToonBg$/.test(k) || ['apMotion', 'apCvOv', 'apMyBg', 'apBgSet', 'apLbView', 'apLbCols', 'apLogo', 'apAlView', 'apAlSort', 'apLineBtn', 'apLidBtn', 'apSides', 'apAfter', 'apSfx', 'atlasDeckMode', 'apHomeCat'].includes(k);
   /* 형 2026-12-10 '저장됨? 불러오기? 헷갈림': 이름 붙여 여러 벌(apMySets = [{n, o}]) — 지금 상태 저장(이름 적기) / 저장한 것마다 불러오기·지우기(두 번) */
   const mySets = () => { try { const a = JSON.parse(localStorage.getItem('apMySets') || '[]'); return Array.isArray(a) ? a.filter((x) => x && x.n && x.o) : []; } catch (e) { return []; } };
   const myPut = (a) => { try { localStorage.setItem('apMySets', JSON.stringify(a)); } catch (e) {} };
