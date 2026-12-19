@@ -5,7 +5,7 @@
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { DayRoom } from './dayroom.js?v=41';
+import { DayRoom } from './dayroom.js?v=42';
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy64';
 import { STATIONS, BAND, AP_F } from '../radio/tuner.js?v=wh8';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
@@ -125,7 +125,7 @@ void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화�
 export class RadioRenderer {
   constructor(base) {
     this.base = base; const gl = this.gl = base.gl;
-    this.prog = G.program(gl, STD_VS, RADIO_FS); this.dayR = new DayRoom(gl, RADIO.FLOOR, { ps: 41 / 35, dx: 0, fx: RADIO.X1, fy: RADIO.Y1, clock: 0.115, lamp: [-0.285, 0.17, 0.85, -1.15, 0.62], book: [-0.01, -0.15], phAll: 1, phP: { lamp: [-0.33, 0.17, 0.72, -1.0, 0.62], clock: [0.26, 0.18, 0.35] }, box: [RADIO.X0, RADIO.Y0, RADIO.BOTTOM, RADIO.X1, RADIO.Y1, RADIO.TOP] });   /* 형 12/14 '라디오를 35cm로 보고': 소품 41/35배 */ this.ant = antMeshes(gl, RADIO.ANT_SEG, RADIO.ANT_L, 0.0015, 0.003);
+    this.prog = G.program(gl, STD_VS, RADIO_FS); this.dayR = new DayRoom(gl, RADIO.FLOOR, { ps: 41 / 35, dx: 0, fx: RADIO.X1, fy: RADIO.Y1, clock: 0.115, lampT: 'globe', lampB: 1.65, lamp: [-0.305, 0.12, 1.12, 0, 0] /* 형 12/19 '라디오랑 카세트가 비슷, 하나를 교체': 검은 갓 스탠드 → 우윳빛 유리 공 (전: desk [-0.285, 0.17, 0.85, -1.15, 0.62]) */, book: [-0.01, -0.15], phAll: 1, phP: { lamp: [-0.46, 0.20, 1.05, 0, 0], clock: [0.26, 0.18, 0.35] }, box: [RADIO.X0, RADIO.Y0, RADIO.BOTTOM, RADIO.X1, RADIO.Y1, RADIO.TOP] });   /* 형 12/14 '라디오를 35cm로 보고': 소품 41/35배 */ this.ant = antMeshes(gl, RADIO.ANT_SEG, RADIO.ANT_L, 0.0015, 0.003);
     const m = (d) => G.mesh(gl, d), L = G.lathe, R = RADIO, FY = R.Y0 + R.INSET, PT = 0.004;
     const IX0 = R.X0 + R.WALL, IX1 = R.X1 - R.WALL, IZ0 = R.BOTTOM + R.WALL, IZ1 = R.TOP - R.WALL, [g0, gz0, g1, gz1] = R.GRILLE, [d0, dz0, d1, dz1] = R.DIAL;
     this.FY = FY;
