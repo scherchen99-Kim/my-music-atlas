@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=56'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=96'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=56'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=97'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, DJF, CPF } from './vinyl/render.js?v=cp454stup3defghijklmnoxyzqabcdefghijklmnopqrstuvtuvwxyzabcdefghiAz6xtlqgn1';
 import { setCover as setCover0, setVintage, setLabelInfo, setSide, setNoSide } from './vinyl/label.js?v=vl27' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -22,7 +22,7 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v99pcdefrLstuvwyap5';
 import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
-import './settings.js?v=77'; /* 설정 창 (형 2026-12-04) */
+import './settings.js?v=78'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=135bcdefghijklmnopqrst14'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
@@ -1440,7 +1440,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault()); if (PHONE) { 
  // 두 번 누르면 원래 크기·자리
 addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); return; } // 이 방은 바늘로만 제어 (형 2026-11-28)
-  else if (e.key === 'Escape') close();
+  else if (e.key === 'Escape' && !document.documentElement.classList.contains('lbopen') /* 앨범 창이 열려 있으면 Esc 는 창만 닫음 (12/19) */) close();
 });
 // 이 방은 아날로그처럼 (형 2026-11-28): 닫으면 무조건 멈춤 · 다른 음반을 올리면 나오던 소리 멈추고 바늘은 거치대에서 대기
 function stopAll(keep, auto) { if (now && now.ok && now.state === 'playing') { const zone = now.selected || now.zone || ''; const body = JSON.stringify(auto ? { action: 'pause', zone, auto: true } : { action: 'pause', zone }); /* auto = 형이 누른 게 아님 → 다른 앱이 튼 소리는 서버가 안 멈춤 */
@@ -1820,7 +1820,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* 데스크탑 라이브러리 (형 2026-12-04): 오른쪽 판 대신 감상실 위를 덮는 큰 창 — 한 줄 머리(출처·장르·찾기·장수·정렬·닫기) + 표지 격자(한 줄 8장쯤). 아이폰은 판 그대로 */
     addEventListener('aproonup', () => { if (src === 'roon' && rnErr) rnLoad(rnQ); const r = lb.querySelector('.lb-rl'); if (r && lb.classList.contains('open') && lbSrc() === 'roon' && (fvErr || rlibErr)) r.click(); });   /* Roon 연결되면 실패했던 목록 다시 받기 (형 2026-12-08) */
     addEventListener('aprlib', () => { if (src === 'roon' && rnBusy) rnList(); if (lb.classList.contains('open') && lbSrc() === 'roon') { if (rlib) fvErr = ''; else if (rlibErr) fvErr = rlibErr; lbHead(); } }); /* 라이브러리 정리 중 안내·끝나면 다시 그림 */
-    const lb = document.createElement('div'); lb.id = 'al-lib'; lb.className = 'al-lib'; document.body.appendChild(lb); /* Apple Music 칸 (형 2026-12-07): 로그인 전 = 로그인 단추 + 찾기, 로그인 후 = 내 보관함 + 찾기. 고르면 ?am=1 로 그 앨범을 기기에 올림 */
+    const lb = document.createElement('div'); lb.id = 'al-lib'; lb.className = 'al-lib'; document.body.appendChild(lb); /* lbSide (형 12/19 'C 오른쪽 흰 창'): 창이 열리면 기기를 왼쪽으로 밀고(index.html #lb-side), 왼쪽을 누르면 닫힘 */ { const dm = document.createElement('div'); dm.className = 'lb-dim'; document.body.appendChild(dm); dm.addEventListener('click', () => lb.classList.remove('open')); new MutationObserver(() => document.documentElement.classList.toggle('lbopen', lb.classList.contains('open'))).observe(lb, { attributes: true, attributeFilter: ['class'] }); } /* Apple Music 칸 (형 2026-12-07): 로그인 전 = 로그인 단추 + 찾기, 로그인 후 = 내 보관함 + 찾기. 고르면 ?am=1 로 그 앨범을 기기에 올림 */
     let amL = null, amSt = '', amQ = '', amMsg = '', amT = 0, amShow = false;
     const amLoad = (q, done) => { const W = window.apAM; if (!W) return; amQ = q; amSt = 'busy'; amMsg = ''; if (!q) { amShow = false; if (!amL) try { const c = JSON.parse(localStorage.getItem('apAmLib') || 'null'); if (c && c.length) { amL = c; amSort(); } } catch (e) {} amShow = !!(amL && amL.length); } /* 형 2026-12-09 '매번 불러오는 중': 지난번 보관함 목록을 먼저 보여 주고 뒤에서 새로 받음 */ ((n) => { const go = () => (q ? W.search(q) : W.load().then(() => (W.recent ? W.recent().catch(() => null) : null)).then(() => W.library())); const t = (k) => go().catch((e) => { if (k <= 0 || q !== amQ) throw e; return new Promise((r) => setTimeout(r, 1200)).then(() => t(k - 1)); }); return t(n); })(3) /* 형 2026-12-09 '로딩 버벅, 새로고침하면 뜸': 한 번 실패로 바로 오류 내지 않고 3번까지 다시 시도 */.then((L) => { if (!q) try { if (W.on) localStorage.setItem('apAmIn', '1'); else localStorage.removeItem('apAmIn'); } catch (e) {} if (q === amQ) { amL = L; amSt = 'ok'; amShow = false; amSort(); if (!q) try { if (L && L.length) localStorage.setItem('apAmLib', JSON.stringify(L)); else localStorage.removeItem('apAmLib'); } catch (e) {} } }).catch(() => { if (q === amQ && !q && amShow) { amSt = 'ok'; amShow = false; return; } /* 새로 받기 실패해도 지난 목록이 있으면 그대로 */ if (q === amQ) { amL = null; amSt = 'err'; amMsg = 'Apple Music is not available right now.'; } }).finally(() => { if (q === amQ && done) done(); }); };
     /* Apple Music 정렬 (형 2026-12-07): 최근 추가(보관함에 넣은 날) · 장르별 · 제목 · 연주자. 찾기 결과는 Apple 순서 그대로 */
