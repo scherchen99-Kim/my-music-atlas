@@ -1,7 +1,7 @@
 /* CD 인쇄 6종 (형 2026-12-07): 실제 CD처럼 — 판은 거울(3D 반사 그대로), 색 잉크는 일부만, 앨범 이름·연주자를 크게.
    형 참고 사진 4장(노란 띠 / 빨간 띠+흰 인쇄 / 파랑·빨강 줄 / 파랑 L자)의 배치만 따름 — 음반사 이름·마크는 안 씀, 우리 표시는 작은 ANALOG PLAY.
    좌표는 1024 캔버스 기준. 인쇄되는 자리 = 반지름 195~500 (가운데 구멍·안쪽 거울 띠 바깥, 가장자리 거울 띠 안). 투명 = 거울. */
-import { paperDisc } from '../vinyl/label.js?v=vl33';
+import { paperDisc } from '../vinyl/label.js?v=vl34';
 export const INK_KEYS = ['paper', 'dg', 'philips', 'decca', 'emi', 'ecm', 'bluenote', 'orange'];
 const S = 1024, C = S / 2, R0 = 198, R1 = 500;
 const SANS = '"Helvetica Neue", Helvetica, Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif', FUT = 'Futura, "Century Gothic", "Avenir Next", sans-serif';

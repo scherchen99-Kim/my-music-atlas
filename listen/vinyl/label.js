@@ -9,7 +9,7 @@ export function setVintage(v) { vint = v || null; }
 const SIDE_MARK = false; /* 형 2026-12-12 '라벨 A·B는 작고 돌아서 안 보임': 라벨엔 안 씀, 면은 곡 정보 줄에 'SIDE A' — 되살리려면 true */ let side = '', noSide = false; let sideT = []; export function setSide(v, t) { side = v || ''; sideT = t || []; } export function setNoSide(v) { noSide = !!v; }   /* 착시 판엔 A·B 표시 없음 (형 12/12) */   /* LP A·B면 (형 2026-12-09): 라벨에 면 글자 */
 function sideMark(x, out) { if (!side || noSide || !SIDE_MARK) return; const r = S * (out ? 0.05 : 0.043), cx = out ? C + C * 0.8 : C + C * 0.62, cy = out ? C : C + C * 0.47; /* 형 2026-12-09 'A·B는 보통 아래나 오른쪽': 앨범 표지 라벨 = 오른쪽 가장자리, AP·옛 라벨 = 오른쪽 아래 빈자리(P 다리 오른쪽) */ x.save(); x.fillStyle = 'rgba(0,0,0,.62)'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
   x.fillStyle = '#fff'; x.font = '700 ' + Math.round(r * 1.25) + 'px ' + COND; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(side, cx, cy + r * 0.06); x.restore(); } /* 라벨 가운데 위, 바깥 가장자리 쪽 (형 2026-12-09) */
-export function setLabelInfo(o) { info = { title: (o && o.title) || '', artist: (o && o.artist) || '' }; }
+export function setLabelInfo(o) { info = { title: (o && o.title) || '', artist: (o && o.artist) || '', comp: (o && o.lbComp) || '', co: (o && o.label) || '' }; }
 const SERIF = 'Georgia, "Times New Roman", serif', SANS = '"Futura", "Century Gothic", "Avenir Next", sans-serif', COND = '"Helvetica Neue", Arial, sans-serif';
 function wrap(x, s, maxW, lines, force) {   /* 단어 단위 줄바꿈 — 다 안 들어가면 null (force면 마지막 줄 …) */
   const words = s.split(/\s+/), out = []; let cur = '', used = 0;
@@ -76,11 +76,12 @@ function vintText(x, k) {   /* 형 2026-12-06: 글자 크게 — 3D에서 무슨
 const INK = (a) => 'rgba(8,8,8,' + a + ')', MONO = '"SF Mono", Menlo, Consolas, "Courier New", monospace', SQ = 0.80;
 function arcText(x, s, R, mid, fs, col, ls) { x.save(); x.font = '600 ' + fs + 'px ' + COND; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'middle'; let w = 0; for (const ch of s) w += x.measureText(ch).width + ls; let a = mid - (w - ls) / R / 2;
   for (const ch of s) { const cw = x.measureText(ch).width; a += cw / 2 / R; x.save(); x.translate(C + R * Math.cos(a), C + R * Math.sin(a)); x.rotate(a + Math.PI / 2); x.fillText(ch, 0, 0); x.restore(); a += (cw / 2 + ls) / R; } x.restore(); }
-function cond(x, s, y, maxW, size, min, lines, up) {   /* 좁고 굵은 글씨: 가로로 눌러 그림 (한글·일본어도 같은 모양). up = y가 마지막 줄 (위로 쌓임). 쓴 높이를 돌려줌 */
+function cond(x0, s, y, maxW, size, min, lines, up, mx) { const x = x0 || mx;   /* 좁고 굵은 글씨: 가로로 눌러 그림 (한글·일본어도 같은 모양). up = y가 마지막 줄 (위로 쌓임). 쓴 높이를 돌려줌 */
   s = String(s || '').trim(); if (!s) return 0; let z = size, rows = null; const F = '"Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif', mw = maxW / SQ;
   for (let n = 1; n <= lines && !rows; n++) for (z = size; z >= (n < lines ? Math.max(min, size * 0.66) : min); z -= 2) { x.font = '800 ' + z + 'px ' + F; rows = wrap(x, s, mw, n); if (rows) break; }
   if (!rows) { z = min; x.font = '800 ' + z + 'px ' + F; rows = wrap(x, s, mw, lines, true); while (rows.some((t) => x.measureText(t).width > mw * 1.01)) rows = rows.map((t) => x.measureText(t).width > mw * 1.01 ? t.replace(/…$/, '').slice(0, -1) + '…' : t); }
-  x.fillStyle = INK(1); x.textAlign = 'center'; x.textBaseline = 'middle'; const lh = z * 0.98, y0 = up ? y - (rows.length - 1) * lh : y;
+  const lh = z * 0.98; if (!x0) return { h: (rows.length - 1) * lh, z };   /* 재기만 */
+  x.fillStyle = INK(1); x.textAlign = 'center'; x.textBaseline = 'middle'; const y0 = up ? y - (rows.length - 1) * lh : y;
   rows.forEach((t, i) => { x.save(); x.translate(C, y0 + i * lh); x.scale(SQ, 1); x.fillText(t, 0, 0); x.restore(); }); return { h: (rows.length - 1) * lh, z }; }
 /* 'Symphony No. 1 in E Minor, Op. 39' → 'Symphony No. 1' (형 12/20). 번호가 없는 작품은 조성이 곧 이름이라 작품 번호만 뺌 */
 export const shortWork = (w) => { const CAT = /,?\s*\b(?:Op(?:us)?|BWV|KV|K|D|Hob|RV|HWV|WoO|Sz|BB|S|L|FP|TrV|WAB|TWV|Wq|JS|M)\b\.?\s*(?:posth\.?|[IVX]+[:a-z]*\s*\d+|\d+[a-z]?)(?:\s*[,\/]?\s*No\.\s*\d+)?/g, KEY = /\s+(?:in|en)\s+[A-H](?:[-\s]?(?:flat|sharp)|[♭♯b#])?(?:[-\s](?:major|minor))?(?=$|[\s,"“'(])|\s+[가-힣]{1,3}[장단]조|\s*[変嬰]?[イロハニホヘト][長短]調/gi;
@@ -90,40 +91,38 @@ export function listOf(titles, pre) { const cut = (t) => { const p = String(t ||
   const G = []; titles.filter(Boolean).forEach((t, i) => { const [w, m] = cut(t), g = G[G.length - 1]; if (w && g && g.w === w) g.m.push(m); else G.push({ w, i, t: String(t).trim(), m: [m] }); });
   if (G.length === 1 && G[0].m.length > 1) return G[0].m.map((m, i) => pre + (i + 1) + ' ' + m);
   return G.map((g) => (g.m.length > 1 ? pre + (g.i + 1) + '–' + (g.i + g.m.length) + ' ' + shortWork(g.w) : pre + (g.i + 1) + ' ' + (g.w && /^[IVXLC]+\.\s/.test(g.m[0]) ? shortWork(g.w) + ': ' + g.m[0].match(/^[IVXLC]+/)[0] : g.t))); }   /* 면이 작품 중간에서 나뉘어 악장 하나만 남으면 'Symphony No. 5: I' */
-/* 곡목 줄: 원 안 폭에 맞춰 가운데로, 짧은 곡은 한 줄에 나란히. 안 잘리고 다 들어가는 가장 큰 글자를 고름 (형 12/20: 지금 나오는 곡이 판에 있어야 함), 작게 해도 안 되면 원래 크기에서 … */
-function trackRows(x, L, y0, end, big, maxW, R, k) { const small = big * (L.some((s) => /^\w?\d+–\d+ /.test(s)) ? 0.55 : 0.84);   /* 작품으로 묶은 판은 많이 줄여서라도 다 넣고, 가요는 보던 크기에 가깝게 */ const F = 'px "Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif';
-  const pack = (fs) => { const lh = fs * 1.19, rows = []; let y = y0, i = 0, ok = true; x.font = '500 ' + fs + F;
-    while (i < L.length && y < end) { const mw = Math.min(maxW, Math.sqrt(Math.max(0, R * R - Math.pow(y + lh / 2 - C, 2))) * 2 * k); let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];
-      if (y + lh >= end && i < L.length && x.measureText(r + ' …').width <= mw) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) { r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; ok = false; } rows.push([r, y]); y += lh; }
-    return { rows, fs, ok: ok && i >= L.length }; };
-  let p = null; for (let fs = big; fs >= small && !p; fs--) { const q = pack(fs); if (q.ok) p = q; } p = p || pack(big); x.font = '500 ' + p.fs + F; x.fillStyle = INK(0.92); x.textAlign = 'center'; x.textBaseline = 'middle'; p.rows.forEach(([r, y]) => x.fillText(r, C, y)); }
+/* 흰 판·흰 라벨·CD 글자 (형 12/20 'A1,2,3… 넣지 말자, 트랙이 많은데 잘려 · 위는 작곡가 곡목, 아래에 연주자, 맨 마지막에 발매회사, Analog Play 글자는 없애고') */
+const nmz = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+export function credits(T, A, comp, co) { T = String(T || '').trim(); A = String(A || '').trim().replace(/\s+\/\s+/g, ', '); let c = '', w = T; const m = T.match(/^([^:]{2,40}):\s+(.+)$/);
+  if (m) { c = m[1].trim(); w = m[2].trim(); } else if (comp && nmz(comp) !== nmz(A) && !nmz(T).includes(nmz(comp).split(/\s+/).pop())) c = comp;   /* 제목에 이미 작곡가가 있으면 두 번 안 씀 */
+  const full = nmz(comp || c), L = A.split(/\s*,\s*/), K = L.filter((a) => !(full && nmz(a) === full)); if (K.length && K.length < L.length) A = K.join(', ');   /* 연주자 칸에 섞인 작곡가는 뺌 */
+  return { c, w, a: A, co: String(co || '').replace(/\s*\([A-Z0-9]{2,5}\)\s*$/, '').trim() }; }
+function topBot(x, o, g) { const R = credits(o.title, o.artist, o.comp, o.co); let y = g.y0;   /* 위: 작곡가 → 곡목, 아래: 연주자 → 발매회사 */
+  if (R.c) { const h = cond(x, R.c.toUpperCase(), y, g.wc, g.c, 38, 1, false); y += h.z * 0.5 + 14; let z0 = Math.min(g.w, Math.round(h.z * 0.92)), k; do { k = cond(null, R.w, 0, g.ww, z0, 28, 3, false, x); z0 = k.z - 2; } while (y + k.h + k.z > g.y1 && k.z > 28); cond(x, R.w, y + k.z * 0.5, g.ww, k.z, 28, 3, false); }   /* 가운데 라벨(표지)에 안 닿게 */
+  else { let z0 = g.c, k; do { k = cond(null, R.w, 0, g.ww, z0, 34, 3, false, x); z0 = k.z - 2; } while (y + 14 + k.h + k.z * 0.5 > g.y1 && k.z > 34); cond(x, R.w, k.h ? y : y + 14, g.ww, k.z, 34, 3, false); }
+  if (R.a) { const k = cond(null, R.a, 0, g.wa, g.a, 32, 3, false, x); cond(x, R.a, g.ya - k.h / 2, g.wa, g.a, 32, 3, false); }
+  if (R.co) { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK(0.92); let z = g.co, t = R.co; const f = () => { x.font = 'italic 700 ' + z + 'px ' + SERIF + ', "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC"'; return x.measureText(t).width; }; while (f() > g.wo && z > 22) z--; while (f() > g.wo && t.length > 3) t = t.replace(/…$/, '').slice(0, -1) + '…'; x.fillText(t, C, g.yo); } }
 function paperLabel(x, col) {
   x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.fillStyle = col || '#b8b19b' /* 3D 조명에서 밝아지므로 한 톤 낮춰 아이보리로 보이게 */; x.fillRect(0, 0, S, S);
   const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };
   ring(S * 0.447, 0.07, 5); ring(S * 0.4435, 0.05, 2); for (const r of [0.070, 0.107, 0.140, 0.163]) ring(S * r, 0.13, 2);   /* 눌린 자국 */
   arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.468, -Math.PI * 0.78, 25, INK(0.85), 3); arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.468, Math.PI * 0.22, 25, INK(0.85), 3);
-  const T = info.title, A = info.artist, Y = S * 0.205;
-  const h = cond(x, (A || T).toUpperCase(), Y, S * 0.56, 104, 44, 2, false); const yy = Y + (h ? h.h + h.z * 0.5 : 0) + 34;
-  x.textAlign = 'center'; x.textBaseline = 'middle'; if (yy < S * 0.325) { x.font = 'italic 700 50px ' + SERIF; x.fillStyle = INK(0.95); x.fillText('Analog Play.', C, yy); }
-  const two = (cx, a, b) => { x.fillStyle = INK(0.95); x.font = '700 43px ' + MONO; x.fillText(a, cx, C - 14); x.fillStyle = INK(0.78); x.font = '600 26px ' + MONO; x.fillText(b, cx, C + 26); };
+  const two = (cx, a, b) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK(0.95); x.font = '700 43px ' + MONO; x.fillText(a, cx, C - 14); x.fillStyle = INK(0.78); x.font = '600 26px ' + MONO; x.fillText(b, cx, C + 26); };
   two(S * 0.188, '33RPM', 'STEREO'); two(S * 0.812, side ? 'SIDE ' + side : 'SIDE A', 'LONG PLAY');
-  const ty = S * 0.700, t = cond(x, T, ty, S * 0.68, 74, 38, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 30;
-  trackRows(x, listOf(sideT, side || 'A'), y, S * 0.885, 31, S * 0.70, S * 0.425, 0.94);
+  topBot(x, info, { y0: S * 0.168, y1: S * 0.326, c: 84, wc: S * 0.54, w: 64, ww: S * 0.62, ya: S * 0.742, a: 80, wa: S * 0.66, yo: S * 0.880, co: 40, wo: S * 0.37 });
   x.restore(); }
 /* 흰 LP 판 (형 12/20 '이건 라벨이 아니고 LP판이야'): 같은 글자를 판 전체에 크게. 라벨 자리까지 한 장 */
-export const paperKey = () => JSON.stringify([info.title, info.artist, side, sideT]);
+export const paperKey = () => JSON.stringify([info.title, info.artist, info.comp, info.co, side]);
 export function paperLP() { const c = document.createElement('canvas'); c.width = c.height = 2048; const x = c.getContext('2d'); x.fillStyle = '#e5dfc9'; x.fillRect(0, 0, 2048, 2048); x.scale(2, 2); paperLabel(x, '#e5dfc9'); return c; }
 /* 같은 글자 디자인의 CD 인쇄 (형 12/20 '마지막 글자디자인은 CD 라벨에도 적용'): 흰 인쇄면(가운데 구멍 둘레·가장자리는 거울 그대로), 구멍이 넓어 글자는 위아래로 더 벌림. CD엔 면이 없어 곡 번호만 */
 export function paperDisc(x, T, A, tracks) {
   x.fillStyle = '#cfcab8'; x.fillRect(0, 0, S, S); const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };
   ring(S * 0.452, 0.08, 4); ring(S * 0.206, 0.16, 2); ring(S * 0.222, 0.10, 2);
   arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.470, -Math.PI * 0.86, 21, INK(0.85), 3); arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.470, Math.PI * 0.14, 21, INK(0.85), 3);
-  const L0 = (tracks || []).filter(Boolean), Y = S * 0.172; cond(x, (A || T).toUpperCase(), Y, S * 0.56, 88, 40, 2, false);
-  x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 700 40px ' + SERIF; x.fillStyle = INK(0.95); x.fillText('Analog Play.', C, S * 0.095);   /* 누름쇠에 가리지 않게 연주자 위로 */
-  const two = (cx, a, b) => { x.fillStyle = INK(0.95); x.font = '700 35px ' + MONO; x.fillText(a, cx, C - 13); x.fillStyle = INK(0.78); x.font = '600 22px ' + MONO; x.fillText(b, cx, C + 24); };
+  const L0 = (tracks || []).filter(Boolean);
+  const two = (cx, a, b) => { x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = INK(0.95); x.font = '700 35px ' + MONO; x.fillText(a, cx, C - 13); x.fillStyle = INK(0.78); x.font = '600 22px ' + MONO; x.fillText(b, cx, C + 24); };
   two(S * 0.165, 'STEREO', 'DIGITAL'); two(S * 0.835, L0.length ? L0.length + (L0.length > 1 ? ' TRACKS' : ' TRACK') : 'AUDIO', 'PLAY ALL');
-  const ty = S * 0.752, t = cond(x, T, ty, S * 0.62, 66, 34, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 26;
-  trackRows(x, listOf(L0, ''), y, S * 0.925, 26, S * 0.64, S * 0.445, 0.92); }
+  const same = info.title === T; topBot(x, { title: T, artist: A, comp: same ? info.comp : '', co: same ? info.co : '' }, { y0: S * 0.116, y1: S * 0.272, c: 70, wc: S * 0.50, w: 54, ww: S * 0.60, ya: S * 0.785, a: 66, wa: S * 0.62, yo: S * 0.905, co: 32, wo: S * 0.36 }); }
 export function drawLabel() {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);

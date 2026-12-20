@@ -8,7 +8,7 @@ import { SolidAmp } from './amp-solid.js?v=7k'; import { ModernAmp } from './amp
 import { Lamps } from './lamps.js?v=56';
 import { TAU } from './dsp.js';
 import { POST_END, PLUG_LEN, bindPost, bananaPlug, rcaPlug, RCA_LEN, SPK_R, RCA_R, braided } from './post.js?v=2';
-import { drawLabel } from './label.js?v=vl33';
+import { drawLabel } from './label.js?v=vl34';
 import {
   ARM_LE, ARM_BETA, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M, R_DISC, R_LOCK, R_LEADIN, GROOVE_W, thetaForRadius, stylusXY,
 } from './geometry.js?v=rs1';
