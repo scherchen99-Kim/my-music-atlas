@@ -90,7 +90,7 @@ const FACE = Rx(Math.PI / 2);                                                  /
 
 const TAPE_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform vec3 uBody, uCloth; uniform float uShOn; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드: 카세트 앞면(껍데기·라벨) = 그 색의 명암만 */
+uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow, uClr /* 투명 카세트: 뒤가 비침 */; uniform vec3 uBody, uCloth; uniform float uShOn; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드: 카세트 앞면(껍데기·라벨) = 그 색의 명암만 */
 float perim(vec2 q, vec2 h, float r) {                // 둥근 사각 둘레를 따라 잰 거리 (이음매는 바닥 한가운데)
   vec2 e = h - r, a = abs(q) - e; float W = 2.0 * e.x, H = 2.0 * e.y, C = 1.5707963 * r;
   if (a.x > 0.0 && a.y > 0.0) { vec2 cc = sign(q) * e; float t = atan(q.y - cc.y, q.x - cc.x);
@@ -144,10 +144,10 @@ void mainK() {
     gAmb = 0.3; c = shade(vP, N, uCloth, 0.9, 0.0, 0.55); o = vec4(tone(c), hole); return;
   } else {                                            // 카세트 라벨: 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
-    vec4 e = texture(uTex, uv); if (e.a < 0.5) discard;
+    vec4 e = texture(uTex, uv); if (e.a < (uClr > 0.5 ? 0.02 : 0.5)) discard;
     if (uToon > 1.5) { o = vec4(e.rgb, 1.0); return; } /* 선만: 선 그림으로 따로 그린 앞면 그대로 (형 2026-12-01: 앨범 빼고 글자 정보만) */
     if (uMonoA.a > 0.5) e.rgb = mix(uMonoA.rgb, uMonoB, dot(e.rgb, vec3(0.299, 0.587, 0.114)));
-    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; gPic = 1.0; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
+    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; gPic = 1.0; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), uClr > 0.5 ? e.a : 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
   }
   o = vec4(tone(c), 1.0);
 }
@@ -406,7 +406,11 @@ export class TapeRenderer {
   setLabelStyle(k, img, circ) { if (img) { this.lstyle = 'pic'; this.limg = img; this.lcirc = !!circ; this.lpk = k; this.faceKey = ''; return; } /* 형 2026-12-08: 장르 라벨(원 그림 → 가운데를 크게)·내 사진(라벨 틀로 잘라 옴) */ this.lstyle = ['cover', 'white', 'stripe', 'kraft', 'black', 'silver', 'stereo'].includes(k) ? k : 'cover'; this.limg = null; this.faceKey = ''; }
   /* 껍데기 색 (형 2026-12-07 튜닝): 실사 검정 카세트 그림에 색을 '밝게 얹기(screen)'로 입힘 — 결·그림자는 그대로, 나사는 원래 은색 */
   setShell(k) { this.shell = TAPE_SHELL[k] !== undefined ? k : 'black'; this.faceKey = ''; }
-  _bodyFor(P) { const k = this.shell || 'black', C = TAPE_SHELL[k]; if (!C) return P.body; this._bodies = this._bodies || {}; if (this._bodies[k]) return this._bodies[k];
+  /* 진짜 투명 카세트 (형 12/20 '예전에 너가 만든 것 중에 투명이 있었어'): 예전 투명 그림에서 구워진 테이프만 뺀 것. 고를 때만 읽음 */
+  clr(toon) { if (this.shell !== 'clear' || toon === 2) return false; if (!this._clrIm) { const im = this._clrIm = new Image(); im.onload = () => { this._clrOk = 1; this.faceKey = ''; }; im.src = new URL('../../machines/tape_clear_shell.webp?v=1', import.meta.url).href; } return !!this._clrOk; }
+  clrShell(u, on) { const gl = this.gl; if (on) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.10); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); gl.uniform3fv(u.uCol, [0.62, 0.65, 0.70]); } else { gl.depthMask(true); gl.disable(gl.BLEND); } }
+  clrFace(pu, on, toon) { const gl = this.gl, c = on && this.clr(toon); if (on) gl.uniform1f(pu.uClr, c ? 1 : 0); if (c) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } else if (!on) gl.disable(gl.BLEND); }
+  _bodyFor(P) { if (this.clr()) return this._clrIm; const k = this.shell || 'black', C = TAPE_SHELL[k]; if (!C) return P.body; this._bodies = this._bodies || {}; if (this._bodies[k]) return this._bodies[k];
     if (k === 'clear') {   /* 투명 껍데기 (형 2026-12-07): 결·모서리 빛만 옅게 남기고 속이 비치게 — 나사는 그대로 */
       const t = document.createElement('canvas'); t.width = 1568; t.height = 1003; const tx = t.getContext('2d'); tx.drawImage(P.body, 0, 0); tx.globalCompositeOperation = 'source-atop'; tx.fillStyle = 'rgba(214,220,228,.62)'; tx.fillRect(0, 0, 1568, 1003);
       const c = document.createElement('canvas'); c.width = 1568; c.height = 1003; const x = c.getContext('2d'); x.globalAlpha = 0.42; x.drawImage(t, 0, 0); x.globalAlpha = 1;
@@ -448,31 +452,33 @@ export class TapeRenderer {
       if (this.img) this.img = null; else if (this.limg) { this.limg = null; this.lstyle = 'cover'; } this.faceKey = ''; try { console.warn('tape face upload failed', e && e.message); if (window.apT) window.apT('tape face taint ' + (e && e.message)); } catch (x) {} } }
   drawFace(q, aL, aR) {
     this._picsGo(); const P = this.pics; if (!P.ok) { if (!this.faceInit) { this.faceInit = 1; const c = this.fc, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#222'; x.fillRect(0, 0, c.width, c.height); this._upload(this.tex.art, c); } return; }
-    const key = [Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist, !!this.img, this.ttype || 'normal', this.lstyle === 'pic' ? 'pic:' + this.lpk : this.lstyle || 'cover', this.shell || 'black'].join('|');
+    const key = [Math.round(q * 400), (aL % (Math.PI * 2)).toFixed(2), (aR % (Math.PI * 2)).toFixed(2), this.title, this.artist, !!this.img, this.ttype || 'normal', this.lstyle === 'pic' ? 'pic:' + this.lpk : this.lstyle || 'cover', this.shell || 'black', this._clrOk || 0].join('|');
     const now = performance.now(); if (key === this.faceKey || (this.faceKey && now - (this.faceAt || 0) < 50 && this.faceKey.split('|').slice(3).join('|') === key.split('|').slice(3).join('|'))) return;
     this.faceKey = key; this.faceAt = now;
     const c = this.fc, x = c.getContext('2d'), k = c.width / 1568;
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); x.setTransform(k, 0, 0, k, 0, 0);
     const rr6 = (X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
     const r0 = 110, R = 330, A = R * R - r0 * r0, rl = Math.sqrt(r0 * r0 + A * (1 - q)), rr = Math.sqrt(r0 * r0 + A * q);
+    const CL = this.clr();
     // 1. 가운데 창 안: 감긴 테이프
     x.save(); rr6(604, 390, 355, 174, 6); x.clip();
     /* 주황 판은 기계 쪽으로 옮김 (형 2026-12-01) — 여기는 비워서 뒤가 보이게 */ /* 창 너머 데크 안쪽의 불 켜진 주황 판 (형 2026-11-29: 상세창처럼 — 감긴 테이프 양이 대비로 보이게) */
     x.drawImage(P.arcL, 308 + (rl - 277), 393, 476, 168); x.drawImage(P.arcR, 784 + (278.5 - rr), 393, 472, 168);
     { const tt = this.ttype || 'normal'; if (tt !== 'normal') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = tt === 'chrome' ? 'rgba(14,10,10,.55)' : 'rgba(6,7,9,.78)'; x.fillRect(600, 385, 365, 185); if (tt === 'metal') { const g = x.createLinearGradient(0, 400, 0, 560); g.addColorStop(0, 'rgba(150,160,175,0)'); g.addColorStop(0.45, 'rgba(150,160,175,.16)'); g.addColorStop(0.6, 'rgba(150,160,175,0)'); x.fillStyle = g; x.fillRect(600, 385, 365, 185); } x.globalCompositeOperation = 'source-over'; } } /* 종류별 테이프 색: 그림 위에만 덧칠 */
-        x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 16); x.globalAlpha = 0.45; x.fillRect(600, 401, 365, 6); x.globalAlpha = 1; x.fillRect(600, 552, 365, 18);
+        if (!CL) { x.fillStyle = '#0b0b0d'; x.fillRect(600, 385, 365, 16); x.globalAlpha = 0.45; x.fillRect(600, 401, 365, 6); x.globalAlpha = 1; x.fillRect(600, 552, 365, 18); }
     x.restore();
     // 2. 카세트 몸체 (창·허브 자리가 뚫린 그림)
     if (this.shell === 'clear') { /* 투명 껍데기 속: 어두운 안쪽 + 감긴 테이프 뭉치 둘(양만큼) + 아래 테이프 길·롤러 — 창 자리는 이미 그린 테이프를 지키려고 피함 */
-      x.save(); rr6(10, 10, 1548, 983, 44); x.clip(); x.beginPath(); x.rect(0, 0, 1568, 1003); x.rect(604, 390, 355, 174); x.clip('evenodd'); x.fillStyle = '#17181b'; x.fillRect(0, 0, 1568, 1003);
-      for (const [cx, rad] of [[455, rl], [1103.5, rr]]) { const g = x.createRadialGradient(cx, 476, r0 * 0.9, cx, 476, rad); g.addColorStop(0, '#4f3829'); g.addColorStop(0.85, '#6a4a34'); g.addColorStop(1, '#3e2b1f'); x.fillStyle = g; x.beginPath(); x.arc(cx, 476, rad, 0, Math.PI * 2); x.fill(); x.strokeStyle = 'rgba(255,230,200,.07)'; x.lineWidth = 2; for (let rr2 = r0 + 14; rr2 < rad; rr2 += 22) { x.beginPath(); x.arc(cx, 476, rr2, 0, Math.PI * 2); x.stroke(); } }
+      x.save(); rr6(10, 10, 1548, 983, 44); x.clip(); x.beginPath(); x.rect(0, 0, 1568, 1003); x.rect(604, 390, 355, 174); x.clip('evenodd'); x.fillStyle = CL ? 'rgba(226,231,238,.10)' : '#17181b'; x.fillRect(0, 0, 1568, 1003);
+      for (const [cx, rad] of [[455, rl], [1103.5, rr]]) { const g = x.createRadialGradient(cx, 476, r0 * 0.9, cx, 476, rad); g.addColorStop(0, CL ? '#2b1f19' : '#4f3829'); g.addColorStop(0.85, CL ? '#3a2a21' : '#6a4a34'); g.addColorStop(1, CL ? '#241913' : '#3e2b1f'); x.fillStyle = g; x.beginPath(); x.arc(cx, 476, rad, 0, Math.PI * 2); x.fill(); x.strokeStyle = 'rgba(255,230,200,.07)'; x.lineWidth = 2; for (let rr2 = r0 + 14; rr2 < rad; rr2 += 22) { x.beginPath(); x.arc(cx, 476, rr2, 0, Math.PI * 2); x.stroke(); } }
       x.strokeStyle = '#3a2a20'; x.lineWidth = 7; x.beginPath(); x.moveTo(455 - rl * 0.6, 476 + rl * 0.8); x.lineTo(300, 905); x.lineTo(1268, 905); x.lineTo(1103.5 + rr * 0.6, 476 + rr * 0.8); x.stroke();
-      x.fillStyle = '#d9dadc'; for (const px of [300, 1268]) { x.beginPath(); x.arc(px, 905, 22, 0, Math.PI * 2); x.fill(); } x.fillStyle = '#c9b48a'; x.fillRect(740, 880, 88, 22); x.globalCompositeOperation = 'destination-in'; x.drawImage(P.body, 0, 0); x.globalCompositeOperation = 'source-over'; /* 몸체 모양 밖은 비움 */ x.restore(); }
+      if (!CL) { x.fillStyle = '#d9dadc'; for (const px of [300, 1268]) { x.beginPath(); x.arc(px, 905, 22, 0, Math.PI * 2); x.fill(); } x.fillStyle = '#c9b48a'; x.fillRect(740, 880, 88, 22); } if (!CL) x.globalCompositeOperation = 'destination-in'; if (!CL) x.drawImage(P.body, 0, 0); x.globalCompositeOperation = 'source-over'; /* 몸체 모양 밖은 비움 */ x.restore(); }
     x.drawImage(this._bodyFor(P), 0, 0, 1568, 1003);
-    x.lineWidth = 6; x.strokeStyle = '#0b0b0d'; rr6(602.5, 389.5, 356, 175, 7); x.stroke();
-    x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.32)'; rr6(606, 393, 349, 168, 5); x.stroke();
+    if (!CL) { x.lineWidth = 6; x.strokeStyle = '#0b0b0d'; rr6(602.5, 389.5, 356, 175, 7); x.stroke();
+    x.lineWidth = 1.6; x.strokeStyle = 'rgba(255,255,255,.32)'; rr6(606, 393, 349, 168, 5); x.stroke(); }
     // 3. 허브: 그 자리만 오려서 돌림
     for (const [cx, a] of [[455, aL], [1103.5, aR]]) {
+      if (CL) { x.save(); x.beginPath(); x.arc(cx, 476, 92, 0, Math.PI * 2); x.clip(); x.clearRect(cx - 93, 383, 186, 186); x.translate(cx, 476); x.rotate(a); x.translate(-cx, -476); x.drawImage(this._clrIm, 0, 0, 1568, 1003); x.restore(); continue; }
       x.save(); x.beginPath(); x.arc(cx, 476, 92, 0, Math.PI * 2); x.clip(); x.fillStyle = '#0f0e11'; x.fill();
       x.translate(cx, 476); x.rotate(a); x.fillStyle = '#0b0b0d'; x.beginPath(); x.arc(0, 0, 58, 0, Math.PI * 2); x.fill(); x.translate(-cx, -476);
       x.drawImage(P.hub, 0, 0, 1568, 1003); x.restore();
@@ -595,14 +601,14 @@ export class TapeRenderer {
         const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm);
         gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, this.tex.art); gl.uniform1i(pu.uKind, 1); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepFace ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]); 
         gl.uniform4f(pu.uRect, T.CAS[0], T.CAS[1], T.CAS[2], T.CAS[3]); gl.uniform1f(pu.uGlow, T.WIN[3]);
-        { const fm = CLR ? m.faceTop : m.face; gl.bindVertexArray(fm.vao); gl.drawArrays(gl.TRIANGLES, 0, fm.count); }   /* 투명: 라벨 윗띠만 */
+        { const fm = CLR ? m.faceTop : m.face; this.clrFace(pu, 1, st.toon); gl.bindVertexArray(fm.vao); gl.drawArrays(gl.TRIANGLES, 0, fm.count); this.clrFace(pu, 0); }   /* 투명: 라벨 윗띠만 */
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); continue;
       }
       const [mesh, M, col, ro, me, mode, emis, e2] = it;
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis);
       gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
       gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0);
-      gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      const cs = mesh === m.shell && this.clr(st.toon); if (cs) this.clrShell(u, 1); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); if (cs) this.clrShell(u, 0);
     }
     gl.uniform1f(u.uChrome, 0); if (this.dayR.on) { gl.useProgram(base.std.p); common(base.std.u); this.dayR.draw(base, base.std.u, off); u = base.std.u; gl.useProgram(base.std.p); } base._ampGlass(st, common); if (CO) CO._caseClear(cst, common); gl.useProgram(base.std.p); common(u);
     if (GLS && st.toon !== 2) { /* 투명 아크릴 통·앞판·뒤판·칸막이: LP 투명과 같은 유리 (정면은 맑고 모서리만 빛남), 깊이는 안 씀 */
