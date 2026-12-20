@@ -2,7 +2,7 @@
 // 화면 속 영상은 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음 (tv/overlay.js). 여기선 몸통과 꺼진/켜지는 브라운관만 그림.
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js?v=wn2';
+import * as G from '../vinyl/gl-util.js?v=wn4';
 import { VintageRoom } from './vintageroom.js?v=73';
 import { RetroRoom } from './retroroom.js?v=55';
 import { TvPhoto } from './tvphoto.js?v=25';
@@ -213,7 +213,7 @@ export class TvRenderer {
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), T = TV, FY = this.FY;
     if (this._rings) { this._upload(this.tex.ch, this._rings[0]); this._upload(this.tex.vol, this._rings[1]); this._upload(this.tex.bl, this._blLabel); this._rings = null; }
-    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.__ss || window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.13 + (TV.BOTTOM + 0.12 - 0.13) * (st.vint || 0)] /* 형 12/16 'TV 1·2 가구 위치 통일, TV만 교체': 무드 방에선 기준점 = 수납장 윗면 + 12cm (수납장 높이가 TV마다 달라서 윗면 기준) */, el: Math.min(st.el, 1.5) }); /* TV: 각도 버튼 그대로 (형 2026-11-30) */ this.cam = cam;
     const silver = [0.62, 0.62, 0.64], F = TV_FIN[st.finish] || TV_FIN.red, off = [0, 0, 0], amb = [0.35, 0.9], blk = [0.025, 0.025, 0.027], chrome = [0.92, 0.92, 0.94]; const dialC = [0.42, 0.37, 0.28], dialE = [0.25, 0.12];   /* 형 12/14 '채널 부분 허연 거 그림자·입체': 검은 판이 방 주변광(0.9)에 떠서 허옇고 납작 → 크림색 판 + 주변광 줄여 해·그늘이 보이게 */
     const DW = this.DW, dialM = (p, a) => G.chain(G.T(p[0], FY + DW - 0.0025, p[1]), FACE, G.Rz(a)), nch = st.nch || 10;

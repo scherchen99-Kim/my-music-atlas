@@ -3,7 +3,7 @@
 // in the same room as the turntable. Shares the turntable renderer's WebGL context, shadow map and camera.
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js?v=wn2';
+import * as G from '../vinyl/gl-util.js?v=wn4';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=7b'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn2'; import { PopRoom } from './poproom.js?v=55'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 
@@ -113,7 +113,7 @@ vec3 auCD(vec3 N, vec3 V, float r, vec3 T, float px) {
   float ed = 1.0 - smoothstep(0.0, 0.00035 + px, min(abs(r - 0.0365), abs(r - 0.0938))); w *= ri * (1.0 - 0.35 * ed);
   w = 0.17 + 0.92 * w; g = vec3(0.58, 0.262, 0.040); return auTone(w, g) * (0.62 + 0.38 * sh); }   /* CD는 작고 기울어 보여 짙은 쪽이 주황으로 몰림 → 조금 밝고 노란 금 */
 void mainK() {
-  vec3 N = normalize(vN), V = normalize(uEye - vP), c;
+  vec3 N = normalize(vN), V = normalize(uEye - vP), c, rgE = vec3(0.0); float kE = 1.0, auW = fwidth(length(vO.xy)) * 0.8;
   vec2 auA = dFdx(vO.xy), auB = dFdy(vO.xy); vec3 auPx = dFdx(vP), auPy = dFdy(vP); float auD = auA.x * auB.y - auA.y * auB.x;
   if (uKind == 4) {                                   // LED 둘레 번짐: 가운데서 가우시안으로 퍼짐 (더하기)
     float r = length(vO.xy - vec2(0.011, 0.0)); float g = exp(-r * r / (2.0 * 0.0022 * 0.0022)); if (g < 0.003) discard; o = vec4(uInk.rgb * g * uInk.a, 1.0); return;
@@ -128,19 +128,19 @@ void mainK() {
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uInk.rgb, a * uInk.a); return; /* 정면 유리 띠 (x, z) */
   }
   if (uKind == 0) {                                   // the disc, label side up
-    float r = length(vO.xy);
+    float r = length(vO.xy), pw = max(auW, 1e-6), kP = smoothstep(0.0365 - pw, 0.0365 + pw, r) * (1.0 - smoothstep(0.0938 - pw, 0.0938 + pw, r));   /* 인쇄면이 덮은 비율: 경계 한두 점을 섞어 계단을 없앰 (형 12/21 윈도우 '모서리깨짐') */
     if (r < 0.0269) { c = shade(vP, N, vec3(0.025), 0.10, 0.0, 1.0); }            // clear hub
     else if (uPr == 3 && uMonoA.a < 0.5) {
       vec2 ro = normalize(vO.xy), to = vec2(-ro.y, ro.x); vec3 T = abs(auD) > 1e-12 ? normalize(((to.x * auB.y - to.y * auB.x) / auD) * auPx + ((auA.x * to.y - auA.y * to.x) / auD) * auPy) : vec3(1.0, 0.0, 0.0);
       vec3 mt = vec3(0.92, 0.50, 0.12); c = auCD(N, V, r, T, length(auA) + length(auB));
       if (uDark > 0.001) c = c * (1.0 - 0.72 * uDark) + ampLight(vP, N, V, mt * 0.5, mt * 0.25, 0.40) + lampLight(vP, N, V, mt * 0.5, mt * 0.25, 0.40);
     }
-    else if (r < 0.0365 || r > 0.0938) {                                           // mirror rings catch a rainbow
+    else { if (kP < 0.999) {                                           // mirror rings catch a rainbow
       float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16);
       vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
       c = shade(vP, N, uMonoA.a > 0.5 ? pow(uMonoB, vec3(2.2)) * 0.85 : uPr == 3 ? mix(vec3(0.95, 0.70, 0.32), rb, 0.12) : mix(vec3(0.78), rb, 0.45), 0.16, 1.0, 1.0);   /* 골드 CD는 반사면도 금색 */
       if (uTl > 0.5 && uDark < 0.5) c = (uMonoA.a > 0.5 ? pow(uMonoB, vec3(2.2)) * 0.85 : mix(vec3(0.62), rb, 0.20)) * (0.07 + 0.22 * max(dot(N, L1), 0.0) * (0.4 + 0.6 * shadow(vP, N)));
-    } else {                                                                       // printed artwork under varnish
+    rgE = tone(c); } if (kP > 0.001) { kE = kP;                                    // printed artwork under varnish
       vec4 lab4 = vec4(0.0); float wsum = 0.0, jt = hash(gl_FragCoord.xy); for (int k = 0; k < 24; k++) { float tk = (float(k) + jt) / 24.0 - 0.5, wk = exp(-tk * tk / 0.045), a = uSmear * tk, /* 가우시안 무게 (형 2026-11-29): 번짐 양끝이 부드럽게 사라짐 */ ca = cos(a), sa = sin(a); vec2 q = vec2(ca * vO.x - sa * vO.y, sa * vO.x + ca * vO.y); lab4 += texture(uTex, q / 0.192 + 0.5) * wk; wsum += wk; } lab4 /= wsum; vec3 lab = lab4.rgb; if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114))); /* 24번 + 칸마다 어긋나게: 겹쳐 찍힌 글자 자국 없이 */
       if (uPr > 0) {   /* 은색·골드 = 반사면 위에 글자만, 흰색 = 무광 흰 인쇄 위에 글자 (형 2026-12-06) */
         float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16); vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
@@ -160,16 +160,16 @@ void mainK() {
       gCoat = 0.45; gAmb = 0.35;
       o = vec4(lab * mix(0.45, 1.0, shadow(vP, N)), 1.0);
       if (uDark > 0.001) { gCoat = 0.0; gAmb = 0.9; gPic = 1.0; o.rgb = mix(o.rgb, tone(shade(vP, N, pow(lab, vec3(2.2)), 0.6, 0.0, 1.0)), clamp(uDark / 0.9, 0.0, 1.0)); }   /* 무드: LP 라벨처럼 스탠드·진공관 빛을 받음 (형 12/12) */
-      return; /* 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게 (형 2026-11-29) */
+      o.rgb = mix(rgE, o.rgb, kE); return; /* 앨범 그림 원본 색 그대로, 그림자 자리만 어둡게 (형 2026-11-29) */
     }
-    }
+    } }
   } else {                                            // front display behind dark glass
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
     vec3 e = texture(uTex, uv, -1.0).rgb; /* 한 단계 선명한 글자 (형 2026-11-29) */
     gCoat = 0.25; /* 앞 유리 반사 줄임: 글자 위 뿌연 막 없앰 */
     c = shade(vP, N, vec3(0.003), 0.08, 0.0, 1.0) + e * uGlow;
   }
-  o = vec4(tone(c), 1.0);
+  o = vec4(mix(rgE, tone(c), kE), 1.0);
 }
 void main() { preL(vP, normalize(vN)); mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
   if (uToon > 1.5) {
@@ -476,7 +476,7 @@ export class CdRenderer {
   draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const CX = [-0.302, -0.130];   /* 무드: 케이스는 스탠드 앞쪽 */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), [dx, dy] = CD.D;
-    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+    const dpr = window.__apLite ? 1 : Math.min(2, window.__ss || window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.015] }); /* CD 몸체 가운데(0)를 화면 가운데로 — 턴테이블 기준 0.042 치우침 없앰 (형 2026-11-29) */
     const DS = CD.DS, SDM = G.chain(G.T(dx, dy, 0), SCm(DS, DS, 1), G.T(-dx, -dy, 0));   /* 판 가운데 기준 가로세로만 85% (홈·허브·픽업) */

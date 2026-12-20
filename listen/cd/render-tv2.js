@@ -105,7 +105,7 @@ export class Tv2Renderer {
   // st: finish, ch, nch, vol, on, play, press, toon, camera fields
   draw(st) {
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), FY = this.FY, cd = this.cd1;
-    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.__ss || window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.21 + (this.vR.TP + 0.12 - 0.21) * (st.vint || 0)] /* 형 12/16 'TV 1·2 가구 위치 통일, TV만 교체': 무드 방에선 기준점 = 수납장 윗면 + 12cm (수납장 높이가 TV마다 달라서 윗면 기준) */, el: Math.min(st.el, 1.5) }); this.cam = cam;
     const off = [0, 0, 0], toon = +(st.toon || 0), fin = st.finish;
     const PANEL = fin === 'black' ? [0.03, 0.03, 0.032] : fin === 'steel' ? [0.60, 0.61, 0.63] : [0.86, 0.86, 0.84];   // 앞판: 흰색(기본) · 검정 · 스틸

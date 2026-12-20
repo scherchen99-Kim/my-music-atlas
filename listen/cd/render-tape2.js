@@ -212,7 +212,7 @@ export class Tape2Renderer {
     gl.depthMask(true); gl.disable(gl.BLEND); }
   draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, t1 = this.t1, FY = this.FY;
-    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.__ss || window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.005] });
     const off = [0, 0, 0], lit = st.power === false ? 0 : 1, toon = +(st.toon || 0), black = st.finish === 'grey';
     const gold = st.finish === 'cream' || st.finish === 'walnut'; /* 월넛 칸 = 와인 골드 (형 2026-12-02: 월넛·실버 뺌) */ /* 크림 자리 = 샴페인 골드 앞판 (형 2026-12-02: 첫 번째와 똑같아 보임) */ const ALU = black ? [0.03, 0.03, 0.032] : gold ? [0.78, 0.60, 0.48] /* 붉은빛 도는 와인 골드 (형 2026-12-02) */ : [0.68, 0.68, 0.69], PNL = [ALU, 0.45, black ? 0.3 : 0.35, 6, ALU.map((v) => v * 0.05)], KN = black ? [0.10, 0.10, 0.11] : gold ? [0.82, 0.64, 0.52] : [0.78, 0.78, 0.80], DARK = [0.012, 0.012, 0.013];

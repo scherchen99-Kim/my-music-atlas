@@ -90,7 +90,7 @@ export class Cd4Renderer {
   lidQuad() { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => facePt(x * T.OPEN * 0.7, y * T.OPEN * 0.7)); }
   draw(st) { this.base.mirror(this, st, this.m.floor);
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, FM = FACE4;
-    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.__ss || window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.010] });
     const off = [0, 0, 0], lit = st.lit == null ? 1 : st.lit, WH = st.finish === 'white', BK = WH ? [0.80, 0.80, 0.79] : [0.0052, 0.0052, 0.0056], SH = [BK, 0.95, 0, 0, off, [0, 0.6]];   /* 무광 검정 · 무광 흰색 (형 12/20) */
     const up = st.discUp || 0, spin = G.chain(FM, G.T(0, 0, T.DISC_Z + up), G.Rz(-(st.spin || 0)), S3(T.DISC_S)), puck = G.chain(FM, G.T(0, 0, T.DISC_Z + up * 1.35));

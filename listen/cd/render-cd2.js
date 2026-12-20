@@ -186,7 +186,7 @@ export class Cd2Renderer {
   get VU() { return true; }   /* 바늘 미터가 있어 소리 크기가 바뀌면 다시 그림 */
   draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, FY = this.FY, TP = T.TOP;
-    const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+    const dpr = window.__apLite ? 1 : Math.min(2, window.__ss || window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.02] });
     const F = st.fin || {}, off = [0, 0, 0], lit = st.lit == null ? 1 : st.lit, DARK = [0.012, 0.012, 0.013];
     const F2 = FIN2[st.finish] || FIN2.steel, ALU = F2.col, KN = F2.knob, PNL = [ALU, F2.rough, F2.metal, F2.mode, ALU.map((v) => v * F2.glow)];   // 앞판 색: 실버·검정·흰색 (형 2026-12-01)
