@@ -4,7 +4,7 @@
 // 카세트 그림·릴은 TAPE 1 것을, 글자 인쇄는 CD 1 셰이더를 같이 씀 (TAPE 2·CD 3와 같은 방식).
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { TAPE } from './render-tape.js?v=an61mstuxn1n1';
+import { TAPE } from './render-tape.js?v=an61mstuxn1n2';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'stop') { const q = h * 0.86; x.rect(cx - q / 2, cy - q / 2, q, q); }

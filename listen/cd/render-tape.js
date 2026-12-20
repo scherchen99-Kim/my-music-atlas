@@ -407,7 +407,7 @@ export class TapeRenderer {
   /* 껍데기 색 (형 2026-12-07 튜닝): 실사 검정 카세트 그림에 색을 '밝게 얹기(screen)'로 입힘 — 결·그림자는 그대로, 나사는 원래 은색 */
   setShell(k) { this.shell = TAPE_SHELL[k] !== undefined ? k : 'black'; this.faceKey = ''; }
   /* 진짜 투명 카세트 (형 12/20 '예전에 너가 만든 것 중에 투명이 있었어'): 예전 투명 그림에서 구워진 테이프만 뺀 것. 고를 때만 읽음 */
-  clr(toon) { if (this.shell !== 'clear' || toon === 2) return false; if (!this._clrIm) { const im = this._clrIm = new Image(); im.onload = () => { this._clrOk = 1; this.faceKey = ''; }; im.src = new URL('../../machines/tape_clear_shell.webp?v=1', import.meta.url).href; } return !!this._clrOk; }
+  clr(toon) { if (this.shell !== 'clear' || toon === 2) return false; if (!this._clrIm) { const im = this._clrIm = new Image(); im.onload = () => { this._clrOk = 1; this.faceKey = ''; }; im.src = new URL('./tape_clear_shell.webp?v=2', import.meta.url).href; } return !!this._clrOk; }
   clrShell(u, on) { const gl = this.gl; if (on) { gl.enable(gl.BLEND); gl.blendColor(0, 0, 0, 0.10); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA); gl.depthMask(false); gl.uniform3fv(u.uCol, [0.62, 0.65, 0.70]); } else { gl.depthMask(true); gl.disable(gl.BLEND); } }
   clrFace(pu, on, toon) { const gl = this.gl, c = on && this.clr(toon); if (on) gl.uniform1f(pu.uClr, c ? 1 : 0); if (c) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); } else if (!on) gl.disable(gl.BLEND); }
   _bodyFor(P) { if (this.clr()) return this._clrIm; const k = this.shell || 'black', C = TAPE_SHELL[k]; if (!C) return P.body; this._bodies = this._bodies || {}; if (this._bodies[k]) return this._bodies[k];
