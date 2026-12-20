@@ -4,20 +4,20 @@
 import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=58'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=sm49'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, DJF, CPF, SLIM } from './vinyl/render.js?v=vl47'; import { dispText } from './cd/dots.js?v=2';
+import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=wn1'; import { slowGL, warm } from './vinyl/gl-util.js?v=wn1'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
-import { TapeRenderer, TAPE, TAPE_FIN } from './cd/render-tape.js?v=an133tl';
+import { TapeRenderer, TAPE, TAPE_FIN, TAPE_FS } from './cd/render-tape.js?v=wn1';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs30Lb';
 import { Cd3Renderer, CD3 } from './cd/render-cd3.js?v=p56L';
 import { Cd4Renderer, CD4, facePt } from './cd/render-cd4.js?v=b4'; import { Tape2Renderer, TAPE2 } from './cd/render-tape2.js?v=k82tl';
 import { Tape3Renderer, TAPE3 } from './cd/render-tape3.js?v=sq3';
-import { CdRenderer, CD } from './cd/render-cd.js?v=cs126';
+import { CdRenderer, CD, CD_FS } from './cd/render-cd.js?v=wn1';
 import { POPS } from './cd/poproom.js?v=55';
 import { INK_KEYS, drawInk } from './cd/cd-ink.js?v=7b';
-import { RadioRenderer, RADIO, radioFx } from './cd/render-radio.js?v=pw78kbghijqrstuvstLstuxz6x4ncn1d1';
+import { RadioRenderer, RADIO, radioFx, RADIO_FS } from './cd/render-radio.js?v=wn1';
 import { Tuner, STATIONS, AP_F } from './radio/tuner.js?v=wh8';
-import { DabRenderer, DAB } from './cd/render-digital.js?v=d104skbghijqrstuv1Lstuxz6x4nn6n1d1';
-import { TvRenderer, TV } from './cd/render-tv.js?v=t278pcdefr1waLstuxnopsz6p5n1';
+import { DabRenderer, DAB, DAB_FS } from './cd/render-digital.js?v=wn1';
+import { TvRenderer, TV, TV_FS } from './cd/render-tv.js?v=wn1';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v99pcdefrwaLstuvwyap5';
 import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
@@ -649,6 +649,13 @@ const post = (u, b) => (apT('post> ' + u), fetch((u.startsWith('/rl/') ? RL + u.
 
 const canvas = $('c');
 let renderer;
+/* 윈도우: 3D 계산식 번역이 오래 걸려 화면이 까맣게 멈춤 → 뒤에서 번역하는 동안 안내를 보여 주고 기다림 (형 12/20) */
+{ let g = null; try { g = glOf(canvas); } catch (e) {} if (g && slowGL(g)) { const S = shOf(), V = S.std[0], all = { cd: CD_FS, tape: TAPE_FS, radio: RADIO_FS, dab: DAB_FS, tv: TV_FS }, dk = new URLSearchParams(location.search).get('deck') || 'lp', need = all[dk] ? [[V, all[dk]]] : [S.rec];
+  const T = { en: ['Setting up 3D', 'The first time can take a little while.'], ko: ['3D 화면을 준비하고 있습니다', '처음에는 시간이 조금 걸릴 수 있습니다.'], ja: ['3D画面を準備しています', '初回は少し時間がかかることがあります。'], zh: ['正在准备 3D 画面', '首次可能需要一些时间。'], es: ['Preparando el 3D', 'La primera vez puede tardar un poco.'], ar: ['جارٍ تجهيز العرض ثلاثي الأبعاد', 'قد يستغرق ذلك بعض الوقت في المرة الأولى.'] };
+  let lg = 'en'; try { lg = localStorage.getItem('apLang') || (navigator.language || 'en').slice(0, 2); } catch (e) {} const t = T[lg] || T.en, w = document.createElement('div'); w.id = 'apwarm'; w.style.cssText = 'position:fixed;inset:0;z-index:2147483001;display:grid;place-items:center;background:#000;color:#fff;text-align:center;pointer-events:none';
+  w.innerHTML = '<div style="opacity:0;transition:opacity .3s"><span class="ldg" role="status"><i></i>' + t[0] + '</span><p style="margin:12px 0 0;font-size:13px;opacity:.6">' + t[1] + '</p></div>'; document.body.appendChild(w); const sh = setTimeout(() => { w.firstChild.style.opacity = '1'; }, 500);
+  await warm(g, [S.std, ...need, ...S.etc]); clearTimeout(sh);
+  if (!document.getElementById('apveil')) { const v = document.createElement('div'); v.id = 'apveil'; v.style.cssText = 'position:fixed;inset:0;z-index:2147483000;pointer-events:none;transition:opacity .35s;background:#000'; document.body.appendChild(v); setTimeout(() => v.remove(), 6000); } setTimeout(() => w.remove(), 60); } }
 try { renderer = new Renderer(canvas); } catch (e) { if (!document.getElementById('apglmsg')) { $('err').style.display = 'grid'; $('err').textContent = 'This browser does not support 3D (WebGL2).'; } throw e; }   /* 형 12/16 안내 두 줄 겹침: 위 안내(켜는 법)가 떠 있으면 옛 한 줄은 안 띄움 */
 // 기계 고르기 (형 2026-11-29): LP 턴테이블 / CD 플레이어(위에서 넣는 탑로더, 판에 앨범 표지 인쇄) — 메인 칸(mini)은 늘 턴테이블
 let cd = null; try { cd = new CdRenderer(renderer); } catch (e) { console.error(e); }
@@ -2462,7 +2469,7 @@ function ampMood(on) { const t = performance.now(), dt = ampDT ? Math.min(0.1, (
 let lampOn = (() => { try { return localStorage.getItem('apLamp') !== '0'; } catch (e) { return true; } })(), lampV = lampOn ? 1 : 0;   /* 형 12/12 '스탠드 위 버튼으로 켜고 끄기' */
 let lampG = 0;
 /* 스탠드 모양 (형 12/12 '선택할 수 있게 4종 + 우리 로고'): 이름 · 단추 그림 */
-const LAMPT = { /* 형 12/13 '갓조명을 맨 앞으로' */ desk: ['Desk lamp', '<path d="M5 20.5h7M8.500 20.500V11q0-5 4-6.500"/><path d="M11.500 5.500l3-2 5.500 7-8 3.500z"/>'], arch: ['Architect lamp', '<path d="M3.500 21h7M7 21l3-8.500 6-3.500"/><path d="M14.500 9l4-4.500 3 4-4.500 2.500z"/><circle cx="10" cy="12.500" r="1.200"/>'], dome: ['Dome lamp', '<path d="M4 11.500a8 7.500 0 0 1 16 0z"/><path d="M12 4V2.500M12 11.500V20M7.500 20.500h9"/>'] /* 형 12/19 '하나 더 넣는 방향으로, 공간 하나 더 있던데' */, wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8 20h8"/>'], globe: ['Glass globe', '<circle cx="12" cy="9" r="6"/><path d="M9.500 15L8 21h8l-1.500-6"/>'], shade: ['Piano shade', '<path d="M9.500 3h5L19 14q-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0z"/><path d="M12 3v6M10.500 3L8.500 9M13.500 3l2 6M12 15.500V21M8.500 21h7"/>'], clef: ['Treble clef', '<path d="M11 14.500q2.500.5 2.500-1.500 0-2-2.500-2-3.500 0-3.500 3t4 3q5 0 5-3.500 0-2-3-5.500-3-3.500-1-5 2-1 1.500 2-1 3-1 5V20.500"/><path d="M9 21h7"/>'], logo: ['Analog Play neon', '<circle cx="7" cy="11" r="4.500"/><path d="M6 9.300l2.800 1.700L6 12.700z"/><path d="M14 8.500h7.500M14 13.500h5.500M4 20h16M8 16v4M17 14v6"/>'] /* 형 12/17 로고 다음 */ };
+const LAMPT = { /* 형 12/13 '갓조명을 맨 앞으로' */ desk: ['Desk lamp', '<path d="M5 20.5h7M8.500 20.500V11q0-5 4-6.500"/><path d="M11.500 5.500l3-2 5.500 7-8 3.500z"/>'], arch: ['Architect lamp', '<path d="M3.500 21h7M7 21l3-8.500 6-3.500"/><path d="M14.500 9l4-4.500 3 4-4.500 2.500z"/><circle cx="10" cy="12.500" r="1.200"/>'], dome: ['Dome lamp', '<path d="M4 11.500a8 7.500 0 0 1 16 0z"/><path d="M12 4V2.500M12 11.500V20M7.500 20.500h9"/>'] /* 형 12/19 '하나 더 넣는 방향으로, 공간 하나 더 있던데' */, wood: ['Wood lamp', '<path d="M8 3h8v11H8z"/><path d="M12 14v5M8 20h8"/>'], globe: ['Glass globe', '<circle cx="12" cy="9" r="6"/><path d="M9.500 15L8 21h8l-1.500-6"/>'], shade: ['Piano shade', '<path d="M9.500 3h5L19 14q-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0-1.750 2-3.500 0z"/><path d="M12 3v6M10.500 3L8.500 9M13.500 3l2 6M12 15.500V21M8.500 21h7"/>'], clef: ['Treble clef', '<path d="M11 14.500q2.500.5 2.500-1.500 0-2-2.500-2-3.500 0-3.500 3t4 3q5 0 5-3.500 0-2-3-5.500-3-3.500-1-5 2-1 1.500 2-1 3-1 5V20.500"/><path d="M9 21h7"/>'], logo: ['Analog Play neon', '<circle cx="7" cy="11" r="4.500"/><path d="M6 9.300l2.800 1.700L6 12.700z"/><path d="M14 8.500h7.500M14 13.500h5.500M4 20h16M8 16v4M17 14v6"/>'], jazz: ['Jazz figure', '<path d="M3 10.500h9l5-3v9l-5-3H3z"/><path d="M6 10.500V8.500M8.500 10.500V8.500M11 10.500V8.500"/><path d="M5 13.500q2 3 5 0"/>'] /* 형 12/17 로고 다음 */ };
 let lampT = (() => { try { const v = localStorage.getItem('apLampT'); return v === 'halo' ? 'logo' :  LAMPT[v] ? v : 'wood'; } catch (e) { return 'wood'; } })();
 /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸는 것도 튜닝에 — 기본은 주황, 흰색, 스마트 조명 = 아이폰 메인 색'): 메인 색과 같은 이름·순서, 빛이 없는 검정만 뺌
    l 주변에 비치는 빛 · b 전구 · s 갓 천 · e 갓이 빛나는 색 */

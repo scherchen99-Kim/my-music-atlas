@@ -4,9 +4,9 @@
 // 화면 아래 = 둥근 버튼 셋(⏻ 전원 · ◀ 이전 · ▶ 다음) · 오른쪽 아래 = 큰 볼륨 노브(좌우로 끌기·마우스 스크롤).
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js';
+import * as G from '../vinyl/gl-util.js?v=wn1';
 import { DayRoom } from './dayroom.js?v=47';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dz2';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn1';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const DAB = {
@@ -79,7 +79,7 @@ const Rx = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[5] 
 const FACE = Rx(Math.PI / 2);
 function frontQuad(x0, z0, x1, z1, y) { const n = [0, -1, 0], A = [x0, y, z0], B = [x1, y, z0], C = [x1, y, z1], D = [x0, y, z1]; return new Float32Array([...A, ...n, ...B, ...n, ...C, ...n, ...A, ...n, ...C, ...n, ...D, ...n]); }
 
-const DAB_FS = COMMON + `
+export const DAB_FS = PRE + `
 in vec3 vP, vN, vO; out vec4 o;
 uniform mat4 uM; uniform sampler2D uTex; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform vec3 uBody, uCloth;
 void mainK() {
@@ -104,7 +104,7 @@ void mainK() {
   if (uKind == 6) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }
   o = vec4(1.0, 0.0, 1.0, 1.0);
 }
-void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+void main() { preL(vP, normalize(vN)); mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
   if (uToon > 1.5) {
     if (uKind == 6 || uKind == 7) o.rgb = vec3(0.92);
     else if (uKind == 11) o.rgb = mix(vec3(0.168), vec3(0.92), smoothstep(0.55, 0.8, dot(o.rgb, vec3(0.299, 0.587, 0.114)))); /* 화면: 글자만 흰색 (형 2026-12-01) */

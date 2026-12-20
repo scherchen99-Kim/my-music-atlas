@@ -4,9 +4,9 @@
 // 아래 = 왼쪽 VOLUME 노브 · 가운데 동조 표시등(초록 매직 아이) · 오른쪽 TUNING 노브. 노브 바깥선 = 스피커·눈금창 바깥선 (딱 맞춤).
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems, softSlot } from './mono.js?v=6';
-import * as G from '../vinyl/gl-util.js';
+import * as G from '../vinyl/gl-util.js?v=wn1';
 import { DayRoom } from './dayroom.js?v=47';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dz2';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn1';
 import { STATIONS, BAND, AP_F } from '../radio/tuner.js?v=wh8';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
@@ -60,7 +60,7 @@ function toBack(d, x, y, z) { const o = new Float32Array(d.length); for (let i =
 // 앞판에 뚫린 네모 구멍의 안쪽 벽 (깊이 dep)
 function well(r, y, dep, t = 0.0008) { const [x0, z0, x1, z1] = r; y += 0.0004; /* 구멍 안쪽에만, 앞판 앞면과 겹치지 않게 (형 2026-11-30: 겹친 면이 깜빡임) */ return G.merge(G.box(x0, y, z0, x0 + t, y + dep, z1), G.box(x1 - t, y, z0, x1, y + dep, z1), G.box(x0, y, z0, x1, y + dep, z0 + t), G.box(x0, y, z1 - t, x1, y + dep, z1)); }
 
-const RADIO_FS = COMMON + `
+export const RADIO_FS = PRE + `
 in vec3 vP, vN, vO; out vec4 o;
 uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow, uSig; uniform vec3 uBody, uCloth;
 float perim(vec2 q, vec2 h, float r) {
@@ -112,7 +112,7 @@ void mainK() {
   if (uKind == 6) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }
   o = vec4(1.0, 0.0, 1.0, 1.0);
 }
-void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+void main() { preL(vP, normalize(vN)); mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
   if (uToon > 1.5) {
     if (uKind == 6 || uKind == 8) o.rgb = vec3(0.92);
     else if (uKind == 9) {} /* 눈금판은 위에서 직접 처리 */

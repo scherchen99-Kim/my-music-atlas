@@ -77,7 +77,16 @@ export function mesh(gl, data) {
   gl.bindVertexArray(null);
   return { vao, count: data.length / 6 };
 }
+/* 윈도우(Direct3D)는 계산식 하나 번역에 몇 초~수십 초 → 한꺼번에 뒤에서 번역시키고(warm), 처음 그릴 때 마무리 (형 12/20 '윈도우 PC 검은 창') */
+const raw = (gl, vs, fs) => { const p = gl.createProgram(); for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(p, s); } gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN'); gl.linkProgram(p); return p; };
+const later = (gl, p, vs, fs) => { let r = null; const go = () => p || (p = raw(gl, vs, fs)), f = () => r || (r = done(gl, go())); if (!p) line(gl, go); return { get p() { return f().p; }, get u() { return f().u; } }; };
+/* 나머지 기기 것은 첫 그림이 뜨고 4초 뒤부터 하나씩 (한꺼번에 시키면 첫 그림이 그 뒤로 밀려 25초쯤 멈춤). 그 전에 쓰이면 그때 바로 */
+const line = (gl, go) => { if (gl.__ln) { gl.__ln.push(go); return; } const L = gl.__ln = [go]; let cur = null, t0 = 0; const h = setInterval(() => { if (gl.isContextLost()) { clearInterval(h); return; } if (!document.documentElement.classList.contains('gl1') || document.getElementById('apveil') || document.getElementById('apwarm')) return; const n = performance.now(); if (!t0) t0 = n; if (n - t0 < 4000 || (cur && !gl.getProgramParameter(cur, 0x91B1))) return; if (!L.length) { clearInterval(h); gl.__ln = null; return; } cur = L.shift()(); }, 400); };
+export const slowGL = (gl) => { try { if (!gl.getExtension('KHR_parallel_shader_compile')) return false; if (/[?&]warm=1/.test(location.search)) return true; const e = gl.getExtension('WEBGL_debug_renderer_info'); return /Direct3D|D3D1/i.test(String(gl.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : gl.RENDERER))); } catch (e) { return false; } };
+export function warm(gl, first) { const C = gl.__pc = new Map(), go = ([v, f]) => { const p = raw(gl, v, f); C.set(v + f, p); return p; }, K = 0x91B1; let w = first.map(go);   /* 지금 볼 기기 것만 먼저. 나머지는 각 기기를 만들 때(화면이 뜬 뒤) 뒤에서 번역 — 같이 시키면 서로 늦어짐 (윈도우 시험: 45초) */
+  return new Promise((ok) => { const t = () => { w = w.filter((p) => !gl.isContextLost() && !gl.getProgramParameter(p, K)); w.length ? setTimeout(t, 40) : ok(); }; t(); }); }
 export function program(gl, vs, fs) {
+  if (gl.__pc) { const k = vs + fs, q = gl.__pc.get(k); gl.__pc.delete(k); return later(gl, q, vs, fs); }
   const p = gl.createProgram();
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
     const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
@@ -85,8 +94,10 @@ export function program(gl, vs, fs) {
     gl.attachShader(p, s);
   }
   gl.bindAttribLocation(p, 0, 'aP'); gl.bindAttribLocation(p, 1, 'aN');
-  gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  gl.linkProgram(p); return done(gl, p);
+}
+function done(gl, p) {
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error((gl.getAttachedShaders(p) || []).map((s) => gl.getShaderInfoLog(s)).join(' ') + gl.getProgramInfoLog(p));
   const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const name = gl.getActiveUniform(p, i).name.replace(/\[0\]$/, ''); u[name] = gl.getUniformLocation(p, name); }
   if (u.uLeaf || u.uGran) { const c = gl.getParameter(gl.CURRENT_PROGRAM); gl.useProgram(p); if (u.uLeaf) gl.uniform1i(u.uLeaf, 14); if (u.uGran) gl.uniform1i(u.uGran, 15); gl.useProgram(c); }   /* 잎·돌 그림 자리 고정 (형 12/19) */

@@ -3,9 +3,9 @@
 // in the same room as the turntable. Shares the turntable renderer's WebGL context, shadow map and camera.
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js';
+import * as G from '../vinyl/gl-util.js?v=wn1';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=7b'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dn1'; import { PopRoom } from './poproom.js?v=55'; import { spineTitle, trimEnd2 } from './title.js?v=1';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn1'; import { PopRoom } from './poproom.js?v=55'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -96,7 +96,7 @@ export const CD_FIN = {
   white: { col: [0.86, 0.86, 0.85], rough: 0.75, metal: 0, mode: 0, btn: [0.70, 0.70, 0.69], bmetal: 0, knob: [0.84, 0.84, 0.83] }, /* 무광 흰색 (형 2026-11-29: 은색·검정·무광 흰색) */
 };
 
-const CD_FS = COMMON + `
+export const CD_FS = PRE + `
 in vec3 vP, vN, vO; out vec4 o;
 uniform sampler2D uTex; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드 (형 2026-12-07): 인쇄 = 그 색의 명암만, 반사 테 = 그 색 */ uniform vec4 uInk; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform int uPr; /* 인쇄면 (형 2026-12-06): 0 표지 1 은색+글자 2 흰색+글자 3 골드+글자 */ uniform float uTl; /* 기울어진 판 (CD 4): 거울 테가 위 조명을 정면으로 비춰 하얗게 날아가지 않게 */ uniform float uSmear; /* 돌 때 번짐 각도 (형 2026-11-29: 버벅임 대신 모션) */
 /* 골드 CD = 황금 LP와 같은 금속 결 (형 12/20 '이 질감 CD 골드에도'): 동심원 골에 빛이 부채꼴로 퍼짐. 식은 vinyl/shaders.js 의 auTone·auFan 과 같음 */
@@ -171,7 +171,7 @@ void mainK() {
   }
   o = vec4(tone(c), 1.0);
 }
-void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+void main() { preL(vP, normalize(vN)); mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
   if (uToon > 1.5) {
     if (uKind == 2 || uKind == 5) o.rgb = vec3(0.92);
     else if (uKind == 1) o.rgb = mix(vec3(0.168), vec3(0.92), smoothstep(0.22, 0.5, dot(o.rgb, vec3(0.299, 0.587, 0.114)))); /* 표시창: 글자만 흰색 (형 2026-12-01) */

@@ -1,9 +1,9 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import { softSlot } from '../cd/mono.js?v=6'; import { drawLed, touchIcons } from '../cd/dots.js?v=2';
-import * as G from './gl-util.js';
+import * as G from './gl-util.js?v=wn1';
 const LUX = new URLSearchParams(location.search).get('lux') !== '0';   /* 형 12/19 새 낮 방: 몬스테라 그림자 + 호두나무 책상 ('LP 낮방에서 돌은 없애고, 돌은 테이프 책상 전체로'). 옛 낮 방은 ?lux=0 */
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=fig1';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=wn1';
 import { SolidAmp } from './amp-solid.js?v=7k'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=56';
 import { TAU } from './dsp.js';
@@ -179,9 +179,11 @@ const inv4 = (m) => { const a = Array.from({ length: 4 }, (_, r) => [...Array.fr
 const PH_LAMP4P = { wood: [0.700, 0.700, 0.220], desk: [1.000, 0.700, 0.220], arch: [1.100, 0.700, 0.220] /* 형 12/13 'LP 4에선 너무 작아, 키워서' */, globe: [0.900, 0.700, 0.220], shade: [0.780, 0.700, 0.220], dome: [0.860, 0.700, 0.220], clef: [0.700, 0.700, 0.220], jazz: [0.700, 0.700, 0.220], logo: [0.700, 0.660, 0.260] };   /* LP 4 세로: 판 바로 뒤에서 오른쪽 뒤로 (형 12/13 '위치가 애매하니 가로처럼 오른쪽으로') */
 const PH_LAMP4 = { wood: [0.600, 0.840, -0.010], desk: [0.600, 0.820, -0.070], arch: [0.640, 0.820, -0.070] /* 갓이 기기 쪽을 보게 돌리면서 조금 작게·앞으로: 위가 안 잘리게 */, globe: [0.740, 0.840, -0.010], shade: [0.600, 0.850, -0.010], dome: [0.660, 0.840, -0.010], clef: [0.540, 0.840, -0.010], jazz: [0.540, 0.840, -0.010], logo: [0.640, 0.880, 0.010] };   /* LP 4 가로: 앰프가 없어 비어 있는 오른쪽에 세움 (형 12/13 '가로는 ㅠㅠ 오른쪽으로 이동하는 건 어때') — 판 뒤에 서면 위가 잘리고 받침이 안 보였음 */
 const PH_LAMP = { wood: [[0.740, 0.560, 0.315], [0.760, 0.475, 0.262]], desk: [[1.150, 0.535, 0.315], [0.880, 0.450, 0.240]], arch: [[1.010, 0.535, 0.315], [0.920, 0.420, 0.300]] /* 형 12/13 '전체 사이즈 좀 줄여' ×0.88 */ /* 관절 스탠드 가로: 받침이 턴테이블 뒤로 안 숨게 조금 뒤·오른쪽 */ /* 형 12/13 '갓조명은 좀 잘려도 되니 키워줘, 스케일상 너무 작아 더 위에서 비춰야' (전: 0.94 / 0.70) */, globe: [[1.000, 0.555, 0.315], [0.940, 0.490, 0.270]], shade: [[0.840, 0.565, 0.315], [0.740, 0.475, 0.262]], dome: [[0.920, 0.560, 0.315], [0.820, 0.480, 0.265]], clef: [[0.780, 0.550, 0.310], [0.620, 0.480, 0.255]], jazz: [[0.780, 0.550, 0.310], [0.620, 0.480, 0.255]], logo: [[0.820, 0.625, 0.375], [0.840, 0.530, 0.305]] };   /* 가로의 높은음자리는 더 키우면 위가 많이 잘려 그대로 */
+export const glOf = (canvas) => canvas.getContext('webgl2', { antialias: true, alpha: false, stencil: KEEP, preserveDrawingBuffer: KEEP });
+export const shOf = () => ({ std: [STD_VS, STD_FS], rec: [REC_VS, REC_FS], etc: [[STD_VS, TXT_FS], [STD_VS, DEPTH_FS], [STD_VS, PANE_FS], [STD_VS, COVER_FS]] });
 export class Renderer {
   constructor(canvas) {
-    const gl = this.gl = canvas.getContext('webgl2', { antialias: true, alpha: false, stencil: KEEP, preserveDrawingBuffer: KEEP });   /* KEEP: 형 12/18 '무드 화면 무거운 거 고쳐줘' — 안 움직이는 건 그려 둔 걸 그대로 둠 */
+    const gl = this.gl = glOf(canvas);   /* KEEP: 형 12/18 '무드 화면 무거운 거 고쳐줘' — 안 움직이는 건 그려 둔 걸 그대로 둠 */
     if (!gl) throw new Error('WebGL2 is required');
     this.canvas = canvas;
     this.std = G.program(gl, STD_VS, STD_FS); this.txt = G.program(gl, STD_VS, TXT_FS); this.rec = G.program(gl, REC_VS, REC_FS); this.dep = G.program(gl, STD_VS, DEPTH_FS); this.pane = G.program(gl, STD_VS, PANE_FS); this.cover = G.program(gl, STD_VS, COVER_FS);

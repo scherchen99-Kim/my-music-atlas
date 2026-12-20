@@ -2,11 +2,11 @@
 // 화면 속 영상은 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음 (tv/overlay.js). 여기선 몸통과 꺼진/켜지는 브라운관만 그림.
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js';
+import * as G from '../vinyl/gl-util.js?v=wn1';
 import { VintageRoom } from './vintageroom.js?v=73';
 import { RetroRoom } from './retroroom.js?v=55';
 import { TvPhoto } from './tvphoto.js?v=25';
-import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dy64';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn1';
 
 export const TV = {
   X0: -0.225, X1: 0.20,   /* 형 2026-11-30: 왼쪽만 2.5cm 늘림 — 화면 왼쪽 검은 면에 여백 */ Y0: -0.14, Y1: -0.02, BOTTOM: 0.020, TOP: 0.320, FLOOR: -0.080,
@@ -108,7 +108,7 @@ function bulgeGlass(r, y, b, bow, nx = 40, nz = 32) { const [X0, Z0, X1, Z1] = r
   for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) for (const [a, c] of [[i, j], [i + 1, j], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i, j + 1]]) v.push(...P(a, c), ...N(a, c));
   return new Float32Array(v); }
 
-const TV_FS = COMMON + `
+export const TV_FS = PRE + `
 in vec3 vP, vN, vO; out vec4 o;
 uniform mat4 uM; uniform sampler2D uTex; uniform int uKind; uniform vec4 uRect; uniform float uGlow, uTime, uSnow, uBoot, uTest, uIcon; uniform vec3 uBody; uniform vec2 uBow;
 float rr(vec2 p, vec2 h, float r) { vec2 d = abs(p) - h + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
@@ -134,7 +134,7 @@ void mainK() {
   if (uKind == 6) { vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.y - uRect.y) / (uRect.w - uRect.y)); float a = texture(uTex, uv).a; if (a < 0.02) discard; o = vec4(uBody, a * uGlow); return; }   // 다이얼 판 숫자 (다이얼 좌표 x,y)
   o = vec4(1.0, 0.0, 1.0, 1.0);
 }
-void main() { mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
+void main() { preL(vP, normalize(vN)); mainK(); /* 선만 (형 2026-12-01): 인쇄 글자는 흰색, 화면·그림·불빛은 바탕색 — 글자는 보이게 */
   if (uToon > 1.5) {
     if (uKind == 6) o.rgb = vec3(0.92);
     else if (false) o.rgb = vec3(0.168) + (1.0 - dot(o.rgb, vec3(0.299, 0.587, 0.114))) * vec3(0.9);
