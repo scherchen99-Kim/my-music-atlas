@@ -82,8 +82,8 @@ function cond(x, s, y, maxW, size, min, lines, up) {   /* 좁고 굵은 글씨: 
   if (!rows) { z = min; x.font = '800 ' + z + 'px ' + F; rows = wrap(x, s, mw, lines, true); while (rows.some((t) => x.measureText(t).width > mw * 1.01)) rows = rows.map((t) => x.measureText(t).width > mw * 1.01 ? t.replace(/…$/, '').slice(0, -1) + '…' : t); }
   x.fillStyle = INK(1); x.textAlign = 'center'; x.textBaseline = 'middle'; const lh = z * 0.98, y0 = up ? y - (rows.length - 1) * lh : y;
   rows.forEach((t, i) => { x.save(); x.translate(C, y0 + i * lh); x.scale(SQ, 1); x.fillText(t, 0, 0); x.restore(); }); return { h: (rows.length - 1) * lh, z }; }
-function paperLabel(x) {
-  x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.fillStyle = '#b8b19b' /* 3D 조명에서 밝아지므로 한 톤 낮춰 아이보리로 보이게 */; x.fillRect(0, 0, S, S);
+function paperLabel(x, col) {
+  x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.fillStyle = col || '#b8b19b' /* 3D 조명에서 밝아지므로 한 톤 낮춰 아이보리로 보이게 */; x.fillRect(0, 0, S, S);
   const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };
   ring(S * 0.447, 0.07, 5); ring(S * 0.4435, 0.05, 2); for (const r of [0.070, 0.107, 0.140, 0.163]) ring(S * r, 0.13, 2);   /* 눌린 자국 */
   arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.468, -Math.PI * 0.78, 25, INK(0.85), 3); arcText(x, 'PLAY IT SLOW, PLAY IT OFTEN', S * 0.468, Math.PI * 0.22, 25, INK(0.85), 3);
@@ -98,6 +98,9 @@ function paperLabel(x) {
   let i = 0; while (i < L.length && y < S * 0.885) { const mw = Math.min(S * 0.70, half(y)), last = y + lh >= S * 0.885; let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];   /* 짧은 곡은 한 줄에 나란히 */
     if (last && i < L.length) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(r, C, y); y += lh; }
   x.restore(); }
+/* 흰 LP 판 (형 12/20 '이건 라벨이 아니고 LP판이야'): 같은 글자를 판 전체에 크게. 라벨 자리까지 한 장 */
+export const paperKey = () => JSON.stringify([info.title, info.artist, side, sideT]);
+export function paperLP() { const c = document.createElement('canvas'); c.width = c.height = 2048; const x = c.getContext('2d'); x.fillStyle = '#e5dfc9'; x.fillRect(0, 0, 2048, 2048); x.scale(2, 2); paperLabel(x, '#e5dfc9'); return c; }
 /* 같은 글자 디자인의 CD 인쇄 (형 12/20 '마지막 글자디자인은 CD 라벨에도 적용'): 흰 인쇄면(가운데 구멍 둘레·가장자리는 거울 그대로), 구멍이 넓어 글자는 위아래로 더 벌림. CD엔 면이 없어 곡 번호만 */
 export function paperDisc(x, T, A, tracks) {
   x.fillStyle = '#cfcab8'; x.fillRect(0, 0, S, S); const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };

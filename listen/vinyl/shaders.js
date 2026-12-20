@@ -604,7 +604,7 @@ void main() {
         float vein = 1.0 - smoothstep(0.0, 0.035, abs(w - 0.5) - 0.012);
         alb = mix(uVc.rgb, uVc2, clamp(0.9 * vein + 0.55 * smoothstep(0.58, 0.72, w), 0.0, 1.0));
       }
-      float gk = uVc.a > 4.5 && uVc.a < 5.5 && uVc.r < 0.005 ? 0.45 : 1.0;   /* 다알리아 판 (형 12/18): 홈 반사 넣되 꽃이 가려지지 않게 조금 약하게 */ va = alb; c0 = groove * cover * gk; cov0 = cover; gAmb = 0.3; c *= gk; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - 0.62 * cover) + (groove - vec3(0.0016)) * cover * 1.6 * gk; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
+      float gk = uVc.a > 4.5 && uVc.a < 5.5 && uVc.r < 0.005 ? (uVc.b > 0.028 ? 0.12 : 0.45) /* 흰 판(0.03): 홈이 글자를 가리지 않게 은은히 */ : 1.0;   /* 다알리아 판 (형 12/18): 홈 반사 넣되 꽃이 가려지지 않게 조금 약하게 */ va = alb; c0 = groove * cover * gk; cov0 = cover; gAmb = 0.3; c *= gk; c += shade(vP, N, alb, 0.95, 0.0, 1.0) * 0.55 * (1.0 - (uVc.a > 4.5 && uVc.a < 5.5 && uVc.b > 0.028 ? 0.10 : 0.62) * cover) + (groove - vec3(0.0016)) * cover * 1.6 * gk; gAmb = 0.0;   /* 홈은 색을 더 눌러 결이 보이게 + 홈 반짝임 키움 (형 2026-12-06: 색 판은 홈이 거의 안 보임) */   /* 검정 판의 반사·홈 결은 그대로 두고 색 몸통(무광 확산)만 더함 */
     }
     if (au) {
       float gap = inside * (1.0 - smoothstep(0.004, 0.03, vis)), flatz = 1.0 - inside, fine = 1.0 - smoothstep(1.2e-4, 5e-4, px);

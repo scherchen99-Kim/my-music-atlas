@@ -4,7 +4,7 @@
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { INK_KEYS, drawInk } from './cd-ink.js?v=4'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
+import { INK_KEYS, drawInk } from './cd-ink.js?v=5'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dn1'; import { PopRoom } from './poproom.js?v=54'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
@@ -99,8 +99,22 @@ export const CD_FIN = {
 const CD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
 uniform sampler2D uTex; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드 (형 2026-12-07): 인쇄 = 그 색의 명암만, 반사 테 = 그 색 */ uniform vec4 uInk; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform int uPr; /* 인쇄면 (형 2026-12-06): 0 표지 1 은색+글자 2 흰색+글자 3 골드+글자 */ uniform float uSmear; /* 돌 때 번짐 각도 (형 2026-11-29: 버벅임 대신 모션) */
+/* 골드 CD = 황금 LP와 같은 금속 결 (형 12/20 '이 질감 CD 골드에도'): 동심원 골에 빛이 부채꼴로 퍼짐. 식은 vinyl/shaders.js 의 auTone·auFan 과 같음 */
+vec3 auTone(float w, vec3 g) { vec3 d = g * vec3(0.20, 0.145, 0.10), h = vec3(0.92, 0.53, 0.175); return mix(mix(d, g, smoothstep(0.0, 0.55, w)), h, smoothstep(0.50, 1.25, w)); }
+float auFan(vec3 T, vec3 H, vec3 N, float s) { vec3 h = H - N * dot(N, H); float th = dot(T, h) / sqrt(dot(h, h) + 0.004); return exp(-th * th / (2.0 * s * s)); }
+vec3 auCD(vec3 N, vec3 V, float r, vec3 T, float px) {
+  vec3 g = vec3(0.56, 0.225, 0.026), Hn = normalize(vec3(0.53, -0.85, 0.0) * 0.55 + vec3(0.0, 0.0, 1.0)), H1 = normalize(L1 + V), h1 = H1 - N * dot(N, H1), k1 = cross(N, h1);
+  float sh = mix(shadow(vP, N), 1.0, uDark), kk = 0.35 + 0.65 * sh, fine = 1.0 - smoothstep(0.9e-4, 4e-4, px);
+  float ce = r / 0.0058, cf = fract(ce), gl = (1.0 - smoothstep(0.0, 0.00016 + px, abs(cf - 0.25 - 0.5 * hash(vec2(floor(ce), 7.0))) * 0.0058)) * step(0.0385, r) * step(r, 0.0925);   /* 곡 사이 가는 줄 */
+  float ri = 1.0 + fine * 0.16 * (hash(vec2(floor(r / 1.5e-4), 3.0)) - 0.5) + 0.10 * sin(r * 2600.0) * fine + 0.42 * gl;
+  float w = 0.13 + 0.80 * auFan(T, H1, N, 0.24) * kk + 0.36 * auFan(T, H1, N, 0.08) * kk + 0.30 * auFan(T, Hn, N, 0.13)
+    + 0.34 * auFan(T, N + h1 * 0.45 + k1 * 0.90, N, 0.16) * kk + 0.20 * auFan(T, N + h1 * 0.78 - k1 * 0.62, N, 0.09) * kk + 0.13 * auFan(T, N - h1 * 0.12 + k1, N, 0.07);
+  if (r < 0.0365 || r > 0.0938) w = 0.24 + 0.62 * w;   /* 안쪽·바깥 테: 골 없는 매끈한 금 */
+  float ed = 1.0 - smoothstep(0.0, 0.00035 + px, min(abs(r - 0.0365), abs(r - 0.0938))); w *= ri * (1.0 - 0.35 * ed);
+  w = 0.17 + 0.92 * w; g = vec3(0.58, 0.262, 0.040); return auTone(w, g) * (0.62 + 0.38 * sh); }   /* CD는 작고 기울어 보여 짙은 쪽이 주황으로 몰림 → 조금 밝고 노란 금 */
 void mainK() {
   vec3 N = normalize(vN), V = normalize(uEye - vP), c;
+  vec2 auA = dFdx(vO.xy), auB = dFdy(vO.xy); vec3 auPx = dFdx(vP), auPy = dFdy(vP); float auD = auA.x * auB.y - auA.y * auB.x;
   if (uKind == 4) {                                   // LED 둘레 번짐: 가운데서 가우시안으로 퍼짐 (더하기)
     float r = length(vO.xy - vec2(0.011, 0.0)); float g = exp(-r * r / (2.0 * 0.0022 * 0.0022)); if (g < 0.003) discard; o = vec4(uInk.rgb * g * uInk.a, 1.0); return;
   }
@@ -116,6 +130,11 @@ void mainK() {
   if (uKind == 0) {                                   // the disc, label side up
     float r = length(vO.xy);
     if (r < 0.0269) { c = shade(vP, N, vec3(0.025), 0.10, 0.0, 1.0); }            // clear hub
+    else if (uPr == 3 && uMonoA.a < 0.5) {
+      vec2 ro = normalize(vO.xy), to = vec2(-ro.y, ro.x); vec3 T = abs(auD) > 1e-12 ? normalize(((to.x * auB.y - to.y * auB.x) / auD) * auPx + ((auA.x * to.y - auA.y * to.x) / auD) * auPy) : vec3(1.0, 0.0, 0.0);
+      vec3 mt = vec3(0.92, 0.50, 0.12); c = auCD(N, V, r, T, length(auA) + length(auB));
+      if (uDark > 0.001) c = c * (1.0 - 0.72 * uDark) + ampLight(vP, N, V, mt * 0.5, mt * 0.25, 0.40) + lampLight(vP, N, V, mt * 0.5, mt * 0.25, 0.40);
+    }
     else if (r < 0.0365 || r > 0.0938) {                                           // mirror rings catch a rainbow
       float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16);
       vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
