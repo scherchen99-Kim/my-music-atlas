@@ -1,8 +1,8 @@
 // CD 4 (형 2026-12-20 도면 '모던한 CD플레이어 하나 더 · 블랙 무광 · CD 바로 아래 LED 글자로 시간'): 22.2도로 자른 공 + 얇은 네모 받침 + 받침 앞 둥근 단추 넷.
 // 치수는 형 도면(px)을 그대로 잰 것: 공 반지름 270 · 자른 면은 중심에서 63.6 위 · 받침 465 × 500 × 53 · 받침 앞끝은 공 중심에서 330 앞. 자른 면의 구멍이 실제 CD(12cm)에 맞게 1px = 0.4306mm.
 // 판 그림·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2·3과 같은 방식).
-import { monoItems } from './mono.js?v=4'; import { dispText, drawLed, touchIcons } from './dots.js?v=1';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=54';
+import { monoItems } from './mono.js?v=4'; import { dispText, drawLed, touchIcons } from './dots.js?v=2';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=55';
 
 const U = 0.0004306, F0 = -0.080, B0 = F0 + 0.0012, TILT = 22.2 * Math.PI / 180;
 export const CD4 = {
@@ -13,6 +13,7 @@ export const CD4 = {
   X0: -232.5 * U, X1: 232.5 * U, Y0: -330 * U, Y1: 170 * U, RAD: 18 * U,
   TOP: B0 + 448 * U,
   BTN: [-1.5, -0.5, 0.5, 1.5].map((k) => [k * 47.5 * U, -295 * U]), BTN_R: 11.3 * U, BTN_W: 22.6 * U,
+  VOL: [[-0.0345, -0.0860], [0.0345, -0.0860]],                 // 볼륨 − + : 시간 양옆 (형 12/20)
   DISC_S: 0.625,
   LED: [-0.0270, -0.0922, 0.0270, -0.0798], /* 형 12/20 'CD랑 아래 원 중간' → '조금만 올려, 시각적 보정': 가운데(88.5mm)보다 2.5mm 위 */                    // 트랙·시간 글자 칸, 글자 높이 약 7mm (형 12/20 '너무 크다, 트랙도') (자른 면 위 x0, y0, x1, y1): 구멍 바로 아래
 };
@@ -78,12 +79,12 @@ export class Cd4Renderer {
       dc: m(G.merge([toY(L([[0.0060, 0], [0.0060, 0.0004], [0.0030, 0.0004]], 32)), [0.034, T.Y1, (T.BOTTOM + T.BASE) / 2]])), dcIn: m(G.merge([toY(L([[0.0031, 0.0002], [0, 0.0002]], 24)), [0.034, T.Y1, (T.BOTTOM + T.BASE) / 2]])),
     };
     { const q = DOT_R[0] + DOT_R[1] * DOT_R[2]; this.fd = G.program(gl, FD_VS, FD_FS); this.fdM = m(quad([-q, -q, q, q], T.FLOOR + 0.0005)); this._ft = 0; }
-    this.tex = { led: gl.createTexture(), ico: T.BTN.map(() => [gl.createTexture(), gl.createTexture()]) };
+    this.tex = { led: gl.createTexture(), ico: [0, 1, 2, 3, 4, 5].map(() => [gl.createTexture(), gl.createTexture()]) };
     this._ico = touchIcons();
   }
   /* 트랙 번호 + 시간 (형 12/20): 재생 중 = 곡 번호 · 지난 시간, 멈춤 = 곡 수 · 전체 시간. 밝기는 모두 같게 (형 12/20) */
   setDisplay(d) { const [n, t] = dispText(d), key = n + '|' + t; if (key === this._t) return; this._t = key; drawLed(this._c || (this._c = Object.assign(document.createElement('canvas'), { width: 1400, height: 320 })), n, t); this._dirty = true; }
-  btnPos(i) { const b = T.BTN[i]; return b ? [b[0], b[1], T.BASE] : null; }
+  btnPos(i) { if (i === 4 || i === 5) return facePt(T.VOL[i - 4][0], T.VOL[i - 4][1]); const b = T.BTN[i]; return b ? [b[0], b[1], T.BASE] : null; }
   knobPos() { return facePt(0, 0); }
   discRing(n = 40) { return Array.from({ length: n }, (_, i) => { const a = i / n * 2 * Math.PI; return facePt(T.OPEN * Math.cos(a), T.OPEN * Math.sin(a)); }); }
   lidQuad() { return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => facePt(x * T.OPEN * 0.7, y * T.OPEN * 0.7)); }
@@ -112,25 +113,27 @@ export class Cd4Renderer {
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], ...this.popR.shadowItems()]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); if (POP) this.popR.clear(); else gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const PT = base.partBox(this, st, cam.vp, [[...base.ring(spin, cd.CD.R + 0.001, 0), ...base.ring(spin, cd.CD.R + 0.001, 0.006)], (this._dn = ((this._dn || 0) + 1) % 3) ? null : base.ring(G.ident(), DOT_R[0] + DOT_R[1] * DOT_R[2], T.FLOOR)], this.popR); /* 바닥 점 불빛은 천천히 번지니 세 장에 한 번 (초당 20번) */ if (POP) this.popR.clear(); else gl.clearColor(0.004, 0.004, 0.005, 1); if (!PT) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     const reSh = () => { gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); }; reSh();
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LV); this.popR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
     const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0); base.roomTex(u, st); if (st.amp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, base.woodTex('walnut')); gl.activeTexture(gl.TEXTURE0); } gl.uniform4f(u.uFoot, 0, 0, T.X1, T.Y1); gl.uniform1f(u.uWoodOn, 0); gl.activeTexture(gl.TEXTURE3);
     if (st.mono) monoItems(items, st.mono, m.floor, [m.base, m.bowl], []);
-    for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    const TL = POP && !WH ? (window.__tl || [-0.12, 0.02, 0.40, 0.19 * (1 + 6 * (this.popR.n || 0))]) : null, TLM = new Set([m.base, m.bowl, m.puck]);   /* 위에서 비추는 부드러운 조명 (형 12/20): 검정 기기 무드에서만 */
+    for (const [mesh, M, col, ro, me, mode, emis, e2] of items) { if (TL) gl.uniform4f(u.uTopL, ...(TLM.has(mesh) ? TL : [0, 0, 0, 0])); gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode); gl.uniform1f(u.uCoat, e2 ? e2[0] : 0); gl.uniform1f(u.uAmb, e2 ? e2[1] : 0); gl.uniform1f(u.uChrome, e2 && e2[2] ? 1 : 0); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    if (TL) gl.uniform4f(u.uTopL, 0, 0, 0, 0);
     if (POP) (this.popR.dev = { c: BK, r: SH[1], m: 0 }, this.popR.cs = st.cdCase !== 'digipak' && cd.caseItems(st, CX, T.FLOOR, KC).length ? { x: CX.length ? CX[0] : CX, y: CX.length ? CX[1] : -0.03, k: KC } : null, this.popR.draw(u, off));
     // 판 그림 · 단추 기호 · LED (CD 1 셰이더)
     const pu = cd.prog.u; gl.useProgram(cd.prog.p); common(pu); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); const up2 = (t, cv) => { cd._upload(t, cv); reSh(); gl.activeTexture(gl.TEXTURE0); };
     if (up < 0.6) { gl.bindTexture(gl.TEXTURE_2D, cd.tex.art); gl.uniform1i(pu.uKind, 0); gl.uniform1i(pu.uPr, cd.prCode); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepPr ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]); gl.uniform1f(pu.uSmear, Math.min(1.9, st.smear || 0)); gl.uniformMatrix4fv(pu.uM, false, spin); gl.uniform1f(pu.uTl, 1); gl.bindVertexArray(cd.m.disc.vao); gl.drawArrays(gl.TRIANGLES, 0, cd.m.disc.count); gl.uniform1f(pu.uTl, 0); }
     if (this._ico) { this._ico.forEach((cv, i) => { up2(this.tex.ico[i][0], cv[0]); up2(this.tex.ico[i][1], cv[1]); }); this._ico = null; } if (this._dirty) { up2(this.tex.led, this._c); this._dirty = false; this._led = true; }
     gl.uniform1i(pu.uKind, 3); gl.enable(gl.BLEND); const inkBl = () => { if (WH) { gl.blendColor(...LED_B, 1); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE_MINUS_SRC_COLOR); } else gl.blendFunc(gl.ONE, gl.ONE); }; /* 흰 몸체: 연한 파란 LED (형 12/20) */ inkBl(); gl.depthMask(false);
-    { const q = T.BTN_R * 1.5; gl.uniform4f(pu.uRect, -q, -q, q, q); } T.BTN.forEach((b, i) => { const on = i === st.press; gl.uniform4f(pu.uInk, 1, 1, 1, WH ? (on ? 1 : 0.85) : on ? 0.85 : 0.42); gl.bindTexture(gl.TEXTURE_2D, this.tex.ico[i][on ? 1 : 0]); gl.uniformMatrix4fv(pu.uM, false, P(i)); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); });
+    { const q = T.BTN_R * 1.5; gl.uniform4f(pu.uRect, -q, -q, q, q); } [...T.BTN, ...T.VOL].forEach((b, i) => { const on = i === st.press; gl.uniform4f(pu.uInk, 1, 1, 1, WH ? (on ? 1 : 0.85) : on ? 0.85 : 0.42); gl.bindTexture(gl.TEXTURE_2D, this.tex.ico[i][on ? 1 : 0]); gl.uniformMatrix4fv(pu.uM, false, i > 3 ? G.chain(FM, G.T(b[0], b[1], 0)) : P(i)); const q = m.ico[i > 3 ? 0 : i]; gl.bindVertexArray(q.vao); gl.drawArrays(gl.TRIANGLES, 0, q.count); });
     if (!base._mir) { const now = performance.now(), on = Math.max(0, Math.min(1, (st.smear || 0) / 0.5)); this._ft = (this._ft + Math.min(0.1, (now - (this._fl || now)) / 1000) * 0.34 * on) % 1; this._fl = now;   /* 판이 도는 만큼 켜지고, 멈추면 은은하게 남음 */
       const fu = this.fd.u; gl.useProgram(this.fd.p); gl.uniformMatrix4fv(fu.uVP, false, cam.vp); gl.uniform1f(fu.uT, this._ft); gl.uniform1f(fu.uOn, on); gl.uniform3fv(fu.uG, DOT_R); gl.uniform3fv(fu.uC, WH ? [0.62, 0.82, 1.0] : [1, 1, 1]); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.bindVertexArray(this.fdM.vao); gl.drawArrays(gl.TRIANGLES, 0, this.fdM.count); inkBl(); gl.useProgram(cd.prog.p); }
     if (this._led && lit) { gl.bindTexture(gl.TEXTURE_2D, this.tex.led); gl.uniform4f(pu.uRect, ...T.LED); gl.uniform4f(pu.uInk, 1, 1, 1, (WH ? 0.95 : 0.62) * lit); gl.uniformMatrix4fv(pu.uM, false, FM); gl.bindVertexArray(m.led.vao); gl.drawArrays(gl.TRIANGLES, 0, m.led.count); }
     gl.depthMask(true); gl.disable(gl.BLEND);
     gl.useProgram(base.std.p); gl.uniform1f(base.std.u.uChrome, 0); base._ampGlass(st, common); cd.caseClear(st, CX, T.FLOOR, common, KC);
-    this.popR.end([base.std, cd.prog]);
+    this.popR.end([base.std, cd.prog]); base.partEnd();
     if (toon) base.outline([...items.filter((it) => it[0] !== m.floor).map((it) => [it[0], it[1], 0, null, 0, false, null, false, it[0] === m.base]), [cd.m.disc, spin, 1]], cam.vp, toon);
   }
 }

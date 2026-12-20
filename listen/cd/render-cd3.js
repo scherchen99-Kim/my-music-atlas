@@ -2,7 +2,7 @@
 // 앞면: 왼쪽 표시창 · 단추 넷(◀◀ ▶❚❚ ■ ▶▶) · 전원. 오른쪽 옆면 볼륨 단추·헤드폰 구멍. 상표·모델명 없음.
 // 판 그림·표시창·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2와 같은 방식).
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=54';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=55';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
@@ -237,7 +237,7 @@ export class Cd3Renderer {
     for (const [mesh, M] of [...items.filter((it) => it[0] !== m.floor && !it[0].noSh), [cd.m.disc, spin], ...this.popR.shadowItems()]) { gl.uniformMatrix4fv(base.dep.u.uM, false, M); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     // 2. 본 그림
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); if (POP) this.popR.clear(); else gl.clearColor(0.004, 0.004, 0.005, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h); const PT = base.partBox(this, st, cam.vp, [[...base.ring(spin, cd.CD.R + 0.001, 0), ...base.ring(spin, cd.CD.R + 0.001, 0.006)]], this.popR); if (POP) this.popR.clear(); else gl.clearColor(0.004, 0.004, 0.005, 1); if (!PT) gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LV); this.popR.uni(u); gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, toon); base.moodU(u, st); };
     let u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, T.BOTTOM); gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.uniform1i(u.uJk, 7); gl.activeTexture(gl.TEXTURE0); base.roomTex(u, st); if (st.amp) { gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, base.woodTex('walnut')); gl.activeTexture(gl.TEXTURE0); } gl.uniform4f(u.uFoot, 0, 0, T.A, T.B);
@@ -278,7 +278,7 @@ export class Cd3Renderer {
         gl.uniform3fv(u.uCol, [0.55, 0.56, 0.58]); gl.uniform3fv(u.uEmis, dk ? [0.014, 0.014, 0.015] : [0.024, 0.024, 0.026]); gl.uniform1f(u.uRough, 0.06); gl.uniform1f(u.uCoat, 1.0);
         gl.blendColor(0, 0, 0, dk ? 0.26 : 0.33); /* 형 2026-12-07: 더 가늘고 약하게 */ gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE); gl.bindVertexArray(m.lidEdge.vao); gl.drawArrays(gl.TRIANGLES, 0, m.lidEdge.count); }
       gl.depthMask(true); gl.disable(gl.BLEND); }
-    this.popR.end([base.std, cd.prog]);
+    this.popR.end([base.std, cd.prog]); base.partEnd();
     if (toon) { const OL = [...items.filter((it) => it[0] !== m.floor).map((it) => [it[0], it[1], 0, null, 0, false, null, it[0] === m.btn, it[0] === m.shell]), [cd.m.disc, spin, 1], [m.lidOut, lidM]]; base.outline(OL, cam.vp, toon); }
   }
 }

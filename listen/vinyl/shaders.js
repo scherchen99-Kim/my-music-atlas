@@ -48,6 +48,7 @@ float monstera(vec2 w, float t) { float b = 0.004 + 0.0055 * t, k = 1.0;   /* �
 uniform vec3 uKeyP; /* 형 12/19 'CD 밤모드, 천장조명 활용': 밤엔 해 대신 천장 펜던트 자리에서 오는 빛 (uGobo.x = -2) */ bool penOn() { return uGobo.x < -1.5; } vec3 dayL(vec3 P) { return penOn() ? normalize(uKeyP - P) : uDay.xyz; }
 float gobo(vec3 P) { if (penOn()) { vec3 g = uKeyP - P; return 1.0 / (1.0 + dot(g, g) / uGobo.y); } if (uGobo.x < -0.5) return uGobo.y; /* 방 없는 화면(아이폰 세로 단색 바탕): 창·나무 그림자 없이 고른 빛 (형 12/19) */ vec3 L = uDay.xyz; if (L.x > -0.05) return 1.0; float t = (-0.95 - P.x) / L.x, fd = uGobo.x > 4.5 ? smoothstep(0.55, -0.30, -0.95 - P.x) : 1.0; if (t <= 0.0 && uGobo.x < 4.5) return 0.0; t = max(t, 0.0); vec3 Q = P + L * t;   /* 형 12/14 '벽 조명 칼같이 짤리는 거 여전': 큰 창(5)은 창 면에서 칼같이 끊지 말고 앞뒤 85cm에 걸쳐 서서히 */   /* 형 12/14 '이거 언제 고침': 창 면보다 바깥(왼쪽 벽·그 앞 바닥)이 햇빛 다 받아 경계가 칼같이 갈렸음 → 창 밖은 햇빛 없음 */
   float ty = uGobo.x; vec2 w = vec2(Q.y, Q.z), lo = vec2(-1.05, -0.02), hi = vec2(0.30, 1.05); float b = (ty > 3.5 ? 0.03 : 0.002) + (ty > 3.5 ? 0.06 : 0.010) * t;
+  if (ty > 9.5) { vec2 lo2 = vec2(-1.45, -0.20), hi2 = vec2(0.42, 1.50), cs3 = (hi2 - lo2) / vec2(3.0, 2.0); float b2 = 0.010 + 0.035 * t; vec2 e2 = smoothstep(lo2 - b2, lo2 + b2, w) * smoothstep(hi2 + b2, hi2 - b2, w), g3 = abs(fract((w - lo2) / cs3 + 0.5) - 0.5) * cs3, gg = smoothstep(vec2(0.030 - b2), vec2(0.030 + b2), g3); return e2.x * e2.y * mix(0.10, 1.0, gg.x * gg.y); }   /* 10 = 창문 햇살만, 가만히 (형 12/20 '화면 끊어지는 느낌, 나뭇잎을 빼자') */
   if (ty > 8.5) { float b2 = 0.02 + 0.05 * t, win = smoothstep(-1.45 - b2, -1.45 + b2, w.x) * smoothstep(0.42 + b2, 0.42 - b2, w.x) * smoothstep(1.50 + b2, 1.50 - b2, w.y); return win * mix(0.05, 1.0, monstera(w, t)); }   /* 9 = 몬스테라 (형 12/19) */
   if (ty > 7.5) { float b2 = 0.03 + 0.06 * t, win = smoothstep(lo.x - b2, lo.x + b2, w.x) * smoothstep(hi.x + b2, hi.x - b2, w.x) * smoothstep(lo.y - b2, lo.y + b2, w.y) * smoothstep(hi.y + b2, hi.y - b2, w.y);   /* 8 = 레트로 방 나뭇잎 (형 12/15 '나뭇잎 비치는 그걸로'): 라디오 나뭇잎(3) + 창 밖은 서서히 */
     vec2 q = w * 7.0 + vec2(sin(uGobo.w * 0.7) * 0.25, sin(uGobo.w * 0.53 + 1.3) * 0.18) * smoothstep(-0.2, 1.0, w.y); float n = gNoise(q) * 0.6 + gNoise(q * 2.3 + 4.1) * 0.4, lit = smoothstep(0.50 - b * 8.0 - 0.04, 0.50 + b * 8.0 + 0.04, n); vec2 cs2 = (hi - lo) / vec2(3.0, 2.0), g2 = abs(fract((w - lo) / cs2 + 0.5) - 0.5) * cs2; float gr2 = smoothstep(0.016 - b2 * 0.5, 0.016 + b2 * 0.5, g2.x) * smoothstep(0.016 - b2 * 0.5, 0.016 + b2 * 0.5, g2.y); return fd * win * gr2 * mix(0.12, 1.0, lit); }
@@ -82,7 +83,7 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
   c += roomK() * 4.0 * k * softbox(r, L3, vec3(0.0, 0.0, 1.0), vec2(0.34, 0.10), s) * vec3(0.85, 0.92, 1.0);
   return c;
 }
-uniform float uTopS; /* 형 12/18 'CD 버튼 그림자 거슬려, 상단만 조명 조정': 컬러 방 햇빛을 이 부품에서만 부드럽게 (0 = 끔) */
+uniform vec4 uTopL; /* 형 12/20 '전체가 블랙, 조명 하나 더 써서 윗면 밝은 느낌': xyz 위 조명 자리, w 세기. 켜지면 나뭇잎 그림자도 이 부품엔 안 짐 ('윗면 아래쪽 검은 얼룩') */ uniform float uTopS; /* 형 12/18 'CD 버튼 그림자 거슬려, 상단만 조명 조정': 컬러 방 햇빛을 이 부품에서만 부드럽게 (0 = 끔) */
 uniform float uShSoft; /* 투명 기기: 유리 너머 바닥 그림자를 흐리고 연하게 (형 2026-12-09 '도드라진다, 블러에 약하게') */
 float shadow(vec3 P, vec3 N) {
   vec4 q = uLVP * vec4(P + N * 0.0012, 1.0); vec3 s = q.xyz / q.w * 0.5 + 0.5;
@@ -196,7 +197,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   float dD = uDay.w; vec3 LK = dD > 0.0 ? dayL(P) : L1;
   if (dD > 0.0) sh *= smoothstep(0.0, 0.12, dot(N, LK));   /* 형 12/14 '수납장·TV 옆면·뒷면 빛이 이상': 해를 등진 면에 그림자 지도를 읽어 얼룩 그늘이 생겼음 → 등진 면은 고르게 그늘 */   /* 햇살 거실: 위 조명 대신 왼쪽 창 햇빛 (그림자 지도도 해 방향) */
   float tS = dD > 0.0 ? min(uTopS, 1.0) : 0.0; sh = mix(sh, 1.0, 0.82 * tS);
-  vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * (1.0 - 0.58 * tS) * sh * (dD > 0.0 ? gobo(P) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
+  vec3 c = brdf(N, V, LK, F0, diff, rough) * mix(KEYC, SUNC, dD) * (1.0 - 0.58 * tS) * sh * (dD > 0.0 ? (uTopL.w > 0.0 && !penOn() ? 0.80 : gobo(P)) : mix(pool(P), 1.0, gFlat)) + brdf(N, V, L3, F0, diff, rough) * RIMC * roomK() * (1.0 - dD) * ao + brdf(N, V, L2, F0, diff, rough) * FILLC;
   if (dD > 0.0) c += diff * ao * dD * (uDayLP > 1.5 ? 0.62 : 1.0) /* 새 방: 그늘을 더 깊게 */ * mix(vec3(1.0), penOn() ? vec3(0.17, 0.15, 0.14) /* 펜던트 밤: 따뜻하게 */ : vec3(0.30, 0.36, 0.50), min(uDark * 1.18, 1.0)) /* 형 12/19 밤 거실: 방에서 튀는 빛도 어둡고 푸르게 → 스탠드 불빛이 살아남 */ * (1.0 - 0.30 * smoothstep(0.0, 1.0, N.x) * step(P.x, -0.80) * 0.0 - 0.30 * smoothstep(0.0, 1.0, N.x) * (1.0 - step(P.x, -0.80)) - 0.25 * smoothstep(0.0, 1.0, N.y)) * (mix(vec3(0.24, 0.19, 0.13), vec3(0.30, 0.275, 0.24), smoothstep(-0.7, 1.0, N.z))   /* 형 12/14 '잔·접시 테두리 시커먼 선 — 가위로 오려 붙인 것 같아': 아래를 보는 면(접시 테 밑·잔 굽)에 밝은 나무 책상에서 튀어 오른 빛 */ + vec3(0.20, 0.175, 0.14) * smoothstep(-0.2, 1.0, -N.x) + vec3(0.42, 0.40, 0.36) * smoothstep(0.5, 1.0, N.x) * (1.0 - smoothstep(-0.93, -0.80, P.x)) * (0.75 + 0.25 * smoothstep(0.0, 1.0, P.z)));   /* 형 12/14 '윗쪽은 여전히': 창이 난 왼쪽 벽은 해는 못 받아도 햇빛 든 방에서 튀어 온 빛으로 밝음 → 모서리에서 칼같이 시커멓게 갈리지 않게 */   /* 밝은 방에서 튀어 온 빛: 위·창 쪽이 밝음 */
   vec3 lp = uLamp.xyz - P; float ld = length(lp);
   if (dD > 0.0) for (int gi = 0; gi < 3; gi++) { if (uGlb[gi].w <= 0.0) continue; vec3 gp = uGlb[gi].xyz - P; float g2 = dot(gp, gp); c += diff * vec3(1.0, 0.86, 0.66) * uGlb[gi].w * (0.30 + 0.70 * max(dot(N, gp * inversesqrt(g2)), 0.0)) / (1.0 + g2 / (penOn() ? uGobo.z : 0.006)); }   /* 공 둘레 벽·바닥이 따뜻하게 밝아짐 (가까울수록 진하게) */
@@ -224,6 +225,7 @@ vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
     coat *= 1.0 - 0.65 * tS;
     res = res * (1.0 - gCoat * Fc) + gCoat * coat;
   }
+  if (uTopL.w > 0.0) { vec3 tl = uTopL.xyz - P; float t2 = dot(tl, tl); tl *= inversesqrt(t2); float lum = dot(res, vec3(0.30, 0.59, 0.11)); res = 0.36 * mix(res, lum * vec3(1.0, 0.985, 0.97), 0.85); res += uTopL.w * vec3(1.0, 0.985, 0.96) * pow(max(dot(N, tl), 0.0), 3.0) * (0.35 + 0.65 * sh) * ao / (1.0 + pow(t2 / 0.055, 2.0)); }   /* 몸체는 깊은 검정, 빛 가까운 윗면만 밝게 번짐 */
   if (uDayLP > 1.5 && metal < 0.5) { float bk = 1.0 - smoothstep(0.02, 0.07, max(alb.r, max(alb.g, alb.b))); bk *= 1.0 - smoothstep(1.25, 1.6, alb.r / max(alb.b, 1e-4)); /* 나무·와인색은 그대로 */ if (gPic < 0.5) res = mix(res, vec3(dot(res, vec3(0.30, 0.59, 0.11))) * vec3(0.80, 0.79, 0.79), 0.85 * bk); }   /* 새 방: 검정은 검정으로 (햇빛 주황기를 뺌) */
   if (uTopS > 1.5 && dD > 0.0) res *= 0.30;   /* 2 = 유리 윗판: 더해지는 반사 자체를 눌러 테두리 베이지 띠를 없앰 */
   vec3 warm = ampLight(P, N, V, F0, diff, rough) + lampLight(P, N, V, F0, diff, rough) * gLmpK; warm = mix(warm, vec3(dot(warm, vec3(0.30, 0.60, 0.10))) * vec3(1.06, 1.0, 0.95), gNeu);
