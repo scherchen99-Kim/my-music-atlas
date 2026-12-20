@@ -114,8 +114,9 @@ export class Tape2Renderer {
         spine: m(G.box(-0.0520, -W + t, 0.0014, 0.0520, -W + t + 0.0007, H - t - 0.0004)),   /* 속지 등: 경첩 쪽 긴 벽 안쪽에 선 종이 */
         flap: m(G.box(-0.0520, -W + t, 0.0010, 0.0520, W - 0.0060, 0.0014)),   /* 속지 뒷날개: 카세트 밑 */
         shell: m(G.merge(G.box(-L, -W, H - t, L, W, H), G.box(-L, -W, 0, L, W, t), G.box(-L, -W, t, -L + t, W, H - t), G.box(L - t, -W, t, L, W, H - t), G.box(-L + t, W - t, t, L - t, W, H - t), G.box(-L + t, -W, t, L - t, -W + t, H - t))),   /* 바깥 투명 껍데기: 뚜껑·바닥·네 벽 */
-        rim: m(G.merge(G.box(-L, -W, H - 0.0008, L, -W + 0.0010, H + 0.0001), G.box(-L, W - 0.0010, H - 0.0008, L, W, H + 0.0001), G.box(-L, -W, H - 0.0008, -L + 0.0010, W, H + 0.0001), G.box(L - 0.0010, -W, H - 0.0008, L, W, H + 0.0001))),   /* 뚜껑 가장자리: 두꺼운 투명 모서리가 빛을 받음 */
-        edge: m(G.merge(G.box(-L, W - 0.0005, 0, L, W, H), G.box(-L, -W, 0, -L + 0.0005, W, H), G.box(L - 0.0005, -W, 0, L, W, H))),   /* 벽 단면(경첩 쪽 빼고 셋): 옆에서 보면 옅은 회색 — 경첩 쪽은 투명해서 속지 등이 보임 */
+        /* 형 12/20 '케이스는 대부분 투명, 흰 옆면은 없는 제품' (사진): 벽은 비우고 모서리 선만. 예전 edge는 옆면을 회색 판으로 막아 햇빛에 하얗게 떴음 */
+        rim: m(G.merge(...[[H - 0.0007, H + 0.0001], [0, 0.0007]].flatMap(([a, b]) => [G.box(-L, -W, a, L, -W + 0.0007, b), G.box(-L, W - 0.0007, a, L, W, b), G.box(-L, -W, a, -L + 0.0007, W, b), G.box(L - 0.0007, -W, a, L, W, b)]), ...[[-L, -W], [L - 0.0008, -W], [-L, W - 0.0008], [L - 0.0008, W - 0.0008]].map(([x, y]) => G.box(x, y, 0.0007, x + 0.0008, y + 0.0008, H - 0.0007)))),
+        wall: m(G.merge(G.box(-L, -W, 0.0007, -L + 0.0004, W, H - 0.0007), G.box(L - 0.0004, -W, 0.0007, L, W, H - 0.0007), G.box(-L, W - 0.0004, 0.0007, L, W, H - 0.0007), G.box(-L, -W, 0.0007, L, -W + 0.0004, H - 0.0007))),   /* 네 옆벽: 아주 옅은 플라스틱 기운만 */
         hinge: m(G.merge(G.box(-L, -W - 0.0012, H - 0.0030, -L + 0.0080, -W, H - 0.0002), G.box(L - 0.0080, -W - 0.0012, H - 0.0030, L, -W, H - 0.0002))),   /* 경첩 귀 둘 */
         shade: m(G.box(-L + 0.001, -W + 0.001, 0.00005, L - 0.001, W - 0.001, 0.0002)),   /* 케이스 밑 바닥 그늘 */
       }; }
@@ -199,15 +200,15 @@ export class Tape2Renderer {
   _caseItems(st, off) { const base = this.base; if (!st.jacket || !base.jkOn) return []; const P = this._caseP(st), tc = this.tc, sh = TAPE_SHELL[this.t1.shell || 'black'];
     const cc = sh && sh[0] === 'clear' ? [0.30, 0.31, 0.33] /* 투명 껍데기 = 옅은 회색빛 */ : sh ? sh[0].match(/\w\w/g).map((v) => Math.pow(parseInt(v, 16) / 255, 2.2) * 0.8) : [0.03, 0.03, 0.032];   /* 안의 카세트 = 데크에 든 카세트와 같은 껍데기 색 */
     return [[tc.shade, P, [0.010, 0.010, 0.011], 0.6, 0, 0, off], [tc.flap, P, [0.05, 0.05, 0.05], 0.7, 0, 0, off], [tc.cas, P, cc, 0.45, 0, 0, off, [0.3, 0.5]], [tc.spine, P, (this._jcard() && this._jcBg) || [0.03, 0.03, 0.03], 0.7, 0, 0, off], [tc.win, P, [0.006, 0.006, 0.007], 0.3, 0, 0, off],
-      [tc.edge, P, [0.20, 0.205, 0.22], 0.18, 0, 0, off, [1.0, 0.6]], [tc.hinge, P, [0.20, 0.21, 0.23], 0.2, 0, 0, off, [1.0, 0.6]], 'jcard']; }
+      'jcard']; }
   _drawJcard(st, u) { const base = this.base, gl = this.gl, ok = this._jcard(); /* 속지 앞면: 뚜껑 바로 아래 */ gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, ok ? this.tex.jcard : base.tex.jk); gl.uniform1i(u.uJk, 7);
         gl.uniformMatrix4fv(u.uM, false, G.chain(this._caseP(st), G.T(0.0015, 0.0010, 0.0150), (() => { const q = G.ident(); q[0] = 0.1030 / 0.314; q[5] = 0.0660 / 0.314; q[10] = 0.25; return q; })())); gl.uniform3fv(u.uCol, [0.5, 0.5, 0.5]); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, 0.6); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 9); gl.uniform1f(u.uCoat, 0); gl.uniform1f(u.uAmb, 0);
         gl.bindVertexArray(base.jacket.vao); gl.drawArrays(gl.TRIANGLES, 0, base.jacket.count); gl.bindTexture(gl.TEXTURE_2D, base.tex.jk); gl.activeTexture(gl.TEXTURE3); }   /* TAPE 1 무드도 같이 씀 (형 12/12) */
   _caseClear(st, common) { const base = this.base, gl = this.gl; if (!st.jacket || !base.jkOn || st.toon) return; const P = this._caseP(st), u = base.std.u; gl.useProgram(base.std.p); common(u);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); gl.depthMask(false);   /* 반사 세기: 뚜껑은 약하게(표지가 바래지 않게), 모서리는 또렷하게 */
-    for (const [mesh, col, ro, k] of [[this.tc.shell, [0.004, 0.004, 0.005], 0.03, 0.16], [this.tc.rim, [0.030, 0.031, 0.034], 0.05, 1.0]]) { gl.blendColor(k, k, k, 1);
-      gl.uniformMatrix4fv(u.uM, false, P); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.2);
-      gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+    const put = (mesh, col, ro, coat) => { gl.uniformMatrix4fv(u.uM, false, P); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, [0, 0, 0]); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, coat); gl.uniform1f(u.uAmb, 0.2); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }, K = window.__tcK || [0.07, 0.34, 0.12];
+    gl.enable(gl.BLEND); gl.depthMask(false); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);   /* 벽·모서리·경첩 귀: 뒤가 비치는 반투명 (밝은 방에서도 하얗게 안 뜸) */
+    for (const [mesh, k] of [[this.tc.wall, K[0]], [this.tc.hinge, K[1] * 0.7], [this.tc.rim, K[1]]]) { gl.blendColor(0, 0, 0, k); put(mesh, [0.55, 0.56, 0.58], 0.25, 0); }
+    gl.blendFunc(gl.CONSTANT_COLOR, gl.ONE); gl.blendColor(K[2], K[2], K[2], 1); put(this.tc.shell, [0.004, 0.004, 0.005], 0.03, 1.0);   /* 뚜껑 반사: 약하게 (표지가 바래지 않게) */
     gl.depthMask(true); gl.disable(gl.BLEND); }
   draw(st) { this.base.mirror(this, st, this.m.floor);   /* 바닥 흐린 반사 (형 12/12) */
     const base = this.base, gl = this.gl, c = base.canvas, m = this.m, I = G.ident(), cd = this.cd1, t1 = this.t1, FY = this.FY;
