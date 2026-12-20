@@ -4,7 +4,7 @@
 // 카세트 그림·릴은 TAPE 1 것을, 글자 인쇄는 CD 1 셰이더를 같이 씀 (TAPE 2·CD 3와 같은 방식).
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { TAPE } from './render-tape.js?v=an61mstuxn1n2';
+import { TAPE } from './render-tape.js?v=an62tl';
 
 function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy - h / 2); x.lineTo(x0 + d * w, cy); x.lineTo(x0, cy + h / 2); x.closePath(); }; x.beginPath();
   if (k === 'stop') { const q = h * 0.86; x.rect(cx - q / 2, cy - q / 2, q, q); }
@@ -32,7 +32,9 @@ export const TAPE3 = {
   JACK: [0.0120, -0.0640],                                     // 오른쪽 옆면 헤드폰 (y, z)
 };
 const T = TAPE3, FY = -T.B - 0.0001;
-const FIN3 = { black: { col: [0.011, 0.0112, 0.012], rough: 0.62, metal: 0, key: [0.0085, 0.0087, 0.0092], add: true, barAdd: true } };   /* 그림대로 무광 먹색 하나 */
+const FIN3 = { black: { col: [0.011, 0.0112, 0.012], rough: 0.62, metal: 0, key: [0.0085, 0.0087, 0.0092] },   /* 그림대로 무광 먹색 하나 */
+  white: { col: [0.86, 0.86, 0.85], rough: 0.62, metal: 0, key: [0.82, 0.82, 0.81] }, red: { col: [0.22, 0.003, 0.003], rough: 0.55, metal: 0, key: [0.20, 0.0028, 0.0028] }, blue: { col: [0.004, 0.028, 0.165], rough: 0.55, metal: 0, key: [0.0037, 0.026, 0.152] } };   /* 형 12/20 '색상 흰색 빨강 파랑 추가': 몸체·뚜껑 테·단추가 한 색 */
+const LUM = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const Rx = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[5] = c; m[6] = s; m[9] = -s; m[10] = c; return m; };
 const Ry = (a) => { const m = G.ident(), c = Math.cos(a), s = Math.sin(a); m[0] = c; m[2] = s; m[8] = -s; m[10] = c; return m; };   // +x 쪽이 위로
 const SC = (x, y, z) => { const m = G.ident(); m[0] = x; m[5] = y; m[10] = z; return m; };
@@ -120,7 +122,7 @@ export class Tape3Renderer {
     const dpr = window.__apLite ? 1 : Math.min(2, window.devicePixelRatio || 1), w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], -0.064] });
     const off = [0, 0, 0], toon = +(st.toon || 0), DARK = [0.012, 0.012, 0.013];
-    const F3 = FIN3.black, SH = [F3.col, F3.rough, F3.metal, 0, off, [0.06, 1.2]], on = st.off ? 0 : 1;
+    const F3 = FIN3[st.finish] || FIN3.black, KD = LUM(F3.key) > 0.35, TD = LUM(st.mono && !st.mono.keepBody ? st.mono.body : F3.col) > 0.35 /* 밝은 몸체엔 검은 글자 */, OWN = F3 !== FIN3.black, DM = OWN && !TD ? 44 : 0, SH = [F3.col, F3.rough, F3.metal, DM, off, [0.06, 1.2]], on = st.off ? 0 : 1;
     const door = Math.max(0, Math.min(1, st.door || 0)), lift = Math.max(0, Math.min(1, st.lift || 0)), tapeIn = lift < 0.999;
     const hy = T.DOOR[3] - 0.0006, D = this._D = G.chain(G.T(0, hy, TOP), Rx(-1.18 * door), G.T(0, -hy, -TOP));   /* 뚜껑: 뒤쪽 경첩 — 앞이 68° 들림 */
     const k = T.CAS_W / (TAPE.CAS[2] - TAPE.CAS[0]), cx1 = (TAPE.CAS[0] + TAPE.CAS[2]) / 2, cz1 = (TAPE.CAS[1] + TAPE.CAS[3]) / 2, yF1 = TAPE.Y0 + TAPE.INSET + 0.004, zF = TOP - DT - 0.0010;
@@ -137,10 +139,10 @@ export class Tape3Renderer {
       [m.spindle, I, [0.86, 0.86, 0.84], 0.45, 0, 0, off, [0.3, 1.0]], [m.head, I, [0.70, 0.70, 0.72], 0.2, 1, 0, off], [m.pinch, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], [m.capstan, I, [0.72, 0.72, 0.74], 0.2, 1, 0, off],
       [t1.m.deckLamp, lampM, [0.36, 0.095, 0.010], 0.8, 0, 0, [0.12, 0.030, 0.003]],   /* 카세트 창 아래 주황 판: 테이프 남은 양이 보이게 (TAPE 1·2와 같음) */
       ...(tapeIn ? [[t1.m.shell, CmS, [0.03, 0.03, 0.032], 0.5, 0, 0, off], 'face'] : []),
-      [m.door, D, [0.008, 0.008, 0.009], 0.35, 0, 0, off, [0.14, 1.0]], [m.doorEdge, D, [0.012, 0.012, 0.013], 0.35, 0, 0, off, [0.14, 1.0]],
-      ...T.KEYS.map(([i, x]) => [m.key, KM(i, x), F3.key, 0.60, 0, 0, off, [0.06, 1.2]]),
+      [m.door, D, OWN ? F3.col : [0.008, 0.008, 0.009], 0.35, 0, DM, off, [0.14, 1.0]], [m.doorEdge, D, OWN ? F3.col : [0.012, 0.012, 0.013], 0.35, 0, DM, off, [0.14, 1.0]],
+      ...T.KEYS.map(([i, x]) => [m.key, KM(i, x), F3.key, 0.60, 0, DM, off, [0.06, 1.2]]),
       [m.ledRing, LM, [0.30, 0.30, 0.31], 0.25, 1, 0, off], [m.led, LM, [0.20, 0.010, 0.008], 0.35, 0, 0, on ? [0.75, 0.035, 0.015] : off, [0.2, 0.6]],
-      ...[0, 1].flatMap((q) => [[m.vkey, VM(q), F3.key, 0.60, 0, 0, off, [0.06, 1.2]], [q ? m.vMinus : m.vPlus, VM(q), [0.55, 0.55, 0.55], 0.6, 0, 0, off]]),
+      ...[0, 1].flatMap((q) => [[m.vkey, VM(q), F3.key, 0.60, 0, DM, off, [0.06, 1.2]], [q ? m.vMinus : m.vPlus, VM(q), KD ? [0.03, 0.03, 0.03] : [0.55, 0.55, 0.55], 0.6, 0, 0, off]]),
       [m.jack, G.T(T.A, T.JACK[0], T.JACK[1]), [0.72, 0.72, 0.74], 0.3, 1, 0, off], [m.jackHole, G.T(T.A + 0.0001, T.JACK[0], T.JACK[1]), [0.004, 0.004, 0.004], 0.9, 0, 0, off],
     ];
     // 1. 그림자
@@ -158,8 +160,8 @@ export class Tape3Renderer {
     for (const it of items) {
       if (it === 'face') { // 카세트 앞면 그림 (TAPE 1 그림을 같이 씀)
         if (toon === 2) t1.drawFaceLine(st.q || 0, st.spinL || 0, st.spinR || 0); else { if (t1.faceKey && t1.faceKey[0] === 'L') t1.faceKey = ''; t1.drawFace(st.q || 0, st.spinL || 0, st.spinR || 0); }
-        const pu = t1.prog.u; gl.useProgram(t1.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, t1.tex.art); gl.uniform1i(pu.uKind, 1); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepFace ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);
-        gl.uniform4f(pu.uRect, TAPE.CAS[0], TAPE.CAS[1], TAPE.CAS[2], TAPE.CAS[3]); gl.uniform1f(pu.uGlow, TAPE.WIN[3]); t1.clrFace(pu, 1, toon); gl.bindVertexArray(m.casFace.vao); gl.drawArrays(gl.TRIANGLES, 0, m.casFace.count); t1.clrFace(pu, 0);
+        const pu = t1.prog.u; gl.useProgram(t1.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, Cm); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0); gl.bindTexture(gl.TEXTURE_2D, t1.tex.art); gl.uniform1i(pu.uKind, 1); gl.uniform1f(pu.uTrue, 1); gl.uniform4fv(pu.uMonoA, st.mono && !st.mono.keepFace ? [...st.mono.labA, 1] : [0, 0, 0, 0]); gl.uniform3fv(pu.uMonoB, st.mono ? st.mono.labB : [1, 1, 1]);
+        gl.uniform4f(pu.uRect, TAPE.CAS[0], TAPE.CAS[1], TAPE.CAS[2], TAPE.CAS[3]); gl.uniform1f(pu.uGlow, TAPE.WIN[3]); t1.clrFace(pu, 1, toon); gl.bindVertexArray(m.casFace.vao); gl.drawArrays(gl.TRIANGLES, 0, m.casFace.count); t1.clrFace(pu, 0); gl.uniform1f(pu.uTrue, 0);
         gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); stdOn(); continue; }
       const [mesh, M, col, ro, me, mode, emis, e2] = it;
       gl.uniformMatrix4fv(u.uM, false, M); gl.uniform3fv(u.uCol, col); gl.uniform3fv(u.uEmis, emis); gl.uniform1f(u.uRough, ro); gl.uniform1f(u.uMetal, me); gl.uniform1i(u.uMode, mode);
@@ -170,9 +172,10 @@ export class Tape3Renderer {
     if (this._topCanvas) { cd._upload(this.tex.top, this._topCanvas); cd._upload(this.tex.keys, this._keyCanvas); this._topCanvas = this._keyCanvas = null; gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow); gl.activeTexture(gl.TEXTURE0); }
     gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1i(pu.uKind, 3); gl.blendFunc(gl.ONE, gl.ONE);
     const pr = (mesh, M, tex, rect, ink) => { gl.uniformMatrix4fv(pu.uM, false, M); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform4f(pu.uRect, ...rect); gl.uniform4f(pu.uInk, ...ink); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); };
-    pr(m.tPrint, I, this.tex.top, [-T.A, -0.0440, T.A, -0.0200], [1, 1, 1, 0.50]);
+    const INK = (dark) => (dark ? gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_COLOR) : gl.blendFunc(gl.ONE, gl.ONE)); INK(TD);
+    pr(m.tPrint, I, this.tex.top, [-T.A, -0.0440, T.A, -0.0200], [1, 1, 1, TD ? 0.80 : OWN ? 0.75 : 0.50]); INK(KD);
     T.KEYS.forEach(([i], n) => pr(m.kPrint[n], G.T(0, 0, TOP + T.KUP + 0.00006 - (this._ka[i] || 0)), this.tex.keys, T.TRAY, [1, 1, 1, 0.72]));
-    if (on) { gl.uniform1i(pu.uKind, 4); pr(m.glow, G.T(T.LED[0] - 0.011, T.LED[1], TOP + 0.0010), this.tex.top, [0, 0, 1, 1], [0.95, 0.07, 0.04, 0.55]); gl.uniform1i(pu.uKind, 3); }
+    INK(0); if (on) { gl.uniform1i(pu.uKind, 4); pr(m.glow, G.T(T.LED[0] - 0.011, T.LED[1], TOP + 0.0010), this.tex.top, [0, 0, 1, 1], [0.95, 0.07, 0.04, 0.55]); gl.uniform1i(pu.uKind, 3); }
     gl.depthMask(true); gl.disable(gl.BLEND);
     // 4. 문 창: 연기색 투명 — 카세트 릴이 비침
     if (toon !== 2) { u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniformMatrix4fv(u.uM, false, D); gl.uniform3fv(u.uCol, [0.05, 0.05, 0.06]); gl.uniform3fv(u.uEmis, off); gl.uniform1f(u.uRough, 0.04); gl.uniform1f(u.uMetal, 0); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uCoat, 1.0); gl.uniform1f(u.uAmb, 0.2);

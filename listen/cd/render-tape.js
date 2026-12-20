@@ -90,7 +90,7 @@ const FACE = Rx(Math.PI / 2);                                                  /
 
 const TAPE_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow, uClr /* 투명 카세트: 뒤가 비침 */; uniform vec3 uBody, uCloth; uniform float uShOn; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드: 카세트 앞면(껍데기·라벨) = 그 색의 명암만 */
+uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uTrue, uGlow, uClr /* 투명 카세트: 뒤가 비침 */; uniform vec3 uBody, uCloth; uniform float uShOn; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드: 카세트 앞면(껍데기·라벨) = 그 색의 명암만 */
 float perim(vec2 q, vec2 h, float r) {                // 둥근 사각 둘레를 따라 잰 거리 (이음매는 바닥 한가운데)
   vec2 e = h - r, a = abs(q) - e; float W = 2.0 * e.x, H = 2.0 * e.y, C = 1.5707963 * r;
   if (a.x > 0.0 && a.y > 0.0) { vec2 cc = sign(q) * e; float t = atan(q.y - cc.y, q.x - cc.x);
@@ -147,7 +147,11 @@ void mainK() {
     vec4 e = texture(uTex, uv); if (e.a < (uClr > 0.5 ? 0.02 : 0.5)) discard;
     if (uToon > 1.5) { o = vec4(e.rgb, 1.0); return; } /* 선만: 선 그림으로 따로 그린 앞면 그대로 (형 2026-12-01: 앨범 빼고 글자 정보만) */
     if (uMonoA.a > 0.5) e.rgb = mix(uMonoA.rgb, uMonoB, dot(e.rgb, vec3(0.299, 0.587, 0.114)));
-    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; gPic = 1.0; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), uClr > 0.5 ? e.a : 1.0); return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
+    float lip = smoothstep(uGlow - 0.0075, uGlow - 0.001, vO.z); gAmb = 0.9; gPic = 1.0; vec3 c1 = shade(vP, N, pow(e.rgb, vec3(2.2)), 0.6, 0.0, 1.0) * (1.0 - 0.32 * lip); o = vec4(tone(c1), uClr > 0.5 ? e.a : 1.0);
+    if (uTrue > 0.5) { vec2 p = vec2(uv.x, 1.0 - uv.y) * vec2(1568.0, 1003.0), q = abs(p - vec2(784.0, 410.5)) - vec2(681.0, 293.5), w = vec2(max(abs(p.x - 777.5) - 313.0, 0.0), p.y - 475.5);   /* TAPE 3 (형 12/20): 위에서 받는 조명이 세서 라벨이 연하게 뜸 → 라벨만 원래 색 그대로, 그늘만 반영 */
+      float m = (1.0 - smoothstep(-2.0, 0.0, max(max(q.x, q.y), (q.x + q.y + 46.0) * 0.7071))) * smoothstep(138.0, 142.0, length(w)); gSpec = 0.0;
+      float L = dot(shade(vP, N, vec3(0.5), 0.6, 0.0, 1.0), vec3(0.6667)); o.rgb = mix(o.rgb, e.rgb * pow(clamp(L / 1.5, 0.0, 1.0), 0.4545), m); }
+    return; /* 카세트도 앞판과 같은 빛 (형 2026-11-29: 그림자는 뒤에서 오는 빛) — 앞을 보는 면은 주 조명(뒤 왼쪽 위)을 못 받고 앞쪽 보조광·방 빛만, 창 윗턱 그늘 위쪽 약 6mm */   /* 카세트 앞면 = 상세창과 같은 아리 실사 그림 */
   }
   o = vec4(tone(c), 1.0);
 }
@@ -484,7 +488,7 @@ export class TapeRenderer {
       x.drawImage(P.hub, 0, 0, 1568, 1003); x.restore();
     }
     // 4. 라벨: 바탕은 앨범 그림 대표색, 가운데 알약 모양 창은 비움
-    const lab = () => { x.beginPath(); x.moveTo(136, 117); x.lineTo(1432, 117); x.arcTo(1465, 117, 1465, 150, 33); x.lineTo(1465, 671); x.arcTo(1465, 704, 1432, 704, 33); x.lineTo(136, 704); x.arcTo(103, 704, 103, 671, 33); x.lineTo(103, 150); x.arcTo(103, 117, 136, 117, 33); x.closePath();
+    const CH = 46, lab = () => { x.beginPath(); x.moveTo(103 + CH, 117); x.lineTo(1465 - CH, 117); x.lineTo(1465, 117 + CH); x.lineTo(1465, 704 - CH); x.lineTo(1465 - CH, 704); x.lineTo(103 + CH, 704); x.lineTo(103, 704 - CH); x.lineTo(103, 117 + CH); x.closePath(); /* 네 귀 사선 (형 12/20) */
       x.moveTo(464.5, 337); x.lineTo(1090.5, 337); x.arc(1090.5, 475.5, 138.5, -Math.PI / 2, Math.PI / 2); x.lineTo(464.5, 614); x.arc(464.5, 475.5, 138.5, Math.PI / 2, Math.PI * 1.5); x.closePath(); };
     const bg = this.bg || [61, 58, 56], dark = (0.299 * bg[0] + 0.587 * bg[1] + 0.114 * bg[2]) < 140, LS = this.lstyle || 'cover';
     const ink = LS === 'cover' ? (dark ? '#fff' : '#000') : { white: '#1c2a4a', stripe: '#1a1a1a', kraft: '#2b1d12', black: '#d8bd76', silver: '#141414', stereo: '#1a1a1a' }[LS];
@@ -498,13 +502,13 @@ export class TapeRenderer {
     else if (LS === 'pic' && this.limg) { const im = this.limg; try { if (this.lcirc) { const S = 1300; x.drawImage(im, 784 - S / 2, 500 - S / 2, S, S); } /* 원 라벨: 크게 + 아래로 내려서 원 윗부분 그림(로고 글자)이 창 위 띠에 오게. 원 밖 모서리는 listen.js가 테 색으로 채워 둠 */ else { const w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(1362 / w, 587 / h); x.drawImage(im, 784 - w * s / 2, 410.5 - h * s / 2, w * s, h * s); } } catch (e) {} }
     else if (LS === 'silver') { const g = x.createLinearGradient(0, 117, 0, 704); g.addColorStop(0, '#e9eaec'); g.addColorStop(0.45, '#b9bcc1'); g.addColorStop(0.55, '#d4d6da'); g.addColorStop(1, '#9fa3a9'); x.fillStyle = g; x.fillRect(100, 110, 1370, 600); }
     x.restore();
-    if (LS === 'cover' && this.img) { x.save(); rr6(133, 140, 178, 178, 6); x.clip(); const im = this.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(178 / w, 178 / h); try { x.drawImage(im, 222 - w * s / 2, 229 - h * s / 2, w * s, h * s); } catch (e) {} x.restore(); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.25)'; rr6(133, 140, 178, 178, 6); x.stroke(); }
+    if (LS === 'cover' && this.img) { x.save(); rr6(146, 146, 172, 172, 6); x.clip(); const im = this.img, w = im.naturalWidth || im.width, h = im.naturalHeight || im.height, s = Math.max(172 / w, 172 / h); try { x.drawImage(im, 232 - w * s / 2, 232 - h * s / 2, w * s, h * s); } catch (e) {} x.restore(); x.lineWidth = 2; x.strokeStyle = 'rgba(0,0,0,.25)'; rr6(146, 146, 172, 172, 6); x.stroke(); }
     if (LS !== 'pic') { /* 그림 라벨엔 글자 없음 (형 2026-12-08) */
     const fit = (t, f, max, nm) => { x.font = f; return cutFit(x, nm ? t : spineTitle(t), max, nm); };   /* … 없이 딱 끊음 (형 12/19) */
     x.fillStyle = ink; x.textBaseline = 'alphabetic'; x.textAlign = 'left';
     const f1 = '700 62px Pretendard, -apple-system, sans-serif', f2 = '500 42px Pretendard, -apple-system, sans-serif';
-    { const hand = LS === 'white', tx = LS === 'cover' && this.img ? 345 : 150, mw = 1430 - tx, F1 = hand ? '400 66px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f1, F2 = hand ? '400 46px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f2; const sv = LS === 'stereo' ? 58 : 0; /* 띠 아래로 내림 */ x.fillText(fit(this.title, F1, mw), tx, (hand ? 222 : 212) + sv); x.globalAlpha = hand ? 0.85 : 0.72; x.fillText(fit(this.artist, F2, mw, true), tx, (hand ? 290 : 284) + sv * 0.62); }
-    x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(133, 636, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 158, 673);
+    { const hand = LS === 'white', tx = LS === 'cover' && this.img ? 345 : 200, mw = 1430 - tx, F1 = hand ? '400 66px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f1, F2 = hand ? '400 46px Noteworthy, "Marker Felt", "Bradley Hand", cursive' : f2; const sv = LS === 'stereo' ? 58 : 0; /* 띠 아래로 내림 */ x.fillText(fit(this.title, F1, mw), tx, (hand ? 222 : 212) + sv); x.globalAlpha = hand ? 0.85 : 0.72; x.fillText(fit(this.artist, F2, mw, true), tx, (hand ? 290 : 284) + sv * 0.62); }
+    x.globalAlpha = 0.7; x.lineWidth = 4; x.strokeStyle = ink; rr6(146, 628, 50, 50, 4); x.stroke(); x.font = '700 34px Pretendard, -apple-system, sans-serif'; x.textAlign = 'center'; x.fillText(this.side || 'A', 171, 665);
     x.globalAlpha = 0.6; x.font = '600 28px Pretendard, -apple-system, sans-serif'; x.textAlign = 'right'; { /* 테이프 종류 표시 (형 2026-12-07 '변화가 없는데?'): 작은 글자 대신 라벨 오른쪽 아래 색 띠 — Normal 선만 / Chrome 파란 띠 / Metal 금속 띠 */
       const TT = this.ttype || 'normal', bw = 330, bh = 58, bx = 1432 - bw, by = 632; x.globalAlpha = 1; x.textAlign = 'center'; x.textBaseline = 'middle';
       const pill = () => { x.beginPath(); x.moveTo(bx + bh / 2, by); x.lineTo(bx + bw - bh / 2, by); x.arc(bx + bw - bh / 2, by + bh / 2, bh / 2, -Math.PI / 2, Math.PI / 2); x.lineTo(bx + bh / 2, by + bh); x.arc(bx + bh / 2, by + bh / 2, bh / 2, Math.PI / 2, Math.PI * 1.5); x.closePath(); };

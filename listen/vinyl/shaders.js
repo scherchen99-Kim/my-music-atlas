@@ -419,6 +419,7 @@ void main() {
   if (uMode == 9) {   /* 앨범 재킷: 윗면 = 표지 그림 원본 색, 옆면 = 판지 */
     if (vO.z > 0.0028) { gPic = 1.0; alb = pow(texture(uJk, vO.xy / 0.314 + 0.5).rgb, vec3(2.2)) * 0.75; rough = 0.6; } else { alb = vec3(0.30, 0.29, 0.27); rough = 0.8; }
   }
+  if (uMode == 44) gSpec = 0.12;   /* TAPE 3 빨강·파랑 (형 12/20): 위 조명의 흰 반사에 색이 씻겨 연해지던 것 */
   if (uMode == 5 && uReflP.z > 0.0) gSpec = 0.0;
   if (uMode == 5) gShMin = 0.5;  /* 바닥 그림자만 연하게 (흐리게 번지지 않고 경계는 그대로) */
   if (uMode == 5) {                                     // table: occlusion under the plinth
