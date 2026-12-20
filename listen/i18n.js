@@ -160,6 +160,7 @@ const D = {
   'Basic': ['기본', 'ベーシック', '基本', 'Básico', "أساسي"],
   'Artwork': ['그림', 'アート', '图画', 'Ilustración', "رسوم"],
   'Add a photo': ['사진 추가', '写真を追加', '添加照片', 'Añadir foto', "إضافة صورة"],
+  'Figures': ['도자기 인형', '陶器の人形', '陶瓷人偶', 'Figuras', "تماثيل"],
   'World patterns': ['나라별 패턴', '世界の文様', '各国图案', 'Motivos del mundo', "نقوش العالم"],
   'Gradient': ['그라데이션', 'グラデーション', '渐变', 'Degradado', "تدرج"],
   'Pattern': ['패턴', 'パターン', '图案', 'Patrón', "نقش"],
