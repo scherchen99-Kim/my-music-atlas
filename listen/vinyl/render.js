@@ -3,7 +3,7 @@
 import { softSlot } from '../cd/mono.js?v=6';
 import * as G from './gl-util.js';
 const LUX = new URLSearchParams(location.search).get('lux') !== '0';   /* 형 12/19 새 낮 방: 몬스테라 그림자 + 호두나무 책상 ('LP 낮방에서 돌은 없애고, 돌은 테이프 책상 전체로'). 옛 낮 방은 ?lux=0 */
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=white1';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=blue1';
 import { SolidAmp } from './amp-solid.js?v=7k'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=56';
 import { TAU } from './dsp.js';
@@ -53,8 +53,8 @@ const VTUBE = (() => { const u = [Math.cos(VANG), Math.sin(VANG)], Ls = 0.082, K
   return pts.concat(bend.slice(1)); })();
 /* LP 3 = DJ 턴테이블 (형 2026-12-07 '기기 B, DJ 턴테이블부터 · 은색'): LP 1 몸체·버튼 자리 그대로, 판·톤암·볼륨만 DJ 기기 구조로 — 이름·로고 없음 */
 const DJTUBE = G.bezier([0, 0, 0], [0.070 * Math.cos(-0.16), 0.070 * Math.sin(-0.16), -0.003], [P3[0] - 0.080 * CB, P3[1] + 0.080 * SB, -0.0085], P3, 40);   /* S자 관: 축에서 바깥으로 살짝, 끝에서 헤드셸 쪽으로 */
-export const DJF = { x: -0.158, y0: -0.168, r: 0.0135, dial: true };   /* 형 2026-12-08: 볼륨을 앞 왼쪽 다이얼로 (스트로브 등 자리) — 오른쪽 세로 밀대는 뺌. 되살리려면 render.before-djdial-1208.js */   /* 세로 볼륨 슬라이더: 가운데 y0, 위아래 ±4.5cm (가로 볼륨과 같은 길이) */
-const DJLBL = [-0.1835, -0.1935, -0.1325, -0.1425];   /* 다이얼 둘레 눈금 자리 */   /* DJ 몸체는 오른쪽으로 3.5cm 더 넓음: 볼륨이 쉬는 바늘과 안 겹치게 (실제 DJ 기기처럼 맨 오른쪽) */
+export const DJF = { x: 0.1345, /* 형 12/20 'LP 1·3과 비슷한 위치로': 왼쪽 앞(-0.158)은 아이폰 화면 밖 */ y0: -0.168, r: 0.0135, dial: true };   /* 형 2026-12-08: 볼륨을 앞 왼쪽 다이얼로 (스트로브 등 자리) — 오른쪽 세로 밀대는 뺌. 되살리려면 render.before-djdial-1208.js */   /* 세로 볼륨 슬라이더: 가운데 y0, 위아래 ±4.5cm (가로 볼륨과 같은 길이) */
+const DJLBL = [0.1090, -0.1935, 0.1600, -0.1425];   /* 다이얼 둘레 눈금 자리 */   /* DJ 몸체는 오른쪽으로 3.5cm 더 넓음: 볼륨이 쉬는 바늘과 안 겹치게 (실제 DJ 기기처럼 맨 오른쪽) */
 /* LP 4 = 작은 상자형 (형 2026-12-09 '젊은이들 취향, 폭 확 줄이고 뚜껑 닫히게'): 판이 딱 들어가는 낮은 상자 + 앞면 스피커 둘 · 가운데 이어폰 구멍·버튼 셋·볼륨 노브, 톤암은 LP 1 일자 톤암. 되돌리려면 render.before-compact-1209.js */
 export const CPB = { x0: -0.170, x1: 0.250, y0: -0.172, y1: 0.168, z0: -0.105, z1: DECK_Z };   /* 몸통 상자 (판 반지름 15.1cm + 여유 2cm, 오른쪽은 톤암 축) */
 const CP_R = 0.030;   /* LP 4 모서리 반지름 (몸체·뚜껑·뚜껑 빛 줄 같이) */
@@ -679,7 +679,7 @@ export class Renderer {
       x.fillStyle = '#fff'; x.font = '600 ' + Math.round(cap * PPM * 1.38) + 'px "Gill Sans", "Gill Sans MT", Pretendard, sans-serif'; /* 가라드(영국) 시대 글꼴 (형 2026-11-29: 너무 현대적) */ try { x.letterSpacing = Math.round(cap * PPM * 0.2) + 'px'; } catch (e) {} x.textBaseline = 'middle'; x.textAlign = 'center';
       [['PREV', -0.159], ['PLAY', -0.131], ['STOP', -0.103], ['NEXT', -0.075]] /* 형 12/20 '버튼이 판에 너무 붙어있는데 왼쪽으로': 간격 그대로 9mm */.forEach(([t, cx]) => x.fillText(t, X(cx), Y(-0.176)));
       x.textAlign = 'center'; x.fillText('33\u2153 RPM', X(0.002), Y(-0.176));   /* 형 12/19 단추 넷: 옆자리는 판에 가려서 아래 글자 줄로 */
-      x.fillText('VOLUME', X(0.094), Y(-0.176));   /* 형 12/20: 볼륨이 흰 판 안으로 */
+      x.fillText('VOLUME', X(0.0985), Y(-0.176));   /* 형 12/20: 볼륨이 흰 판 안으로 */
       gl.bindTexture(gl.TEXTURE_2D, this.tex.vlbl); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
       gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
 
@@ -718,7 +718,7 @@ export class Renderer {
       { /* LP 3 DJ: 33⅓ RPM 글자 없이 (형 2026-12-07 '요 글자는 빼') */ const cd = document.createElement('canvas'); cd.width = W; cd.height = H; cd.getContext('2d').drawImage(c, 0, 0); this.tex.mlblDj = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex.mlblDj); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cd); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       /* 형 12/17 '33회전 레터링 삭제' (LP 1): 그 자리에 버튼이 커짐 */
       { const W2 = Math.round((MLBL2[2] - MLBL2[0]) * PPM), H2 = Math.round((MLBL2[3] - MLBL2[1]) * PPM), c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const x2 = c2.getContext('2d');
-        x2.fillStyle = '#fff'; x2.font = x.font; try { x2.letterSpacing = x.letterSpacing; } catch (e) {} x2.textBaseline = 'middle'; x2.textAlign = 'center'; x2.fillText('VOLUME', (0.130 - MLBL2[0]) * PPM, H2 / 2); /* 볼륨 홈 앞 끝 아래 (형 2026-11-29) */
+        x2.fillStyle = '#fff'; x2.font = x.font; try { x2.letterSpacing = x.letterSpacing; } catch (e) {} x2.textBaseline = 'middle'; x2.textAlign = 'center'; x2.fillText('VOLUME', (0.1345 - MLBL2[0]) * PPM, H2 / 2); /* 볼륨 홈 앞 끝 아래 (형 2026-11-29) */
         gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c2); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
         gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); }
       gl.bindTexture(gl.TEXTURE_2D, this.tex.mlbl); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
@@ -1270,7 +1270,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     const arm = G.chain(G.T(PIVOT_X, PIVOT_Y, PIVOT_H), G.Rz(st.al), G.Ry(-Math.asin(Math.max(-0.2, Math.min(0.2, st.zt / ARM_LE)))));
     const head = G.chain(arm, G.T(ARM_LE, 0, 0), G.Rz(-ARM_BETA)), armS = G.chain(arm, G.Rz(SANG)), headS = G.chain(arm, G.T(ARM_LE, 0, 0)); // 뒤쪽 추를 일자 관과 한 줄로
     const lensM = G.chain(G.T(STROBE[0] + 0.7026 * 0.0185, STROBE[1] + 0.7115 * 0.0185, 0), G.Rz(0.7917));
-    this._ledL = st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? null : [STROBE[0] + 0.7026 * 0.0225, STROBE[1] + 0.7115 * 0.0225, DECK_Z + 0.006, st.motor ? 1 : 0];   /* 형 12/12 'LP 2·3·4는 불빛 없어야, 1에만 해당' */   /* 형 12/12 '노브 주황 불빛이 바닥·윗판에도': 렌즈 앞 작은 점 조명 */
+    this._ledL = st.model === 'vintage' || st.model === 'compact' ? null : [STROBE[0] + 0.7026 * 0.0225, STROBE[1] + 0.7115 * 0.0225, DECK_Z + 0.006, st.motor ? 1 : 0];   /* 형 12/12 'LP 2·3·4는 불빛 없어야, 1에만 해당' */   /* 형 12/12 '노브 주황 불빛이 바닥·윗판에도': 렌즈 앞 작은 점 조명 */
     const on = st.motor ? 1 : 0, r33 = st.led33 != null ? st.led33 : (st.rpm < 40 || st.rpm > 70), // Album Library: 둘째 버튼 = 곡 시작 버튼 불
       r45 = st.led45 != null ? st.led45 : st.rpm > 40, off = [0, 0, 0];
     const glow = (k, col = AMBER) => col.map((v) => v * 2.2 * k), bOn = [st.press === 0 ? 1 : 0, r33 && on ? 1 : 0, r45 ? 1 : 0, st.press === 3 ? 1 : 0];   /* 단추 불 넷: 앞(누를 때만) · 재생 중 · 리턴(돌아가는 동안) · 뒤(누를 때만) */
@@ -1284,9 +1284,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       [m.aPlatter, spin, st.toon && st.skin && st.skin.body && (st.skin.body[0] + st.skin.body[1] + st.skin.body[2]) / 3 > 0.4 ? [0.50, 0.50, 0.52] : [0.035, 0.035, 0.038], /* 일러스트 + 밝은 몸체: 플래터 옆면을 밝은 회색으로 (형 2026-12-01) */ 0.05, 0, 0, off, [1.0, 1.6]] /* 검정 아크릴: 광택 코팅 + 주변광 (형 2026-11-29) */, [m.aMat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
       [m.spindle, I, CHROME, 0.14, 1, 1, off],
       [m.strobe, D, [0.02, 0.02, 0.022], 0.4, 0.5, 0, off], [m.lens, G.chain(D, lensM), [0.15, 0.01, 0.01], 0.3, 0, 0, [2.4 * on, 0.16 * on, 0.05 * on]],
-      ...m.btnL.map((mb, k) => [mb, G.chain(D, G.T(0, LP1R, k === st.press ? -0.0018 : 0)), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off]), /* 누른 버튼 1.8mm 들어감 */ [m.slot, G.chain(D, G.T(0, LP1R, 0)), [0.004, 0.004, 0.004], 0.25, 0, 0, off],
+      ...m.btnL.map((mb, k) => [mb, G.chain(D, G.T(0, LP1R, k === st.press ? -0.0018 : 0)), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off]), /* 누른 버튼 1.8mm 들어감 */ [m.slot, G.chain(D, (() => { const M = G.T(0.0175, LP1R, 0); M[0] = 0.9; return M; })()) /* 형 12/20 'LP 1도 왼쪽 10% 줄여' */, [0.004, 0.004, 0.004], 0.25, 0, 0, off],
       ...m.bLed.map((mb, k) => [mb, G.chain(D, G.T(0, LP1R, st.press === k ? -0.0018 : 0)), [0.62, 0.62, 0.62], 0.3, 0, 0, k === 2 ? glow(bOn[2], [1.0, 0.10, 0.07]) : glow(bOn[k])]),
-      [m.ledPitch, G.chain(D, G.T(0, LP1R, 0)), [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(st.faderY || 0, LP1R, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
+      [m.ledPitch, G.chain(D, G.T(0.009, LP1R, 0)) /* 홈이 짧아진 만큼 초록 불도 같이 */, [0.01, 0.05, 0.02], 0.3, 0, 0, glow(st.ledPitch != null ? st.ledPitch : 1, [0.2, 1.0, 0.35])], [m.fader, G.T(st.faderY || 0, LP1R, MD), [0.028, 0.028, 0.030], 0.42, 0.3, 0, off],
       [m.postM, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off], [m.cueLever, cueM, CHROME, 0.16, 1, 0, off],
       [m.tube, arm, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.rear, armS, [0.30, 0.30, 0.32], 0.16, 1, 0, off], [m.weight, armS, [0.022, 0.022, 0.024], 0.42, 0.7, 0, off], [m.dial, armS, CHROME, 0.28, 1, 0, off],
       [m.collar, headS, CHROME, 0.2, 1, 0, off], [m.shell, headS, [0.004, 0.004, 0.0045], 0.2, 0.4, 0, off] /* 형 12/16 '카트리지가 기기 색이랑 같아 못 찾음 → 암 관처럼 블랙': 짙은 검정 + 살짝 광택 */, ...cartItems(headS),
@@ -1303,6 +1303,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         [m.djRing, G.T(0, 0, DECK_Z + 0.0002), [0.02, 0.06, 0.16], 0.3, 0, 0, glow(on ? 0.9 : 0.12, BLU)],
                 ...m.btnL.map((mb, k) => [mb, pr(k), BTN, 0.42, 0.3, 0, off]),
         ...m.bLed.map((mb, k) => [mb, pr(k), ICB, 0.3, 0, 0, glow(bOn[k] ? 1 : 0.25, BLU)]),   /* 꺼져 있어도 파란 아이콘, 켜지면 밝게 (형 2026-12-07) */   /* 버튼 아이콘 불도 파랑 (형 2026-12-07) */
+        [m.strobe, D, [0.02, 0.02, 0.022], 0.4, 0.5, 0, off], [m.lens, G.chain(D, lensM), [0.01, 0.04, 0.15], 0.3, 0, 0, glow(2.4 * on, BLU)],   /* 형 12/20: 왼쪽 앞 파란 조명 */
         [m.djKnob, KN, DK, 0.42, 0.3, 0, off], [m.djKnobCap, KN, [0.045, 0.045, 0.048], 0.30, 0.6, 0, off], [m.djFadLine, KN, [0.95, 0.95, 0.95], 0.4, 0, 0, off],   /* 볼륨 다이얼: st.dialV 0~1 → 왼쪽 아래(−135°)에서 시계 방향 270° */
         [m.djPost, I, DK, 0.38, 0.6, 0, off], [m.tower, I, DK, 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off], [m.cueLever, cueM, CHROME, 0.16, 1, 0, off],
         [m.djTube, arm, ALU, 0.14, 1, 1, off], [m.rear, arm, ALU, 0.14, 1, 1, off], [m.weight, arm, DK, 0.42, 0.7, 0, off], [m.dial, arm, CHROME, 0.28, 1, 0, off],
@@ -1317,7 +1318,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
         [m.vPlate, I, pc, 0.72, 0.25, 8, off, [0.0, 0.45]], /* 해머톤 도장: 광택 코팅 없음 (형 2026-11-29) */ [m.vArmBoard, I, [0.014, 0.014, 0.015], 0.45, 0, 0, off, [0.4, 0.3]],
         [m.platter, spin, [0.50, 0.51, 0.53], 0.22, 1, 3, off], ...(st.toon ? [] : [[m.vDots, spin, [0.015, 0.015, 0.016], 0.5, 0, 0, off]]), /* 일러스트: 플래터 테두리 점(스트로브)은 오돌토돌해 보여 뺌 (형 2026-12-01) */ [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off],
         [m.spindle, I, CHROME, 0.14, 1, 1, off], /* 뒤쪽 사각 버튼은 기능이 없어 뺌 (형 2026-11-29) */ ...m.vBtn.map((mb, k) => [mb, G.T(0, VR, k === st.press ? -0.0025 : 0), SILVER, 0.18, 1, 0, off]),
-        [m.fader, G.T((st.faderY || 0) - 0.036, 0.001, 0) /* 형 12/20 '볼륨 흰색판 안으로': 나무 위 → 흰 판 안 (아이폰 세로에서 화면 밖으로 잘려 Roon 볼륨을 못 만졌음) */, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, G.T(-0.036, 0.001, 0), [0.004, 0.004, 0.004], 0.25, 0, 0, off], // 흰 판 윗면
+        [m.fader, G.T((st.faderY || 0) - 0.036, 0.001, 0) /* 형 12/20 '볼륨 흰색판 안으로': 나무 위 → 흰 판 안 (아이폰 세로에서 화면 밖으로 잘려 Roon 볼륨을 못 만졌음) */, [0.028, 0.028, 0.030], 0.42, 0.3, 0, off], [m.slot, (() => { const M = G.T(-0.036 + 0.175 * 0.1, 0.001, 0); M[0] = 0.9; return M; })() /* 형 12/20 '왼쪽은 10프로 줄여' */, [0.004, 0.004, 0.004], 0.25, 0, 0, off], // 흰 판 윗면
         ...m.vLed.map((mb, k) => [mb, G.T(0, VR, st.press === k ? -0.0025 : 0), [0.62, 0.62, 0.62], 0.3, 0, 0, k === 2 ? glow(bOn[2], [1.0, 0.10, 0.07]) : glow(bOn[k])]),
         [m.tower, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.postV, I, [0.020, 0.020, 0.022], 0.38, 0.6, 0, off], [m.towerCap, I, SILVER, 0.16, 1, 0, off], [m.cueLever, cueM, SILVER, 0.16, 1, 0, off],
         [m.vTube, arm, SILVER, 0.12, 1, 1, off], [m.vRear, armV, SILVER, 0.12, 1, 1, off], [m.weight, armV, [0.025, 0.025, 0.027], 0.35, 0.6, 0, off], [m.dial, armV, CHROME, 0.28, 1, 0, off],
@@ -1444,7 +1445,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
       if (u.uAmpL) { const L = this._ampL; gl.uniform4f(u.uAmpL, L ? L[0] : 0, L ? L[1] : 0, L ? L[2] : 0, L ? L[3] * L[3] * 10 : 0); }   /* 관 불빛 → 주변 */
       gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, this.lvp); gl.uniform3fv(u.uEye, cam.eye);
       if (u.uShSoft) gl.uniform1f(u.uShSoft, !PHONE_Q && !this._day && this._clr && GLASSL ?   /* 형 12/16 '투명으로 가면 스피커 그림자도 사라져': 낮 햇살 그림자 지도는 넓어서 흐림·연하게가 그림자를 지워버림 → 낮엔 보통 그림자 */ (st.model === 'vintage' ? 2 : 1) : 0);   /* 아이폰: 49번 읽는 부드러운 그림자 뺌 */   /* 투명 기기면 그림자 흐리게·연하게 */
-      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'dj' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
+      gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, LAMP[0], LAMP[1], LAMP[2], st.model === 'vintage' || st.model === 'compact' ? 0 : on); /* LP 3·4는 스트로브 등을 뺌 (형 2026-12-08) · LP 2는 파란 등 (형 12/20 '볼륨 있던 자리에 LP 1처럼 조명, 파란불') */ if (u.uLampC) { if (st.model === 'dj') gl.uniform3f(u.uLampC, 0.10, 0.45, 1.0); else gl.uniform3f(u.uLampC, 1.0, 0.10, 0.04); } gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01 시안) */ /* 빨간 스트로브 불빛은 스타일 1에만 (형 2026-11-29: 스타일 2에 남아 있던 것) */
     };
     const drawDisc = () => { let u;
     u = this.rec.u;

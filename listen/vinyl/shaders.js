@@ -186,7 +186,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
 }
 vec3 ledLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* LP 노브 렌즈 주황 불빛 → 윗판·바닥 (형 12/12) */
   if (uLedL.w <= 0.0) return vec3(0.0); vec3 lp = uLedL.xyz - P; float d2 = dot(lp, lp);
-  return brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05 * (1.0 - gPic))), max(rough, 0.35)) * vec3(1.0, 0.28, 0.05) * uLedL.w / (d2 + 0.0003);
+  return brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3(0.05 * (1.0 - gPic))), max(rough, 0.35)) * (uLampC.b > 0.5 ? vec3(0.10, 0.45, 1.0) : vec3(1.0, 0.28, 0.05)) * uLedL.w / (d2 + 0.0003);
 }
 vec3 shade(vec3 P, vec3 N, vec3 alb, float rough, float metal, float ao) {
   if (uToon > 0.5) return toonShade(P, N, alb * mix(1.0, 0.07, metal), ao); /* 금속(크롬 암·추)은 일러스트에선 반사가 없어 흰색처럼 튐 → 한 톤 낮춘 회색 (형 2026-12-01) */
