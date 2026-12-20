@@ -14,10 +14,10 @@ import {
 } from './geometry.js?v=rs2';
 
 /* 오래된 아이폰(최대 그림 4096px) 대비: 그보다 큰 글씨 그림은 올릴 때 줄여서 — 안 줄이면 그 글씨가 통째로 안 나옴 (코덱스 검사, 2026-12-02) */
-if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.prototype.__capTex) { const P = WebGL2RenderingContext.prototype, orig = P.texImage2D; P.__capTex = true;
+if (typeof WebGL2RenderingContext !== 'undefined' && !WebGL2RenderingContext.prototype.__capTex) { const P = WebGL2RenderingContext.prototype, orig = P.texImage2D; P.__capTex = true; { const cT = P.createTexture, dT = P.deleteTexture; P.createTexture = function () { const t = cT.call(this); (this.__texs || (this.__texs = new Set())).add(t); return t; }; P.deleteTexture = function (t) { if (this.__texs) this.__texs.delete(t); return dT.call(this, t); }; }   /* 나갈 때 한꺼번에 비우려고 세어 둠 */
   P.texImage2D = function (...a) { if (a.length === 6) this.__up = (this.__up || 0) + 1; /* 그림이 새로 올라오면 화면 전체를 다시 그림 (가만히 있는 건 그대로 두기) */ const src = a.length === 6 ? a[5] : null, w = src && (src.width || src.videoWidth), h = src && (src.height || src.videoHeight);
-    if (w && h && (src instanceof HTMLCanvasElement || src instanceof HTMLImageElement)) { const M = this.__maxTex || (this.__maxTex = this.getParameter(this.MAX_TEXTURE_SIZE) || 4096);
-      if (w > M || h > M) { const k = M / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1, Math.floor(w * k)); c.height = Math.max(1, Math.floor(h * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); a[5] = c; } }
+    if (w && h && (src instanceof HTMLCanvasElement || src instanceof HTMLImageElement)) { const M = this.__maxTex || (this.__maxTex = Math.min(this.getParameter(this.MAX_TEXTURE_SIZE) || 4096, /[?&]phone=1/.test(location.search) ? 4096 : 1e9));   /* 아이폰은 4096까지만: 화면 폭의 세 배가 넘어 또렷함은 같고 메모리는 줄어듦 (형 12/20 '다운 안 되게') */
+      if (w > M || h > M) { const k = M / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.max(1, Math.floor(w * k)); c.height = Math.max(1, Math.floor(h * k)); c.getContext('2d').drawImage(src, 0, 0, c.width, c.height); a[5] = c; orig.apply(this, a); c.width = c.height = 0; return; } }
     return orig.apply(this, a); }; }
 /* 옛 iOS(17~18.3)는 캔버스 글자 간격(letterSpacing)을 무시 → 한 글자씩 띄워 그림 (코덱스 검사, 2026-12-02) */
 if (typeof CanvasRenderingContext2D !== 'undefined' && !('letterSpacing' in CanvasRenderingContext2D.prototype)) { const P = CanvasRenderingContext2D.prototype, fT = P.fillText, sT = P.strokeText, mT = P.measureText;
