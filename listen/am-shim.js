@@ -90,7 +90,14 @@ if (Q.get('am') === '1') {
     const T = (((x.relationships || {}).tracks || {}).data || []).filter((t) => t.type !== 'music-videos' && t.type !== 'library-music-videos');
     A = { id: 'am-' + AID, kind: 'apple', title: x.attributes.name || '', artist: x.attributes.artistName || '', cover: art(x.attributes.artwork, 1000), year: String(x.attributes.releaseDate || '').slice(0, 4), format: 'Apple Music',
       tracks: T.map((t) => ({ title: t.attributes.name || '', comp: t.attributes.composerName || '', secs: Math.round((t.attributes.durationInMillis || 0) / 1000) })) };
-    return A; })();
+    if (lib) fillComp(m, A, T, AID); return A; })();
+  /* 보관함 음반은 Apple이 작곡가를 안 줌 → '가수·곡·앨범' 순서가 돼 작곡가와 연주자가 뒤바뀐 듯 보였음 (형 12/20 Sibelius). 카탈로그의 같은 곡에서 채움 — 클래식만 (가요는 작사·작곡가가 위로 올라오면 안 됨). 기다리지 않고 뒤에서 채워 재생은 안 늦어짐 */
+  const isCl = (a) => !!(a && a.composerName && (a.workName || (a.genreNames || []).some((g) => /classic|클래식|クラシック|古典|clásica|كلاسيك/i.test(g)))), nk = (x) => String(x || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+  async function fillComp(m, alb, T, AID) { try { const id = T.map((t) => ((t.attributes || {}).playParams || {}).catalogId || ''), by = {}, need = [...new Set(id.filter((x, i) => x && !alb.tracks[i].comp))];
+      for (let i = 0; i < need.length; i += 100) { const r = await m.api.music('/v1/catalog/' + sf() + '/songs', await LQ(m, { ids: need.slice(i, i + 100).join(',') })); ((r.data || {}).data || []).forEach((x) => { by[x.id] = x.attributes; }); }
+      alb.tracks.forEach((t, i) => { const c = by[id[i]]; if (!t.comp && isCl(c)) t.comp = c.composerName; });
+      if (alb.tracks.some((t, i) => !t.comp && !by[id[i]])) { const r = await m.api.music('/v1/me/library/albums/' + AID + '/catalog', await LQ(m, { include: 'tracks' })), x = ((r.data || {}).data || [])[0], n = {}; (((((x || {}).relationships || {}).tracks || {}).data) || []).forEach((q) => { n[nk(q.attributes.name)] = q.attributes; }); alb.tracks.forEach((t) => { const c = n[nk(t.title)]; if (!t.comp && isCl(c)) t.comp = c.composerName; }); } /* 곡 번호가 안 맞는 나라·옛 음반: 앨범째 찾아 곡명으로 */
+    } catch (e) {} }
   let albumP = getA(AID); /* 이어 듣기로 다음 앨범을 틀면 바뀜 (형 2026-12-09) */
   albumP.catch(() => {});
   /* 이 기기에서 틀면 Roon에서 나오던 음악은 멈춤 (데모와 같음) */
