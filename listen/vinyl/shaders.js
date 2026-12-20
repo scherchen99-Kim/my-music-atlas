@@ -12,7 +12,11 @@ export const COMMON = `#version 300 es
 precision highp float;
 precision highp sampler2DShadow;
 uniform sampler2DShadow uShadow; uniform float uZero; /* 늘 0: 윈도우가 반복문을 펼쳐 번역하지 않게 (12/20) */
+#ifdef D3D
 #define NN(n) (n + int(uZero))
+#else
+#define NN(n) n
+#endif
  uniform mat4 uLVP; uniform vec3 uEye; uniform vec4 uLamp; uniform vec3 uLampC;   // lamp: xyz, on · 불빛 색 (LP 3 DJ = 파랑, 형 2026-12-07)
 uniform vec4 uFoc, uFlA, uFlB; /* 바닥 그늘 (형 12/14 '바닥에 그림자 넣어 입체감'): uFlA 수납장 바닥 자리 x0,y0,x1,y1 · uFlB 스탠드 받침 x,y,반지름,바닥 높이 */ /* 형 12/14 'TV 방: 사방을 눌러 TV에 집중' — xyz 가운데, w 세기 */ uniform vec4 uScrA, uScrB, uScrO; uniform vec3 uScrC; uniform float uToon; uniform float uDark; uniform vec4 uAmpL; uniform vec3 uAmpO, uDeckB0, uDeckB1; uniform vec4 uLampL; uniform vec2 uLampF; uniform vec3 uLampE, uLampB; uniform vec4 uLampD; /* 스탠드 종류마다: E 길쭉한 빛의 반길이, B 받침이 가리는 바닥 그늘(안·밖 반지름·진하기), D 갓이 막아 나가는 방향과 퍼짐 */ /* 스탠드 바닥 높이, 크기 */ uniform vec3 uLampH; uniform vec3 uSpk0, uSpk1, uSpkR0, uSpkR1; uniform float uSpkRad; uniform vec4 uLedL; uniform vec4 uDay; uniform vec4 uGlb[3]; /* 형 12/16 CD 색 방 젖빛 공 조명: xyz 자리, w 세기 — 공은 광원이라 그림자 대신 벽·바닥에 은은한 빛 */ /* 형 12/14 라디오·TV 햇살 거실: xyz 해 방향, w 세기 (0 = 끔) */   // uDark: 무드 (형 12/12 진공관 앰프 — 방 불 끄고 관 불빛만)
 //   // uToon: 일러스트 모드 (형 2026-12-01 시안) — 같은 3D를 납작한 면 색 3단계로   // TV 화면 = 네모 면광원 (형 2026-12-01): A 화면 x0,z0,x1,z1 · B (화면 y, 세기, 앞판 y) · O 앞판 구멍 · C 빛 색
@@ -204,6 +208,7 @@ float k = r * 0.300 / (0.300 - z), v = 1.35 * exp(-k * k / 0.0085) * (1.0 - smoo
   return a * e * uLampH * vec3(1.0, 0.92, 0.80) * uLampL.w * 0.5;
 }
 float gQl = 16.0; float lampVisX(vec3 P, vec3 N) { if (uLampL.w <= 0.0) return 0.0; vec3 LC = uLampL.xyz, o = P + N * 0.0006; float ee = dot(uLampE, uLampE), vis = 0.0; if (ee > 0.0) LC += uLampE * clamp(dot(P - LC, uLampE) / ee, -1.0, 1.0);
+  if (dot(uLampD.xyz, uLampD.xyz) > 0.0) { vec3 q = LC - P; if (smoothstep(uLampD.w, 0.93, dot(-q * inversesqrt(dot(q, q)), uLampD.xyz)) <= 0.0) return 0.0; }   /* 갓이 막아 빛이 안 가는 곳은 그림자도 안 셈 */
   vec3 jq = fract(gl_FragCoord.xyx * vec3(0.1031, 0.1030, 0.0973)); jq += dot(jq, jq.yzx + 33.33); float jn = fract((jq.x + jq.y) * jq.z), jm = fract((jq.x + jq.z) * jq.y);   /* 형 12/16 'LP 1·2 그림자 에러(바닥 사선 줄)': 빛 점 흩는 값이 화면 좌표 사선 무늬(IGN)라 그림자 가장자리에 빗금이 보였음 → 무늬 없는 고른 흩음 */
   for (int i = 0; i < NN(16); i++) { float gx = (float(i - (i / 4) * 4) + jn) / 4.0 - 0.5, gy = (float(i / 4) + jm) / 4.0 - 0.5; vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (gx * 2.0) : LC) + vec3(gx * 0.10, gy * 0.10, 0.0); vis += 1.0 - max(skinBox(o, L - o, uDeckB0, uDeckB1), skinBox2(o, L - o, uSpk0, uSpk1)); }   /* LP 기기·왼쪽 스피커에 가리면 그림자. 형 12/13 '바닥 그림자 이상해, 군데군데': 빛 점 4개 → 경계가 직선 4단 계단으로 끊겼음 → 4×4 = 16개 + 점마다 살짝 흩어서 부드럽게 번지게 */
   if (vis > 0.5 && vis < 15.5) { vis = 0.0; for (int i = 0; i < NN(64); i++) { float gx = (float(i - (i / 8) * 8) + fract(jn + float(i) * 0.618)) / 8.0 - 0.5, gy = (float(i / 8) + fract(jm + float(i) * 0.382)) / 8.0 - 0.5; vec3 L = (ee > 0.0 ? uLampL.xyz + uLampE * (gx * 2.0) : LC) + vec3(gx * 0.10, gy * 0.10, 0.0); vis += 1.0 - max(skinBox(o, L - o, uDeckB0, uDeckB1), skinBox2(o, L - o, uSpk0, uSpk1)); } vis *= 0.25; }   /* 형 12/16 '그대로야': 그림자 가장자리(빛이 일부만 가림)만 8×8 = 64점으로 다시 셈 — 16점이면 빗금이나 자글자글한 점이 보임. 가장자리 아닌 곳은 16점 그대로라 무겁지 않음 */  return vis; }
