@@ -4,7 +4,7 @@
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js';
-import { INK_KEYS, drawInk } from './cd-ink.js?v=5'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
+import { INK_KEYS, drawInk } from './cd-ink.js?v=6'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { COMMON, STD_VS } from '../vinyl/shaders.js?v=dn1'; import { PopRoom } from './poproom.js?v=54'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
@@ -98,7 +98,7 @@ export const CD_FIN = {
 
 const CD_FS = COMMON + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform sampler2D uTex; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드 (형 2026-12-07): 인쇄 = 그 색의 명암만, 반사 테 = 그 색 */ uniform vec4 uInk; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform int uPr; /* 인쇄면 (형 2026-12-06): 0 표지 1 은색+글자 2 흰색+글자 3 골드+글자 */ uniform float uSmear; /* 돌 때 번짐 각도 (형 2026-11-29: 버벅임 대신 모션) */
+uniform sampler2D uTex; uniform vec4 uMonoA; uniform vec3 uMonoB; /* 한 색 모드 (형 2026-12-07): 인쇄 = 그 색의 명암만, 반사 테 = 그 색 */ uniform vec4 uInk; uniform int uKind; uniform vec4 uRect; uniform float uGlow; uniform int uPr; /* 인쇄면 (형 2026-12-06): 0 표지 1 은색+글자 2 흰색+글자 3 골드+글자 */ uniform float uTl; /* 기울어진 판 (CD 4): 거울 테가 위 조명을 정면으로 비춰 하얗게 날아가지 않게 */ uniform float uSmear; /* 돌 때 번짐 각도 (형 2026-11-29: 버벅임 대신 모션) */
 /* 골드 CD = 황금 LP와 같은 금속 결 (형 12/20 '이 질감 CD 골드에도'): 동심원 골에 빛이 부채꼴로 퍼짐. 식은 vinyl/shaders.js 의 auTone·auFan 과 같음 */
 vec3 auTone(float w, vec3 g) { vec3 d = g * vec3(0.20, 0.145, 0.10), h = vec3(0.92, 0.53, 0.175); return mix(mix(d, g, smoothstep(0.0, 0.55, w)), h, smoothstep(0.50, 1.25, w)); }
 float auFan(vec3 T, vec3 H, vec3 N, float s) { vec3 h = H - N * dot(N, H); float th = dot(T, h) / sqrt(dot(h, h) + 0.004); return exp(-th * th / (2.0 * s * s)); }
@@ -139,6 +139,7 @@ void mainK() {
       float h = fract(dot(V, N) * 2.2 + r * 23.75 + atan(vO.y, vO.x) * 0.16);
       vec3 rb = 0.5 + 0.5 * cos(6.2832 * (h + vec3(0.0, 0.33, 0.67)));
       c = shade(vP, N, uMonoA.a > 0.5 ? pow(uMonoB, vec3(2.2)) * 0.85 : uPr == 3 ? mix(vec3(0.95, 0.70, 0.32), rb, 0.12) : mix(vec3(0.78), rb, 0.45), 0.16, 1.0, 1.0);   /* 골드 CD는 반사면도 금색 */
+      if (uTl > 0.5 && uDark < 0.5) c = (uMonoA.a > 0.5 ? pow(uMonoB, vec3(2.2)) * 0.85 : mix(vec3(0.62), rb, 0.20)) * (0.07 + 0.22 * max(dot(N, L1), 0.0) * (0.4 + 0.6 * shadow(vP, N)));
     } else {                                                                       // printed artwork under varnish
       vec4 lab4 = vec4(0.0); float wsum = 0.0, jt = hash(gl_FragCoord.xy); for (int k = 0; k < 24; k++) { float tk = (float(k) + jt) / 24.0 - 0.5, wk = exp(-tk * tk / 0.045), a = uSmear * tk, /* 가우시안 무게 (형 2026-11-29): 번짐 양끝이 부드럽게 사라짐 */ ca = cos(a), sa = sin(a); vec2 q = vec2(ca * vO.x - sa * vO.y, sa * vO.x + ca * vO.y); lab4 += texture(uTex, q / 0.192 + 0.5) * wk; wsum += wk; } lab4 /= wsum; vec3 lab = lab4.rgb; if (uMonoA.a > 0.5) lab = mix(uMonoA.rgb, uMonoB, dot(lab, vec3(0.299, 0.587, 0.114))); /* 24번 + 칸마다 어긋나게: 겹쳐 찍힌 글자 자국 없이 */
       if (uPr > 0) {   /* 은색·골드 = 반사면 위에 글자만, 흰색 = 무광 흰 인쇄 위에 글자 (형 2026-12-06) */

@@ -82,6 +82,21 @@ function cond(x, s, y, maxW, size, min, lines, up) {   /* 좁고 굵은 글씨: 
   if (!rows) { z = min; x.font = '800 ' + z + 'px ' + F; rows = wrap(x, s, mw, lines, true); while (rows.some((t) => x.measureText(t).width > mw * 1.01)) rows = rows.map((t) => x.measureText(t).width > mw * 1.01 ? t.replace(/…$/, '').slice(0, -1) + '…' : t); }
   x.fillStyle = INK(1); x.textAlign = 'center'; x.textBaseline = 'middle'; const lh = z * 0.98, y0 = up ? y - (rows.length - 1) * lh : y;
   rows.forEach((t, i) => { x.save(); x.translate(C, y0 + i * lh); x.scale(SQ, 1); x.fillText(t, 0, 0); x.restore(); }); return { h: (rows.length - 1) * lh, z }; }
+/* 'Symphony No. 1 in E Minor, Op. 39' → 'Symphony No. 1' (형 12/20). 번호가 없는 작품은 조성이 곧 이름이라 작품 번호만 뺌 */
+export const shortWork = (w) => { const CAT = /,?\s*\b(?:Op(?:us)?|BWV|KV|K|D|Hob|RV|HWV|WoO|Sz|BB|S|L|FP|TrV|WAB|TWV|Wq|JS|M)\b\.?\s*(?:posth\.?|[IVX]+[:a-z]*\s*\d+|\d+[a-z]?)(?:\s*[,\/]?\s*No\.\s*\d+)?/g, KEY = /\s+(?:in|en)\s+[A-H](?:[-\s]?(?:flat|sharp)|[♭♯b#])?(?:[-\s](?:major|minor))?(?=$|[\s,"“'(])|\s+[가-힣]{1,3}[장단]조|\s*[変嬰]?[イロハニホヘト][長短]調/gi;
+  const nums = /\bNo\.?\s*\d|\d\s*번|第\s*\d/, a = w.replace(CAT, ''), b = nums.test(a) ? a.replace(KEY, '') : a; return b.replace(/\s*,\s*$/, '').replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').trim() || w; };
+/* 판·라벨·CD에 찍는 곡목 (형 12/20: 시벨리우스 교향곡 전집인데 판엔 'Symphony No. 1 in E Minor, Op…'만 네 줄, 지금 나오는 4번은 없음). 이어지는 같은 작품은 'A1–4 Symphony No. 1' 한 덩어리로, 한 작품만 든 판은 악장 이름만 */
+export function listOf(titles, pre) { const cut = (t) => { const p = String(t || '').trim().replace(/^\d+-\d+\s+/, '').split(': '); let k = p.findIndex((x, i) => i > 0 && /^(?:[IVXLC]+\.|No\.|\d+\.)\s/.test(x)); if (k < 0) k = p.length - 1; return [p.slice(0, k).join(': '), p.slice(k).join(': ')]; };
+  const G = []; titles.filter(Boolean).forEach((t, i) => { const [w, m] = cut(t), g = G[G.length - 1]; if (w && g && g.w === w) g.m.push(m); else G.push({ w, i, t: String(t).trim(), m: [m] }); });
+  if (G.length === 1 && G[0].m.length > 1) return G[0].m.map((m, i) => pre + (i + 1) + ' ' + m);
+  return G.map((g) => (g.m.length > 1 ? pre + (g.i + 1) + '–' + (g.i + g.m.length) + ' ' + shortWork(g.w) : pre + (g.i + 1) + ' ' + (g.w && /^[IVXLC]+\.\s/.test(g.m[0]) ? shortWork(g.w) + ': ' + g.m[0].match(/^[IVXLC]+/)[0] : g.t))); }   /* 면이 작품 중간에서 나뉘어 악장 하나만 남으면 'Symphony No. 5: I' */
+/* 곡목 줄: 원 안 폭에 맞춰 가운데로, 짧은 곡은 한 줄에 나란히. 안 잘리고 다 들어가는 가장 큰 글자를 고름 (형 12/20: 지금 나오는 곡이 판에 있어야 함), 작게 해도 안 되면 원래 크기에서 … */
+function trackRows(x, L, y0, end, big, maxW, R, k) { const small = big * (L.some((s) => /^\w?\d+–\d+ /.test(s)) ? 0.55 : 0.84);   /* 작품으로 묶은 판은 많이 줄여서라도 다 넣고, 가요는 보던 크기에 가깝게 */ const F = 'px "Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif';
+  const pack = (fs) => { const lh = fs * 1.19, rows = []; let y = y0, i = 0, ok = true; x.font = '500 ' + fs + F;
+    while (i < L.length && y < end) { const mw = Math.min(maxW, Math.sqrt(Math.max(0, R * R - Math.pow(y + lh / 2 - C, 2))) * 2 * k); let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];
+      if (y + lh >= end && i < L.length && x.measureText(r + ' …').width <= mw) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) { r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; ok = false; } rows.push([r, y]); y += lh; }
+    return { rows, fs, ok: ok && i >= L.length }; };
+  let p = null; for (let fs = big; fs >= small && !p; fs--) { const q = pack(fs); if (q.ok) p = q; } p = p || pack(big); x.font = '500 ' + p.fs + F; x.fillStyle = INK(0.92); x.textAlign = 'center'; x.textBaseline = 'middle'; p.rows.forEach(([r, y]) => x.fillText(r, C, y)); }
 function paperLabel(x, col) {
   x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.fillStyle = col || '#b8b19b' /* 3D 조명에서 밝아지므로 한 톤 낮춰 아이보리로 보이게 */; x.fillRect(0, 0, S, S);
   const ring = (r, a, w) => { x.beginPath(); x.arc(C, C, r, 0, Math.PI * 2); x.strokeStyle = INK(a); x.lineWidth = w; x.stroke(); };
@@ -93,10 +108,7 @@ function paperLabel(x, col) {
   const two = (cx, a, b) => { x.fillStyle = INK(0.95); x.font = '700 43px ' + MONO; x.fillText(a, cx, C - 14); x.fillStyle = INK(0.78); x.font = '600 26px ' + MONO; x.fillText(b, cx, C + 26); };
   two(S * 0.188, '33RPM', 'STEREO'); two(S * 0.812, side ? 'SIDE ' + side : 'SIDE A', 'LONG PLAY');
   const ty = S * 0.700, t = cond(x, T, ty, S * 0.68, 74, 38, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 30;
-  const L = sideT.filter(Boolean).map((s, i) => (side || 'A') + (i + 1) + ' ' + String(s).trim()), fs = 31, lh = 37, F2 = '"Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif';
-  const half = (v) => Math.sqrt(Math.max(0, Math.pow(S * 0.425, 2) - Math.pow(v + lh / 2 - C, 2))) * 2 * 0.94; x.font = '500 ' + fs + 'px ' + F2; x.fillStyle = INK(0.92);   /* 원 안에 들어가는 폭 */
-  let i = 0; while (i < L.length && y < S * 0.885) { const mw = Math.min(S * 0.70, half(y)), last = y + lh >= S * 0.885; let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];   /* 짧은 곡은 한 줄에 나란히 */
-    if (last && i < L.length) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(r, C, y); y += lh; }
+  trackRows(x, listOf(sideT, side || 'A'), y, S * 0.885, 31, S * 0.70, S * 0.425, 0.94);
   x.restore(); }
 /* 흰 LP 판 (형 12/20 '이건 라벨이 아니고 LP판이야'): 같은 글자를 판 전체에 크게. 라벨 자리까지 한 장 */
 export const paperKey = () => JSON.stringify([info.title, info.artist, side, sideT]);
@@ -110,10 +122,8 @@ export function paperDisc(x, T, A, tracks) {
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'italic 700 40px ' + SERIF; x.fillStyle = INK(0.95); x.fillText('Analog Play.', C, S * 0.095);   /* 누름쇠에 가리지 않게 연주자 위로 */
   const two = (cx, a, b) => { x.fillStyle = INK(0.95); x.font = '700 35px ' + MONO; x.fillText(a, cx, C - 13); x.fillStyle = INK(0.78); x.font = '600 22px ' + MONO; x.fillText(b, cx, C + 24); };
   two(S * 0.165, 'STEREO', 'DIGITAL'); two(S * 0.835, L0.length ? L0.length + (L0.length > 1 ? ' TRACKS' : ' TRACK') : 'AUDIO', 'PLAY ALL');
-  const ty = S * 0.752, t = cond(x, T, ty, S * 0.62, 66, 34, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 26, i = 0;
-  const L = L0.map((s, n) => (n + 1) + ' ' + String(s).trim()), fs = 26, lh = 31, end = S * 0.925; x.font = '500 ' + fs + 'px "Helvetica Neue", "Apple SD Gothic Neo", "Hiragino Sans", "PingFang SC", Arial, sans-serif'; x.fillStyle = INK(0.92);
-  while (i < L.length && y < end) { const mw = Math.min(S * 0.64, Math.sqrt(Math.max(0, Math.pow(S * 0.445, 2) - Math.pow(y + lh / 2 - C, 2))) * 2 * 0.92), last = y + lh >= end; let r = L[i++]; while (i < L.length && x.measureText(r + '   ' + L[i]).width <= mw) r += '   ' + L[i++];
-    if (last && i < L.length) r += ' …'; while (r.length > 3 && x.measureText(r).width > mw) r = r.replace(/ ?…$/, '').slice(0, -1).trimEnd() + '…'; x.fillText(r, C, y); y += lh; } }
+  const ty = S * 0.752, t = cond(x, T, ty, S * 0.62, 66, 34, 2, false); let y = ty + (t ? t.h + t.z * 0.5 : 0) + 26;
+  trackRows(x, listOf(L0, ''), y, S * 0.925, 26, S * 0.64, S * 0.445, 0.92); }
 export function drawLabel() {
   const c = document.createElement('canvas'); c.width = c.height = S; const x = c.getContext('2d');
   x.fillStyle = '#3a3a3c'; x.fillRect(0, 0, S, S);
