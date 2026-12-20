@@ -19,12 +19,17 @@ export const LAND_MIN = 15e-6;
 export const TAB_PER_REV = 64;              // radius-table knots per revolution
 
 // Tonearm (9", Baerwald alignment, nulls at 66.0 / 120.9 mm)
-export const ARM_LE = 0.2286;               // effective length (pivot -> stylus)
-export const ARM_D = Math.sqrt(ARM_LE * ARM_LE - 0.066 * 0.1209);   // pivot -> spindle
+export let ARM_LE = 0.2286;               // effective length (pivot -> stylus)
+export let ARM_D = Math.sqrt(ARM_LE * ARM_LE - 0.066 * 0.1209);   // pivot -> spindle
 export const ARM_BETA = Math.asin((0.066 + 0.1209) / (2 * ARM_LE)); // headshell offset angle
-export const PIVOT_ANG = 27 * Math.PI / 180;
-export const PIVOT_X = ARM_D * Math.cos(PIVOT_ANG);
-export const PIVOT_Y = ARM_D * Math.sin(PIVOT_ANG);
+export let PIVOT_ANG = 27 * Math.PI / 180;
+export let PIVOT_X = ARM_D * Math.cos(PIVOT_ANG);
+export let PIVOT_Y = ARM_D * Math.sin(PIVOT_ANG);
+
+/* LP 4 (형 2026-12-20 도면): 축이 몸통 뒤에 따로 서고 팔이 짧은 일자. 기기를 바꾸면 팔 치수도 같이 바뀜 (다른 LP는 원래 값) */
+export const SLIM_ARM = { x: 0.1623, y: 0.1423, le: 0.1700 };
+const ARM0 = [ARM_LE, ARM_D, PIVOT_ANG, PIVOT_X, PIVOT_Y];
+export function setArm(slim) { if (slim) { ARM_LE = SLIM_ARM.le; PIVOT_X = SLIM_ARM.x; PIVOT_Y = SLIM_ARM.y; ARM_D = Math.hypot(PIVOT_X, PIVOT_Y); PIVOT_ANG = Math.atan2(PIVOT_Y, PIVOT_X); } else [ARM_LE, ARM_D, PIVOT_ANG, PIVOT_X, PIVOT_Y] = ARM0; }
 
 // arm swing angle alpha (world, radians) that puts the stylus at radius r from the spindle
 export function alphaForRadius(r) {
