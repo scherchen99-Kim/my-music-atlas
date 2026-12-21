@@ -4,7 +4,7 @@
 import './conn.js?v=4'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=59'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=lna1'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=ss3'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn4'; import { dispText } from './cd/dots.js?v=2';
+import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=ss4'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn4'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN, TAPE_FS } from './cd/render-tape.js?v=wn2s2';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs30Lbs2';
