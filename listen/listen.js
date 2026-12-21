@@ -23,7 +23,7 @@ import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './wake.js?v=1'; /* 라디오 자동 켜기 (형 2026-12-20) — settings보다 먼저 */ import './settings.js?v=85'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=win1'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=rw1'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius, setArm } from './vinyl/geometry.js?v=rs2';
@@ -934,9 +934,11 @@ async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12
   let b = ''; try { b = (window.apConnBase && window.apConnBase()) || (window.apConnFind && await window.apConnFind()) || ''; } catch (e) {}
   if (!b) return off;
   try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.connected === false) { /* Connect가 막 켜져 Roon과 잇는 중일 땐 잠깐 false — 바로 '확장 켜기'를 띄우던 것 (형 2026-12-08): 15초 기다려 보고 이어지면 목록 다시 받기 */
-    for (let i = 0; i < 10; i++) { await new Promise((ok) => setTimeout(ok, 1500)); try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); if (k && k.connected) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } } catch (e) {} }
+    const ck = async () => { try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); return !!(k && k.connected); } catch (e) { return false; } };
+    for (let i = 0; i < 2; i++) { await new Promise((ok) => setTimeout(ok, 1500)); if (await ck()) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } }
+    if (!roonWhy.bg) { roonWhy.bg = 1; (async () => { for (let i = 0; i < 80; i++) { await new Promise((ok) => setTimeout(ok, 1500)); if (await ck()) { dispatchEvent(new Event('aproonup')); break; } } roonWhy.bg = 0; })(); } /* 형 12/21 '로딩이 한참 걸려서 뜨는 줄 알았는데': 15초 빈 화면으로 기다리던 것 → 3초 뒤 바로 \'확장 켜기\' 안내, Enable 누르면 뒤에서 알아채고 목록 다시 받음 */
     return 'In Roon, open Settings → Extensions and enable Analog Play.'; } } catch (e) { return off; }
-  return 'Roon is not connected.'; }
+  return 'Check that Roon is on. In Roon, open Settings → Extensions and enable Analog Play.'; /* 형 12/21 '연결 안 됨만 뜨면 어떻게 처리해': Connect는 켜져 있는데 Roon만 안 될 땐 할 일(확장 켜기)까지 한 줄로 */ }
 const CD2P = () => !MINI && innerWidth < innerHeight && innerWidth <= 760; /* 휴대폰 세로 */
 function followNow() { /* 형 2026-12-05: 아이폰 — 앱을 닫아도 Roon은 계속 틀어서, 다시 열면 화면은 멈춤인데 소리는 나던 것 → 지금 나오는 음반을 기기에 올림(now=1). 방금 고른 음반은 덮지 않음. 형 2026-12-05: 데스크탑도 같이 (다시 열면 데모로 가던 것) */ if (MINI || ATLAS || !ALDECK()) return false; if (DEMO || AM) { followDemo(true); return false; } /* 데모·Apple 화면: 여는 때는 미리 정하고(껌뻑임 없게), 여기는 돌아온 때 (형 2026-12-13) */ if (!(now && now.ok && now.state === 'playing' && now.line3) || mine()) return false; return followGo(now.line3); }
 const ALDECK = () => deck === 'lp' || deck === 'cd' || deck === 'tape'; /* Roon 앨범을 따라가는 기기 — 라디오·TV는 아님 (형 2026-12-05: 라디오 고르면 턴테이블로 가던 것) */
@@ -1105,7 +1107,7 @@ function needNote() { const n = $('need'); if (!n) return;
     old: ['Update the connector app', 'Download and reinstall once. Later updates are automatic.', true],
     zone: ['Choose where to play', 'Choose where to play Roon albums in Settings › Output.', false], /* Connect: 존을 아직 안 고름 (형 2026-12-05) */
     connoff: ['Analog Play Connect is not running.', 'Open Analog Play Connect on your computer, then play again.', false],
-    roonoff: ['Roon is not connected.', 'Check that Roon is on. In Roon, open Settings → Extensions and enable Analog Play.', false],
+    roonoff: ['Enable Analog Play in Roon', 'Check that Roon is on. In Roon, open Settings → Extensions and enable Analog Play.', false], /* 형 12/21: 제목부터 할 일로 (전: Roon is not connected.) */
     zonegone: ['The chosen output is not available', 'Check that it is on and connected, or choose another in Settings › Output.', false],
     localzone: ['This output cannot play Roon albums', 'Choose where to play Roon albums in Settings › Output.', false],
     notfound: ['Album not found in Roon', (deck === 'lp' ? 'The tonearm is back on its rest. ' : 'Playback stopped. ') + 'Find and play this album in Roon directly.', false] }[needWhy] || [];

@@ -222,6 +222,7 @@ const D = {
   'Analog Play Connect is not running.': ["Analog Play Connect가 실행되고 있지 않습니다.", "Analog Play Connect が起動していません。", "Analog Play Connect 未运行。", "Analog Play Connect no está en ejecución.", "‏Analog Play Connect لا يعمل."],
   'Download': ['받기', 'ダウンロード', '下载', 'Descargar', "تنزيل"],
   'In Roon, open Settings → Extensions and enable Analog Play.': ["Roon에서 설정 → 확장 프로그램을 열고 Analog Play를 켜세요.", "Roon の設定 → 拡張機能で Analog Play を有効にしてください。", "请在 Roon 设置 → 扩展中启用 Analog Play。", "En Roon, abre Ajustes → Extensiones y activa Analog Play.", "في Roon، افتح Settings ← Extensions وفعّل Analog Play."],
+  'Enable Analog Play in Roon': ['Roon에서 Analog Play를 켜 주세요', 'Roon で Analog Play を有効にしてください', '请在 Roon 中启用 Analog Play', 'Activa Analog Play en Roon', "فعّل Analog Play في Roon"],
   'Roon is not connected.': ['Roon이 연결되어 있지 않습니다.', 'Roon に接続されていません。', 'Roon 未连接。', 'Roon no está conectado.', "‏Roon غير متصل."],
   /* 앨범 고르기 */
   'Albums': ['앨범', 'アルバム', '专辑', 'Álbumes', "الألبومات"],
