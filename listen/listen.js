@@ -3322,7 +3322,16 @@ function ssTick() { if (IDL.skip) { IDL.skip = 0; SS.t = 0; SS.a = []; IDL.a = [
   if (m > 24) { if (SS.v > 1 && (++SS.slow > 1 || m > 80)) { SS.cap = SS.v > 1.5 ? 1.5 : 1; go(SS.cap); } return; }
   SS.slow = 0; if (!SS.lo && m < 18.5 && SS.v < SS.cap) go(SS.v < 1.5 ? 1.5 : 2); }
 /* 윈도우: 앞 그림이 그래픽카드에서 끝나기 전엔 다음 그림을 시키지 않음 — 밀린 그림이 쌓이면 나갈 때 크롬이 그걸 다 끝낼 때까지 멈춤 (형 12/21 '뒤로 가니 2~3분 먹통') */
-let gFen = []; function gBusy() { const gl = renderer && renderer.gl; if (!gl || gl.isContextLost()) return false; while (gFen.length && gl.getSyncParameter(gFen[0], gl.SYNC_STATUS) === gl.SIGNALED) gl.deleteSync(gFen.shift()); if (gFen.length > 1) return true; queueMicrotask(() => { try { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) gFen.push(s); gl.flush(); } catch (e) {} }); return false; }   /* 두 장까지만 미리 시킴 */
+let gFen = [], gFt = [];
+/* 느린 컴퓨터 자동 확인 (형 12/21 '최소사양'): 그래픽카드가 한 장 그리는 시간을 재서, 계속 0.1초가 넘으면 묻지 않고 가벼운 화면으로. 가벼운 화면에서도 느리면 그때만 한 줄 알림. 구독 화면은 apFit을 보고 결제 전에 알림 */
+const FIT = { a: [], n: 0, t0: 0, done: 0 };
+function fitTick(ms) { if (PHONE || MINI || ATLAS || FIT.done || document.hidden || window.__apWarm || ms > 4000 || MV.on) return; const n = performance.now(); if (!FIT.t0) FIT.t0 = n; if (n - FIT.t0 < 4000) return;
+  FIT.a.push(ms); if (FIT.a.length < 16) return; const m = [...FIT.a].sort((x, y) => x - y)[8]; FIT.a = []; let lite = 0; try { lite = localStorage.getItem('apLite') === '1'; if (m < 120 && localStorage.getItem('apFit') === 'slow') localStorage.removeItem('apFit'); } catch (e) {}
+  if (m < 200) { FIT.n = 0; return; } if (window.__ss > 1 && !SS.lo) { SS.v = SS.cap = 1; ssSet(); FIT.n = 0; if (window.__ss <= 1) return; } if (++FIT.n < 2) return; FIT.done = 1;
+  try { if (lite) { if (localStorage.getItem('apFit') !== 'sw') { localStorage.setItem('apFit', 'slow'); if (window.__apFitNote) window.__apFitNote('slow'); } return; }
+    localStorage.setItem('apLite', '1'); localStorage.setItem('apLiteAuto', String(Date.now())); localStorage.setItem('apGLlite2', String(Date.now())); } catch (e) { return; }
+  let busy = document.documentElement.classList.contains('tut-on') || !!document.querySelector('.lb.open,.al-sheet.open'); try { busy = busy || !!(now && now.state === 'playing') || !!(tuner && tuner.on); } catch (e) {} if (!busy && n < 9e4 && n - MV.at > 3000) location.reload(); }   /* 듣고 있거나 만지는 중이면 끊지 않고 다음에 열 때 적용 */
+function gBusy() { const gl = renderer && renderer.gl; if (!gl || gl.isContextLost()) return false; while (gFen.length && gl.getSyncParameter(gFen[0], gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(gFen.shift()); fitTick(performance.now() - gFt.shift()); } if (gFen.length > 1) return true; queueMicrotask(() => { try { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (s) { gFen.push(s); gFt.push(performance.now()); } gl.flush(); } catch (e) {} }); return false; }   /* 두 장까지만 미리 시킴 */
 function tick() {
   if (!HOLD.on) { requestAnimationFrame(tick); if (window.__apLeft || (deckPg && gBusy())) return; holdTick(); ssTick(); } try { steamTick(); } catch (e) {} if (window.__apDay && !dayDeck()) dayV();   /* 햇살 거실에서 다른 기기로 가면 글자색 되돌림 */
   if (miniPaused) { last = performance.now(); window.__apOK = (window.__apOK || 0) + 1; return; } /* 형 12/17 까만 화면 감시: 그린 장면 수(__apOK) */
