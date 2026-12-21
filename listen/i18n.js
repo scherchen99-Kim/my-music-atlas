@@ -171,6 +171,7 @@ const D = {
   'City lights': ['도시 야경', '街の夜景', '城市夜景', 'Luces de la ciudad', "أضواء المدينة"],
   'Starry night': ['별빛 밤하늘', '星空', '星空', 'Noche estrellada', "ليلة مرصعة بالنجوم"],
   'Summer sea': ['여름 바다', '夏の海', '夏日海边', 'Mar de verano', "بحر الصيف"],
+  'Santorini': ['산토리니', 'サントリーニ', '圣托里尼', 'Santorini', "سانتوريني"],
   'World patterns': ['나라별 패턴', '世界の文様', '各国图案', 'Motivos del mundo', "نقوش العالم"],
   'Gradient': ['그라데이션', 'グラデーション', '渐变', 'Degradado', "تدرج"],
   'Pattern': ['패턴', 'パターン', '图案', 'Patrón', "نقش"],
