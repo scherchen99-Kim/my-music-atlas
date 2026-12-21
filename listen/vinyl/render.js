@@ -3,7 +3,7 @@
 import { softSlot } from '../cd/mono.js?v=6'; import { drawLed, touchIcons } from '../cd/dots.js?v=2';
 import * as G from './gl-util.js?v=wn4';
 const LUX = new URLSearchParams(location.search).get('lux') !== '0';   /* 형 12/19 새 낮 방: 몬스테라 그림자 + 호두나무 책상 ('LP 낮방에서 돌은 없애고, 돌은 테이프 책상 전체로'). 옛 낮 방은 ?lux=0 */
-import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=wn6';
+import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=wn7';
 import { SolidAmp } from './amp-solid.js?v=7k'; import { ModernAmp } from './amp-modern.js?v=6';
 import { Lamps } from './lamps.js?v=56';
 import { TAU } from './dsp.js';
@@ -814,8 +814,10 @@ export class Renderer {
       gl.depthMask(true); gl.disable(gl.BLEND); return; }
     const onCol = GLASSL && window.__apSmoke && !st.toon;   /* 형 12/19 '투명해서 아래 배경이 더 잘 보이게, 현재는 흰색이 많이 깔림': 12/10에 덮던 물든 유리색(50%) 뺌 → 배경은 그대로 비치고 톤암·판 그림자만 유리 위에 남김 */
     if (onCol) { const [mb, Mb] = C.items[st.model === 'modern' || !st.model || st.model === 'dj' || st.model === 'vintage' ? 1 : 0]; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uGlass, 0.8); for (const [a, b] of st.model === 'vintage' ? [C.items[0]] : [[mb, Mb]]) { gl.uniformMatrix4fv(u.uM, false, b); gl.bindVertexArray(a.vao); gl.drawArrays(gl.TRIANGLES, 0, a.count); } gl.uniform1f(u.uGlass, 0); gl.disable(gl.BLEND); }
+    const m1 = !st.model || st.model === 'modern', BX = m1 ? [this.m.body, this.m.plate] : st.model === 'dj' ? [this.m.djBody, this.m.djPlate] : st.model === 'vintage' ? [this.m.vPlinth] : null;   /* 투명 몸체 앞판 (형 12/21) */
+    if (BX) { if (st.model === 'vintage') { gl.uniform3f(u.uGB0, -0.2137, VF, -0.11045); gl.uniform3f(u.uGB1, 0.2907, 0.200, -0.028); } else { const z = m1 ? MD : 0; gl.uniform3f(u.uGB0, -0.185, LP1F, -0.062 + z); gl.uniform3f(u.uGB1, 0.27, 0.19, DECK_Z + z); } gl.uniform4fv(u.uGBk, window.__gbk || [0.0014, 0.50, 0.16, 0.10]); { const H = document.documentElement.classList; gl.uniform1f(u.uGLt, !window.__lpDay && !window.__apDay && !st.amp && (H.contains('monolight') || H.contains('covlt') || H.contains('crlight')) ? 1 : 0); } }
     if (GLASSL) { gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1f(u.uGlass, 1);
-      for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uGlass, mesh === this.m.vPlate && !onCol ? 2 : 1); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
+      for (const [mesh, M] of C.items) { gl.uniformMatrix4fv(u.uM, false, M); gl.uniform1i(u.uMode, 0); gl.uniform1f(u.uGlass, mesh === this.m.vPlate && !onCol ? 2 : BX && BX.includes(mesh) ? 0.9 : 1); gl.bindVertexArray(mesh.vao); gl.drawArrays(gl.TRIANGLES, 0, mesh.count); }
       if (C.slot) { gl.uniform1f(u.uGlass, 0.7); gl.uniformMatrix4fv(u.uM, false, C.slot[1]); gl.bindVertexArray(C.slot[0].vao); gl.drawArrays(gl.TRIANGLES, 0, C.slot[0].count); }   /* 볼륨 홈: 유리에 판 얕은 그늘 (형 12/19 '너무 시커멓다') */
       gl.uniform1f(u.uGlass, 0); gl.depthMask(true); gl.disable(gl.BLEND); return; }
     gl.enable(gl.BLEND); gl.blendFunc(gl.CONSTANT_ALPHA, gl.ONE_MINUS_CONSTANT_ALPHA);
@@ -939,7 +941,7 @@ export class Renderer {
     const at = st.at || [lerp(0.042, sx, zi) + pn[0], lerp(0, sy, zi) + pn[1], lerp(-0.015, 0, zi)], base = Math.max(1.677 / Math.sqrt(ae), 0.95 * 1.5 / ae, 1.25, PHONE_Q && ae < 1 ? 2.91 : 0) /* 형 12/13 아이패드 = 아이폰 화면: 세로가 아이폰보다 덜 길쭉해 확대돼 보이던 것 → 위아래로 보이는 범위를 아이폰(폭/높이 0.49)과 같게, 남는 폭은 양옆으로 */; /* 면적 기준 (형 2026-12-02): 쓸 수 있는 화면 넓이에 비례해 기기 넓이가 정해짐 — 형 화면(폭/높이 1.25)에서 지금 크기, 아주 좁으면 가로 폭, 아주 넓어도 위아래는 안 넘게 */
     const dist = (st.distK || 1) * (st.dist || (z >= 0 ? lerp(base, 0.06, z) : base * Math.exp(-0.9 * z))), ce = Math.cos(st.el);   // z < 0 pulls back
     const eye = [at[0] + dist * ce * Math.sin(st.az), at[1] - dist * ce * Math.cos(st.az), at[2] + dist * Math.sin(st.el)];
-    const v = G.lookAt(eye, at);
+    const v = G.lookAt(eye, at); globalThis.__eyeX = eye[0];
     const sh = G.ident(); sh[12] = st.shift || 0; sh[13] = st.shiftY || 0; // Album Library: 화면 안에서 덱을 옆으로 옮김(렌즈 시프트)
     this.cam = { eye, asp, shift: st.shift || 0, shiftY: st.shiftY || 0, ...v, vp: G.mul(sh, G.mul(G.perspective(FOV, asp, lerp(0.05, 0.004, zi), 150), v.m)) };
     if (this._mir) { const z0 = this._mir.fz, Mi = G.ident(); Mi[10] = -1; Mi[14] = 2 * z0; this.cam.vp = G.mul(this.cam.vp, Mi); this.cam.eye = [eye[0], eye[1], 2 * z0 - eye[2]]; }   /* 바닥 반사: 바닥에서 뒤집은 눈 */
@@ -1306,14 +1308,14 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     for (let i = 0; i < N.length; i++) { const a = K[i], b = N[i]; if (a.m !== b.m || a.r !== b.r || a.t !== b.t || a.o !== b.o || ch(a.c, b.c) || ch(a.e, b.e)) return null; if (a.M === b.M) continue; let d = 0, ax = 0; for (let k = 0; k < 16; k++) { const q = Math.abs(a.M[k] - b.M[k]); if (q > d) d = q; if (k > 7 && q > ax) ax = q; } if (!d) continue; if (ax > 1e-3 || (d > 3e-4 && Math.max(Math.abs(b.M[8]), Math.abs(b.M[9])) > 1e-3)) return null; out.push([b.m, a.M], [b.m, b.M]); }
     if (Math.hypot(discM[12] - D0[12], discM[13] - D0[13], discM[14] - D0[14]) > 1e-3) return null; if (this._solidOn && this._solid && this._ampM) if (this._solid.masks) out.push(...this._solid.masks(this._ampM));   /* 미터 바늘 */ return out; }
   _keepBegin(mv, w, h, vp) {   /* 새로 칠할 자리를 표시(스텐실)하고 그 자리만 지움 */
-    const gl = this.gl; if (!this._kClr) { this._kClr = { ...G.program(gl, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(p, 1.0, 1.0); }', '#version 300 es\nprecision highp float; out vec4 o; void main() { o = vec4(0.004, 0.004, 0.005, 1.0); }'), vao: gl.createVertexArray() }; }
+    const gl = this.gl; if (!this._kClr) { this._kClr = { ...G.program(gl, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(p, 1.0, 1.0); }', '#version 300 es\nprecision highp float; uniform vec3 uC; out vec4 o; void main() { o = vec4(uC, 1.0); }'), vao: gl.createVertexArray() }; }
     gl.disable(gl.SCISSOR_TEST); gl.stencilMask(255); gl.clearStencil(0); gl.clear(gl.STENCIL_BUFFER_BIT); const n = 48, i = this._kRow = ((this._kRow || 0) + 1) % n, y0 = Math.floor(h * i / n), y1 = Math.ceil(h * (i + 1) / n); gl.enable(gl.SCISSOR_TEST); gl.scissor(0, y0, w, y1 - y0); gl.clearStencil(1); gl.clear(gl.STENCIL_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); gl.clearStencil(0);
     gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(this.dep.p);
     for (const [dx, dy] of [[0, 0], [1.5, 1.5], [-1.5, 1.5], [1.5, -1.5], [-1.5, -1.5]]) { const J = G.ident(); J[12] = 0; const V = new Float32Array(vp); for (let c = 0; c < 4; c++) { V[c * 4] += vp[c * 4 + 3] * dx * 2 / w; V[c * 4 + 1] += vp[c * 4 + 3] * dy * 2 / h; } gl.uniformMatrix4fv(this.dep.u.uVP, false, V); for (const [me, M] of mv) { gl.uniformMatrix4fv(this.dep.u.uM, false, M); gl.bindVertexArray(me.vao); gl.drawArrays(gl.TRIANGLES, 0, me.count); } }   /* 가장자리는 1.5픽셀 넉넉히 */
     if (window.__lpDay && this._sway()) {   /* 낮 (형 12/18 '낮 화면도 가볍게'): 나뭇잎 그림자가 늘 살랑거려 화면 전체가 변함 → 2픽셀 가로줄을 여섯 묶음으로 나눠 한 장에 한 묶음씩 새로 칠함 (늦어도 0.1초 안, 그림자가 흐리고 느려 줄은 안 보임) */
       if (!this._kLn) this._kLn = { ...G.program(gl, '#version 300 es\nvoid main() { vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0); gl_Position = vec4(p, 0.0, 1.0); }', '#version 300 es\nprecision highp float; uniform vec2 uK; out vec4 o; void main() { if (abs(mod(floor(gl_FragCoord.y / 2.0), uK.x) - uK.y) > 0.5) discard; o = vec4(0.0); }') };
       gl.useProgram(this._kLn.p); gl.uniform2f(this._kLn.u.uK, DAYN, this._dayI = ((this._dayI || 0) + 1) % DAYN); gl.bindVertexArray(this._kClr.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); }
-    gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.useProgram(this._kClr.p); gl.bindVertexArray(this._kClr.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(this._kDF || gl.LESS); }
+    gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.ALWAYS); gl.useProgram(this._kClr.p); gl.uniform3fv(this._kClr.u.uC, this._day ? [0.231, 0.192, 0.161] : [0.004, 0.004, 0.005]); gl.bindVertexArray(this._kClr.vao); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.depthFunc(this._kDF || gl.LESS); }
   draw(st) { if (this._mir) return this._draw(st); if (window.__gpuT) { window.__st = st; window.__R = this; } const gl = this.gl, ok = KEEP && (st.amp ? !st.amp.ph : !window.__noFPart) /* 포커스도 (형 12/21 '무드보다 포커스가 버벅') */ && !st.toon && !this._clr && !window.__noPart && !(st.bare || window.__shotBare) && !gl.isContextLost(), k = ok ? this._keepKey(st) : ''; this._part = !!(ok && k === this._kKey && this._kItems && Math.abs(st.al - this._kAl) < 0.02 /* 암이 꽤 갔으면 바닥에 비친 것도 새로 */); if (!this._part) this._kAl = st.al; this._kKey = k; if (!ok) this._kItems = null;
     try { this._draw(st); } catch (e) { if (ok && !window.__noPart) { window.__noPart = 1; gl.colorMask(true, true, true, true); gl.depthMask(true); gl.enable(gl.DEPTH_TEST); } throw e; /* 부분 그리기에서 탈이 나면 다음 장면부터 예전 방식 */ } finally { this._part = false; if (KEEP) gl.disable(gl.STENCIL_TEST); } if (!ok || this._clr) this._kItems = null; }
   _fig(K) { const m = this.m, gl = this.gl, Q = m.figQ || (m.figQ = {}), H = m.figH || (m.figH = {}); if (Q[K]) return H[K]; Q[K] = 1;   /* 피규어 모양: 고른 사람만 받음. 점(1/400mm)·면 번호·법선(길이 = 오목한 곳 어둡기), 만드는 법 design_versions/lp-figure-1220 */
@@ -1500,7 +1502,7 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
 
     // 2. beauty pass
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, w, h);
-    if (st.bare || window.__shotBare) gl.clearColor(0, 0, 0, 1); else gl.clearColor(0.004, 0.004, 0.005, 1);
+    if (st.bare || window.__shotBare) gl.clearColor(0, 0, 0, 1); else if (DAY) gl.clearColor(0.231, 0.192, 0.161, 1); /* 낮 방: 마루가 끝나는 곳 위가 검은 띠로 보이던 것 → 마루 끝 색으로 이어짐 (형 12/21) */ else gl.clearColor(0.004, 0.004, 0.005, 1);
     const mv = this._mir || !KEEP || !this._kKey ? null : this._movers(items, st, info ? discM : I); if (this._part && !mv) { this._part = false; this._kKey = ''; } if (!this._mir) window.__partN = (window.__partN || 0) + (this._part ? 1 : 0);
     if (this._part) this._keepBegin(mv, w, h, cam.vp); else gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, this.tex.shadow);

@@ -5,7 +5,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js?v=wn4';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=7b'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
-import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn2'; import { PopRoom } from './poproom.js?v=55'; import { spineTitle, trimEnd2 } from './title.js?v=1';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn7'; import { PopRoom } from './poproom.js?v=56'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 
 // 타입1 (형 2026-11-29): 위로 여는 넓적한 상자 · 윗면 둥근 구멍에 디스크와 묵직한 누름쇠(스태빌라이저) · 윗면 앞쪽 버튼 한 줄 · 앞면 화면과 손잡이
 /* 재생 기호를 글꼴 대신 도형으로 (형 2026-12-02: 아이폰 사파리에서 ◀▶❚ 글자가 뭉개져 구분 안 됨) */
@@ -13,7 +13,7 @@ function drawIcon(x, k, cx, cy, h) { const tri = (x0, d, w) => { x.moveTo(x0, cy
   if (k === 'play') { const w = h * 0.87; tri(cx - w / 2, 1, w); }
   else if (k === 'pause') { const b = h * 0.3, g = h * 0.26; x.rect(cx - g / 2 - b, cy - h / 2, b, h); x.rect(cx + g / 2, cy - h / 2, b, h); }
   else if (k === 'stop') { const s = h * 0.84; x.rect(cx - s / 2, cy - s / 2, s, s); }
-  else if (k === 'next' || k === 'prev') { const w = h * 0.62, d = k === 'next' ? 1 : -1; tri(cx - d * w, d, w); tri(cx, d, w); }
+  else if (k === 'next' || k === 'prev') { const d = k === 'next' ? 1 : -1, w = h * 0.84, b = h * 0.16, t = w + b + h * 0.04; tri(cx - d * t / 2, d, w); x.rect(d > 0 ? cx + t / 2 - b : cx - t / 2, cy - h / 2, b, h); } /* 형 12/21 'CD는 되감기가 아니라 이전 곡·다음 곡이 맞지 않아?': ◀◀▶▶(감기) → 세모+막대 */
   else if (k === 'pp') { const w = h * 0.8, b = h * 0.2, g = h * 0.18, sp = h * 0.32, tot = w + sp + b * 2 + g, x0 = cx - tot / 2; tri(x0, 1, w); x.rect(x0 + w + sp, cy - h / 2, b, h); x.rect(x0 + w + sp + b + g, cy - h / 2, b, h); }
   x.fill(); }
 export const CD = {
@@ -296,8 +296,8 @@ export class CdRenderer {
       puckS: m(L([[0, 0], [0.0205, 0], [0.021, 0.0005], [0.021, 0.0078], [0.0200, 0.0090], [0.0185, 0.0094], [0, 0.0094]], 96)),   /* 작은 자석 누름쇠 (형 2026-12-06: 스테빌라이저 교체) */
       btnN: CD.BTN_X.map((x) => m(G.merge(at(btn, x, y)))),
       btnHole: m(G.merge(...CD.BTN_X.map((x) => at(holeWall, x, y)))), btnCap: m(G.merge(...CD.BTN_X.map((x) => at(holeCap, x, y)))), /* 유리의 버튼 구멍: 벽 + (유리 반사를 막는) 깊이 마개 */
-      iconN: [m(flat(zi, [b0 + 0.0002, y], [b0 + s, y - s * 0.8], [b0 + s, y + s * 0.8], [b0 - s + 0.0002, y], [b0 + 0.0002 - 0.0001, y - s * 0.8], [b0 + 0.0002 - 0.0001, y + s * 0.8])), m(flat(zi, [b1 - s * 0.95, y - s * 0.85], [b1 + 0.0002, y], [b1 - s * 0.95, y + s * 0.85], [b1 + 0.0010, y - s * 0.8], [b1 + 0.0019, y - s * 0.8], [b1 + 0.0019, y + s * 0.8], [b1 + 0.0010, y - s * 0.8], [b1 + 0.0019, y + s * 0.8], [b1 + 0.0010, y + s * 0.8],
-          [b1 + 0.0026, y - s * 0.8], [b1 + 0.0035, y - s * 0.8], [b1 + 0.0035, y + s * 0.8], [b1 + 0.0026, y - s * 0.8], [b1 + 0.0035, y + s * 0.8], [b1 + 0.0026, y + s * 0.8])), m(flat(zi, [b2 - s * 0.7, y - s * 0.7], [b2 + s * 0.7, y - s * 0.7], [b2 + s * 0.7, y + s * 0.7], [b2 - s * 0.7, y - s * 0.7], [b2 + s * 0.7, y + s * 0.7], [b2 - s * 0.7, y + s * 0.7])), m(flat(zi, [b3 - s, y - s * 0.8], [b3 - 0.0002, y], [b3 - s, y + s * 0.8], [b3 - 0.0001, y - s * 0.8], [b3 + s - 0.0002, y], [b3 - 0.0001, y + s * 0.8]))], /* 버튼마다 따로 — 누르면 그 버튼만 들어감 (형 2026-11-29) */
+      iconN: [m(flat(zi, [b0 - 0.0017, y], [b0 + 0.0028, y - s * 0.8], [b0 + 0.0028, y + s * 0.8], [b0 - 0.0028, y - s * 0.8], [b0 - 0.0019, y - s * 0.8], [b0 - 0.0019, y + s * 0.8], [b0 - 0.0028, y - s * 0.8], [b0 - 0.0019, y + s * 0.8], [b0 - 0.0028, y + s * 0.8])), m(flat(zi, [b1 - s * 0.95, y - s * 0.85], [b1 + 0.0002, y], [b1 - s * 0.95, y + s * 0.85], [b1 + 0.0010, y - s * 0.8], [b1 + 0.0019, y - s * 0.8], [b1 + 0.0019, y + s * 0.8], [b1 + 0.0010, y - s * 0.8], [b1 + 0.0019, y + s * 0.8], [b1 + 0.0010, y + s * 0.8],
+          [b1 + 0.0026, y - s * 0.8], [b1 + 0.0035, y - s * 0.8], [b1 + 0.0035, y + s * 0.8], [b1 + 0.0026, y - s * 0.8], [b1 + 0.0035, y + s * 0.8], [b1 + 0.0026, y + s * 0.8])), m(flat(zi, [b2 - s * 0.7, y - s * 0.7], [b2 + s * 0.7, y - s * 0.7], [b2 + s * 0.7, y + s * 0.7], [b2 - s * 0.7, y - s * 0.7], [b2 + s * 0.7, y + s * 0.7], [b2 - s * 0.7, y + s * 0.7])), m(flat(zi, [b3 - 0.0028, y - s * 0.8], [b3 + 0.0017, y], [b3 - 0.0028, y + s * 0.8], [b3 + 0.0019, y - s * 0.8], [b3 + 0.0028, y - s * 0.8], [b3 + 0.0028, y + s * 0.8], [b3 + 0.0019, y - s * 0.8], [b3 + 0.0028, y + s * 0.8], [b3 + 0.0019, y + s * 0.8]))], /* 버튼마다 따로 — 누르면 그 버튼만 들어감 (형 2026-11-29) */
       knob: m(L([[0, CD.TOP], [CD.KNOB_R + 0.003, CD.TOP], [CD.KNOB_R + 0.003, CD.TOP + 0.0012], [CD.KNOB_R, CD.TOP + 0.0012], [CD.KNOB_R, CD.KNOB_Z - 0.0015], [CD.KNOB_R - 0.0015, CD.KNOB_Z], [0, CD.KNOB_Z]], 96)),
       tick: m(G.box(0.012, -0.0011, CD.KNOB_Z, 0.025, 0.0011, CD.KNOB_Z + 0.0003)),
       bezel: m(G.rbox(CD.DISP[0] - 0.003, CD.Y0 - 0.0008, CD.DISP[2] + 0.003, CD.Y0 + 0.001, CD.DISP[1] - 0.003, CD.DISP[3] + 0.003, 0.0015, 0.0004)), /* 검은 창: 사방 3mm 테두리, 몸체 끝선과는 확실히 떨어짐 */
@@ -359,7 +359,7 @@ export class CdRenderer {
       x.textBaseline = 'middle'; x.textAlign = 'left'; x.fillText('COMPACT DISC TRANSPORT', 0, H / 2); this._lblCanvas = c;
       const r2 = CD.LBLT, W2 = Math.round((r2[2] - r2[0]) * PPM), H2 = Math.round((r2[3] - r2[1]) * PPM), c2 = document.createElement('canvas'); c2.width = W2; c2.height = H2; const x2 = c2.getContext('2d');
       x2.fillStyle = '#fff'; x2.font = x.font; try { x2.letterSpacing = x.letterSpacing; } catch (e) {} x2.textBaseline = 'middle'; x2.textAlign = 'center';
-      [['REW', CD.BTN_X[0]], ['PLAY', CD.BTN_X[1]], ['STOP', CD.BTN_X[2]], ['FF', CD.BTN_X[3]]].forEach(([t, bx]) => x2.fillText(t, (bx - r2[0]) * PPM, H2 / 2)); this._lblCanvas2 = c2;
+      [['PREV', CD.BTN_X[0]], ['PLAY', CD.BTN_X[1]], ['STOP', CD.BTN_X[2]], ['NEXT', CD.BTN_X[3]]].forEach(([t, bx]) => x2.fillText(t, (bx - r2[0]) * PPM, H2 / 2)); this._lblCanvas2 = c2;
       const r3 = CD.LBLV, c3 = document.createElement('canvas'); c3.width = Math.round((r3[2] - r3[0]) * PPM); c3.height = Math.round((r3[3] - r3[1]) * PPM); const x3 = c3.getContext('2d');
       x3.fillStyle = '#fff'; x3.font = x.font; try { x3.letterSpacing = x.letterSpacing; } catch (e) {} x3.textBaseline = 'middle'; x3.textAlign = 'center'; x3.fillText('VOLUME', (CD.FKNOB[0] - r3[0]) * PPM, c3.height / 2); this._lblCanvas3 = c3;
       const r4 = CD.LBLP, c4 = document.createElement('canvas'); c4.width = Math.round((r4[2] - r4[0]) * PPM); c4.height = Math.round((r4[3] - r4[1]) * PPM); const x4 = c4.getContext('2d');

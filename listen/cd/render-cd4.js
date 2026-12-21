@@ -2,7 +2,7 @@
 // 치수는 형 도면(px)을 그대로 잰 것: 공 반지름 270 · 자른 면은 중심에서 63.6 위 · 받침 465 × 500 × 53 · 받침 앞끝은 공 중심에서 330 앞. 자른 면의 구멍이 실제 CD(12cm)에 맞게 1px = 0.4306mm.
 // 판 그림·픽업·셰이더는 CD 1 것을 같이 씀 (CD 2·3과 같은 방식).
 import { monoItems } from './mono.js?v=4'; import { dispText, drawLed, touchIcons } from './dots.js?v=2';
-import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=55';
+import * as G from '../vinyl/gl-util.js'; import { PopRoom } from './poproom.js?v=56';
 
 const U = 0.0004306, F0 = -0.080, B0 = F0 + 0.0012, TILT = 22.2 * Math.PI / 180;
 export const CD4 = {

@@ -310,7 +310,7 @@ float wfbm(vec2 p) { float a = 0.5, s = 0.0; for (int k = 0; k < 4; k++) { s += 
 uniform sampler2D uJk; /* 바닥에 놓은 앨범 재킷 그림 (형 2026-12-06) */
 uniform float uChrome; /* 크롬 (형 12/9 '쨍한 크롬 반사'): 스튜디오 조명을 계산해서 비춤 — 위 큰 조명·세로 줄 조명·어두운 바닥 */
 uniform float uGlass; /* 유리 (형 2026-12-09 크롬+유리 시안): 정면은 맑고 모서리·휘는 면만 빛남 */
-uniform vec2 uClip; /* 유리 반사 그릴 때만: 이 높이 아래는 안 그림 (켜짐, z) */
+uniform vec3 uGB0, uGB1; uniform vec4 uGBk; uniform float uGLt; /* 1 = 밝은 바탕 */ /* 투명 몸체 상자 · 선 굵기·선·번짐·막 */ uniform vec2 uClip; /* 유리 반사 그릴 때만: 이 높이 아래는 안 그림 (켜짐, z) */
 uniform vec4 uFlat; /* 단색으로 칠하기 (선만 모드 구멍 등) — a > 0 일 때만 */
 float cordFade() { float y0 = max(uDeckB1.y, 0.185); return mix(1.0, mix(0.06, 1.0, 1.0 - smoothstep(y0 - 0.06, y0 + 0.16, vP.y)), (1.0 - smoothstep(-0.10, 0.35, uEye.y)) * clamp(uDark * 1.15, 0.0, 1.0)); }   /* 형 12/12 '뒤쪽 선들은 지저분하니 어둡게 그라데이션으로 흐리게': 앞에서 볼 때만 뒤로 갈수록 어둠에 묻힘, 뒤에서 보면 그대로 */
 void main() {
@@ -509,6 +509,12 @@ void main() {
     o = vec4(C / max(A, 1e-3), A); return; }
   if (uGlass > 0.65 && uGlass < 0.75) { o = vec4(0.0, 0.0, 0.0, 0.30); return; }   /* 유리에 판 볼륨 홈 */
   if (uGlass > 0.75 && uGlass < 0.85) { o = vec4(0.0, 0.0, 0.0, N.z > 0.5 ? (1.0 - shadow(vP, N)) * 0.36 * mix(1.0, 0.4, uDark) : 0.0); return; }   /* 유리 윗면에 지는 그림자만 */
+  if (uGlass > 0.87 && uGlass < 0.93) {   /* 투명 LP 1·2·3 몸체 (형 12/21 '앞판은 아예 안 보여, 외형이 안 보여서'): 아크릴 통처럼 가장자리에 빛이 모이고, 앞·옆면엔 위에서 아래로 옅어지는 얇은 막. 선은 따로 안 긋고 면 안에서 번짐 (12/9 '이음새 없애줘') */
+    vec3 V = normalize(uEye - vP), q = min(vP - uGB0, uGB1 - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0), dm = max(max(min(q.x, q.y), min(max(q.x, q.y), q.z)), 0.0), px = fwidth(dm);   /* dm = 가장 가까운 모서리까지 */
+    float w = max(uGBk.x, px * 1.5), ln = 1.0 - smoothstep(w * 0.45, w, dm), rim = 1.0 - smoothstep(0.0, w * 0.5, dm), ha = exp(-dm / 0.0065), sd = 1.0 - smoothstep(0.3, 0.8, abs(N.z)), up = clamp((vP.z - uGB0.z) / (uGB1.z - uGB0.z), 0.0, 1.0), fc = dot(N, V) > 0.0 || abs(N.z) > 0.8 ? 1.0 : 0.45;
+    float aE = uGBk.y * ln * (1.0 - 0.5 * rim) + uGBk.z * ha * mix(0.45, 1.0, sd), aF = sd * uGBk.w * mix(0.45, 1.0, up * up), A = clamp((aE + aF) * fc + 0.035 + 0.6 * fr * (1.0 - 0.4 * uDark), 0.0, 0.85);
+    vec3 C = vec3(0.70, 0.73, 0.77) * mix(1.0, 0.55, uDark) + env(reflect(-V, N), 0.02) * 0.25 * mix(1.0, 0.42, uDark) + lampLight(vP, N, V, vec3(0.04), vec3(0.10), 0.12) * uDark; C *= mix(1.0, 0.25, rim * (1.0 - uDark)); if (uGLt > 0.5) { C = vec3(0.10, 0.105, 0.115); A = clamp((0.42 * ln + 0.13 * ha * mix(0.4, 1.0, sd) + sd * 0.07 * mix(0.45, 1.0, up * up)) * fc + 0.10 * fr, 0.0, 0.6); }   /* 흰·밝은 바탕에선 밝은 빛이 안 보임 → 모서리를 옅은 그늘로 */
+    o = vec4(tone(C), A); return; }
   if (uGlass > 0.5) { vec3 V = normalize(uEye - vP); float nv = abs(dot(N, V)), fr = pow(1.0 - nv, 3.0); vec3 g = env(reflect(-V, N), 0.02) * (0.10 + 0.9 * fr) + vec3(0.85) * smoothstep(0.75, 1.0, 1.0 - nv); float a0 = 0.035;
     if (uGlass > 1.5) { g += vec3(0.30, 0.31, 0.33) * (0.6 + 0.4 * N.z) + vec3(0.9) * smoothstep(0.55, 1.0, 1.0 - nv); a0 = 0.30; }   /* 젖빛 유리판 (LP 2 윗판, 형 12/10 '밝게 빼면'): 뿌옇게 밝고 모서리 빛 */
     o = vec4(tone(g * mix(1.0, 0.42, uDark) + lampLight(vP, N, V, vec3(0.04), vec3(0.0), 0.08) * uDark), clamp(a0 + 0.9 * fr + 0.5 * smoothstep(0.75, 1.0, 1.0 - nv), 0.0, 0.92) * mix(1.0, 0.70, uDark)); return; }   /* 형 12/14 'LP1 투명 — 안이 비치게 좀 밝게, 그림자에 묻혀 너무 어두워': 무드에서 유리가 검은 막처럼 덮였음 → 방 빛 16% 남기고 스탠드 불빛이 유리에 비치게, 유리는 더 맑게 */   /* 유리: 모서리일수록 진하고 밝게 */
@@ -517,6 +523,7 @@ void main() {
   o = vec4(tone(shade(vP, N, alb, clamp(rough, 0.06, 1.0), metal, ao) * und + uEmis * gE * (uToon > 1.5 ? 0.0 : 1.0)), 1.0); /* 선만: 불빛 끔 */
   if (uMode == 5 && uReflP.z > 0.0) { vec3 t = texture(uRefl, gl_FragCoord.xy / uReflP.xy).rgb, r = pow(t, vec3(2.8)); const vec3 W = vec3(0.3, 0.6, 0.1); r *= min(dot(pow(t, vec3(2.2)), W) / max(dot(r, W), 1e-5), 4.0);   /* 색은 진하게(2.8), 밝기는 제대로(2.2): 스탠드 받침처럼 어두운 것도 비침 */ float c = max(normalize(uEye - vP).z, 0.0), F = mix(1.0, 0.26, c);   /* 낮게 볼수록 더 비침 */
     o.rgb = pow(pow(o.rgb, vec3(2.2)) + r * F * uReflP.z * (1.0 - 0.75 * min(gPool, 1.0)), vec3(1.0 / 2.2)) + (hash(gl_FragCoord.xy) - 0.5) / 255.0; }
+  if (uMode == 5 && uDayLP < 0.5) o.rgb *= smoothstep(0.0, 0.075, normalize(uEye - vP).z);   /* 바닥 끝이 검은 배경과 줄로 갈리지 않게 스르르 (형 12/21) */
   if (uMode == 31) o.a = ink;
   if (uMode == 28) o.a = clamp(length(vN), 0.0, 1.0);   /* 관 속 은막·검은 막: 법선 길이 = 진하기 */
   if (uMode == 13 || uMode == 14 || uMode == 22 /* 매끈한 전원선 */ || uMode == 5) o.rgb *= mix(cordFade(), 1.0, gPool);   /* 선과 바닥을 같이 어둡게 — 선만 어두우면 검은 줄로 도드라짐 */
