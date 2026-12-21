@@ -89,6 +89,7 @@ vec3 env(vec3 r, float rough) {                      // what a reflection sees: 
     d *= mix(vec3(1.0), vec3(0.13, 0.16, 0.22), min(uDark * 1.18, 1.0));   /* 형 12/19 밤 거실: 창이 어두우니 비치는 것도 어둡고 푸르게 */
     if (uGobo.x < -1.5) { float a = dot(r, normalize(uKeyP)), w = 0.07 + 0.55 * rough; d = mix(vec3(0.17, 0.12, 0.095), vec3(0.36, 0.31, 0.26), smoothstep(-0.1, 0.7, r.z)) + vec3(0.46, 0.39, 0.32) * smoothstep(0.1, 0.9, -r.y) /* 불빛 받은 앞쪽 방이 은색 앞판에 비침 */ + vec3(0.95, 0.76, 0.56) * pow(max(a, 0.0), 4.0) + vec3(9.0, 6.6, 4.0) * k * smoothstep(cos(w + 0.03 + s), cos(w), a) * min(1.0, 0.006 / (w * w)); }   /* 펜던트 밤: 어두운 방 + 천장의 둥근 불빛이 은은하게 비침 */
     c = mix(c + 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88), d, uDay.w); return c; }
+  if (gSil > 1.5) { float h = smoothstep(-0.10, 0.80, r.z); return mix(gSil > 2.5 ? vec3(0.095, 0.096, 0.098) : vec3(0.020, 0.019, 0.018), vec3(0.60, 0.605, 0.63), h * h) + vec3(0.15, 0.065, 0.022) * (gSil > 2.5 ? 0.35 : 1.0) * (1.0 - smoothstep(-0.55, 0.05, r.z)) + vec3(0.75) * smoothstep(0.80, 0.98, dot(r, vec3(-0.45, -0.35, 0.822))) + (gSil > 2.5 ? vec3(0.42, 0.42, 0.43) * smoothstep(0.80, 1.0, dot(normalize(r.xy + 1e-5), vec2(-0.62, -0.785))) * (1.0 - smoothstep(0.3, 0.8, r.z)) : vec3(0.0)); }   /* 크롬 탑 (형 12/22 '시커멓게 안 되게'): 위는 밝게, 옆은 어둡게, 아래는 바닥의 따뜻한 빛 — 무늬 없이 매끈하게 */
   if (gSil > 0.5) return vec3(0.008, 0.008, 0.009) + vec3(0.085, 0.082, 0.080) * pow(smoothstep(-0.35, 1.0, r.z), 2.0);
   c += 7.0 * k * softbox(r, L1, vec3(1.0, 0.0, 0.0), vec2(0.55, 0.30), s) * vec3(1.0, 0.95, 0.88);
   c += roomK() * 3.0 * k * softbox(r, LS, vec3(0.0, 1.0, 0.0), vec2(0.60, 0.07), s) * vec3(0.80, 0.88, 1.0);
@@ -375,7 +376,7 @@ void main() {
   float ink = 1.0; if (uMode == 31) { vec4 tj = texture(uJk, vT); gCoat = 0.0; if (uCoat > 1.5) alb = pow(tj.rgb, vec3(2.2)); else { ink = tj.a * uCoat; if (ink < 0.004) discard; } }   /* uCoat 2 = 색 그림 그대로 (액자 속 그림, 형 12/14) */   /* 관 글자 인쇄: uCoat = 잉크 진하기 */
   if (uMode == 32) gRoomK = mix(1.0, 0.30, uDark);   /* 칠한 스피커 통 */
   gAmpK *= 1.0 - uDim.x; gLmpK *= 1.0 - uDim.y; gNeu = uDim.x > 0.0 ? 0.88 : 0.0;   /* 검정 톤암 (형 12/13 '암 부분도 블랙으로') */
-  if (uMode == 28 || uMode == 34) { gAmpK = 0.10; if (uDark > 0.3) gSil = 1.0; }
+  if (uMode == 28 || uMode == 34) { gAmpK = 0.10; if (uDark > 0.3) gSil = 1.0; if (uCoat > 1.5) { gCoat = 0.5; if (uDark > 0.3) gSil = uCoat; } }
   if (uMode == 33) { gAmpK = uCoat; gLmpK = uAmb; gCoat = 0.0; gAmb = 0.0; gBlk = 1.0; }   /* 앰프 몸통: 관 바로 옆이라 검정이 갈색으로 뜨던 것 — 제 불빛을 받는 정도를 uCoat로 (형 12/13 'LP와 같이 블랙으로') */
   if (uMode == 29) gAmpK = 0.35;   /* 관 속 쇠붙이 */
   if (uMode == 24) {   /* 우윳빛 유리·네온 관: 마주 보는 가운데가 밝고 가장자리로 갈수록 은은히 어두워짐 */

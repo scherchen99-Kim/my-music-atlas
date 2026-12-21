@@ -119,6 +119,7 @@ const D = {
   'Glass globe': ['유리 공 조명', 'ガラス球ランプ', '玻璃球灯', 'Globo de cristal', "كرة زجاجية"],
   'Piano shade': ['피아노 건반 갓', 'ピアノ鍵盤シェード', '钢琴键灯罩', 'Pantalla de piano', "مظلة بيانو"],
   'Treble clef': ['높은음자리표', 'ト音記号', '高音谱号', 'Clave de sol', "مفتاح صول"],   'Vacuum tube': ['진공관', '真空管', '真空管', 'Válvula', "صمام مفرّغ"], 'Jazz figure': ['재즈 피규어', 'ジャズフィギュア', '爵士人偶', 'Figura de jazz', "تمثال جاز"],
+  'Original sound': ['원음 그대로', '原音のまま', '原声', 'Sonido original', "الصوت الأصلي"],
   '300B, black base': ['300B 검정 밑동', '300B 黒ベース', '300B 黑色管座', '300B, base negra', "‏300B، قاعدة سوداء"],
   '300B mesh plate, white base': ['300B 그물판, 흰 밑동', '300B メッシュプレート、白ベース', '300B 网屏，白色管座', '300B placa de malla, base blanca', "‏300B بشبكة معدنية، قاعدة بيضاء"],
   'EL34, red base': ['EL34 빨간 밑동', 'EL34 赤ベース', 'EL34 红色管座', 'EL34, base roja', "‏EL34، قاعدة حمراء"],
