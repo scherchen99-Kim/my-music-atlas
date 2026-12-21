@@ -23,7 +23,7 @@ import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './wake.js?v=1'; /* 라디오 자동 켜기 (형 2026-12-20) — settings보다 먼저 */ import './settings.js?v=84'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=vbg1'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=win1'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius, setArm } from './vinyl/geometry.js?v=rs2';
@@ -2321,7 +2321,7 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
       if (tvModel !== 2) o.unshift([tvR.btnPos(0), 'Power', 'Red button: on / off', 'below'], [tvR.btnPos(1), 'Next video', 'Silver button', 'left']); return o; }
   } catch (e) {} return []; };
   /* 화면 단추 (모든 기기 공통) */
-  const uiP = () => [['#albtn', 'Albums', 'Pick an album'], ['#dvbtn', 'Device', 'Switch the player'], ['#dnbtn', 'Day / Night', 'Tap to switch the room light'], ['#rmbtn', 'Room', 'Tap to change the room'], ['#stbtn', 'Settings', 'Language · sources · sound'], ['#pp .t-now', 'Now playing', 'Track and time']]; /* 아이폰 (형 2026-12-04): 점만 보이고 누르면 그 설명 하나. 형 12/19 '없는 곳에 설명이': 12/16에 없앤 네 칸(Mode·Device·Scene·Tuning·Options) 설명 뺌, 지금 있는 아이콘만 */
+  const uiP = () => [['#albtn', 'Albums', 'Pick an album'], ['#dvbtn', 'Device', 'Switch the player'], ['#winbtn', 'Window', 'Tap: snow → rain → off'], ['#dnbtn', 'Day / Night', 'Tap to switch the room light'], ['#rmbtn', 'Room', 'Tap to change the room'], ['#stbtn', 'Settings', 'Language · sources · sound'], ['#pp .t-now', 'Now playing', 'Track and time']]; /* 아이폰 (형 2026-12-04): 점만 보이고 누르면 그 설명 하나. 형 12/19 '없는 곳에 설명이': 12/16에 없앤 네 칸(Mode·Device·Scene·Tuning·Options) 설명 뺌, 지금 있는 아이콘만 */
   /* 앞면 부품은 앞이 보일 때만 (뒤로 돌려 놓으면 점이 뒤판에 뜨던 것) */ const TOPS = ['Tonearm', 'Disc', 'Lid', 'Lamp'], faces = (P, t) => { try { const e = renderer.cam && renderer.cam.eye; if (!e || deck === 'lp' || TOPS.includes(t) || ((deck === 'cd' && !CD2ON() || deck === 'tape' && !T2ON()) && t === 'Buttons')) return true; return P[1] - e[1] > 0.03; } catch (x) { return true; } };
   const PHD = { 'Drag or scroll': 'Drag', 'Turn the knob or scroll': 'Turn the knob', 'Tap for the next channel. Drag or scroll to step.': 'Tap for the next channel. Drag to step.' }; /* 아이폰엔 스크롤 없음 */
   const uiL = () => [['#albtn', 'Albums', 'Pick an album', 'below far2'], ['#stbtn', 'Settings', 'Language · sources · sound', 'below'], [deck === 'tv' ? '#tvlist' : deck === 'radio' || deck === 'dab' ? '#rlist' : '#list', ...(deck === 'tv' ? ['Channels', 'Tap a channel to watch'] : deck === 'radio' || deck === 'dab' ? ['Stations', 'Tap a station to listen'] : ['Tracks', 'Tap a track to play it']), 'left'],
@@ -2438,7 +2438,7 @@ function phMoodOff() { let p = null; try { p = JSON.parse(localStorage.getItem('
 function phMoodOn() { try { localStorage.setItem('apFocusBg', JSON.stringify({ m: motPick(), c: COV.wait ? 'cover' : monoK })); } catch (er) {} setMotion(''); setMono(''); lpJk = true; lampOn = true; lampV = 1; try { localStorage.setItem('alListenJk', '1'); localStorage.setItem('apLamp', '1'); } catch (er) {} }
 const covIco = () => { let u = ''; u = covURL(); return u ? ' style="background:url(&quot;' + u.replace(/["&<>]/g, (c) => ({ '"': '%22', '&': '&amp;', '<': '%3C', '>': '%3E' })[c]) + '&quot;) center/cover!important"' : ''; };   /* 단추 그림 = 지금 앨범 표지 */
 /* 바탕에 쓰는 우리 패턴 (형 2026-12-19): LP 판 무늬를 세로로 긴 화면에 맞게 다시 그림 (tools/bg-patterns.mjs) */
-const PT_BG = [['ptmag', 'Pearl magnolia'], ['ptbam', 'Ink bamboo'], ['ptume', 'Plum blossom'], ['ptwave', 'Indigo waves'], ['ptdrg', 'Twin dragons'], ['ptzod', 'Zodiac'], ['ptvan', 'Starry night'], ['ptrain', 'Rainy night'], ['ptsnow', 'Snowy village']]; /* 물속 강자갈(ptpeb)은 형 12/20 '이거는 삭제' */   /* 쌍룡: 형 12/19 '용 이미지도, 중국 이용자 많아' · '원 패턴은 빼고 용만' */
+const PT_BG = [['ptmag', 'Pearl magnolia'], ['ptbam', 'Ink bamboo'], ['ptume', 'Plum blossom'], ['ptwave', 'Indigo waves'], ['ptdrg', 'Twin dragons'], ['ptzod', 'Zodiac'], ['ptvan', 'Starry night']] /* 비·눈은 형 12/21 창가 단추(#winbtn)로 옮김 */; /* 물속 강자갈(ptpeb)은 형 12/20 '이거는 삭제' */   /* 쌍룡: 형 12/19 '용 이미지도, 중국 이용자 많아' · '원 패턴은 빼고 용만' */
 /* 내 사진 단추 (형 12/20 '없을 땐 +, 추가하면 같은 자리에 두 장이든 세 장이든 마지막에 +, 그러면 두 줄 안 생김'): 사진 1 → 2 → 3 → + . +에서 누르면 사진 추가, 3초 두면 +를 지나 첫 사진으로 이어짐. 아홉 장이 차면 + 없음 */
 const MY_SKIP = {};
 const myStep = (pop, key, L, cur, on, sync) => { /* 돌려주는 값: 보여 줄 사진, 또는 '+'(사진 고르기), 또는 ''(+만 보여 줌) */
@@ -3499,3 +3499,14 @@ if (window.apPro && window.apPro.on && !MINI) window.apPro.boot({
 
 /* 형 12/20 'TAPE 2 들어갈 때 다른 장면이 먼저 뜨고 뜸': 데스크탑은 방 그림·모형이 다 온 뒤 한 번에 보이게. 늦으면 2.5초까지만 기다림 (가리개는 index.html #apveil) */
 { const v = document.getElementById('apveil'); if (v) { let n0 = 0, ok = 0; const go = () => { if (!v.isConnected) return; const n = performance.now(), f = renderer && album && !document.documentElement.classList.contains('ap-wait'); if (f && !n0) n0 = n; const md = document.documentElement.classList.contains('jkfloor') === !!(jkFloor() || dayOn() || vintOn()); if (!f || window.__apLd > 0 || !md) ok = 0; else if (!ok) ok = n; if ((ok && n - ok > 180) || (n0 && n - n0 > 2500)) { v.style.opacity = '0'; setTimeout(() => v.remove(), 400); return; } requestAnimationFrame(go); }; requestAnimationFrame(go); } }
+
+/* 창가 단추 (형 2026-12-21 '각도가 달라서 바탕 메뉴에 넣는 건 안 맞음, 상단에 창가 아이콘'): 아이폰 세로 위 아이콘 줄 맨 왼쪽. 누를 때마다 다음 — 계절 순서(지금 계절부터) … 끝에서 누르면 원래 바탕으로. 쓰던 바탕은 apWinPrev 에 두었다 되돌림. 새 계절 영상이 생기면 WIN_ALL 에 [키, 계절(0봄 1여름 2가을 3겨울, -1=아무 때)] 추가 */
+const WIN_ALL = [['ptsnow', 3], ['ptrain', -1]];
+function winList() { const se = [3, 3, 0, 0, 0, 1, 1, 1, 2, 2, 2, 3][new Date().getMonth()]; const L = WIN_ALL.filter((x) => x[1] >= 0).sort((a, b) => ((a[1] - se + 4) % 4) - ((b[1] - se + 4) % 4)).map((x) => x[0]); return L.concat(WIN_ALL.filter((x) => x[1] < 0).map((x) => x[0])); }
+if (PHONE) { const st = document.createElement('style'); st.textContent = '#winbtn{display:none}html.phone.winok #winbtn{display:grid;place-items:center;position:fixed;z-index:31;right:calc(env(safe-area-inset-right) + 166px);top:calc(var(--sat) + 6px);width:44px;height:44px;border-radius:50%;box-sizing:border-box;border:1px solid rgba(255,255,255,.22);background:rgba(20,20,22,.6);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);padding:0;cursor:pointer;color:#fff;touch-action:manipulation}html.phone.winok:not(.pt) #winbtn{top:calc(var(--sat) + 12px);right:calc(env(safe-area-inset-right) + 170px)}html.phone.nodv.winok #winbtn{right:calc(env(safe-area-inset-right) + 114px)}html.phone.nodv.winok:not(.pt) #winbtn{right:calc(env(safe-area-inset-right) + 118px)}#winbtn svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}html.phone.winon #winbtn{background:rgba(255,255,255,.22);border-color:rgba(255,255,255,.5)}'; document.head.appendChild(st);
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'winbtn'; b.setAttribute('aria-label', 'Window'); b.innerHTML = '<svg viewBox="0 0 24 24"><rect x="5" y="3.5" width="14" height="17" rx="1"/><path d="M12 3.5v17M5 11.5h14"/></svg>'; document.body.appendChild(b);
+  b.addEventListener('click', (e) => { e.stopPropagation(); try { window.__ppClose && window.__ppClose(); } catch (x) {} const L = winList(), i = L.indexOf(motK); lpJk = false; try { localStorage.setItem('alListenJk', '0'); } catch (x) {}
+    if (i < 0) { try { localStorage.setItem('apWinPrev', JSON.stringify({ m: motK || '', c: COV.wait ? 'cover' : monoK || '', g: GR.c, d: GR.d })); } catch (x) {} setMotion(L[0]); }
+    else if (i < L.length - 1) setMotion(L[i + 1]);
+    else { let p = null; try { p = JSON.parse(localStorage.getItem('apWinPrev') || 'null'); } catch (x) {} if (!p || VBG.test(p.m || '')) p = { m: 'cover', c: 'cover' }; setMono(p.c || ''); if (p.c === 'gr' && p.g) { setMotion(''); setGrad(p.g, p.d); } else setMotion(p.m || ''); } });
+  setInterval(() => { const H = document.documentElement, ok = innerHeight > innerWidth && deck !== 'tv' && !toon && !window.__apDay; H.classList.toggle('winok', ok); H.classList.toggle('winon', ok && VBG.test(motK || '')); }, 300); }
