@@ -134,7 +134,7 @@ if (Q.get('mini') !== '1') {
   let rc = null, rcBusy = false;
   const rcFind = async (force) => { if (!force && !window.apHome && !window.apConnBase()) { rc = null; draw(); return; } rcBusy = true; draw(); /* 집 컴퓨터 = 이 서버 /rl, 공개 주소 = Analog Play Connect (conn.js) */
     const st = (b) => fetch(b + '/status', { cache: 'no-store' }).then((x) => x.json()).then((d) => (d && 'connected' in d ? { base: b, on: !!d.connected, zone: ('saved' in d ? d.saved : d.zone) || '', zones: (d.zones || []).map((z) => z.name), x: window.apHome ? 'Album Library' : 'Analog Play' } : null)).catch(() => null);
-    const b = window.apHome ? O + '/rl' : force ? await window.apConnFind() : window.apConnBase();
+    const b = window.apHome ? O + '/rl' : force ? await window.apConnFind({ ask: 1 }) : window.apConnBase();
     rc = b ? await st(b) : null; rcBusy = false; draw(); if (rc) load(); };
   let zErr = '';
   const setZone = (v) => { if (!rc || !v) return; const u = rc.base + '/zone', b = { zone: v }; window.__zPick = Date.now(); /* 형 2026-12-06: 고르면 듣던 곡도 그 존으로 옮김 (Connect가 옮기고 나머지는 멈춤) */

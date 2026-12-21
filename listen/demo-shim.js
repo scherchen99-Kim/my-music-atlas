@@ -142,7 +142,7 @@ const Q = new URLSearchParams(location.search);
     if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); try { localStorage.setItem('apVol', String(Math.round(vol))); } catch (e) {} au.volume = vol / 100; return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 공개 주소: Analog Play Connect로 (형 2026-12-05) */
-      const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind(); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }   /* 앨범 판의 Roon 칸 (형 2026-12-04): 진짜 Roon으로 — 집 연결이 없으면 실패해서 안내만 나옴 */
+      const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind({ ask: 1 }); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }   /* 앨범 판의 Roon 칸 (형 2026-12-04): 진짜 Roon으로 — 집 연결이 없으면 실패해서 안내만 나옴 */
     if (p.startsWith('/rl/')) return J({ ok: false });
     return real(u, opt);
   };

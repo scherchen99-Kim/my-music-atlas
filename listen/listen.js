@@ -1,8 +1,8 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './conn.js?v=3'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=58'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=beat1'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './conn.js?v=4'; /* Analog Play Connect 찾기 (형 2026-12-05) */
+import './am-shim.js?v=59'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=lna1'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=ss3'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn4'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -22,8 +22,8 @@ import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v99pcdefrwaLstuvwyap5s2';
 import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
-import './wake.js?v=1'; /* 라디오 자동 켜기 (형 2026-12-20) — settings보다 먼저 */ import './settings.js?v=85'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=rn1'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './wake.js?v=1'; /* 라디오 자동 켜기 (형 2026-12-20) — settings보다 먼저 */ import './settings.js?v=86'; /* 설정 창 (형 2026-12-04) */
+import './i18n.js?v=rn2'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius, setArm } from './vinyl/geometry.js?v=rs2';
@@ -735,8 +735,8 @@ if (MINI && Q.get('lb') === '0') document.documentElement.classList.add('nolb');
 const AP = () => { try { return parent !== window ? parent : null; } catch (e) { return null; } };
 /* 내 컴퓨터 폴더 앨범 주소 (/api/*): 집 서버면 그대로, 공개 주소면 Connect (형 2026-12-05) */
 const AB = () => (DEMO || AM || ATLAS || window.apHome ? O : window.apConnBase() || O);
-const ABf = async () => (DEMO || AM || ATLAS || window.apHome ? O /* Apple Music: 앨범 정보는 이 페이지(am-shim)가 답함 — 중계소 주소로 가면 못 받던 것 (형 2026-12-07 아이폰 공개용) */ : window.apConnBase() || (await window.apConnFind()) || O);
-const ABL = async () => (ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind()) || O); /* 내 파일 칸은 데모 화면에서도 Connect에 물음 (형 2026-12-05: 데모에서 내 파일 못 찾음) */
+const ABf = async () => (DEMO || AM || ATLAS || window.apHome ? O /* Apple Music: 앨범 정보는 이 페이지(am-shim)가 답함 — 중계소 주소로 가면 못 받던 것 (형 2026-12-07 아이폰 공개용) */ : window.apConnBase() || (await window.apConnFind({ ask: 1 })) || O);
+const ABL = async () => (ATLAS || window.apHome ? O : window.apConnBase() || (await window.apConnFind({ ask: 1 })) || O); /* 내 파일 칸은 데모 화면에서도 Connect에 물음 (형 2026-12-05: 데모에서 내 파일 못 찾음) */
 const abL = (u) => (u && u.startsWith('/api/') ? (ATLAS || window.apHome ? O : window.apConnBase() || O) + u : u);
 const abU = (u) => (u && u.startsWith('/api/') ? AB() + u : u); /* Connect가 준 표지 주소 앞에 Connect 주소 */
 /* 시험용 시간 기록 (형 2026-12-09 'Roon 3~4초 늦음'): 시험 앱(apLog 있을 때)에서만 기록, 웹·출시 앱에선 아무것도 안 함 */
@@ -958,7 +958,8 @@ async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12
   let b = ''; try { b = (window.apConnBase && window.apConnBase()) || (window.apConnFind && await window.apConnFind()) || ''; } catch (e) {}
   const many = 'Analog Play Connect is on in more than one computer. Leave it on in just one.';
   if (b && window.apConnFar && window.apConnFar(b)) { /* 형 12/21 '이번엔 맥에서 룬 인식을 못하네': 한 번 중계소로 적어 두면 이 컴퓨터의 Connect를 다시 안 찾던 것 → 안 될 때 이 컴퓨터부터 다시 찾고, 찾으면 목록을 다시 받음 */
-    let n = ''; try { n = await window.apConnFind(); } catch (e) {} if (n && n !== b) { if (RL === b) RL = n; b = n; try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); if (k && k.connected) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } } catch (e) {} } else b = n; }
+    let n = ''; try { n = await window.apConnFind({ ask: 1 }); } catch (e) {} if (n && n !== b) { if (RL === b) RL = n; b = n; try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); if (k && k.connected) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } } catch (e) {} } else b = n; }
+  if (!b && /denied|prompt/.test(window.apConnPerm || '')) return '<span>The browser is blocking Analog Play Connect. Click the icon left of the address, allow access to apps on this device, then reload.</span>' + off.slice(off.indexOf(' <a'));
   if (!b) return window.apConnMany ? many : off;
   try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.error === 'many') return many; if (j && j.error === 'none') return off; if (j && j.connected === false) { /* Connect가 막 켜져 Roon과 잇는 중일 땐 잠깐 false — 바로 '확장 켜기'를 띄우던 것 (형 2026-12-08): 15초 기다려 보고 이어지면 목록 다시 받기 */
     const ck = async () => { try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); return !!(k && k.connected); } catch (e) { return false; } };
@@ -1915,7 +1916,7 @@ if (PHONE) { /* 세로 아래 절반 = 타일 조작판 (형 2026-12-02 참고: 
     drawOpt();
   }, 400); } /* 아이폰 세로 (형 2026-12-02: 돌리지 않고 세로로 쓰는 게 기본) */
 if (PHONE) document.querySelectorAll('#cdm [data-cm]').forEach((b) => { b.textContent = 'CD ' + b.dataset.cm; }); if (PHONE) document.querySelectorAll('#tpm [data-tm]').forEach((b) => { b.textContent = 'TAPE ' + b.dataset.tm; }); if (PHONE) document.querySelectorAll('#tvm [data-vm]').forEach((b) => { b.textContent = 'TV ' + b.dataset.vm; }); if (PHONE) document.querySelectorAll('#lpm [data-m]').forEach((b) => { b.textContent = b.dataset.m === 'vintage' ? 'LP 3' : b.dataset.m === 'dj' ? 'LP 2' : b.dataset.m === 'slim' || b.dataset.m === 'compact' ? 'LP 4' : 'LP 1'; /* 형 12/16 순서 1 → DJ → 나무 */ }); if (PHONE) document.querySelectorAll('#radm [data-d]').forEach((b) => { b.textContent = b.dataset.d === 'dab' ? 'RADIO 2' : 'RADIO 1'; }); /* 아이폰: LP 1 · LP 2 (형 2026-11-30) */
-if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단추 — 데스크탑도 (형 2026-12-03: 작품별 독립 앨범을 고르게) */ /* 앨범 단추 (형 2026-12-02): 눈 자리에 앨범 아이콘 → 판이 올라오고, 위에 출처(Roon · Local · Demo), 고르면 같은 판 아래로 목록. 기기가 주인공이라 기기 화면 안에서 앨범을 가져옴 */
+if (PHONE || ((!ATLAS || DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단추 — 데스크탑도 (형 2026-12-03: 작품별 독립 앨범을 고르게) */ /* 앨범 단추 (형 2026-12-02): 눈 자리에 앨범 아이콘 → 판이 올라오고, 위에 출처(Roon · Local · Demo), 고르면 같은 판 아래로 목록. 기기가 주인공이라 기기 화면 안에서 앨범을 가져옴 */
     const ab = document.createElement('button'); ab.type = 'button'; ab.id = 'albtn'; ab.className = 'albtn'; ab.setAttribute('aria-label', 'Albums');
     ab.innerHTML = '<svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20a10 10 0 1 0 0-20zm0 7.2a2.8 2.8 0 1 1 0 5.6a2.8 2.8 0 1 1 0-5.6z"/></svg>'; document.body.appendChild(ab);
     const al = document.createElement('div'); al.id = 'al-sheet'; al.className = 'al-sheet'; document.body.appendChild(al);
@@ -1950,7 +1951,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* Roon 라이브러리 전체 (형 2026-12-06): 내 파일 + 스트리밍 하트를 한 목록으로, 장르 묶음. Connect 0.2.4의 /library/albums (조각으로 받음). 옛 Connect면 rlib = false → 하트만(예전 방식) */
     let rlib = null, rlibErr = '', rlibMsg = '', rlibRun = 0, alG = '', rlibGC = null; const rlibW = [];
     const rlibGet = (u) => fetch((!DEMO ? RL : O + '/rl') + u, { cache: 'no-store' }).then((r) => (r.status === 404 ? { old: 1 } : r.json()));
-    const rlibTell = () => dispatchEvent(new Event('aprlib'));
+    const rlibTell = () => dispatchEvent(new Event('aprlib')); addEventListener('apconnask', () => { rlibMsg = 'Choose Allow in the browser window so Analog Play can find Connect.'; rlibTell(); }); addEventListener('apconnasked', () => { rlibMsg = ''; rlibTell(); });
     function rlibLoad(cb, mode) { if (rlib && !mode) return cb && cb(); if (cb) rlibW.push(cb); if (rlibRun) return; rlibRun = 1; rlibErr = '';
       const fin = () => { rlibRun = 0; rlibMsg = ''; rlibW.splice(0).forEach((f) => f()); rlibTell(); };
       (async () => { try { let d = await rlibGet('/library/albums' + (mode === 'refresh' ? '?refresh=1' : ''));
@@ -2213,7 +2214,7 @@ if (PHONE || ((DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* 앨범 단�
     /* 형 12/11 '외부 DAC로 재생 중 안내·방송국 로고·곡목 정도는': 지금 Roon에서 나오는 방송 카드 */
     const rdNowH = () => { if (!rdOn) return ''; const x = rdL && rdL.find((t) => t.title === rdOn), n = rdN && rdN.ok && rdN.state === 'playing' ? rdN : null, ln = n ? [n.line1, n.line2].filter((v) => v && v !== rdOn).join(' · ') : '', z = rdOnZ || (n && n.zone) || '';
       return '<div class="rd-now"><p class="al-note"><span>Playing through External DAC</span>' + (z ? ' · <b>' + esc(z) + '</b>' : '') + '</p>' + alRowH({ title: rdOn, artist: ln || (x && x.artist) || '', img: (x && x.img) || (n && n.image ? rnImg(n.image) : '') }, 'data-rnow="1"').replace('class="al-row"', 'class="al-row on"') + rdCtlH(rdN) + '</div>'; };
-    const rdPost = async (u, b) => { const base = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!base) throw new Error('no connect'); return (window.apRealFetch || fetch)(base + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()); }; /* 형 12/11 'Roon 라디오 단추 하나도 안 됨': 앱(데모)에선 /rl/control·/rl/volume을 데모·Apple이 가로챔 → Connect에 직접 */
+    const rdPost = async (u, b) => { const base = window.apConnBase() || (window.apConnFind ? await window.apConnFind({ ask: 1 }) : ''); if (!base) throw new Error('no connect'); return (window.apRealFetch || fetch)(base + u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()); }; /* 형 12/11 'Roon 라디오 단추 하나도 안 됨': 앱(데모)에선 /rl/control·/rl/volume을 데모·Apple이 가로챔 → Connect에 직접 */
     let rdN = null; const rdFrac = () => { const vo = rdN && rdN.volume; if (!vo || vo.max == null || vo.min == null || vo.max === vo.min) return null; return Math.max(0, Math.min(1, (vo.value - vo.min) / (vo.max - vo.min))); };
     const rdNowGet = async () => { try { const b = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (!b) return null; rdN = await (window.apRealFetch || fetch)(b + '/now', { cache: 'no-store' }).then((r) => r.json()); } catch (e) { rdN = null; } if (rdOn && tuner && !tuner.on) { const f = rdFrac(); if (f != null) tuner.vol = f; } /* 라디오 밀대 = Roon 볼륨 자리 */ return rdN; };
     /* 형 12/11 '세 군데 오갈 땐 하나는 끄고 다음 것에 볼륨 맞춰야': 지금 나오는 바깥 방송(Roon·Apple)이 있으면 라디오 밀대가 그 볼륨을 움직임, 맨 아래로 내리면 그 방송 끔 */

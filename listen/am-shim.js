@@ -206,7 +206,7 @@ if (Q.get('am') === '1') {
     if (p === '/rl/volume') { { const v = Math.max(0, Math.min(100, Number(b.value) || 0)); if (mk) mk.volume = v / 100; try { localStorage.setItem('apVol', String(Math.round(v))); } catch (e) {} } return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true })).catch(() => J({ ok: false }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 앨범 판의 Roon 칸은 진짜 Roon으로 */
-      const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind(); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }
+      const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind({ ask: 1 }); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }
     if (p.startsWith('/rl/')) return J({ ok: false });
     return real(u, opt);
   };
