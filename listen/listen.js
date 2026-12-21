@@ -3107,7 +3107,8 @@ if (lpLabel !== 'cover') setLpLabel(lpLabel); /* 고른 옛 라벨 다시 불러
 // TOP 보기 (형 2026-11-28): 왼쪽 정보와 오른쪽 곡목의 윗선 = 턴테이블 윗변, 재생 정보 아랫선 = 턴테이블 아랫변
 let alignKey = '';
 function alignPanels(L, Rr, W, H) { if (MINI || PHONE) return; // 형 2026-11-28: 어느 보기든 TOP에서 맞춘 높이 그대로 고정
-  const T = VIEWS.top, cam = innerWidth > 760 ? renderer.camera({ zoom: 0, az: T.az, el: T.el, pan: [0, 0], al: S.al, distK: T.k, shiftY: T.y, shift: (L - Rr) / W * (1 - phCenK()), aspEff: Math.max(0.5, (W - L - Rr) / H) }) : null, info = $('info'), list = $('list');
+  const T = VIEWS.top, cam0 = renderer.cam, cam = innerWidth > 760 ? renderer.camera({ zoom: 0, az: T.az, el: T.el, pan: [0, 0], al: S.al, distK: T.k, shiftY: T.y, shift: (L - Rr) / W * (1 - phCenK()), aspEff: Math.max(0.5, (W - L - Rr) / H) }) : null, info = $('info'), list = $('list');
+  if (cam0) renderer.cam = cam0;   /* 형 12/21 '번쩍임, 공통된 빛 버그': 여기서 잰 TOP 카메라가 남으면, 그리기를 건너뛴 순간(IDL.slow) 진공관 빛무리가 엉뚱한 자리에 찍혀 번쩍였음 → 화면에 그린 카메라로 되돌림 */
   let key = '';
   if (cam) {
     const m = cam.vp, H = innerHeight; let y0 = 1e9, y1 = -1e9;
