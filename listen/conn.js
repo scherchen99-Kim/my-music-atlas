@@ -11,10 +11,10 @@ const f0 = window.fetch.bind(window);
 const hello = (b, ms) => { const c = new AbortController(); setTimeout(() => c.abort(), ms); return f0(b + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()).then((j) => (j && j.app === 'analogplay-connect' ? j : null)).catch(() => null); };
 window.apHome = HOME;
 window.apConnBase = () => { if (HOME) return O + '/rl'; try { return localStorage.getItem('apConn') || ''; } catch (e) { return ''; } };
-window.apConnHello = hello;
+window.apConnHello = hello; window.apConnFar = (b) => !HOME && !MOB && !TEST && b === RELAY;   /* 데스크탑인데 중계소를 쓰는 중 */
 window.apConnFind = async () => { if (HOME) return O + '/rl';
   let b = '', j = null;
   if (!MOB) { j = await hello(LOCAL, 1500); if (j) b = LOCAL; }
-  if (!b) { j = await hello(RELAY, 5000); if (j) b = RELAY; }
+  window.apConnMany = false; if (!b) { const c = new AbortController(), k = setTimeout(() => c.abort(), 5000); j = await f0(RELAY + '/hello', { cache: 'no-store', signal: c.signal }).then((r) => r.json()).catch(() => null); clearTimeout(k); if (j && j.app === 'analogplay-connect') b = RELAY; else if (j && j.error === 'many') window.apConnMany = true; } /* many = 한 집에 Connect 여러 대인데 같은 Roon인지 증명이 안 됨 (형 12/21) */
   try { b ? localStorage.setItem('apConn', b) : localStorage.removeItem('apConn'); } catch (e) {}
   return b; };

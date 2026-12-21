@@ -1,7 +1,7 @@
 // Album Library — Listening Room: vinyl's 3D deck (MIT, Guillermo Rauch) driven by Roon.
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
-import './conn.js?v=2'; /* Analog Play Connect 찾기 (형 2026-12-05) */
+import './conn.js?v=3'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=58'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=beat1'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=ss3'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn4'; import { dispText } from './cd/dots.js?v=2';
@@ -23,7 +23,7 @@ import { TvOverlay } from './tv/overlay.js?v=t22';
 import { createSfx, sfxLevel } from './sfx.js?v=11t';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './wake.js?v=1'; /* 라디오 자동 켜기 (형 2026-12-20) — settings보다 먼저 */ import './settings.js?v=85'; /* 설정 창 (형 2026-12-04) */
-import './i18n.js?v=sz4'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
+import './i18n.js?v=rn1'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
 import { TAU } from './vinyl/dsp.js';
 import { R_DISC, R_LEADIN, R_PROGRAM, R_PROGRAM_MIN, R_LOCK, R_LABEL, TAB_PER_REV, W33, PIVOT_X, PIVOT_Y, ALPHA_REST, ALPHA_REST_M,
   alphaForRadius, stylusXY, grooveRadius, thetaForRadius, setArm } from './vinyl/geometry.js?v=rs2';
@@ -36,7 +36,7 @@ const fmt = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 
 // The Classical Atlas에서 열면(src=atlas): Roon 서버는 8794, 음반 정보·재생 시작은 부모 창(Atlas 상세창)이 맡음 (형 2026-11-28)
 // 공개용(src=pub): 방문자 컴퓨터의 Roon 연결 프로그램(0.6.0+, 부모 창의 ATLAS_HB = 127.0.0.1:8795 또는 중계소)으로 (형 2026-11-29)
 const DEMO = Q.get('demo') === '1', AM = Q.get('am') === '1'; /* AM: Apple Music 앨범 — 이 기기 브라우저에서 재생, Roon 안 거침 */ const PUB = Q.get('src') === 'pub', ATLAS = Q.get('src') === 'atlas' || PUB;
-const RL = PUB ? (() => { try { return String(parent.ATLAS_HB || 'http://127.0.0.1:8795'); } catch (e) { return 'http://127.0.0.1:8795'; } })() : ATLAS ? 'http://' + (location.hostname || '127.0.0.1') + ':8794' : DEMO || AM || window.apHome ? O + '/rl' : (window.apConnBase() || O + '/rl'); /* 공개 주소: Analog Play Connect (형 2026-12-05) */
+let RL = PUB ? (() => { try { return String(parent.ATLAS_HB || 'http://127.0.0.1:8795'); } catch (e) { return 'http://127.0.0.1:8795'; } })() : ATLAS ? 'http://' + (location.hostname || '127.0.0.1') + ':8794' : DEMO || AM || window.apHome ? O + '/rl' : (window.apConnBase() || O + '/rl'); /* 공개 주소: Analog Play Connect (형 2026-12-05) */
 let pubOk = !PUB; // 공개용: 연결 프로그램 0.6.0+가 켜져 있어야 재생
 // 메인 화면 칸(mini=1): 지금 Roon에서 나오는 음반을 작은 턴테이블로만 보여 줌 — 조작·소리 없음. now=1: 지금 나오는 음반으로 방을 엶 (형 2026-11-29)
 const MINI = Q.get('mini') === '1', NOWM = MINI || Q.get('now') === '1';
@@ -936,8 +936,11 @@ async function roonWhy() { /* Roon이 안 될 때 원인별 한 줄 (형 2026-12
   const off = '<span>Analog Play Connect is not running.</span> <a class="ap-dl" href="' + CONN_DL + '" target="_blank" rel="noopener">Download</a>';
   if (window.apHome || ATLAS) return 'Roon is not connected.';
   let b = ''; try { b = (window.apConnBase && window.apConnBase()) || (window.apConnFind && await window.apConnFind()) || ''; } catch (e) {}
-  if (!b) return off;
-  try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.connected === false) { /* Connect가 막 켜져 Roon과 잇는 중일 땐 잠깐 false — 바로 '확장 켜기'를 띄우던 것 (형 2026-12-08): 15초 기다려 보고 이어지면 목록 다시 받기 */
+  const many = 'Analog Play Connect is on in more than one computer. Leave it on in just one.';
+  if (b && window.apConnFar && window.apConnFar(b)) { /* 형 12/21 '이번엔 맥에서 룬 인식을 못하네': 한 번 중계소로 적어 두면 이 컴퓨터의 Connect를 다시 안 찾던 것 → 안 될 때 이 컴퓨터부터 다시 찾고, 찾으면 목록을 다시 받음 */
+    let n = ''; try { n = await window.apConnFind(); } catch (e) {} if (n && n !== b) { if (RL === b) RL = n; b = n; try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); if (k && k.connected) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } } catch (e) {} } else b = n; }
+  if (!b) return window.apConnMany ? many : off;
+  try { const r = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }); const j = await r.json(); if (j && j.error === 'many') return many; if (j && j.error === 'none') return off; if (j && j.connected === false) { /* Connect가 막 켜져 Roon과 잇는 중일 땐 잠깐 false — 바로 '확장 켜기'를 띄우던 것 (형 2026-12-08): 15초 기다려 보고 이어지면 목록 다시 받기 */
     const ck = async () => { try { const k = await (window.apRealFetch || fetch)(b + '/status', { cache: 'no-store' }).then((x) => x.json()); return !!(k && k.connected); } catch (e) { return false; } };
     for (let i = 0; i < 2; i++) { await new Promise((ok) => setTimeout(ok, 1500)); if (await ck()) { setTimeout(() => dispatchEvent(new Event('aproonup')), 50); return 'Connecting to Roon…'; } }
     if (!roonWhy.bg) { roonWhy.bg = 1; (async () => { for (let i = 0; i < 80; i++) { await new Promise((ok) => setTimeout(ok, 1500)); if (await ck()) { dispatchEvent(new Event('aproonup')); break; } } roonWhy.bg = 0; })(); } /* 형 12/21 '로딩이 한참 걸려서 뜨는 줄 알았는데': 15초 빈 화면으로 기다리던 것 → 3초 뒤 바로 \'확장 켜기\' 안내, Enable 누르면 뒤에서 알아채고 목록 다시 받음 */
@@ -954,7 +957,7 @@ function followGo(line3) { let pk = 0; try { pk = +sessionStorage.getItem('apPic
 if ((DEMO || AM) && !MINI && !ATLAS) {
   let base = '', prev = null;
   const chk = async () => { let n = null;
-    try { if (!base) base = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (base) n = await (window.apRealFetch || fetch)(base + '/now', { cache: 'no-store' }).then((r) => r.json()); } catch (e) { n = null; }
+    try { if (!base || (window.apConnBase() && base !== window.apConnBase())) base = window.apConnBase() || (window.apConnFind ? await window.apConnFind() : ''); if (base) n = await (window.apRealFetch || fetch)(base + '/now', { cache: 'no-store' }).then((r) => r.json()); } catch (e) { n = null; }
     if (!n) return; const on = !!(n.ok && n.state === 'playing' && n.zone !== 'demo' && !/^demo:/.test(String(n.albumId || '')));
     if (on && prev === false && now && now.ok && now.state === 'playing') { post('/rl/control', { action: 'pause', zone: now.selected || now.zone || '' }); now.state = 'paused'; }   /* Roon이 '새로' 켜졌을 때만 — 우리가 Roon을 끄는 순간과 엉키지 않게 */
     prev = on; };
