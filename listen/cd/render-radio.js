@@ -6,7 +6,7 @@
 import { monoItems, softSlot } from './mono.js?v=6';
 import * as G from '../vinyl/gl-util.js?v=wn4';
 import { DayRoom } from './dayroom.js?v=48';
-import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn7';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn8';
 import { STATIONS, BAND, AP_F } from '../radio/tuner.js?v=wh8';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 

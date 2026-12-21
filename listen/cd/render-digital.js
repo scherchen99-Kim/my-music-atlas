@@ -6,7 +6,7 @@
 import { monoItems } from './mono.js?v=4';
 import * as G from '../vinyl/gl-util.js?v=wn4';
 import { DayRoom } from './dayroom.js?v=48';
-import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn7';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn8';
 import { antMeshes, antItems, antSeg, antFrame, antFromDir } from './antenna.js?v=a2';
 
 export const DAB = {

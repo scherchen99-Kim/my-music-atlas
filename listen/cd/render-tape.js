@@ -6,7 +6,7 @@
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import { monoItems, softSlot } from './mono.js?v=6';
 import * as G from '../vinyl/gl-util.js?v=wn4';
-import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn7'; import { DayRoom } from './dayroom.js?v=48'; import { spineTitle, cutFit } from './title.js?v=1';
+import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn8'; import { DayRoom } from './dayroom.js?v=48'; import { spineTitle, cutFit } from './title.js?v=1';
 
 export const TAPE = {
   X0: -0.165, X1: 0.165, Y0: -0.070, Y1: 0.070, BOTTOM: -0.072, TOP: 0.118, FLOOR: -0.080,
