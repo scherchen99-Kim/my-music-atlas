@@ -161,6 +161,8 @@ const D = {
   'Artwork': ['그림', 'アート', '图画', 'Ilustración', "رسوم"],
   'Add a photo': ['사진 추가', '写真を追加', '添加照片', 'Añadir foto', "إضافة صورة"],
   'Figures': ['도자기 인형', '陶器の人形', '陶瓷人偶', 'Figuras', "تماثيل"],
+  'Rainy night': ['비 오는 밤', '雨の夜', '雨夜', 'Noche de lluvia', "ليلة ممطرة"],
+  'Snowy village': ['눈 오는 마을', '雪の村', '雪村', 'Pueblo nevado', "قرية ثلجية"],
   'World patterns': ['나라별 패턴', '世界の文様', '各国图案', 'Motivos del mundo', "نقوش العالم"],
   'Gradient': ['그라데이션', 'グラデーション', '渐变', 'Degradado', "تدرج"],
   'Pattern': ['패턴', 'パターン', '图案', 'Patrón', "نقش"],

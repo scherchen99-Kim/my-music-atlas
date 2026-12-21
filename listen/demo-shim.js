@@ -170,6 +170,7 @@ const Q = new URLSearchParams(location.search);
         if (spB) v = Math.pow(spB[i] / 255, 1.6) * Math.min(1, au.volume * 2); else if (live) { const a = Math.max(1, Math.floor(edges[i] / hz)), b = Math.max(a + 1, Math.floor(edges[i + 1] / hz)); let m = 0; for (let k = a; k < b && k < fd.length; k++) m = Math.max(m, fd[k]); v = Math.pow(m / 255, 1.6); }
         lv[i] += (v - lv[i]) * (v > lv[i] ? 0.35 : 0.08);
       }
+      if (TOUCH) window.__demoBass = spB ? Math.max(spB[0], spB[1], spB[2] * 0.7) / 255 : au.paused ? -1 : 0;   /* 이 곡의 저음(40~380Hz) 세기 — 배경이 음악에 맞춰 숨쉼 (listen.js beatBg) */
       if (TOUCH) { /* 형 12/21 '이퀄라이저바가 저기에 왜 있을까'·'아무런 감흥이 없어' → 시간 옆 작은 막대도 뺌. 아이폰엔 막대 없음 (소리 크기 계산은 움직이는 바탕이 씀) */ /* 형 12/16 '이퀄라이저가 선처럼 주욱 있어 화면 오류로 보여' → 작은 막대: 아이폰은 바닥 선·빛 대신 시간 왼쪽에 막대 4개 (글자색 따라감) */
         if (cv.style.display !== 'none') cv.style.display = 'none';
         requestAnimationFrame(frame); return; }
