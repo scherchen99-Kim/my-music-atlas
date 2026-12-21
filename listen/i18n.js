@@ -173,6 +173,8 @@ const D = {
   'Summer sea': ['여름 바다', '夏の海', '夏日海边', 'Mar de verano', "بحر الصيف"],
   'Nature': ['풍경', '風景', '风景', 'Paisajes', "مناظر طبيعية"],
   'Cities': ['도시', '都市', '城市', 'Ciudades', "مدن"],
+  'New York at dusk': ['뉴욕의 저녁', '夕暮れのニューヨーク', '暮色纽约', 'Nueva York al atardecer', "نيويورك عند الغروب"],
+  'Tokyo at dusk': ['도쿄의 저녁', '夕暮れの東京', '暮色东京', 'Tokio al atardecer', "طوكيو عند الغروب"],
   'Paris rooftops': ['파리 지붕들', 'パリの屋根', '巴黎屋顶', 'Tejados de París', "أسطح باريس"],
   'Italian rooftops': ['이탈리아 지붕들', 'イタリアの屋根', '意大利屋顶', 'Tejados de Italia', "أسطح إيطاليا"],
   'Kyoto at dawn': ['교토의 새벽', '京都の夜明け', '京都清晨', 'Kioto al amanecer', "كيوتو عند الفجر"],
