@@ -450,7 +450,7 @@ export class Renderer {
           this.m.sMot = m(G.merge(at3(L([[Q.PR, Q.Z1 - 0.0005], [Q.PR, z0 - f], [Q.PR - f, z0], [0, z0]], 96)), at3(L([[0, z1], [Q.PR - f, z1], [Q.PR, z1 + f], [Q.PR, Q.PZ - f], [Q.PR - f, Q.PZ], [0, Q.PZ]], 96))));
           this.m.sPul = m(at3(L([[Q.RP, z0 - 0.001], [Q.RP, z1 + 0.001]], 48)));
           /* 벨트: 판받침과 풀리를 바깥으로 감싼 납작한 고무띠 (폭 4mm · 두께 0.8mm) */
-          const R = 0.1501, r = Q.RP, D = Math.hypot(Q.MX, Q.MY), b0 = Math.atan2(Q.MY, Q.MX), al = Math.acos((R - r) / D), C = [], th = 0.0008, hw = 0.0021, N1 = 160, N2 = 24;
+          const R = 0.1501, r = Q.RP, D = Math.hypot(Q.MX, Q.MY), b0 = Math.atan2(Q.MY, Q.MX), al = Math.acos((R - r) / D), C = [], th = 0.0005, hw = 0.0013 /* 형 12/21 '밧줄 같아, 절반 굵기' → '검은색으로 다시, 얇게 사진처럼': 납작한 고무띠 폭 2.6mm · 두께 0.5mm */, N1 = 160, N2 = 24;
           for (let i = 0; i <= N1; i++) { const a = b0 + al + (2 * Math.PI - 2 * al) * i / N1; C.push([R * Math.cos(a), R * Math.sin(a), Math.cos(a), Math.sin(a)]); }
           for (let i = 0; i <= N2; i++) { const a = b0 - al + 2 * al * i / N2; C.push([Q.MX + r * Math.cos(a), Q.MY + r * Math.sin(a), Math.cos(a), Math.sin(a)]); }
           const v = [], za = Q.BZ - hw, zb = Q.BZ + hw, pt = (c, o, z, n) => v.push(c[0] + c[2] * o, c[1] + c[3] * o, z, ...n), qd = (a, b, oa, za_, ob, zb_, na, nb) => { pt(a, oa, za_, na); pt(b, oa, za_, nb); pt(b, ob, zb_, nb); pt(a, oa, za_, na); pt(b, ob, zb_, nb); pt(a, ob, zb_, na); };
@@ -1390,9 +1390,9 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
     }
     if (st.model === 'slim') { const WH = st.slimFin === 'white', BK = WH ? [0.80, 0.80, 0.79] : [0.0052, 0.0052, 0.0056], SH = [BK, 0.95, 0, 0, off, [0, 0.6]];   /* CD 4와 같은 무광 검정 */
       this._clr = null; items.length = 0;
-      items.push([m.floor, G.T(0, 0, SL_DROP), [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.sFeet, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], [m.sBase, I, ...SH], [m.sSeam, I, WH ? [0.10, 0.10, 0.10] : [0.0010, 0.0010, 0.0010], 0.95, 0, 0, off], [m.sTop, I, ...SH], [m.sPost, I, ...SH], [m.sMot, I, ...SH], [m.sPul, I, [0.62, 0.63, 0.65], 0.28, 1, 0, off], [m.sBelt, I, WH ? [0.010, 0.010, 0.011] : [0.020, 0.020, 0.021], 0.55, 0, 0, off, [0.15, 0.9]],
+      items.push([m.floor, G.T(0, 0, SL_DROP), [0.020, 0.020, 0.022], 0.55, 0, 5, off], [m.sFeet, I, [0.006, 0.006, 0.006], 0.9, 0, 0, off], [m.sBase, I, ...SH], [m.sSeam, I, WH ? [0.10, 0.10, 0.10] : [0.0010, 0.0010, 0.0010], 0.95, 0, 0, off], [m.sTop, I, ...SH], [m.sPost, I, ...SH], [m.sMot, I, ...SH], [m.sPul, I, [0.62, 0.63, 0.65], 0.28, 1, 0, off], [m.sBelt, I, [0.0045, 0.0045, 0.0048], 0.42, 0, 0, off, [0.10, 0.7]] /* 검은 고무 — 조명에 갈색으로 뜨지 않게 짙게 */,
         [m.sPlat, spin, ...SH], [m.mat, spin, [0.010, 0.010, 0.010], 0.9, 0, 0, off], [m.spindle, I, CHROME, 0.14, 1, 1, off],
-        [m.sArm, arm, WH ? [0.74, 0.74, 0.73] : [0.0075, 0.0075, 0.0080], 0.70, 0, 0, off, [0.05, 0.8]], [m.sCart, arm, [0.0060, 0.0060, 0.0064], 0.75, 0, 0, off, [0, 0.7]], [m.sCant, arm, [0.62, 0.63, 0.65], 0.25, 1, 0, off], [m.sTip, arm, [0.7, 0.7, 0.72], 0.2, 1, 0, off]); }
+        [m.sArm, arm, WH ? [0.74, 0.74, 0.73] : [0.115, 0.118, 0.125] /* 검은 몸체에선 회색 팔 (형 12/21 '전체가 검은색이라 눈에 안 띄어') */, WH ? 0.70 : 0.50, 0, 0, off, [0.05, 0.8]], [m.sCart, arm, WH ? [0.0060, 0.0060, 0.0064] : [0.115, 0.118, 0.125] /* 팁도 팔과 같은 회색 (형 12/21) */, WH ? 0.75 : 0.50, 0, 0, off, WH ? [0, 0.7] : [0.05, 0.8]], [m.sCant, arm, [0.62, 0.63, 0.65], 0.25, 1, 0, off], [m.sTip, arm, [0.7, 0.7, 0.72], 0.2, 1, 0, off]); }
     if (st.model === 'compact') { /* LP 4 작은 상자형 (형 2026-12-09): 무광 색 상자 · 앞면 스피커·버튼·노브 · LP 1 일자 톤암 */
       const sk = st.skin || { body: [0.62, 0.56, 0.44], rough: 0.55 }, SIL = [0.70, 0.71, 0.73], F = CPF;
       const pr = (k) => (st.press === k ? G.T(0, 0.0022, 0) : I);   /* 누른 버튼은 안으로 2.2mm */
