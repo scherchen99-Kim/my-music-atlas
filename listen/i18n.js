@@ -163,6 +163,7 @@ const D = {
   'Figures': ['도자기 인형', '陶器の人形', '陶瓷人偶', 'Figuras', "تماثيل"],
   'Rainy night': ['비 오는 밤', '雨の夜', '雨夜', 'Noche de lluvia', "ليلة ممطرة"],
   'Window': ['창가', '窓辺', '窗边', 'Ventana', "النافذة"],
+  'Choose a window scene': ['창밖 장면 고르기', '窓の景色を選ぶ', '选择窗外景色', 'Elige la vista de la ventana', "اختر مشهد النافذة"],
   'Tap: snow → rain → off': ['누를 때마다: 눈 → 비 → 끔', 'タップごとに: 雪 → 雨 → オフ', '每点一次: 雪 → 雨 → 关', 'Cada toque: nieve → lluvia → apagado', "مع كل ضغطة: ثلج ← مطر ← إيقاف"],
   'Snowy village': ['눈 오는 마을', '雪の村', '雪村', 'Pueblo nevado', "قرية ثلجية"],
   'World patterns': ['나라별 패턴', '世界の文様', '各国图案', 'Motivos del mundo', "نقوش العالم"],
