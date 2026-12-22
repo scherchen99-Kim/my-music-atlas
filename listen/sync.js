@@ -52,8 +52,15 @@ const run = async (force) => { if (!C || !get(SK)) return false; if (st.busy) { 
 let tm = 0; const soon = () => { clearTimeout(tm); tm = setTimeout(() => run(), 1500); };
 const wait = async () => { for (let i = 0; i < 80 && st.busy; i++) await new Promise((r) => setTimeout(r, 200)); };
 
-const LIVE = location.port === '8800';   /* 맞추기 서버를 아직 안 올림 → 공개 사이트·앱(앱은 127.0.0.1:48800)에선 메뉴를 숨김, 작업용 8800에서만 보임. 서버를 올리면 true로 */
-export const sync = { ok: !!C && LIVE, st, on: () => !!get(SK), run,
+const LIVE = true; /* 형 12/22 Apple로 로그인: 서버(analog-play-sync) 켜짐, 웹 Services ID app.analogplay.web 등록 완료 */ /* 형 12/22: 아이폰 앱은 Apple로 로그인 바로 됨, 웹은 Services ID 설정 뒤 켬 */   /* 맞추기 서버를 아직 안 올림 → 공개 사이트·앱(앱은 127.0.0.1:48800)에선 메뉴를 숨김, 작업용 8800에서만 보임. 서버를 올리면 true로 */
+/* 형 12/22 '일반인은 코드 어렵다 → Apple로 로그인': Apple 확인표(id_token)를 서버에 보내 그 계정 전용 열쇠를 받음. 같은 계정이면 어느 기기든 같은 열쇠 = 같은 목록 */
+const APPLEJS = 'https://appleid.cdn-apple.com/appleauth/static/jsapi/appleid/1/en_US/appleid.auth.js'; let aj = null;
+const appleLoad = () => aj || (aj = new Promise((ok, no) => { if (window.AppleID) return ok(); const s = document.createElement('script'); s.src = APPLEJS; s.onload = () => ok(); s.onerror = () => { aj = null; no(new Error('net')); }; document.head.appendChild(s); }));
+const appleTok = () => new Promise((ok, no) => { if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apApple) { window.__apAppleTok = (t, e) => { window.__apAppleTok = null; t ? ok(t) : no(new Error(e === 'cancel' ? 'cancel' : 'auth')); }; window.webkit.messageHandlers.apApple.postMessage(1); return; } /* 아이폰 앱: 앱이 직접 Apple 창을 띄움 */
+  if (!window.AppleID) return no(new Error('net')); try { window.AppleID.auth.init({ clientId: 'app.analogplay.web', scope: '', redirectURI: location.origin + '/listen/', usePopup: true }); } catch (e) {} window.AppleID.auth.signIn().then((r) => { const t = r && r.authorization && r.authorization.id_token; t ? ok(t) : no(new Error('auth')); }, (e) => no(new Error(e && /cancel/i.test(e.error || '') ? 'cancel' : 'auth'))); });
+export const sync = { ok: !!C && LIVE, st, on: () => !!get(SK), run, apple: () => !!(get(SK) || {}).apple, appleLoad,
+  async appleIn() { const t = await appleTok(), w = await call('/a', 'POST', { t }); if (w.s === 429) throw new Error('slow'); if (w.s !== 200 || !w.j.k) throw new Error(w.s === 401 ? 'auth' : 'net');
+    const cur = get(SK); if (!cur || cur.k !== w.j.k) { localStorage.removeItem(BK); put(SK, { k: w.j.k, v: 0, apple: 1 }); } await wait(); await run(true); tell(); return true; },
   /* 코드 만들기: 처음이면 열쇠부터 만들고 목록을 올린 뒤, 코드로 잠근 열쇠를 10분짜리 쪽지로 */
   async code() { const neu = !get(SK); if (neu) { put(SK, { k: b64(crypto.getRandomValues(new Uint8Array(16))), v: 0 }); localStorage.removeItem(BK); } await wait(); if (!(await run())) { if (neu && !(get(SK) || {}).v) localStorage.removeItem(SK); tell(); throw new Error('net'); }
     const r = crypto.getRandomValues(new Uint32Array(8)); let c = ''; r.forEach((n) => { c += ABC[n % ABC.length]; }); const p = await codeKey(c), w = await call('/p/' + p.id, 'PUT', { d: await lock(p.key, get(SK).k) }); if (w.s !== 200) throw new Error(w.s === 429 ? 'slow' : 'net'); st.joined = false; return c.slice(0, 4) + '-' + c.slice(4); },
