@@ -16,7 +16,7 @@ function frames(b) {   /* MP3 조각(프레임) 자리 */
 export function curveOf(T) { const N = 1025, c = new Float32Array(N), P = (i) => (i < 0 ? 2 * T.c[0] - T.c[1] : i > 32 ? 2 * T.c[32] - T.c[31] : T.c[i]); for (let n = 0; n < N; n++) { const p = Math.min(31.9999, n / 32), i = p | 0, t = p - i, A = P(i - 1), B = P(i), C = P(i + 1), D = P(i + 2); c[n] = 0.5 * (2 * B + (C - A) * t + (2 * A - 5 * B + 4 * C - D) * t * t + (3 * B - A - 3 * C + D) * t * t * t); } return c; }
 let RAW = null;   /* 지금 곡의 MP3만 들고 있음: 관을 또 바꿀 때 다시 안 받게 */
 export async function bake(u, k, get, stop, hold) {
-  const T = k === '_' ? { c: Array.from({ length: 33 }, (_, i) => (i - 16) / 12.8), f: [], g: 1 } : TONE[k], OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!T || !OC) return null;
+  const T = k === '_' ? { c: Array.from({ length: 33 }, (_, i) => (i - 16) / 12.8), f: [], g: 1 } : k.slice(0, 3) === 'eq:' ? (() => { const q = JSON.parse(k.slice(3)); return { c: Array.from({ length: 33 }, (_, i) => (i - 16) / 12.8), f: q.f, g: q.g }; })() : TONE[k], OC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!T || !OC) return null;
   if (!RAW || RAW.u !== u) { const x = await (await get(u)).arrayBuffer(); if (stop()) return null; if (!hold) return work(new Uint8Array(x)); RAW = { u, b: new Uint8Array(x) }; }
   return work(RAW.b);
   async function work(b) { const { at, sr, spf } = frames(b), n = at.length - 1; if (n < 50 || !sr) return null;
