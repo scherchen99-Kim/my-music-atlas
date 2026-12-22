@@ -228,6 +228,7 @@ const D = {
   'Summer sea': ['여름 바다', '夏の海', '夏日海边', 'Mar de verano', "بحر الصيف"],
   'Nature': ['풍경', '風景', '风景', 'Paisajes', "مناظر طبيعية"],
   'Cities': ['도시', '都市', '城市', 'Ciudades', "مدن"],
+  'Indoor': ['실내', '室内', '室内', 'Interiores', "داخلي"],
   'Plum blossoms in snow': ['눈 속의 홍매화', '雪の紅梅', '雪中红梅', 'Ciruelo en la nieve', "أزهار البرقوق في الثلج"],
   'Fireflies': ['반딧불이', '蛍', '萤火虫', 'Luciérnagas', "يراعات مضيئة"],
   'New York at dusk': ['뉴욕의 저녁', '夕暮れのニューヨーク', '暮色纽约', 'Nueva York al atardecer', "نيويورك عند الغروب"],
