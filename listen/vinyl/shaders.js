@@ -226,7 +226,7 @@ vec3 lampLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* �
   if (dot(uLampD.xyz, uLampD.xyz) > 0.0) { float c = dot(-lp * inversesqrt(d2), uLampD.xyz); sp = smoothstep(uLampD.w, 0.93, c); if (sp <= 0.0) return bnc; }   /* 책상 스탠드: 갓이 막아 앞쪽으로만 */
   if (uLampB.y > 0.0 && P.z < uLampF.x + 0.004) sp *= mix(1.0, smoothstep(uLampB.x, uLampB.y, length(P.xy - uLampL.xy)), uLampB.z);   /* 받침 그늘 */
   vis = lampVis(P, N); vis *= sp / 16.0; if (vis <= 0.0) return bnc;
-  return bnc + vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3((1.0 - gPic) * mix(0.008, 0.05, smoothstep(0.0048, 0.0075, max(diff.r, max(diff.g, diff.b))) * (1.0 - gBlk)))) /* 아주 검은 스탠드 몸통은 불빛 아래서도 검게 (형 12/12 'LP 기기 검은색에 가깝게'). 앰프 몸통(33)도 — 형 12/13 '앰프 블랙으로 바꿨는데 왜 또 돌아갔지': 스탠드를 키운 뒤 이 바닥값(0.05) 때문에 갈색으로 떴음 */, max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
+  return bnc + vis * brdf(N, V, lp * inversesqrt(d2), F0, max(diff, vec3((1.0 - gPic) * mix(mix(0.008, 0.035, smoothstep(0.6, 0.9, N.z)) /* 형 12/22 '라디오2 스탠드 켰는데 받침 경사면이 어두워짐': 갓 바로 밑 받침 윗면은 불빛에 은은히 밝게 (몸통·봉은 그대로 검게) */, 0.05, smoothstep(0.0048, 0.0075, max(diff.r, max(diff.g, diff.b))) * (1.0 - gBlk)))) /* 아주 검은 스탠드 몸통은 불빛 아래서도 검게 (형 12/12 'LP 기기 검은색에 가깝게'). 앰프 몸통(33)도 — 형 12/13 '앰프 블랙으로 바꿨는데 왜 또 돌아갔지': 스탠드를 키운 뒤 이 바닥값(0.05) 때문에 갈색으로 떴음 */, max(rough, 0.30)) * uLampH /* 스탠드 빛 색 (형 12/12 '조명 색상 바꾸기') */ * uLampL.w / (1.0 + d2 / 0.011)   /* 가까울수록 더 밝게 (형 12/12) */;
 }
 vec3 ledLight(vec3 P, vec3 N, vec3 V, vec3 F0, vec3 diff, float rough) {   /* LP 노브 렌즈 주황 불빛 → 윗판·바닥 (형 12/12) */
   if (uLedL.w <= 0.0) return vec3(0.0); vec3 lp = uLedL.xyz - P; float d2 = dot(lp, lp);
@@ -304,7 +304,7 @@ void main() { if (uDith > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.
 export const STD_FS = COMMON + `
 in vec3 vP, vN, vO; in vec2 vT; out vec4 o;
 uniform sampler2D uRefl; uniform vec3 uReflP; /* 무드 바닥의 흐린 반사 그림 (형 12/12): 화면 크기 xy, 세기 */
-uniform sampler2D uGran; uniform sampler2D uWood; uniform sampler2D uWood2; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
+uniform sampler2D uGran; uniform sampler2D uWood; uniform sampler2D uWood2; uniform float uWoodOn; uniform vec4 uWoodTint; uniform vec4 uWoodBox; uniform vec4 uWb0; uniform vec3 uWb1; uniform sampler2D uStk; uniform vec4 uStkR; uniform vec4 uWpl; /* 흰 판 가운데 xy · 반 너비 xy (둥근 모서리 3cm) */ /* 세월 (형 12/22 '옛날기기는 좀 더 옛스럽게'): 상자 x0 y0 z0 켜짐 / x1 y1 z1, 스티커 자리 x z 너비 높이 */ /* 나무 상자: x0, x1, y0(앞면), 윗면 z */ /* rgb 곱 + 채도 (부빙가: 형이 보낸 사진 색감) */ /* 아리가 만든 진짜 나무판 사진 (형 2026-11-29) */
 uniform mat4 uM; uniform vec3 uCol, uEmis; uniform float uRough, uMetal, uCoat, uAmb; uniform vec2 uDim; uniform int uMode; uniform vec2 uPivot; uniform vec4 uFoot; uniform float uBot; /* 바닥 그늘 자리: 기기 가운데 xy, 반폭 xy (형 2026-11-29: CD 주변 검은 칠) */
 float wnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -450,6 +450,25 @@ void main() {
     float ring = fract(t + hash(vec2(floor(t), 5.0)) * 0.3), fine = hash(vec2(floor(vP.x * 60.0), floor(t * 6.0)));
     alb *= mix(0.88, 1.04, smoothstep(0.15, 0.85, ring)) * (0.97 + 0.06 * fine); // 결 대비 줄임 (형 2026-11-29)
     rough = rough + (ring - 0.5) * 0.04;
+  }
+  if (uWb0.w > 0.5 && metal > 0.5 && all(greaterThan(vO, uWb0.xyz - 0.01)) && all(lessThan(vO, uWb1 + vec3(0.01, 0.01, 0.20)))) {   /* 형 12/22 'LP3 크롬 무광 황동빛' (참고 사진: 오래된 금속은 거울 아닌 새틴, 살짝 누런 황동빛) */
+    float bl = dot(alb, vec3(0.30, 0.59, 0.11)), kb = smoothstep(0.25, 0.45, bl) * smoothstep(0.03, 0.045, vO.y - (uWpl.y - uWpl.w));   /* 앞쪽 단추 줄은 그대로 */   /* 검은 금속(단추·추)은 그대로 */ alb = mix(alb, bl * vec3(1.18, 0.98, 0.66), 0.85 * kb); rough = mix(rough, max(rough, 0.34) + 0.08 * vnoise(vO.xy * 300.0 + vO.z * 200.0), kb); }
+  if (uWb0.w > 0.5 && (uMode == 7 || uMode == 8) && all(greaterThan(vO, uWb0.xyz - 0.002)) && all(lessThan(vO, uWb1 + vec3(0.002, 0.002, 0.03)))   /* 흰 판 윗면은 나무보다 높음 */) {   /* 세월 (기기 자체 좌표 vO — 무드에선 기기가 옮겨져 그려짐): 실제로 닳는 자리만 — 모서리 칠 벗겨짐, 윗면 잔 긁힘, 손때 얼룩, 흰 판은 살짝 바램 */
+    vec3 F = normalize(vN), d3 = min(vO - uWb0.xyz, uWb1 - vO); float wf = 1.0 - smoothstep(1e-4, 9e-4, px);
+    float pn = vnoise(vO.xy * 260.0 + vO.z * 310.0) * 0.6 + vnoise(vec2(vO.y + vO.x, vO.z) * 900.0) * 0.4;
+    if (uMode == 7) { float de = abs(F.z) > 0.5 ? min(d3.x, d3.y) : (abs(F.y) > abs(F.x) ? min(d3.x, d3.z) : min(d3.y, d3.z));
+      float edge = (1.0 - smoothstep(0.0010, 0.0085, de + (pn - 0.5) * 0.008)) * smoothstep(0.30, 0.55, pn + 0.15);
+      alb = mix(alb, alb * vec3(2.1, 1.8, 1.45) + vec3(0.035, 0.024, 0.012), edge * 0.9); rough = mix(rough, 0.88, edge); gCoat *= 1.0 - edge; }
+    else { alb *= vec3(1.0, 0.975, 0.92);   /* 형 12/22 '너무 더럽게, 모서리 정도만 + 광택 없애기': 가장자리 때·칠 까짐만, 나머지는 무광 */
+      vec2 q = abs(vO.xy - uWpl.xy) - (uWpl.zw - 0.030); float dp = -(length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - 0.030);
+      float rim = 1.0 - smoothstep(0.0, 0.006, dp + (pn - 0.5) * 0.004); alb *= 1.0 - rim * 0.22;
+      float chip = step(0.80, vnoise(vO.xy * 520.0 + 11.0)) * (1.0 - smoothstep(0.0010, 0.0040, dp)); alb = mix(alb, vec3(0.045, 0.043, 0.040), chip * 0.8 * wf);
+      rough = max(rough, 0.92); gCoat = 0.0; }
+    if (uMode == 7 && F.z > 0.5) { float sc = 0.0; for (int k = 0; k < 4; k++) { float a = 0.5 + float(k) * 1.37; vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * vO.xy; float h = hash(floor(r * vec2(28.0, 520.0)) + float(k) * 17.0); sc = max(sc, step(0.93, h) * (1.0 - smoothstep(0.0, 0.07, abs(fract(r.y * 520.0) - 0.5)))); }
+      sc *= wf; alb = mix(alb, alb * 1.9 + 0.03, sc * 0.75); rough = mix(rough, 0.95, sc * 0.8); gCoat *= 1.0 - sc * 0.7; }
+    float gr = smoothstep(0.55, 0.95, vnoise(vO.xy * 38.0 + vO.z * 20.0 + 3.0)); if (uMode == 7) alb *= 1.0 - gr * 0.18;
+    if (uMode == 7 && F.y < -0.5 && uStkR.z > 0.0 /* 형 12/22 '스티커는 떼고' → uStkR.z 0 = 없음 */) { vec2 sp = vec2(vO.x - uStkR.x, vO.z - uStkR.y); sp = mat2(0.9976, 0.0698, -0.0698, 0.9976) * sp; vec2 su = sp / uStkR.zw + 0.5;   /* 앞면 스티커 (살짝 비뚤게) */
+      if (su.x > 0.0 && su.x < 1.0 && su.y > 0.0 && su.y < 1.0) { vec4 sk = texture(uStk, vec2(su.x, 1.0 - su.y)); alb = mix(alb, pow(sk.rgb, vec3(2.2)) * 0.82, sk.a); rough = mix(rough, 0.6, sk.a); gCoat *= 1.0 - sk.a; } }
   }
   if (uMode == 10) {   /* 스피커 천 (형 2026-12-09 LP 4): 가로·세로 실이 엇갈려 짜인 결, 반사 없음 */
     vec2 q = (abs(N.y) > abs(N.x) ? vP.xz : vP.yz) * 950.0, f = fract(q) - 0.5, c = floor(q);
