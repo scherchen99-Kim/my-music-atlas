@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=4'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=59'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=eq1'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=60'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=eq1'; import './myalbums.js?v=110'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=rb3'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn6'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -2414,7 +2414,7 @@ if (PHONE || ((!ATLAS || DEMO || NOWM || RPEND || Q.get('id')) && !MINI)) { /* �
     const drdRow = () => { if (!DRD) { drdLoad().then(() => { if (rds.classList.contains('open') && rdSrc !== 'apple' && rdSrc !== 'roon') rdDraw(); }).catch(() => {}); } const a = DRD ? drdAt(Date.now()) : null, P = DRD && DRD.p, cur = a && P[a.pi], nx = a && P[(a.pi + 1) % P.length];
       return alRowH({ title: DRD_T, artist: 'AP Radio · Apple Music', img: './radio/logo/ap.jpg?v=2' }, 'data-rdisc="1"').replace('class="al-row"', 'class="al-row' + (drdOn() ? ' on' : '') + '"'); }; /* 형 12/11 '우리 로고 넣고 방송국 이름 넣어서 제일 위에': 곡목은 재생 화면에서 */
     const drdPlay = () => drdLoad().then(async () => { const a = drdAt(Date.now()), P = DRD.p, N = P.length, mine = (pi) => P[pi % N][4].map((x) => x[0]); let ok = null; try { ok = new Set(await window.apAM.availSongs(Array.from({ length: 12 }, (_, k) => mine(a.pi + k)).flat())); } catch (e) {} /* 나라마다 없는 곡이 있음 (12/19 한국 65곡) */
-      const ids = []; let used = 0; for (let k = 0; k < 12 && used < 4; k++) { const L = mine(a.pi + k).filter((x, j) => (k > 0 || j >= a.ti) && (!ok || ok.has(x))); if (L.length) { used++; ids.push(...L); } } if (!ids.length) throw new Error('none');
+      const ids = []; let used = 0; for (let k = 0; k < 12 && used < 4; k++) { const L = mine(a.pi + k).filter((x, j) => (k > 0 || j >= a.ti) && (!ok || ok.has(x)) && !(window.__discBad && window.__discBad.has(x)));   /* 형 12/22: 걸려서 못 튼 곡은 이번엔 뺌 */ if (L.length) { used++; ids.push(...L); } } if (!ids.length) throw new Error('none');
       return window.apAM.playSongs(ids, ids[0] === P[a.pi][4][a.ti][0] ? a.off : 0, tuner ? Math.max(0.05, tuner.vol) : null); });
     /* 형 12/11 'AP Radio 곡목이 안 나와': 지금 나오는 곡(Apple Music이 실제로 트는 곡)으로 작곡가·작품·악장, 그리고 다음 편성 */
     window.__discInfo = () => { if (!DRD || !drdOn()) return null; let it = null; try { it = window.MusicKit.getInstance().nowPlayingItem; } catch (e) {} const P = DRD.p; let pi = -1, tt = '';

@@ -70,7 +70,13 @@ window.apAM = {
   playStation: (id, vol) => playQ(id, vol, { station: id }),   /* stOn 먼저: 트는 동안 화면이 '안 나옴'으로 보지 않게 */
   /* 형 12/11 'AP Radio = 우리 Discovery 채널만': 편성표 곡들을 구독자 Apple Music으로 — 시계 기준 자리(t초)부터, 다 끝나면 window.__discNext()로 다음 편성 */
   playSongs: async (ids, t, vol) => { const m = await playQ('disc', vol, { songs: ids, startWith: 0 }, async (k) => { if (t > 1) { try { await k.seekToTime(t); } catch (e) {} } }); if (stOn === 'disc') discUp = true;
-    if (!m.__discEnd) { m.__discEnd = true; m.addEventListener('playbackStateDidChange', () => { const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}; if (stOn === 'disc' && discUp && [P.ended, P.completed].includes(m.playbackState) && window.__discNext) window.__discNext(); }); } return m; },
+    if (!m.__discEnd) { m.__discEnd = true; m.addEventListener('playbackStateDidChange', () => { const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}; if (stOn === 'disc' && discUp && [P.ended, P.completed].includes(m.playbackState) && window.__discNext) window.__discNext(); }); } if (!m.__discWd) { let wT = -1, wAt = 0, wTry = 0, wId = ''; m.__discWd = setInterval(() => { const P = (window.MusicKit && window.MusicKit.PlaybackStates) || {}, s = m.playbackState, t = m.currentPlaybackTime || 0, d = m.currentPlaybackDuration || 0, it = m.nowPlayingItem, id = String((it && it.playParams && (it.playParams.catalogId || it.playParams.id)) || (it && it.id) || '');
+      /* 형 12/22 'AP 라디오 다음 곡이 안 나와': 앨범엔 멈춤 감시가 있는데 AP 라디오엔 없었음 → 5초 넘게 시간이 안 가면 다시 재생 → 다음 곡 → 그 곡은 빼고 지금 시각 편성으로 다시 */
+      const stuck = stOn === 'disc' && discUp && (s !== P.paused || !it || t < 0.5 || (d && d - t < 2.5)); if (!stuck || Math.abs(t - wT) > 0.2 || id !== wId) { wT = t; wAt = Date.now(); wTry = 0; wId = id; return; }
+      const dt = Date.now() - wAt; if (dt < 5000) return;
+      if (wTry === 0) { wTry = 1; Promise.resolve(m.play()).catch(() => {}); return; }
+      if (wTry === 1 && dt > 10000) { wTry = 2; if (m.queue && m.nowPlayingItemIndex < (m.queue.length || 0) - 1) { Promise.resolve(m.skipToNextItem()).then(() => m.play()).catch(() => {}); return; } }
+      if (wTry >= 1 && wTry < 3 && dt > 16000) { wTry = 3; if (id && d && d - t > 2.5) (window.__discBad = window.__discBad || new Set()).add(id); if (window.__discNext) window.__discNext(); } }, 1000); } return m; },
   availSongs,
   stopStation: () => { ++pSeq; /* 준비 중이던 방송도 취소 */ if (!stOn) { if (qGone && reQ) reQ(); return; } stOn = ''; try { mk && mk.stop(); } catch (e) {} if (qGone && reQ) reQ(); },   /* 형 12/16 '또 재생 안 됨': 방송이 이미 멈춘 뒤라도 앨범 줄은 다시 세움 */
   requeue: () => { if (qGone && reQ && !stOn) reQ(); },   /* LP·CD·TAPE로 돌아오면 미리 앨범 줄을 다시 세움 — 바늘 놓는 순간엔 이미 준비돼 있게 */   /* 우리가 튼 방송일 때만 */
