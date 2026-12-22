@@ -5,7 +5,7 @@
 // 그 안에 4mm 들어가 끼운 앞판(도장) — 왼쪽 타공 스피커, 오른쪽 카세트 문(문 안에 실제 카세트), 오른쪽 아래 볼륨 노브.
 // 뒤판도 안쪽에 끼움. 윗면에 작은 버튼 네 개 (◀◀ ▶❚❚ ■ ▶▶), 누르면 들어감.
 import { monoItems, softSlot } from './mono.js?v=6';
-import * as G from '../vinyl/gl-util.js?v=wn4';
+import * as G from '../vinyl/gl-util.js?v=wn6';
 import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn8'; import { DayRoom } from './dayroom.js?v=48'; import { spineTitle, cutFit } from './title.js?v=1';
 
 export const TAPE = {
@@ -380,7 +380,7 @@ export class TapeRenderer {
     this.fc = document.createElement('canvas'); this.fc.width = 1024; this.fc.height = Math.round(1024 * 1003 / 1568);
     this.pics = { ok: false }; const base0 = new URL('../../machines/', import.meta.url).href, names = { body: 'tape_black_win3.png', hub: 'tape_black_v2.png', arcL: 'tape_arcL.png', arcR: 'tape_arcR.png' }; let left = 4;
     this._picsGo = () => { if (this._picsGo0) return; this._picsGo0 = 1; for (const [k, f] of Object.entries(names)) { const im = new Image(); im.onload = () => { if (--left === 0) { this.pics.ok = true; this.faceKey = ''; } }; im.src = base0 + f + '?v=3'; this.pics[k] = im; } };   /* 아이폰(형 12/16 메모리): TAPE를 처음 그릴 때 읽음, 데스크탑은 바로 */
-    if (new URLSearchParams(location.search).get('phone') !== '1') this._picsGo();
+    if (new URLSearchParams(location.search).get('phone') !== '1') setTimeout(() => this._picsGo(), document.documentElement.classList.contains('deck-tape') ? 0 : 15000);   /* 형 12/22 윈도우 첫 로딩: 다른 기기를 볼 때 테이프 그림 4장(약 5MB)은 15초 뒤에 (볼 때는 그리면서 바로 받음) */
     this.setCover(null, '', '');
   }
 

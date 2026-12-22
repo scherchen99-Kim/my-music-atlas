@@ -154,6 +154,12 @@ const D = {
   'Flat': ['평탄하게', 'フラット', '平直', 'Plano', 'مستوٍ'],
   'Headroom': ['여유', 'ヘッドルーム', '余量', 'Margen', 'هامش الارتفاع'],
   'Shape the sound': ['소리 다듬기', '音を整える', '调整声音', 'Ajusta el sonido', 'اضبط الصوت'],
+  "This EQ works only on music files played by Analog Play itself, such as the demo songs. Apple Music and Roon are not supported.": ["이 EQ는 데모 곡처럼 Analog Play가 직접 트는 음악 파일에만 적용됩니다. Apple Music과 Roon은 지원하지 않습니다.", "このEQは、デモ曲のようにAnalog Playが自ら再生する音楽ファイルにのみ効きます。Apple MusicとRoonには対応していません。", "此均衡器仅作用于Analog Play自身播放的音乐文件(如示范曲目)。不支持Apple Music和Roon。", "Este ecualizador solo funciona con archivos de música que reproduce Analog Play, como las canciones de demostración. No es compatible con Apple Music ni Roon.", "يعمل هذا المعادل فقط على ملفات الموسيقى التي يشغّلها Analog Play بنفسه، مثل أغاني العرض. لا يدعم Apple Music وRoon."],
+  "Saved settings": ["저장한 조합", "保存した組み合わせ", "已保存的组合", "Ajustes guardados", "الإعدادات المحفوظة"],
+  "Load": ["불러오기", "呼び出す", "载入", "Cargar", "تحميل"],
+  "Saved": ["저장됨", "保存済み", "已保存", "Guardado", "تم الحفظ"],
+  "Wide": ["넓게", "広く", "宽", "Ancho", "عريض"],
+  "Narrow": ["좁게", "狭く", "窄", "Estrecho", "ضيق"],
   'Choose the tubes': ['진공관 고르기', '真空管を選ぶ', '选择电子管', 'Elige las válvulas', 'اختر الصمامات'],
   'Original sound': ['원음 그대로', '原音のまま', '原声', 'Sonido original', "الصوت الأصلي"],
   '300B, black base': ['300B 검정 밑동', '300B 黒ベース', '300B 黑色管座', '300B, base negra', "‏300B، قاعدة سوداء"],
@@ -551,8 +557,9 @@ const ATTR = ['title', 'aria-label', 'placeholder', 'data-lab'];
 let busy = false;
 function apply(root) { const i = L.indexOf(lang()); busy = true;
   try {
-    const doText = (n) => { const p = n.parentElement; if (!p || p.closest(SKIP)) return; let o = ORIG.get(n); if (o == null || (n.nodeValue !== o.out)) { o = { en: n.nodeValue, out: n.nodeValue }; } const v = tr(o.en, i); const want = v == null ? o.en : v; if (n.nodeValue !== want) n.nodeValue = want; o.out = want; ORIG.set(n, o); };
-    const doEl = (e) => { if (e.closest(SKIP)) return; let m = ORIG.get(e); if (!m) { m = {}; ORIG.set(e, m); }
+    const sk = (e) => { const c = e.closest(SKIP); return !!c && !(c.id === 'st' && e.closest('.st-eqh')); };   /* 설정 창 안 이퀄라이저 칸은 번역 (형 12/22) */
+    const doText = (n) => { const p = n.parentElement; if (!p || sk(p)) return; let o = ORIG.get(n); if (o == null || (n.nodeValue !== o.out)) { o = { en: n.nodeValue, out: n.nodeValue }; } const v = tr(o.en, i); const want = v == null ? o.en : v; if (n.nodeValue !== want) n.nodeValue = want; o.out = want; ORIG.set(n, o); };
+    const doEl = (e) => { if (sk(e)) return; let m = ORIG.get(e); if (!m) { m = {}; ORIG.set(e, m); }
       for (const a of ATTR) { if (!e.hasAttribute(a)) continue; const cur = e.getAttribute(a); let o = m[a]; if (!o || cur !== o.out) o = m[a] = { en: cur, out: cur }; const v = tr(o.en, i); const want = v == null ? o.en : v; if (cur !== want) e.setAttribute(a, want); o.out = want; } };
     if (root.nodeType === 3) return doText(root);
     if (root.nodeType !== 1) return;

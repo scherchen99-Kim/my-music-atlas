@@ -4,7 +4,7 @@
 // 아래 = 왼쪽 VOLUME 노브 · 가운데 동조 표시등(초록 매직 아이) · 오른쪽 TUNING 노브. 노브 바깥선 = 스피커·눈금창 바깥선 (딱 맞춤).
 // 우리 모양 (특정 상표·모델 아님). vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems, softSlot } from './mono.js?v=6';
-import * as G from '../vinyl/gl-util.js?v=wn4';
+import * as G from '../vinyl/gl-util.js?v=wn6';
 import { DayRoom } from './dayroom.js?v=48';
 import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn8';
 import { STATIONS, BAND, AP_F } from '../radio/tuner.js?v=wh8';
