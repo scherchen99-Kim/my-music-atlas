@@ -3,7 +3,7 @@
 // in the same room as the turntable. Shares the turntable renderer's WebGL context, shadow map and camera.
 // World: same as the turntable (metres, +z up, +y away from the viewer). The disc is printed with the album cover.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js?v=wn6';
+import * as G from '../vinyl/gl-util.js?v=wn7';
 import { INK_KEYS, drawInk } from './cd-ink.js?v=7b'; import { drawWalk, drawPiano, drawHorse } from './walk.js?v=10';   /* CD 인쇄 6종 — 거울 위 색 잉크 (형 2026-12-07) */
 import { PRE, STD_VS } from '../vinyl/shaders.js?v=wn8'; import { PopRoom } from './poproom.js?v=56'; import { spineTitle, trimEnd2 } from './title.js?v=1';
 

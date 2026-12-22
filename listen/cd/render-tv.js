@@ -2,7 +2,7 @@
 // 화면 속 영상은 유튜브 공식 플레이어를 화면 자리에 겹쳐 놓음 (tv/overlay.js). 여기선 몸통과 꺼진/켜지는 브라운관만 그림.
 // 상표 없음. vinyl의 도구·조명 사용 (MIT, Guillermo Rauch). 세계 좌표: m, +z 위, +y 뒤.
 import { monoItems } from './mono.js?v=4';
-import * as G from '../vinyl/gl-util.js?v=wn6';
+import * as G from '../vinyl/gl-util.js?v=wn7';
 import { VintageRoom } from './vintageroom.js?v=73';
 import { RetroRoom } from './retroroom.js?v=55';
 import { TvPhoto } from './tvphoto.js?v=25';

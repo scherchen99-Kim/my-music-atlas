@@ -49,7 +49,9 @@ const Q = new URLSearchParams(location.search);
     const by = (id) => ALBUMS.find((x) => x.id === id), P = [['demo-jazz', 0], ['demo-stars', 0], ['demo-latin', 0], ['demo-endofline', 2], ['demo-golley', 1], ['demo-jazz', 1], ['demo-stars', 1], ['demo-folk', 0], ['demo-sele', 0], ['demo-jazz', 2]];
     const tr = P.map(([id, k]) => { const a = by(id), t = a && a.tracks[k]; return t && { ...t, artist: a.artist, album: a.title, cover: a.cover }; }).filter(Boolean);
     if (tr.length) ALBUMS.push({ id: 'demo-mix', genre: 'Mix', title: 'Analog Play Mix', artist: 'Various Artists', cover: tr[0].cover, year: '', lic: 'CC BY · Public Domain', src: '', mix: true, tracks: tr }); }
-  const GROUPS = ['Mix', 'Classical', 'Jazz', 'Acoustic', 'Latin', 'Instrumental']; /* Mix 맨 앞 (형 12/13) */
+  /* 내 파일 (형 12/22): 이 기기에 담은 음악 — myfiles.js 가 IndexedDB에 넣은 것. 하나도 없으면 열지 않음 */
+  if ((+localStorage.getItem('apFilesN') || 0) > 0) { try { const M = await import('./myfiles.js?v=mf1'); for (const x of await M.list()) ALBUMS.push({ id: x.id, genre: 'My files', title: x.title, artist: x.artist || 'My files', cover: x.cover ? URL.createObjectURL(x.cover) : '', year: '', lic: '', fmt: x.fmt || '', file: true, src: '', tracks: x.tracks.map((t) => ({ title: t.title, secs: t.secs, src: URL.createObjectURL(t.blob) })) }); } catch (e) {} }
+  const GROUPS = ['My files', 'Mix', 'Classical', 'Jazz', 'Acoustic', 'Latin', 'Instrumental']; /* Mix 맨 앞 (형 12/13) */
   const groupOf = (g) => (['Strings', 'Orchestral', 'Piano'].includes(g) ? 'Classical' : g === 'Piano Solo' ? 'Instrumental' : g);
   const gi = (x) => { const n = GROUPS.indexOf(groupOf(x.genre)); return n < 0 ? GROUPS.length : n; };
   ALBUMS.sort((a, b) => gi(a) - gi(b) || a.title.localeCompare(b.title, 'en'));
@@ -60,7 +62,7 @@ const Q = new URLSearchParams(location.search);
   /* 아이폰 윗줄용 작곡가 풀네임 + 작품 (형 2026-12-03). 앨범 제목이 작품이 아닌 두 장(쇼팽·사티)은 작곡가만 */
   const FULL = { Bach: 'Johann Sebastian Bach', Chopin: 'Frédéric Chopin', 'Dvořák': 'Antonín Dvořák', Grieg: 'Edvard Grieg', Mendelssohn: 'Felix Mendelssohn', Mozart: 'Wolfgang Amadeus Mozart', Satie: 'Erik Satie' };
   const hdr = () => { const m = PICK.title.match(/^([^:]+): (.+)$/), f = m && FULL[m[1]]; window.__demoWork = f ? f + (['demo-chopin', 'demo-satie'].includes(PICK.id) ? '' : ': ' + m[2]) : ''; window.__demoComposer = f || ''; window.__demoPiece = f && !['demo-chopin', 'demo-satie'].includes(PICK.id) ? m[2] : ''; /* 아이폰 세로 세 줄용: 작곡가 / 작품 (형 2026-12-06) */ }; hdr();
-  let A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: t.cover || PICK.cover })) };
+  let A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: PICK.file ? PICK.fmt : 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: t.cover || PICK.cover })) };
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
   const au = new Audio(); au.preload = 'auto';
@@ -86,7 +88,7 @@ const Q = new URLSearchParams(location.search);
         an.connect(ac.destination); au.addEventListener('volumechange', () => { if (cur && an.__vs) an.__vs(); }); window.__toneSet = set; set(); setInterval(set, 1000); } fd = new Uint8Array(an.frequencyBinCount); const sp = ac.createChannelSplitter(2); src.connect(sp); const aL = ac.createAnalyser(), aR = ac.createAnalyser(); aL.fftSize = aR.fftSize = 1024; sp.connect(aL, 0); sp.connect(aR, 1); const bL = new Float32Array(1024), bR = new Float32Array(1024); /* 레벨 미터용 왼·오른쪽 소리 크기 (형 2026-12-01) — 실제 나오는 소리를 잼 */
       const rms = (an2, b) => { an2.getFloatTimeDomainData(b); let q = 0; for (let i = 0; i < b.length; i++) q += b[i] * b[i]; return Math.sqrt(q / b.length); }; window.__demoLevel = () => (au.paused ? null : [rms(aL, bL), rms(aR, bR)]); } catch (e) { ac = null; } };
   /* 아이폰 레벨 미터 (형 2026-12-04: CD 2 바늘 안 움직임): 소리 길은 건드리지 않고, 미리 재어 둔 그 곡의 크기(.lv, 50ms마다 왼·오른쪽)를 지금 재생 위치로 읽음 */
-  if (TOUCH) { const LV = {}; window.__demoLevel = () => { if (au.paused) return null; const u = A.tracks[idx].src.replace(/\.mp3$/, '.lv'); if (LV[u] === undefined) { LV[u] = null; fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) LV[u] = new Uint8Array(b); }).catch(() => {}); } const d = LV[u], i = Math.floor(au.currentTime * 20) * 2; if (!d || i + 1 >= d.length) return null; const g = (q) => (q ? Math.pow(10, (q / 4 - 63.75) / 20) * au.volume : 0); return [g(d[i]), g(d[i + 1])]; }; }
+  if (TOUCH) { const LV = {}; window.__demoLevel = () => { if (au.paused || PICK.file) return null; const u = A.tracks[idx].src.replace(/\.mp3$/, '.lv'); if (LV[u] === undefined) { LV[u] = null; fetch(u).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => { if (b) LV[u] = new Uint8Array(b); }).catch(() => {}); } const d = LV[u], i = Math.floor(au.currentTime * 20) * 2; if (!d || i + 1 >= d.length) return null; const g = (q) => (q ? Math.pow(10, (q / 4 - 63.75) / 20) * au.volume : 0); return [g(d[i]), g(d[i + 1])]; }; }
   /* 아이폰 (형 2026-12-02: LP 바늘을 끌어 놓으면 무음) — 끌기는 '누름'으로 안 쳐서 소리가 막힘. 처음 톡 누르는 순간 소리 길을 열어 두고, 막혔으면 다음 톡에 바로 이어서 재생 */
   let unlocked = false, pending = false, tip = null;
   const showTip = (on) => { if (!TOUCH) return; /* 안내는 소리가 실제로 막혔을 때만 (2026-12-02 시뮬레이터: 처음 한 번만 띄우니 두 번째 방문부터 바늘을 내려도 무음에 안내도 없었음). 한 번 톡 누르면 그 방문 동안은 다시 안 막힘, 4초 뒤 사라짐 */ if (on && !tip) { tip = document.createElement('div'); tip.textContent = 'Tap once for sound'; tip.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;padding:5px 16px;border-radius:7px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(tip); } if (!on && tip) { tip.remove(); tip = null; } };
@@ -97,7 +99,7 @@ const Q = new URLSearchParams(location.search);
   au.addEventListener('ended', () => { if (!want) { au.muted = false; load(0); return; } if (idx < A.tracks.length - 1) { load(idx + 1); play(); } else if (localStorage.getItem('apAfter') !== 'stop') nextAlbum(); else { stopped = true; load(0); } });
   /* 앨범이 끝나면 다음 데모 앨범 (형 2026-12-08 '앨범 끝나면 이어서') — 설정 '앨범이 끝나면: 멈춤'이면 예전처럼 멈춤 */
   const nextAlbum = () => { PICK = ALBUMS[(ALBUMS.indexOf(PICK) + 1) % ALBUMS.length]; try { localStorage.setItem('apDemoAlbum', PICK.id); } catch (e) {} window.__demoCur = PICK.id; window.__demoArtist = PICK.artist; hdr();
-    A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: t.cover || PICK.cover })) }; A.cover = A.tracks[0].cover; shown = A.cover; load(0); play(); };
+    A = { id: 'demo', title: PICK.title, artist: PICK.artist, year: PICK.year || '', format: PICK.file ? PICK.fmt : 'MP3 · ' + PICK.lic, tracks: PICK.tracks.map((t) => ({ ...t, cover: t.cover || PICK.cover })) }; A.cover = A.tracks[0].cover; shown = A.cover; load(0); play(); };
   const state = () => (stopped ? 'stopped' : au.paused ? 'paused' : 'playing');
   const SR = {}; /* 곡 표본율 → 포맷 표시 '16/44.1 MP3' (형 2026-12-06: 비트/해상도 형식) — 파일 앞부분만 읽어 MP3 머리에서 꺼냄 */
   const kz = (hz) => String(+(hz / 1000).toFixed(1));
@@ -106,7 +108,7 @@ const Q = new URLSearchParams(location.search);
     get(0).then((x) => { const b = x.b; if (b[0] === 73 && b[1] === 68 && b[2] === 51) { const o = 10 + ((b[6] & 127) << 21 | (b[7] & 127) << 14 | (b[8] & 127) << 7 | (b[9] & 127)); return x.o === 0 && b.length > o + 4 ? { b: b.subarray(o), o: 0 } : get(o).then((y) => (y.o ? y : { b: y.b.subarray(o), o: 0 })); } return x; })
       .then((x) => { const b = x.b; for (let i = 0; i < b.length - 3; i++) if (b[i] === 255 && (b[i + 1] & 224) === 224) { const v = (b[i + 1] >> 3) & 3, l = (b[i + 1] >> 1) & 3, s = (b[i + 2] >> 2) & 3, br = b[i + 2] >> 4; if (v !== 1 && l && s !== 3 && br && br !== 15) { SR[u] = [44100, 48000, 32000][s] / (v === 3 ? 1 : v === 2 ? 2 : 4); return; } } }).catch(() => {});
     return 0; };
-  const fmtOf = () => { const r = rateOf(A.tracks[idx].src); return r ? '16/' + kz(r) + ' MP3' : 'MP3'; };
+  const fmtOf = () => { if (PICK.file) return PICK.fmt; const r = rateOf(A.tracks[idx].src); return r ? '16/' + kz(r) + ' MP3' : 'MP3'; };
   const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.tracks[idx].artist || A.artist, line3: A.title, trackAlbum: A.tracks[idx].album || '', /* 형 12/14 '데모 잘 나오다 톤암이 돌아감': 묶음(Mix)에서 곡마다 원래 앨범명을 line3로 보내 화면이 '다른 음반'으로 보고 톤암을 거치대로 보내던 것 → line3는 화면에 올린 앨범명, 곡의 원래 앨범은 trackAlbum */ format: fmtOf(),
     seek: tHold != null ? tHold : au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
     can: { prev: true, next: true, pause: true, play: true } });
@@ -117,7 +119,7 @@ const Q = new URLSearchParams(location.search);
   let ext = '', extAt = 0;   /* 지금 Connect로 트는 중이면 그 주소 */
   const say = (txt) => { let d = document.getElementById('dnote2'); if (!d) { d = document.createElement('div'); d.id = 'dnote2'; d.style.cssText = 'position:fixed;left:50%;top:45%;transform:translateX(-50%);z-index:40;max-width:86vw;text-align:center;padding:5px 16px;border-radius:7px;background:rgba(20,20,22,.8);color:#fff;font-size:13px;pointer-events:none;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)'; document.body.appendChild(d); }
     d.textContent = txt; d.style.display = ''; clearTimeout(say.t); say.t = setTimeout(() => { d.style.display = 'none'; }, 4500); };
-  const route = async () => { if (window.apHome) return ''; let out = ''; try { out = localStorage.getItem('apOut'); } catch (e) {} if (out !== 'roon') return '';
+  const route = async () => { if (window.apHome || PICK.file) return ''; /* 내 파일은 이 기기에서만 */ let out = ''; try { out = localStorage.getItem('apOut'); } catch (e) {} if (out !== 'roon') return '';
     const c = window.apConnBase() || await window.apConnFind(); const s = c ? await real(c + '/status', { cache: 'no-store' }).then((r) => r.json()).catch(() => null) : null;
     if (!s) { /* 형 12/14 '당연히 이 기기로 나오는 거 아닌가?' → 안내 뺌. 되살리기: say('Analog Play Connect not found. Playing on this device.'); */ return ''; }
     if (/^(Mac|PC|Computer) · /.test(String(('saved' in s ? s.saved : s.zone) || ''))) return c;
