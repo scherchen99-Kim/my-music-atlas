@@ -9,7 +9,7 @@ const D = {
   'Menu': ['메뉴', 'メニュー', '菜单', 'Menú', 'القائمة'],
   'Show only the picture': ['화면만 보기', '画面だけを表示', '只看画面', 'Ver solo la imagen', 'عرض الصورة فقط'],
   'Picture only': ['화면만 보기', '画面だけ', '只看画面', 'Solo la imagen', 'الصورة فقط'],
-  'Hide everything but the picture. Click to bring it back': ['글자와 단추를 모두 숨깁니다. 화면을 클릭하면 다시 나옵니다', '文字とボタンをすべて隠します。クリックすると戻ります', '隐藏所有文字和按钮，点击画面即可恢复', 'Oculta todo menos la imagen. Haz clic para recuperarlo', 'إخفاء كل شيء ما عدا الصورة. انقر لإعادته'],
+  'Hide everything but the picture. Press this button again to bring it back': ['글자와 단추를 모두 숨깁니다. 이 단추를 다시 누르면 나옵니다', '文字とボタンをすべて隠します。このボタンをもう一度押すと戻ります', '隐藏所有文字和按钮，再按一次此按钮即可恢复', 'Oculta todo menos la imagen. Pulsa este botón otra vez para recuperarlo', 'إخفاء كل شيء ما عدا الصورة. اضغط هذا الزر مرة أخرى لإعادته'],
   'Show or hide the menu': ['메뉴 보이기 / 숨기기', 'メニューの表示 / 非表示', '显示 / 隐藏菜单', 'Mostrar u ocultar el menú', 'إظهار القائمة أو إخفاؤها'],
   'Write': ['쓰기', '書く', '写', 'Escribir', "اكتب"],
   'Remove this album?': ['이 앨범을 뺄까요?', 'このアルバムを削除しますか?', '要移除这张专辑吗?', '¿Quitar este álbum?', "هل تريد إزالة هذا الألبوم؟"],

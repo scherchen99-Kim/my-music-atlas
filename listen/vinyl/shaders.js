@@ -297,7 +297,8 @@ void main() { vec4 w = uM * vec4(aP, 1.0); vP = w.xyz; vN = mat3(uM) * aN; vO = 
 const STROBE_ON = new URLSearchParams(location.search).get('phone') === '1' ? 'false' : 'true';   /* 형 12/16 '아이폰에선 빼줘': 판받침 옆 스트로보 점이 작은 화면에선 그림자 가장자리 점선처럼 보임 → 아이폰만 없앰 */
 export const DEPTH_FS = `#version 300 es
 precision mediump float;
-void main() {}`;
+uniform float uDith; /* 형 12/22 '투명 LP 속 받침 그림자 연하게': 한 칸씩 걸러 그려 반쯤만 가림 */
+void main() { if (uDith > 0.5 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) > 0.5) discard; }`;
 
 // uMode: 0 plain, 1 turned metal, 2 deck plate, 3 platter with strobe dots, 5 table top, 6 hairline brushed
 export const STD_FS = COMMON + `
