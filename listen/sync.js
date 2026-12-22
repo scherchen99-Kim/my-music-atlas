@@ -30,7 +30,10 @@ export const merge3 = (L, R, B) => { let H = (B && B.h) || {}; if (!L.length && 
     else if (H[l.key] !== hl) out.set(l.key, l); }
   for (const r of R) if (!used.has(r) && H[r.key] !== hash(r) && !out.has(r.key)) out.set(r.key, r);
   const lo = L.map((x) => x.key), bo = ((B && B.o) || []), same = bo.length && lo.filter((k) => bo.includes(k)).join('|') === bo.filter((k) => lo.includes(k)).join('|'), ord = same || !bo.length ? R.map((x) => x.key) : lo, seen = new Set(), res = [];
-  ord.forEach((k) => { if (out.has(k) && !seen.has(k)) { seen.add(k); res.push(out.get(k)); } }); const rest = [...out.values()].filter((x) => !seen.has(x.key)).sort((a, b) => (b.at || 0) - (a.at || 0)); return rest.concat(res); };
+  ord.forEach((k) => { if (out.has(k) && !seen.has(k)) { seen.add(k); res.push(out.get(k)); } }); const rest = [...out.values()].filter((x) => !seen.has(x.key)).sort((a, b) => (b.at || 0) - (a.at || 0)); return dedupe(rest.concat(res)); };
+/* 형 12/22 '겹치면 35장?': 한쪽은 Apple, 한쪽은 Roon으로 담은 같은 앨범(이름·연주자 같음)도 한 칸으로 — 앞 칸을 남기고 다른 쪽은 also 로 */
+const ntt = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const dedupe = (M) => { const seen = new Map(), out = []; for (const x of M) { const t = ntt(x.title); if (!t) { out.push(x); continue; } const k = t + '|' + ntt(x.artist), i = seen.get(k); if (i == null) { seen.set(k, out.length); out.push(x); } else out[i] = both(x, out[i]); } return out; };
 const base = (L) => { const h = {}; L.forEach((x) => { h[x.key] = hash(x); }); return { h, o: L.map((x) => x.key) }; };
 
 const st = { busy: false, err: '', t: 0, joined: false }; const tell = () => dispatchEvent(new CustomEvent('apsync'));
