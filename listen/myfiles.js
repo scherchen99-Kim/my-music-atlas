@@ -39,8 +39,8 @@ const build = (dir, T, qual) => { T.sort((a, b) => (a.t.discN || 1) - (b.t.discN
 /* ── 폴더 기억 방식 (크롬·엣지) ── */
 export const canRoot = () => typeof window.showDirectoryPicker === 'function';
 const SKIP = /^(\$|\.|System Volume Information$|RECYCLER$|@eaDir$|#recycle$)/i;   /* 휴지통·시스템·나스 썸네일 폴더 */
-export const addRoot = async (prog) => {
-  let h; try { h = await window.showDirectoryPicker({ id: 'apmusic', mode: 'read' }); } catch (e) { return null; }
+export const addRoot = async (prog, rid) => {
+  let h; if (rid) { const r0 = (await all('roots')).find((x) => x.id === rid); if (!r0 || !await perm(r0, true)) return null; h = r0.h; } /* 다시 읽기: 기억한 폴더 그대로 (형 12/22) */ else { try { h = await window.showDirectoryPicker({ id: 'apmusic', mode: 'read' }); } catch (e) { return null; } }
   const { readTags, qual } = await import('./tags.js?v=tg2');
   const roots = await all('roots'); let root = null; for (const r of roots) { try { if (r.h && await r.h.isSameEntry(h)) { root = r; break; } } catch (e) {} }
   if (!root) root = { id: 'r' + Date.now().toString(36), name: h.name }; root.h = h; root.at = Date.now(); await tx('readwrite', (s) => s.put(root), 'roots');
@@ -78,6 +78,9 @@ export const urls = async (id, ask) => { const a = (await list()).find((x) => x.
   const out = []; for (const t of a.tracks) { try { const i = t.path.lastIndexOf('/'), d = await dirH(i < 0 ? '' : t.path.slice(0, i)), f = await (await d.getFileHandle(t.path.slice(i + 1))).getFile(); out.push(URL.createObjectURL(f)); } catch (e) { out.push(''); } }
   return out; };
 export const roots = () => all('roots');
+/* 폴더 빼기: 그 폴더에서 읽은 앨범·기록만 지움 (원래 파일은 그대로) */
+export const delRoot = async (rid) => { const A = (await list()).filter((x) => x.root === rid), F = (await all('files')).filter((x) => x.root === rid);
+  await tx('readwrite', (s) => { A.forEach((x) => s.delete(x.id)); }); await tx('readwrite', (s) => { F.forEach((x) => s.delete(x.key)); }, 'files'); await tx('readwrite', (s) => s.delete(rid), 'roots'); return cnt(); };
 
 /* ── 담기 방식 (사파리·아이폰): 고른 파일 → 앨범, 기기 안에 담음 ── */
 export const add = async (files, prog) => { const { readTags, qual } = await import('./tags.js?v=tg2'); const F = [...files], isA = (f) => AUD.test(f.name) || /^audio\//.test(f.type);
@@ -103,4 +106,4 @@ export const pick = (dir) => new Promise((ok) => { const i = document.createElem
 /* 앨범 틀기: 폴더 기억 앨범은 누른 순간 허용부터 받아 둠 (새로 고친 뒤엔 물을 수 없어서) */
 export const play = async (id) => { try { const a = (await list()).find((x) => x.id === id); if (a && a.root) { const r = (await all('roots')).find((x) => x.id === a.root); if (r) await perm(r, true); } } catch (e) {}
   try { sessionStorage.setItem('apPick', String(Date.now())); localStorage.setItem('apLast', 'demo'); localStorage.setItem('apDemoAlbum', id); const u = new URL(location.href); u.searchParams.set('demo', '1'); ['am', 'id', 'now', 'rp'].forEach((k) => u.searchParams.delete(k)); history.replaceState(null, '', u); } catch (e) {} setTimeout(() => location.reload(), 120); };
-window.apFiles = { list, add, del, pick, play, canRoot, addRoot, urls, roots };
+window.apFiles = { list, add, del, pick, play, canRoot, addRoot, urls, roots, delRoot };
