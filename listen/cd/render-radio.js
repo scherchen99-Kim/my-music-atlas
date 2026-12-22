@@ -24,7 +24,7 @@ export const RADIO = {
   BTN: [[0.137, 0.157], [0.161, 0.181], [0.103, 0.123]], /* 형 12/11: 세 번째 = 전원, ◀ 왼쪽에 1.4cm 띄워 구분 */ /* 형 2026-11-30: 2cm로 더 작게 */
   KEY_Z: [-0.048, -0.033], BTN_D: 0.006,
   WR: 0.070, WH: 0.016, WP: 0.010, WSX: 0.0371, WSZ: 0.0089, /* 형 2026-11-30: 더 크게 — 보이는 폭 7.2cm·높이 1.6cm, 1cm 튀어나옴 (바퀴 뒤끝은 뒤판 안쪽) */   // 가운데 튜닝 휠 (형 2026-11-30 그림): 세로 축 바퀴, 앞판 가로 홈으로 앞부분 6mm만 나옴 · 반지름·높이·튀어나온 길이·홈 반폭·홈 반높이 KEY_Z: [-0.0505, -0.0305], BTN_D: 0.006,
-  LBL_VOL: [-0.181, -0.0278, -0.120, -0.0222], LBL_TUNE: [0.110, -0.0278, 0.181, -0.0222], LBL_WH: [-0.030, -0.0278, 0.030, -0.0222],
+  LBL_VOL: [-0.181, -0.0293, -0.120, -0.0237], LBL_TUNE: [0.110, -0.0293, 0.181, -0.0237], LBL_WH: [-0.030, -0.0293, 0.030, -0.0237], /* 형 12/22 '창 테두리랑 글자가 붙음': 1.5mm 내림 */
   BTN_Z: 9, BTN_Y: 9, BTN_X: [], KNOB: [9, 9], R: 0, D: [9, 9], DISC_Z: 0,
 };
 export const RADIO_FIN = {
@@ -82,9 +82,9 @@ void mainK() {
     vec3 wt = (uToon > 0.5 ? textureLod(uWood, wuv / 0.62 + 0.5, 9.0).rgb : texture(uWood, wuv / 0.62 + 0.5).rgb) /* 일러스트: 나뭇결 없이 그 나무의 평균 색 한 면 */; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol; float rg = 0.5;
     if (uRWear > 0.5 && uWoodOn > 0.5) { vec2 ac = abs(q) - h + r; float cor = step(0.0, ac.x) * step(0.0, ac.y);   /* 둥근 모서리 = 손이 닿아 닳는 자리 */
       float n1 = vnoise(wuv * vec2(60.0, 140.0)), n2 = vnoise(wuv * 9.0 + 4.0);
-      float wr = 0.7 * cor * smoothstep(0.35, 0.75, n1 * 0.6 + n2 * 0.6);   /* 형 12/22 아리 2차 시안: 닳음·얼룩 없는 잘 관리된 고급 빈티지 */ alb = mix(alb, alb * vec3(2.0, 1.75, 1.35) + vec3(0.025, 0.016, 0.008), wr * 0.85);   /* 칠이 벗겨져 밝은 나무 */
+      float ang = atan(max(ac.y, 0.0), max(ac.x, 0.0)) / 1.5707963, rim = smoothstep(0.30, 0.0, abs(ang - 0.5)) * step(0.85 * r, length(max(ac, 0.0)));   /* 형 12/22 '여기 또 에러': 둥근 면 전체가 밝은 띠 → 가장 바깥 모서리 선에만 가늘게 */ float wr = 0.45 * cor * rim * smoothstep(0.45, 0.80, n1 * 0.6 + n2 * 0.6);   /* 형 12/22 아리 2차 시안: 닳음·얼룩 없는 잘 관리된 고급 빈티지 */ alb = mix(alb, alb * vec3(2.0, 1.75, 1.35) + vec3(0.025, 0.016, 0.008), wr * 0.85);   /* 칠이 벗겨져 밝은 나무 */
       alb *= 1.0 - 0.10 * smoothstep(0.55, 0.95, vnoise(wuv * 22.0 + 7.0)); rg = mix(0.6, 0.75, wr); }   /* 형 12/22 'LP처럼 옛날 기기구나 정도만, 골동품 만들지 말고': 모서리 닳음·옅은 손때·무광만 */
-    gAmb = 0.9; gCoat = uRWear > 0.5 ? 0.06 : 0.15;   /* 형 12/22 '광택 너무 있음, 옛날 같지 않아': 오래된 오일 마감처럼 은은하게 */ c = shade(vP, N, alb, rg, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
+    { vec3 Po = vP + N * 0.010; gQs = shadowX(Po, N); gQl = lampVisX(Po, N); }   /* 형 12/22 '블랙은 얇은 띠': 둥근 모서리가 제 그림자를 잘못 받아 생긴 검은 줄(그림자 끄면 사라짐) → 통만 그림자 재는 자리를 1cm 띄움 */ gAmb = 0.9; if (uRWear > 0.5) rg = max(rg, 0.78); gCoat = uRWear > 0.5 ? 0.0 : 0.15;   /* 형 12/22 '모서리가 따로 다른 마감 덧댄 듯': 둥근 면에 창 빛이 하얀 띠로 비침 → 통은 무광 */   /* 형 12/22 '광택 너무 있음, 옛날 같지 않아': 오래된 오일 마감처럼 은은하게 */ c = shade(vP, N, alb, rg, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 2 && uGlow > 0.5) {                    // 스피커 천 = 아리가 그린 천 사진을 반복해 깔기 (형 2026-11-30: 패턴이 확실히 보이게) — uRect.x 한 장 크기(m), uRect.y 밝기
     vec3 t = uToon > 0.5 ? textureLod(uTex, vec2(0.5), 9.0).rgb : texture(uTex, vec2(vO.x, vO.z) / uRect.x).rgb; /* 일러스트: 천 무늬 없이 그 천의 평균 색 한 면 (형 2026-12-01) */ gAmb = 0.6; vec3 ca = pow(t, vec3(2.2)) * uRect.y; if (uRWear > 0.5) ca = vec3(dot(ca, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.74, 0.44) * (0.94 + 0.08 * vnoise(vec2(vO.x, vO.z) * 30.0));   /* 형 12/22 '천은 좀 더 누렇게' */   /* 바랜 천 + 먼지 얼룩 */ c = shade(vP, N, ca, 0.95, 0.0, 0.85); o = vec4(tone(c), 1.0); return;
