@@ -62,7 +62,7 @@ function well(r, y, dep, t = 0.0008) { const [x0, z0, x1, z1] = r; y += 0.0004; 
 
 export const RADIO_FS = PRE + `
 in vec3 vP, vN, vO; out vec4 o;
-uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow, uSig; uniform vec3 uBody, uCloth;
+uniform mat4 uM; uniform sampler2D uTex, uWood; uniform float uWoodOn, uWoodSat; uniform vec3 uWoodCol, uWoodMul; uniform int uKind; uniform vec4 uRect; uniform float uGlow, uSig; uniform vec3 uBody, uCloth; uniform float uRWear;   /* 형 12/22 '라디오도 옛날 느낌': 세월 켜짐 */
 float perim(vec2 q, vec2 h, float r) {
   vec2 e = h - r, a = abs(q) - e; float W = 2.0 * e.x, H = 2.0 * e.y, C = 1.5707963 * r;
   if (a.x > 0.0 && a.y > 0.0) { vec2 cc = sign(q) * e; float t = atan(q.y - cc.y, q.x - cc.x);
@@ -79,11 +79,15 @@ void mainK() {
     vec2 q = vec2(vP.x, vP.z - uRect.x), h = uRect.yz; float r = uRect.w;
     vec2 d = abs(q) - h + r; float sd = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r;
     vec2 wuv = vec2(perim(q, h, r), vP.y - N.y * sd);
-    vec3 wt = (uToon > 0.5 ? textureLod(uWood, wuv / 0.62 + 0.5, 9.0).rgb : texture(uWood, wuv / 0.62 + 0.5).rgb) /* 일러스트: 나뭇결 없이 그 나무의 평균 색 한 면 */; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol;
-    gAmb = 0.9; gCoat = 0.15; c = shade(vP, N, alb, 0.5, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
+    vec3 wt = (uToon > 0.5 ? textureLod(uWood, wuv / 0.62 + 0.5, 9.0).rgb : texture(uWood, wuv / 0.62 + 0.5).rgb) /* 일러스트: 나뭇결 없이 그 나무의 평균 색 한 면 */; wt = mix(vec3(dot(wt, vec3(0.299, 0.587, 0.114))), wt, uWoodSat) * uWoodMul; vec3 alb = uWoodOn > 0.5 ? pow(wt, vec3(2.2)) * 0.5 : uWoodCol; float rg = 0.5;
+    if (uRWear > 0.5 && uWoodOn > 0.5) { vec2 ac = abs(q) - h + r; float cor = step(0.0, ac.x) * step(0.0, ac.y);   /* 둥근 모서리 = 손이 닿아 닳는 자리 */
+      float n1 = vnoise(wuv * vec2(60.0, 140.0)), n2 = vnoise(wuv * 9.0 + 4.0);
+      float wr = 0.7 * cor * smoothstep(0.35, 0.75, n1 * 0.6 + n2 * 0.6);   /* 형 12/22 아리 2차 시안: 닳음·얼룩 없는 잘 관리된 고급 빈티지 */ alb = mix(alb, alb * vec3(2.0, 1.75, 1.35) + vec3(0.025, 0.016, 0.008), wr * 0.85);   /* 칠이 벗겨져 밝은 나무 */
+      alb *= 1.0 - 0.10 * smoothstep(0.55, 0.95, vnoise(wuv * 22.0 + 7.0)); rg = mix(0.6, 0.75, wr); }   /* 형 12/22 'LP처럼 옛날 기기구나 정도만, 골동품 만들지 말고': 모서리 닳음·옅은 손때·무광만 */
+    gAmb = 0.9; gCoat = uRWear > 0.5 ? 0.06 : 0.15;   /* 형 12/22 '광택 너무 있음, 옛날 같지 않아': 오래된 오일 마감처럼 은은하게 */ c = shade(vP, N, alb, rg, 0.0, 1.0); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 2 && uGlow > 0.5) {                    // 스피커 천 = 아리가 그린 천 사진을 반복해 깔기 (형 2026-11-30: 패턴이 확실히 보이게) — uRect.x 한 장 크기(m), uRect.y 밝기
-    vec3 t = uToon > 0.5 ? textureLod(uTex, vec2(0.5), 9.0).rgb : texture(uTex, vec2(vO.x, vO.z) / uRect.x).rgb; /* 일러스트: 천 무늬 없이 그 천의 평균 색 한 면 (형 2026-12-01) */ gAmb = 0.6; c = shade(vP, N, pow(t, vec3(2.2)) * uRect.y, 0.95, 0.0, 0.85); o = vec4(tone(c), 1.0); return;
+    vec3 t = uToon > 0.5 ? textureLod(uTex, vec2(0.5), 9.0).rgb : texture(uTex, vec2(vO.x, vO.z) / uRect.x).rgb; /* 일러스트: 천 무늬 없이 그 천의 평균 색 한 면 (형 2026-12-01) */ gAmb = 0.6; vec3 ca = pow(t, vec3(2.2)) * uRect.y; if (uRWear > 0.5) ca = vec3(dot(ca, vec3(0.3, 0.59, 0.11))) * vec3(0.92, 0.74, 0.44) * (0.94 + 0.08 * vnoise(vec2(vO.x, vO.z) * 30.0));   /* 형 12/22 '천은 좀 더 누렇게' */   /* 바랜 천 + 먼지 얼룩 */ c = shade(vP, N, ca, 0.95, 0.0, 0.85); o = vec4(tone(c), 1.0); return;
   }
   if (uKind == 2) {                                   // 스피커 천: 가로·세로 실이 엮인 평직, 멀리서는 고른 색
     vec2 p = vec2(vO.x, vO.z) / 0.00065, f = fract(p) - 0.5, cell = floor(p);
@@ -94,7 +98,7 @@ void mainK() {
   }
   if (uKind == 9) {                                   // 눈금판: 인쇄한 종이판, 켜면 뒤 전구가 비춤 (아래쪽이 조금 더 밝게)
     vec2 uv = vec2((vO.x - uRect.x) / (uRect.z - uRect.x), (vO.z - uRect.y) / (uRect.w - uRect.y));
-    vec4 t = texture(uTex, uv); vec3 paper = vec3(0.62, 0.57, 0.46), ink = vec3(0.025, 0.022, 0.02);
+    vec4 t = texture(uTex, uv); vec3 paper = uRWear > 0.5 ? vec3(0.63, 0.57, 0.43) : vec3(0.62, 0.57, 0.46), ink = uRWear > 0.5 ? vec3(0.05, 0.03, 0.02) : vec3(0.025, 0.022, 0.02);   /* 누렇게 바랜 눈금판 */
     if (uToon > 1.5) { o = vec4(mix(vec3(0.168), vec3(0.92), t.a), 1.0); return; } /* 선만: 인쇄(글자 칸)만 흰색, 켜짐·꺼짐 상관없이 (형 2026-12-01: 볼륨 내리면 하얗게 됨) */
     vec3 alb = mix(paper, ink, t.a);
     float lamp = uGlow * (0.75 + 0.25 * (1.0 - uv.y)) * (0.80 + 0.20 * (1.0 - pow(abs(uv.x - 0.5) * 2.0, 3.0)));
@@ -162,6 +166,8 @@ export class RadioRenderer {
         q([t[2], yt, t[1]], [b[2], yb, b[1]], [b[2], yb, b[3]], [t[2], yt, t[3]], [k2, -k1, 0]);
         return new Float32Array(v); })()),
       slot: m(G.box(R.SLD[0], FY - 0.0001, R.KZ - R.SLOT_H / 2, R.SLD[1], FY + 0.004, R.KZ + R.SLOT_H / 2)),               // 앞판에 뚫린 가는 홈
+      bezel: m(G.merge(...[[g0, gz0, g1, gz1], [d0, dz0, d1, dz1]].flatMap(([a, za, b, zb]) => { const w = 0.0030, y0 = FY - 0.0018, y1 = FY + 0.0004; return [G.box(a - w, y0, za - w, b + w, y1, za), G.box(a - w, y0, zb, b + w, y1, zb + w), G.box(a - w, y0, za, a, y1, zb), G.box(b, y0, za, b + w, y1, zb)]; }))),   /* 형 12/22 '아리 그림처럼 옛날식': 스피커·눈금창 황동 테 (세월 켜질 때만) */
+      handle: m(G.merge(G.tube(Array.from({ length: 25 }, (_, i) => { const t = i / 24, x = -0.125 + 0.25 * t, k = Math.sin(Math.PI * t); return [x, 0, R.TOP + 0.006 + 0.030 * Math.pow(k, 0.45)]; }), 0.0042, 14), G.rbox(-0.134, -0.007, -0.116, 0.007, R.TOP - 0.001, R.TOP + 0.009, 0.003, 0.0015), G.rbox(0.116, -0.007, 0.134, 0.007, R.TOP - 0.001, R.TOP + 0.009, 0.003, 0.0015))),   /* 위 들손잡이 (참고 사진 2) */
       cap: m(G.rbox(-R.CAP_W / 2, FY - R.CAP_D, R.CAP_W / 2, FY + 0.001, R.KZ - R.CAP_H / 2, R.KZ + R.CAP_H / 2, 0.002, 0.0012)), // 밀대 손잡이
       btn: R.BTN.map(([a, b]) => m(G.rbox(a, FY - R.BTN_D, b, FY + 0.001, R.KEY_Z[0], R.KEY_Z[1], 0.003, 0.0012))),        // 채널 버튼
       ico: R.BTN.map(([a, b]) => m(frontQuad(a, R.KEY_Z[0], b, R.KEY_Z[1], FY - R.BTN_D - 0.0002))),
@@ -268,13 +274,13 @@ export class RadioRenderer {
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
     const pn = st.pan || [0, 0], cam = base.camera({ ...st, zoom: 0, al: 3, at: [pn[0], pn[1], 0.020], el: Math.max(0.03, Math.min(st.el - 0.30 * Math.max(0, 1 - Math.abs(st.az || 0) / 0.785) * Math.max(0, Math.min(1, (1.2 - st.el) / 0.3)), 1.1)) /* 바닥 아래로 못 내려가게 (형 2026-11-30: TV 다음 라디오가 밑에서 보임) */ });
     const LVP = this.dayR.begin(st, base.lvp), day = this.dayR.day; this.steamAt = this.dayR.steam(cam, c);
-    const F = RADIO_FIN[st.finish] || RADIO_FIN.walnut, off = [0, 0, 0], amb = [0.0, 0.9], on = !!st.on, glow = st.glow == null ? (on ? 1 : 0) : st.glow;
+    const F0 = RADIO_FIN[st.finish] || RADIO_FIN.walnut, WR = (() => { try { return localStorage.getItem('apWear') !== '0'; } catch (e) { return true; } })() && !st.toon && !st.mono, F = WR && F0.wood === 'walnut' ? { ...F0, mul: [1.04, 0.98, 0.92], col: [0.70, 0.63, 0.48], cloth: [0.28, 0.23, 0.15] } /* 형 12/22 '라디오도 옛날 느낌, 나무 재질 달라도 돼': 짙은 월넛 → 호박빛 티크, 누렇게 바랜 크림 앞판 */ : F0, off = [0, 0, 0], amb = [0.0, 0.9], on = !!st.on, glow = st.glow == null ? (on ? 1 : 0) : st.glow;
     const f = st.f || 93.9, vol = st.vol == null ? 0.5 : st.vol;
     const capM = G.T(R.SLD[0] + R.CAP_W / 2 + Math.max(0, Math.min(1, vol)) * (R.SLD[1] - R.SLD[0] - R.CAP_W), 0, 0), pressM = (i) => G.T(0, st.press === i ? 0.003 : 0, 0); /* 누르면 3mm 들어감 */
     const aVol = -0.5 * Math.PI - vol * 2 * Math.PI, /* 0 = 6시 */ aTune = -(f - BAND[0]) / (BAND[1] - BAND[0]) * Math.PI * 2 * 3;   // 튜닝 노브: 끝에서 끝까지 세 바퀴
     const items = [
       ...(window.__shotBare || day > 0 ? [] : [[m.floor, I, [0.020, 0.020, 0.022], 0.55, 0, 5, off]]), /* 첫 화면 사진용: 바닥 없이 기기만 (2026-12-02) */ [m.feet, I, [0.025, 0.025, 0.027], 0.7, 0, 0, off],
-      'sleeve', [m.slab, I, F.col, 0.62, 0, 0, off, amb], [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */
+      ...(F.brass ? [[m.bezel, I, [0.66, 0.50, 0.24], 0.48, 0.6, 0, off]]   /* 형 12/22 '위에 손잡이는 없애줘' (m.handle 은 남겨 둠) */ : []), 'sleeve', [m.slab, I, F.col, F.brass ? 0.55 : 0.62, F.brass ? 0.45 : 0, 0, off, amb] /* 세월: 앞판 = 바랜 황동 (형 참고 사진) */, [m.backP, I, F.col, 0.62, 0, 0, off, amb], [m.bScrews, I, [0.55, 0.55, 0.57], 0.35, 1, 0, off], [m.bVents, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.bGrom, I, [0.02, 0.02, 0.022], 0.7, 0, 0, off], /* 전원선(bCord) 안 그림 — 지저분 (형 2026-12-08) */
       [m.wells, I, [0.012, 0.011, 0.010], 0.85, 0, 0, off],
       [m.needle, G.T(fx(f), 0, 0), [0.55, 0.04, 0.02], 0.4, 0, 0, on ? [0.9 * glow, 0.06 * glow, 0.02 * glow] : off],
       [m.slot, I, [0.006, 0.006, 0.007], 0.9, 0, 0, off], [m.cap, capM, F.key, 0.6, 0, 0, off, [0, 0.35]],
@@ -300,7 +306,7 @@ export class RadioRenderer {
     gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, base.tex.shadow);
     const common = (u) => { gl.uniformMatrix4fv(u.uVP, false, cam.vp); gl.uniformMatrix4fv(u.uLVP, false, LVP); this.dayR.uni(u); if (this.dayR.lampAt) base.moodU(u, st); /* 밤: 방 어둡게 + 스탠드 불빛 */ gl.uniform3fv(u.uEye, cam.eye); gl.uniform1i(u.uShadow, 3); gl.uniform4f(u.uLamp, 0, 0, 0, 0); gl.uniform1f(u.uToon, +(st.toon || 0)); /* 일러스트 모드 (형 2026-12-01: 나머지 기기도 같은 규칙) */ };
     const stdOn = () => { const u = base.std.u; gl.useProgram(base.std.p); common(u); gl.uniform2f(u.uPivot, 9, 9); gl.uniform1f(u.uBot, R.BOTTOM); gl.uniform4f(u.uFoot, 0, 0, R.X1, R.Y1); gl.uniform1f(u.uWoodOn, 0); return u; };
-    const mine = (kind) => { const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, kind); return pu; };
+    const mine = (kind) => { const pu = this.prog.u; gl.useProgram(this.prog.p); common(pu); gl.uniformMatrix4fv(pu.uM, false, I); gl.uniform1i(pu.uKind, kind); if (pu.uRWear) gl.uniform1f(pu.uRWear, WR ? 1 : 0); return pu; };
     let u = stdOn();
     if (st.mono) monoItems(items, st.mono, m.floor, [m.slab, m.backP], []); softSlot(items, m.slot, [m.slab]);   /* 한 색 모드 (형 2026-12-07) */
     for (const it of items) {
@@ -323,7 +329,7 @@ export class RadioRenderer {
     }
     if (this.dayR.on) { u = stdOn(); this.dayR.draw(base, u, off); }   /* 햇살 거실: 닿는 그늘·방·책 인쇄 */
     // 3. 인쇄 글자: 앞판이 밝으면 검정, 어두우면 흰색
-    { const pu = mine(6), dark = (F.col[0] + F.col[1] + F.col[2]) / 3 < 0.4; gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    { const pu = mine(6), dark = (F0.col[0] + F0.col[1] + F0.col[2]) / 3 < 0.4; /* 세월로 바랜 앞판도 글자는 검정 */ gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(pu.uTex, 0);
       gl.uniform3f(pu.uBody, 0.85, 0.85, 0.85); gl.uniform1f(pu.uGlow, 0.38); /* 흰색은 투명도로 낮춤 (형 2026-11-30: 너무 튐) */ R.BTN.forEach(([a, b], i) => { gl.uniformMatrix4fv(pu.uM, false, pressM(i)); gl.bindTexture(gl.TEXTURE_2D, this.tex['ico' + i]); gl.uniform4f(pu.uRect, a, R.KEY_Z[0], b, R.KEY_Z[1]); gl.bindVertexArray(m.ico[i].vao); gl.drawArrays(gl.TRIANGLES, 0, m.ico[i].count); }); gl.uniformMatrix4fv(pu.uM, false, I);
       gl.uniform3f(pu.uBody, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02, dark ? 0.75 : 0.02); gl.uniform1f(pu.uGlow, dark ? 0.8 : 0.88);
