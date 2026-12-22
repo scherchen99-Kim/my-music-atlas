@@ -2,7 +2,7 @@
    원점 = 받침 가운데 바닥, z 위, 앞 = -y, 단위 m. 'wood' 는 render.js 에 있던 첫 스탠드 그대로 */
 import * as G from './gl-util.js';
 import LOGO from './logo-shape.js?v=1';
-export const LAMP_IDS = ['desk', 'arch', 'dome', 'wood', 'globe', 'shade', 'clef', 'logo', 'jazz'];   /* 형 12/17 재즈 피규어(트럼펫) 시험. 색소폰·기타·진공관 시도 후 '진공관은 그만해': 칸 뺌. tube() 코드는 MAKE 에 남김 — 다시 켜려면 여기와 listen.js LAMPT 에 'tube' 넣기 */
+export const LAMP_IDS = ['desk', 'arch', 'dome', 'wood', 'globe', 'shade', 'clef', 'logo'];   /* 12/22 jazz 숨김 */   /* 형 12/17 재즈 피규어(트럼펫) 시험. 색소폰·기타·진공관 시도 후 '진공관은 그만해': 칸 뺌. tube() 코드는 MAKE 에 남김 — 다시 켜려면 여기와 listen.js LAMPT 에 'tube' 넣기 */
    /* 형 12/13 '갓조명을 맨 앞으로' + 관절 둘 스탠드 */
 const T = (d, f, n) => { const o = new Float32Array(d.length); for (let i = 0; i < d.length; i += 6) { const p = f([d[i], d[i + 1], d[i + 2]]), q = (n || f)([d[i + 3], d[i + 4], d[i + 5]]); o.set(p, i); o.set(q, i + 3); } return o; };
 const mv = (d, x, y, z) => G.merge([d, [x, y, z]]);
