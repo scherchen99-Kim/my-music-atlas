@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=4'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=np1'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=mf12'; import './myalbums.js?v=114'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=np1'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=mf15'; import './myalbums.js?v=114'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=rb4'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn7'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -1001,7 +1001,7 @@ const VSAVED = (() => { try { const v = localStorage.getItem('alListenView'); re
 let view = '', camT = null; /* 아이폰도 늘 FREE (형 12/13 각도 단추 뺌): 예전에 정면·45도로 저장해 둔 사람이 갇히지 않게 — 옛 코드: VSAVED && PHONE ? (VSAVED === 'front' ? 'phone' : 'ph_' + VSAVED) : '' */ /* 데스크탑은 늘 FREE로 시작 (형 2026-12-04: FREE = 홈 화면) */
 const AZ0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).az, EL0 = (VIEWS[view] || (PHONE ? VIEWS.phone : VIEWS.front)).el;
 const restA = () => model === 'vintage' ? ALPHA_REST : ALPHA_REST_M; /* 스타일 1은 세로 거치 */
-const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false }; if (location.port === '8800') window.__S = S; if (location.port === '8800') window.__dbg = () => ({ parked, hold, power, lastState, mine: mine(), w: where(), endSeen, contOn, at: album && album.title, al: album, ak: album && album.key, nl3: now && now.line3, ns: now && now.site }); /* 시험 앱에서만: 바늘 상태 확인 */ if (location.port === '8800') window.__phEdit = (...a) => phEdit(...a); /* 시험 앱에서만: 카메라 확인용 */
+const S = { pan: [0, 0], az: AZ0, el: EL0, zoom: 0, zoomT: 0, thp: 0, al: ALPHA_REST, zt: 5e-3, motor: false }; if (location.port === '8800') window.__S = S; window.__apMoodNow = () => !!lpJk && !toon && !!(moodDeck() || dayDeck() || deck === 'tv'); /* eqviz.js: 무드면 이퀄라이저 숨김 */ if (location.port === '8800') window.__dbg = () => ({ parked, hold, power, lastState, mine: mine(), w: where(), endSeen, contOn, at: album && album.title, al: album, ak: album && album.key, nl3: now && now.line3, ns: now && now.site }); /* 시험 앱에서만: 바늘 상태 확인 */ if (location.port === '8800') window.__phEdit = (...a) => phEdit(...a); /* 시험 앱에서만: 카메라 확인용 */
 let endPlayT = 0, motHand = 0, pwAt = 0, pwWas = false; let power = false; // START/STOP 버튼 = 모터 (형 2026-11-28): 켜면 판이 돌고, 끄면 천천히 멈춤 · 바늘이 판 위면 소리도 멈췄다가 다시 켜면 이어서
 let now = null, nowAt = 0, album = null, rec = null, drag = null, hold = null, parked = false, lastState = ''; // parked: 바늘을 거치대에 올려 둠 // hold: 놓은 자리에 바늘을 붙잡아 둠 — 고른 곡이 실제로 나올 때까지
 
