@@ -310,6 +310,7 @@ const D = {
   'To play it with Roon, turn on your player or choose one below.': ['Roon으로 들으려면 재생 장치를 켜거나 아래에서 고르세요.', 'Roon で聴くには、再生機器の電源を入れるか、下から選んでください。', '要用 Roon 播放，请打开播放设备，或在下方选择。', 'Para oírlo con Roon, enciende tu equipo o elige uno abajo.', "لتشغيله عبر Roon، شغّل جهازك أو اختر جهازًا من الأسفل."],
   'To play it with Roon, turn on your player.': ['Roon으로 들으려면 재생 장치를 켜세요.', 'Roon で聴くには、再生機器の電源を入れてください。', '要用 Roon 播放，请打开播放设备。', 'Para oírlo con Roon, enciende tu equipo.', "لتشغيله عبر Roon، شغّل جهازك."],
   'Not connected': ['연결 안 됨', '未接続', '未连接', 'Sin conexión', "غير متصل"],
+  'Original': ['원래 화면', '元の画面', '原来画面', 'Original', "الأصلية"],
   'Could not switch. Tap again.': ['바꾸지 못했습니다. 다시 눌러 주세요.', '切り替えられませんでした。もう一度タップしてください。', '切换失败，请再点一次。', 'No se pudo cambiar. Toca de nuevo.', "تعذّر التبديل. اضغط مرة أخرى."],
   'Check that it is on and connected, or choose another in Settings › Output.': ['기기가 켜져 있고 연결됐는지 확인하거나, 설정 › 출력에서 다른 곳을 고르세요.', '電源と接続を確認するか、設定 › 出力 で別の場所を選んでください。', '请确认设备已开启并连接，或在 设置 › 输出 中选择其他位置。', 'Comprueba que esté encendida y conectada, o elige otra en Ajustes › Salida.', "تأكد من أنه يعمل ومتصل، أو اختر غيره في الإعدادات › الإخراج."],
   'This output cannot play Roon albums': ['이 출력으로는 Roon 앨범을 재생할 수 없습니다', 'この出力ではRoonのアルバムを再生できません', '此输出无法播放 Roon 专辑', 'Esta salida no puede reproducir álbumes de Roon', "لا يمكن لهذا الإخراج تشغيل ألبومات Roon"],
