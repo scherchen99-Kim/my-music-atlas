@@ -45,14 +45,14 @@ export const addRoot = async (prog, rid) => {
   const roots = await all('roots'); let root = null; for (const r of roots) { try { if (r.h && await r.h.isSameEntry(h)) { root = r; break; } } catch (e) {} }
   if (!root) root = { id: 'r' + Date.now().toString(36), name: h.name }; root.h = h; root.at = Date.now(); await tx('readwrite', (s) => s.put(root), 'roots');
   /* 1) 폴더 훑기: 음악 파일·그림 목록만 (읽지 않음) */
-  const aud = [], imgs = new Map(); let seen = 0;
+  const aud = [], imgs = new Map(), DS = new Set(); /* 형 12/22 '앨범 단위로, 읽다가 겁나서 끊겠다': 진행은 곡 말고 앨범(곡 든 폴더) 수 */
   const walk = async (d, p) => { for await (const [n, e] of d.entries()) { if (SKIP.test(n)) continue; const q = p ? p + '/' + n : n;
-    if (e.kind === 'directory') await walk(e, q); else if (AUD.test(n)) { aud.push({ path: q, dir: p, name: n, e }); if (++seen % 50 === 0 && prog) prog(seen, 0); } else if (IMG.test(n)) { if (!imgs.has(p)) imgs.set(p, []); imgs.get(p).push({ name: n, e }); } } };
+    if (e.kind === 'directory') await walk(e, q); else if (AUD.test(n)) { aud.push({ path: q, dir: p, name: n, e }); if (!DS.has(p)) { DS.add(p); if (prog) prog(DS.size, 0); } } else if (IMG.test(n)) { if (!imgs.has(p)) imgs.set(p, []); imgs.get(p).push({ name: n, e }); } } };
   await walk(h, '');
   /* 2) 정보 읽기: 바뀐 파일만 */
   const old = new Map((await all('files')).filter((x) => x.root === root.id).map((x) => [x.path, x])), now = [], pics = new Map(); let i = 0, buf = [];
   const flush = async () => { if (!buf.length) return; const b = buf; buf = []; await tx('readwrite', (s) => { b.forEach((x) => s.put(x)); }, 'files'); };
-  for (const a of aud) { i++; if (prog && (i % 10 === 0 || i === aud.length)) prog(i, aud.length);
+  let pd = null, dn = 0; for (const a of aud) { i++; if (a.dir !== pd) { pd = a.dir; dn++; if (prog) prog(Math.min(dn, DS.size), DS.size); }
     let f; try { f = await a.e.getFile(); } catch (e) { continue; }
     const o = old.get(a.path); let t;
     if (o && o.size === f.size && o.mt === f.lastModified) t = o.t;
@@ -87,7 +87,7 @@ export const add = async (files, prog) => { const { readTags, qual } = await imp
   const dirOf = (f) => { const p = f.webkitRelativePath || ''; return p.includes('/') ? p.slice(0, p.lastIndexOf('/')) : ''; };
   const imgs = new Map(); for (const f of F) if (IMG.test(f.name)) { const d = dirOf(f); if (!imgs.has(d)) imgs.set(d, []); imgs.get(d).push(f); }
   const A = F.filter(isA), G = new Map(); let done = 0;
-  const X = []; for (const f of A) { const t = await readTags(f), s = t.secs || await secsOf(f); done++; if (prog) prog(done, A.length); if (s < 0) continue; X.push({ f, t, s, dir: dirOf(f) }); }
+  const X = [], DT = new Set(A.map(dirOf)).size; let pd = null; for (const f of A) { const t = await readTags(f), s = t.secs || await secsOf(f); if (dirOf(f) !== pd) { pd = dirOf(f); done++; if (prog) prog(Math.min(done, DT), DT); } /* 진행 = 앨범(폴더) 수 */ if (s < 0) continue; X.push({ f, t, s, dir: dirOf(f) }); }
   const KS = keysOf(X); X.forEach(({ f, t, s, dir: d }, j) => { const k = KS[j]; if (!G.has(k)) G.set(k, { dir: d, pic: null, T: [] }); const g = G.get(k); if (t.pic && !g.pic) g.pic = t.pic; delete t.pic; g.T.push({ name: f.name, t, secs: s, ref: { blob: f } }); });
   const old = await list(), out = [];
   for (const g of G.values()) { const B = build(g.dir, g.T, qual), im = imgs.get(g.dir) || [];
