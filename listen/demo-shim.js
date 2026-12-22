@@ -66,7 +66,7 @@ const Q = new URLSearchParams(location.search);
   /* 폴더 기억 앨범: 원래 자리 파일 주소 받기 (ask = 손님이 누른 순간만 허용을 물음) */ const fileFix = async (ask) => { try { if (!PICK.file || !PICK.tracks.some((t) => /^apfile:/.test(t.src || ''))) return true; const M = await import('./myfiles.js?v=mf5'), U = await M.urls(PICK.id, ask); if (!U) return 'perm'; if (!U.some(Boolean)) return 'miss'; PICK.tracks.forEach((t, k) => { if (U[k]) t.src = U[k]; }); A.tracks.forEach((t, k) => { if (U[k]) t.src = U[k]; }); return true; } catch (e) { return false; } }; fileFix(false);
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
-  const au = new Audio(); au.preload = 'auto'; window.__demoAu = au; if (!TOUCH) import('./eqviz.js?v=eq3').catch(() => {}); /* 형 12/22 포커스 왼쪽 아래 이퀄라이저 */
+  const au = new Audio(); au.preload = 'auto'; window.__demoAu = au; if (!TOUCH) import('./eqviz.js?v=eq4').catch(() => {}); /* 형 12/22 포커스 왼쪽 아래 이퀄라이저 */
   let idx = 0, stopped = true, want = false, vol = (() => { try { const v = localStorage.getItem('apVol'); return v != null && +v >= 0 && +v <= 100 ? +v : 60; } catch (e) { return 60; } })();   /* 형 2026-12-10 볼륨 기억 */ /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
   /* 아이폰 관 음색 (형 12/22 '아이폰에서는 이퀄라이저 버튼으로 lp는 진공관 선택음향'): 소리 요소는 하나 그대로, 고른 관을 입힌 곡을 폰 안에서 만들어 같은 자리에서 바꿔 끼움. 만드는 1~3초 동안은 원음이 이어짐, 다음 곡도 미리 만들어 둠 (잠겨 있어도 이어지게) */
   const TB = {}, tKey = () => (TOUCH && window.__toneKey && window.__toneKey()) || ''; let tOn = '', tHold = null, tBusy = '', tBad = {};

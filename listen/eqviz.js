@@ -1,7 +1,7 @@
 /* 형 12/22 '내 파일은 음악 추적 가능하니 데모 때 쓴 이퀄라이저 왼쪽 하단에, 무드 말고 포커스, 타입도 교체 가능하게'
    데스크탑 + 우리가 직접 트는 소리(데모·내 파일)만: 실제 소리를 나눠 그림. Apple Music·Roon은 소리 데이터를 안 줘서 안 띄움.
-   누르면 다음 모양 (Glow → Bars → 띠), 고른 것은 apEqViz에 기억. */
-const TYPES = ['glow', 'bars', 'ribbon']; /* 형 12/22 '1,2,3' — 빛줄기(beam) 그림은 남겨 두고 목록에서만 뺌 */ /* 형 12/22 '첫번째 두번째만' + 클래시컬 아틀라스의 띠·빛줄기 (거기선 소리 흉내, 여기선 실제 소리) */
+   누르면 다음 모양 (Glow → Bars → 띠 → 끔), 고른 것은 apEqViz에 기억. */
+const TYPES = ['glow', 'bars', 'ribbon', 'off']; /* 형 12/22 '4가지로, 하나는 사라지는 거': off = 안 보임(누를 자리만 남음, 다시 누르면 Glow) */ /* 형 12/22 '1,2,3' — 빛줄기(beam) 그림은 남겨 두고 목록에서만 뺌 */ /* 형 12/22 '첫번째 두번째만' + 클래시컬 아틀라스의 띠·빛줄기 (거기선 소리 흉내, 여기선 실제 소리) */
 const COL = [[255, 80, 190], [190, 90, 255], [40, 170, 255], [80, 220, 255], [255, 255, 255], [150, 230, 200], [120, 120, 255], [200, 110, 255]];
 let type = (() => { try { const v = localStorage.getItem('apEqViz'); return TYPES.includes(v) ? v : 'glow'; } catch (e) { return 'glow'; } })();
 const cv = document.createElement('canvas'); cv.id = 'apEqViz'; cv.title = 'Equalizer — click to change style';
@@ -20,6 +20,7 @@ const draw = {
     const ln = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i < n; i++) { const [R, G, B] = COL[i]; ln.addColorStop((i + 0.5) / n, `rgba(${R},${G},${B},.9)`); } g.fillStyle = ln; g.fillRect(0, base - 1, W, 2); g.globalCompositeOperation = 'source-over'; },
   bars(W, H, dpr) { const n = NB, gap = 3 * dpr, bw = (W - gap * (n - 1)) / n;
     for (let i = 0; i < n; i++) { const h = Math.max(2 * dpr, lv[i] * (H - 6 * dpr)); pk[i] = Math.max(pk[i] - 0.012, lv[i]); const x = i * (bw + gap); g.fillStyle = `rgba(255,255,255,${0.35 + 0.5 * lv[i]})`; g.fillRect(x, H - h, bw, h); g.fillStyle = 'rgba(255,255,255,.85)'; g.fillRect(x, H - pk[i] * (H - 6 * dpr) - 3 * dpr, bw, 1.5 * dpr); } },
+  off() {},
   ribbon(W, H, dpr) { const N = 110, mid = Math.round(H * 0.55), A = mid - 2 * dpr, B = (H - mid) * 0.85, xs = (i) => W * i / (N - 1);
     const ss = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, env = (i) => { const x = i / (N - 1); return ss(0.02, 0.22, x) * ss(0.02, 0.22, 1 - x); };
     const at = (x) => { const f = x * (NB - 1), i = Math.min(NB - 2, Math.floor(f)), t = f - i; return lv[i] + (lv[i + 1] - lv[i]) * t; }; /* 왼쪽 = 낮은음 */
