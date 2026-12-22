@@ -238,6 +238,7 @@ const D = {
   'Listening room': ['리스닝 룸', 'リスニングルーム', '聆听室', 'Sala de escucha', "غرفة الاستماع"],
   'Music room': ['음악실', '音楽室', '音乐室', 'Sala de música', "غرفة الموسيقى"],
   'Sunlit piano room': ['햇살 드는 피아노 방', '陽だまりのピアノ室', '阳光钢琴房', 'Sala del piano al sol', "غرفة البيانو المشمسة"],
+  'Fireside': ['벽난로 방', '暖炉の部屋', '壁炉房', 'Junto a la chimenea', "بجانب المدفأة"],
   'Paris rooftops': ['파리 지붕들', 'パリの屋根', '巴黎屋顶', 'Tejados de París', "أسطح باريس"],
   'Italian rooftops': ['이탈리아 지붕들', 'イタリアの屋根', '意大利屋顶', 'Tejados de Italia', "أسطح إيطاليا"],
   'Kyoto at dawn': ['교토의 새벽', '京都の夜明け', '京都清晨', 'Kioto al amanecer', "كيوتو عند الفجر"],
