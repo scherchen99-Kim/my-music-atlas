@@ -347,6 +347,7 @@ const D = {
   'All genres': ['모든 장르', 'すべてのジャンル', '全部流派', 'Todos los géneros', "كل الأنواع"],
   'Recently added': ["최근 추가", "最近追加した項目", "最近添加", "Añadidos recientemente", "أُضيف مؤخرًا"],
   'Recent searches': ['최근 검색', '最近の検索', '最近搜索', 'Búsquedas recientes', "عمليات بحث حديثة"],   /* 형 2026-12-10 */
+  'New albums': ['새 앨범', '新作', '新专辑', 'Novedades', "ألبومات جديدة"], 'For you': ['추천', 'おすすめ', '为你推荐', 'Para ti', "لك"], 'Popular now': ['인기', '人気', '热门', 'Popular ahora', "الأكثر رواجًا"], 'My library': ['내 보관함', 'マイライブラリ', '我的资料库', 'Mi biblioteca', "مكتبتي"],
   'Recently played': ["최근 재생", "最近再生した項目", "最近播放", "Reproducidos recientemente", "شُغّل مؤخرًا"],
   'Recently Added': ["최근 추가", "最近追加した項目", "最近添加", "Añadidos recientemente", "أُضيف مؤخرًا"],
   'Title A–Z': ['제목 가나다순', 'タイトル順', '按标题', 'Título A–Z', "العنوان أ–ي"],
