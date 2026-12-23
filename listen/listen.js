@@ -4,7 +4,7 @@
 import './conn.js?v=4'; /* Analog Play Connect 찾기 (형 2026-12-05) */
 import './am-shim.js?v=np28'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=mf18'; import './myalbums.js?v=bm1'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
-import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=rb22'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn7'; import { dispText } from './cd/dots.js?v=2';
+import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=rb23'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn7'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
 import { TapeRenderer, TAPE, TAPE_FIN, TAPE_FS } from './cd/render-tape.js?v=wn2s2c22dn';
 import { Cd2Renderer, CD2 } from './cd/render-cd2.js?v=cs30Lbs2b21';
@@ -1111,12 +1111,14 @@ async function loadAlbum(id, title) {
     a = a || { title: title || '', artist: '', tracks: [] };
     let tracks = (a.tracks || []).map((t) => ({ title: t.title || '', d: Number(t.secs) || 0 }));
     if (!tracks.length && PUB) tracks = await pubTracks(a.title);
+    let xt = null; { const pb = a.pend && a.pend.b, pp = pb && Array.isArray(pb.path) ? pb.path : []; /* 형 12/23 '다음 트랙 눌러도 이동 안 됨, 바늘 옮기면 소리 안 남': 새 앨범 줄에서 고른 가수 dandelion의 'Dandelion'에 엘라 랭글리의 'dandelion' 곡 목록이 올라갔음(이름으로 다시 찾다 남의 음반을 집음) → 고른 그 길로 열어 곡 목록을 받음. 옛 연결 프로그램에도 되는 주소 */
+      if (!tracks.length && /^(qobuz|tidal|kkbox|nugs)/i.test(String(pp[0] || '')) && !pp.some((q) => /^(my|your) /i.test(q))) try { const d = await fetch(RL + '/library/explore', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path: [...pp, String(pb.title || a.title)], max: 200 }) }).then((r) => r.json()), T = d && d.ok ? (d.items || []).filter((t) => t.hint === 'action_list' && !/^play album$/i.test(t.title)).map((t) => ({ title: String(t.title || '').replace(/^\s*(?:\d+-)?\d+\.\s*/, ''), d: 0 })) : []; if (T.length) { tracks = T; xt = T.map((t) => norm(t.title)); } } catch (e) {} }
     if (!tracks.length && !PUB && (a.query || a.title)) { // 코부즈(6개 카테고리): Roon에서 곡 목록만 받아 옴 (길이는 몰라서 고르게)
       try { const d = await getT(RL + '/tracks?album=' + encodeURIComponent(a.roonAlbum || a.query || a.title) + '&artist=' + encodeURIComponent(a.roonArtist || ''));
         if (d && d.ok) { tracks = (d.tracks || []).map((t) => ({ title: String(t.title || '').replace(/^\s*(?:\d+-)?\d+\.\s*/, ''), d: 0 })); if (d.album) a.roonAlbum = d.album; } } catch (e) {}
     }
     const rk = String(a.key || ''); /* 상세창 음반 열쇠 (예: roonfav:앨범명) — Roon 재생 정보 site.key와 맞춰 봄 (형 2026-11-29: 재생 중인데 판이 안 돌던 것) */
-    return { pend: a.pend || null, id: a.id || '', kind: a.kind || '', key: rk, title: a.title || '', roonAlbum: a.roonAlbum || (rk.startsWith('roonfav:') ? rk.slice(8) : ''), artist: a.artist || '', cover: a.cover || '', year: a.year || '', format: a.format || '', tracks };
+    return { xt, pend: a.pend || null, id: a.id || '', kind: a.kind || '', key: rk, title: a.title || '', roonAlbum: a.roonAlbum || (rk.startsWith('roonfav:') ? rk.slice(8) : ''), artist: a.artist || '', cover: a.cover || '', year: a.year || '', format: a.format || '', tracks };
   }
   let a = null;
   if (id) { try { a = await fetch((await ABf()) + '/api/album/' + encodeURIComponent(id)).then((r) => r.json()); if (a && a.cover) a.cover = abU(a.cover); } catch (e) {} }
@@ -1275,7 +1277,7 @@ if ((DEMO || AM) && !MINI && !ATLAS) {
 }
 function where() { // { idx, frac } of the playing track, or null
   if (!mine()) return null;
-  const R = RLT[norm(now.line3)], l1 = norm(now.line1); let idx = -1;
+  const R = album.xt ? { titles: album.xt } : RLT[norm(now.line3)], l1 = norm(now.line1); let idx = -1;
   if (Number.isInteger(now.aidx) && album.tracks[now.aidx]) idx = now.aidx; /* Apple Music: 곡 번호를 바로 (형 2026-12-09 같은 이름 곡) */
   else if (now.local && Number.isInteger(now.index)) idx = now.index; /* 이 컴퓨터 출력: 곡 번호를 바로 */
   else if (now.dac && now.nas && Number.isInteger(now.nas.track)) idx = now.nas.track; // NAS 파일 재생기: 곡 번호를 바로 알려 줌
@@ -1399,6 +1401,11 @@ function devNote() { return; /* '이 기기/DAC' 단추를 없애서 안 씀 (�
   let d = $('aptoast'); if (!d) { d = document.createElement('div'); d.id = 'aptoast'; d.className = 'aptoast'; document.body.appendChild(d); }
   d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under DAC output.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
   d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
+/* 고른 길로 연 새 앨범: 연결 프로그램의 '곡 번호로 틀기'는 이름으로 음반을 다시 찾아 남의 음반을 집을 수 있음 → 지금 나오는 대기열에서 앞뒤로 옮김 (멈추고 → 옮기고 → 그 곡이 됐는지 보고 → 위치 → 재생, 그 사이 소리 안 남) */
+let xjN = 0; async function xJump(from, to, frac, zone) { const me = ++xjN, a = album, act = (action) => post('/rl/control', { action, zone }); await act('pause'); if (to < from) await post('/rl/seek', { fraction: 0, zone });
+  for (let i = 0; i < Math.abs(to - from); i++) { await act(to > from ? 'next' : 'previous'); await new Promise((q) => setTimeout(q, 120)); if (me !== xjN) return; }
+  for (let i = 0; i < 16; i++) { let n = null; try { n = await getT(RL + '/now'); } catch (e) {} if (me !== xjN || album !== a) return; if (n && norm(n.line1) === a.xt[to]) break; await new Promise((q) => setTimeout(q, 250)); }
+  await act('pause'); if (frac > 0.01) await post('/rl/seek', { fraction: frac, zone }); if (me === xjN && album === a) await act('play'); }
 async function playIdx(idx, frac) { endSeen = 0; lastTry = () => playIdx(idx, frac); if (!rec || !album) return;
   const zone = (now && (now.selected || now.zone)) || '';
   if (!(now && now.ok && now.state === 'playing' && mine()) && Date.now() - checked > 3000) { const y = await whyNot(); if (y) { noPlay(y); return; } }   /* 형 12/12 'D10 DAC 추가했더니 앨범을 찾지 못했다고': 15초 기다려 엉뚱한 말 하지 말고 바로 진짜 이유 */
@@ -1414,6 +1421,7 @@ async function playIdx(idx, frac) { endSeen = 0; lastTry = () => playIdx(idx, fr
   else if (PUB && w) { if (!(await pubJump(idx, frac))) { aliasWait = null; atlasStart(idx, frac); } }
   else if (RPEND && !w && album.pend) { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; pend = { idx, frac, until: Date.now() + 25000, nas: false }; post(album.pend.u, album.pend.b); } /* 올려 둔 Roon 앨범: 이제 Roon에서 틀고, 고른 곡·자리로 이어서 */
   else if (ATLAS && (!w || now.dac)) { aliasWait = w ? null : { from: norm(now && now.line3), until: Date.now() + 20000 }; if (!w) playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; atlasStart(idx, frac); } // Atlas: 부모 창의 재생(코부즈=Roon, NAS=파일 재생기) // 늘 재생 (바늘 들 때 멈췄을 수 있음)
+  else if (w && !now.local && album.xt) await xJump(w.idx, idx, frac, zone);
   else if (w && !now.local) { const m = RLT[norm(now.line3)] || { album: now.line3, artist: now.line2 }; await post('/rl/tracks/play', { index: idx, album: m.album, artist: m.artist, zone, fraction: frac }); }
   else if (!album.id && (album.kind === 'roon' || album.roonAlbum)) { playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/rl/tracks/play', { index: idx, album: album.roonAlbum || album.title, artist: album.roonArtist || album.artist || '', zone, fraction: frac }); }   /* 형 2026-12-09: Roon이 멈춤(stopped)이 되면 지금 판을 못 알아보고 내 파일 재생(/api/play)으로 가서 'Album not found' → Roon 판은 Roon에서 찾아 틂 */
   else { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; await post('/api/play', { id: album.id, index: idx > 0 ? idx : null, zone, fraction: frac }); } // 음반 번호로 정확히 · 서버가 무음+위치 처리
@@ -1474,13 +1482,17 @@ function atlasPend() {
   const w = where(); if (!w || now.state !== 'playing') return;
   const zone = now.selected || now.zone || '', p = pend; pend = null;
   if (PUB && w.idx !== p.idx) { pubJump(p.idx, p.frac); return; }
-  if (w.idx !== p.idx && !p.nas) { const m = RLT[norm(now.line3)] || { album: now.line3, artist: now.line2 }; post('/rl/tracks/play', { index: p.idx, album: m.album, artist: m.artist, zone, fraction: p.frac }); }
+  if (w.idx !== p.idx && album.xt) { xJump(w.idx, p.idx, p.frac, zone); return; }   if (w.idx !== p.idx && !p.nas) { const m = RLT[norm(now.line3)] || { album: now.line3, artist: now.line2 }; post('/rl/tracks/play', { index: p.idx, album: m.album, artist: m.artist, zone, fraction: p.frac }); }
   else if (p.frac > 0.01) post('/rl/seek', { fraction: p.frac, zone });
 }
 function liftNeedle() { endSeen = 0; const zone = (now && (now.selected || now.zone)) || ''; if (now && now.ok && now.state === 'playing') { /* 어떤 음반이든 바늘 들면 끊김 */ post('/rl/control', { action: 'pause', zone }); now.state = 'paused'; } hold = { idx: -1, until: Date.now() + 30000 }; }
 // 곡목을 누르면: 바늘이 들려 그 곡 홈으로 옮겨 가고, 내려앉는 순간에 소리 (형 2026-11-28 — 이 창에서만)
 let cue = null, flipNext = false, lastPI = null;   /* flipNext: A면 끝에서 미리 멈춰 둠 → 뒤집고 바늘이 닿을 때 Roon '다음 곡' 한 번으로 (형 2026-12-09) */
 const idxAtR = (r) => { if (!rec) return -1; const th = thetaForRadius(rec.rec.rTab, r); let i = rec.tr.findIndex((t) => th < t.theta1); if (i < 0) i = rec.tr.length - 1; return i + (rec.off || 0); };
+/* Roon이 명령 → 소리까지 걸린 시간 (최근 5번, 종류별: f 같은 음반 안 · p 올려 둔 새 음반 · n 찾아서 트는 음반). 제일 짧았던 때에 맞춤 = 소리가 바늘보다 먼저 나지 않게 (조금 늦는 건 실제 판의 앞 홈처럼 자연스러움) */
+const ldAll = () => { try { return JSON.parse(localStorage.getItem('apRoonLead') || '{}') || {}; } catch (e) { return {}; } };
+const ldGet = (k, T) => { const L = ldAll()[k]; return Math.max(0, Math.min(T, L && L.length ? Math.min(...L) - 100 : { f: 800, p: 600, n: 1500 }[k])); };
+let ldN = 0; async function ldWatch(k, ti) { const me = ++ldN, t0 = Date.now(), was = now && now.state === 'playing' ? now.line1 : null; while (me === ldN && Date.now() - t0 < 8000) { await new Promise((q) => setTimeout(q, 250)); let n = null; try { n = await getT(RL + '/now'); } catch (e) {} if (me !== ldN || !n) continue; const at = Date.now() - (Number(n.seek) || 0) * 1000; if (n.state === 'playing' && (Number(n.seek) || 0) <= 3 && n.line1 !== was && album && [album.title, album.roonAlbum].some((q) => q && norm(q) === norm(n.line3))) { const A = ldAll(); A[k] = [...(A[k] || []), Math.max(200, at - t0)].slice(-5); try { localStorage.setItem('apRoonLead', JSON.stringify(A)); } catch (e) {} apT('roon lead ' + k + ' ' + (at - t0)); return; } } }
 function cueTo(r, idx) {
   if (cue && cue.raf) cancelAnimationFrame(cue.raf);
   const a0 = S.al, a1 = alphaForRadius(r), z0 = S.zt, t0 = performance.now(), LIFT = 350, MOVE = 400 + Math.abs(a1 - a0) * 2600, DROP = 450;
@@ -1490,11 +1502,11 @@ function cueTo(r, idx) {
   const me = cue = { r, idx, now1, t0, end: 0 };   /* 바늘 멈춤 막기 (형 12/9 '거치대와 판 사이에 멈춰 선 적'): 이 움직임 자신만 다루고, 오류·놓친 프레임이 있어도 끝까지 내려앉게 */
   /* 형 2026-12-09 'Roon은 불러오는 데 시간이 걸려 늦게 플레이': Roon은 명령 → 소리까지 1초쯤 걸림 → 바늘이 닿기 1초 전에 미리 명령 (데모·Apple Music은 이 기기에서 바로 나와서 닿을 때) */
   const w0 = where(), ti = idxAtR(r), fast = !!w0 && (w0.idx === ti || (flipNext && w0.idx === ti - 1));
-  const LEAD = (DEMO || AM) ? 0 : fast ? Math.min(1000, LIFT + MOVE + DROP) : LIFT + MOVE + DROP;   /* 형 '3~4초': Roon이 곡을 찾아야 하면(느림) 누르는 순간 명령 / 같은 곡·뒤집은 뒤 다음 곡(빠름, 1초대)이면 닿기 1초 전 — 형 2026-12-09 '바늘이 가기 전에 곡이 시작' */
+  const T = LIFT + MOVE + DROP, kind = fast ? 'f' : RPEND && !w0 && album && album.pend ? 'p' : 'n', LEAD = (DEMO || AM) ? 0 : ldGet(kind, T);   /* 형 12/23 '외부에서 불러오는 곳은 바늘이 닿지도 않았는데 소리부터': 전엔 새 음반이면 무조건 누르는 순간 명령(12/9엔 3~4초 걸렸음) → 이제 이 집 Roon이 실제로 걸린 시간을 재서 그만큼만 먼저 */
   me.end = LIFT + MOVE + DROP; me.land = () => { if (cue !== me) return; S.al = a1; S.zt = 0; cue = null; if (!me.now1) playAt(r); };
   const step = () => { if (cue !== me) return; try {
     const t = performance.now() - t0, e = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
-    if (LEAD && !me.now1 && t >= LIFT + MOVE + DROP - LEAD) { me.now1 = true; playAt(r); if (cue !== me) return; }   /* Roon 미리 */
+    if (LEAD && !me.now1 && t >= LIFT + MOVE + DROP - LEAD) { me.now1 = true; ldWatch(kind, ti); playAt(r); if (cue !== me) return; }   /* Roon 미리 */
     if (t < LIFT) { S.zt = z0 + (5e-3 - z0) * e(t / LIFT); }
     else if (t < LIFT + MOVE) { S.zt = 5e-3; S.al = a0 + (a1 - a0) * e((t - LIFT) / MOVE); }
     else if (t < LIFT + MOVE + DROP) { S.al = a1; S.zt = 5e-3 * (1 - e((t - LIFT - MOVE) / DROP)); }
@@ -2742,6 +2754,10 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
   if (PHONE) { const ICO = { prev: '<path d="M6 6h2.400v12H6zM19 6v12l-9-6z"/>', play: '<path d="M4 6l8 6-8 6zM14 6h2.400v12H14zM18.600 6H21v12h-2.400z"/>', stop: '<path d="M7 7h10v10H7z"/>', ret: '<path d="M9 5L4 9.500 9 14v-3h5a3.500 3.500 0 0 1 0 7H8v2.400h6a5.900 5.900 0 0 0 0-11.800H9z"/>', next: '<path d="M15.600 6H18v12h-2.400zM5 6v12l9-6z"/>' };
     const st = document.createElement('style'); st.textContent = '#bigbtn{position:fixed;z-index:60;display:flex;gap:10px;padding:6px;transform:translate(-50%,-100%);touch-action:manipulation}#bigbtn button{all:unset;width:64px;height:46px;display:flex;align-items:center;justify-content:center;border-radius:23px;color:rgba(255,255,255,.9);background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 55%,rgba(255,255,255,.10));-webkit-backdrop-filter:blur(5px) saturate(1.3);backdrop-filter:blur(5px) saturate(1.3);box-shadow:inset 0 0 0 1px rgba(255,255,255,.38),inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 -2px 3px rgba(255,255,255,.18),0 3px 8px rgba(0,0,0,.18)}#bigbtn button:active{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.12))} /* 형 12/22 너무 튀는데 이런 투명은? (유리 알약 사진): 흰 판 빼고 투명 유리 단추 */#bigbtn svg{width:26px;height:26px;fill:currentColor;stroke:none}#bigbtn button[data-b=stop] svg{width:22px;height:22px}';
     document.head.appendChild(st); let bb = null, bbT = 0, dn = null;
+    const BIGK = 1.35 /* 120%면 LP 1 단추 폭이 40쯤이라 아직 작음(애플 권장 44) → 135% */, bbZoom = () => { try { if (view) return 1 / pinchK; const H = window.__homeOf && window.__homeOf(); return H && H[2] > 0 && freeK > 0 ? H[2] / freeK : 1; } catch (e) { return 1; } }; window.__bbZoom = bbZoom;
+    /* 네 단추가 제대로 보이나 (형 12/23 '보는 각도에 따라 안 보일 땐 창 띄워, 각도는 네가 판단해'): ① 단추 면을 25도보다 눕혀 보면 납작해서 안 보이는 것으로 ② 하나라도 화면 밖으로 잘리면(제일 큰 것의 45% 미만) 안 보이는 것으로 */
+    const bbSeen = (x, y, at, KS) => { try { const P = parts().find((q) => q[1] === 'Buttons'), e = renderer.cam && renderer.cam.eye; if (e) { const Q = P && Array.isArray(P[0]) && P[0].length > 2 ? P[0] : [0, -0.17, 0.03], v = [e[0] - Q[0], e[1] - Q[1], e[2] - Q[2]], L = Math.hypot(...v) || 1, front = (deck === 'cd' && CD2ON() && cdModel !== 4) || (deck === 'tape' && (T2ON() || T3ON())) || (deck === 'lp' && model === 'compact'); window.__bbA = (front ? -v[1] : v[2]) / L; if (window.__bbA < 0.42) return false; }
+      const n = {}; const S0 = spot(), cy = Math.round((S0 ? S0.b[1] : y) / 6) * 6; /* 어느 단추를 눌러도 같은 답이 나오게 같은 눈금으로 잼 */ for (let yy = Math.max(6, cy - 210); yy < Math.min(innerHeight - 4, cy + 210); yy += 6) for (let xx = 6; xx < innerWidth - 3; xx += 9) { const k = at(xx, yy); if (KS.includes(k)) n[k] = (n[k] || 0) + 1; } const mx = Math.max(1, ...Object.values(n)); window.__bbN = n; return KS.every((k) => (n[k] || 0) >= mx * 0.45); } catch (e) { return true; } };
     const bbOff = () => { clearTimeout(bbT); if (bb) { bb.remove(); bb = null; } };
     const spot = () => { if (deck !== 'lp' && deck !== 'cd' && deck !== 'tape') return null; const L = parts().map(([P, t]) => [P.px || (faces(P, t) ? cdToScreen(P) : null), t]).filter((q) => q[0]); const b = L.find((q) => q[1] === 'Buttons'); return b ? { b: b[0], L } : null; };
     const near = (x, y) => { const S0 = spot(); if (!S0) return null; const [bx, by] = S0.b, d = Math.hypot((x - bx) / 1.6, y - by); if (d > 48) return null; if (S0.L.some(([p, t]) => t !== 'Buttons' && Math.hypot((x - p[0]) / 1.6, y - p[1]) < d)) return null; return S0.b; };   /* 단추 자리가 제일 가까울 때만 (바늘·볼륨 옆이면 그쪽 조작 그대로) */
@@ -2749,8 +2765,13 @@ if (!MINI) { /* 사용법 ? 단추 → 튜토리얼 (형 2026-12-04): 누르면 
     const bbOn = (p) => { bbOff(); bb = document.createElement('div'); bb.id = 'bigbtn'; bb.innerHTML = ['prev', 'play', 'stop', 'next'].map((k) => '<button type="button" data-b="' + k + '" aria-label="' + { prev: 'Previous', play: 'Play/Pause', stop: deck === 'lp' ? 'Return' : 'Stop', next: 'Next' }[k] + '"><svg viewBox="0 0 24 24">' + ICO[k === 'stop' && deck === 'lp' ? 'ret' : k] + '</svg></button>').join(''); document.body.appendChild(bb);
       const W = bb.offsetWidth, x = Math.max(W / 2 + 8, Math.min(innerWidth - W / 2 - 8, p[0])), y = Math.max(bb.offsetHeight + 60, p[1] - 22); bb.style.left = x + 'px'; bb.style.top = y + 'px';
       bb.addEventListener('pointerdown', (e) => e.stopPropagation()); bb.addEventListener('click', (e) => { const b = e.target.closest('[data-b]'); if (!b) return; e.stopPropagation(); go(b.dataset.b); bbOff(); }); bbT = setTimeout(bbOff, 4000); };
-    addEventListener('pointerdown', (e) => { if (bb && !bb.contains(e.target)) bbOff(); dn = null; if (!e.isPrimary || e.target !== canvas) return; const hb = deck === 'lp' || deck === 'cd' || deck === 'tape' ? (deck === 'lp' ? lpBtnAt : cdBtnAt)(e.clientX, e.clientY) : -1; if (document.documentElement.classList.contains('bare') && hb >= 0) return; /* 형 12/23 '눈으로 숨겼을 때도 버튼은 먹게, 바로 바꾸고 바로 재생': 숨긴 동안엔 큰 단추 없이 기기 단추를 바로 누름 (전: 큰 단추까지 숨겨져 눌러도 아무 일 없었음). 살짝 빗나가면 큰 단추가 보임 */ /* 형 12/23 '리턴까진 확대, 다음 버튼은 확대 안 뜨고 직접 눌러짐, 다른 기기도 다음만': 가운데서 잰 거리(48px)로만 봐서 맨 끝 단추가 빠졌음 → 앞·재생·멈춤·뒤 단추 위면 언제나 큰 단추. 볼륨·전원·꺼냄 단추는 그대로 바로 */ const T5 = deck === 'tape' && (T2ON() || T3ON()), tr = T5 ? hb >= 1 && hb <= 3 || (hb === 5 && T2ON()) : hb >= 0 && hb <= 3; if (hb >= 0 && !tr && !(T3ON() && deck === 'tape' && hb === 5)) return; const S1 = tr ? spot() : null, p = S1 ? S1.b : tr ? [e.clientX, e.clientY - 14] /* TAPE 2·3: 단추 묶음 자리가 따로 없어 누른 곳 위에 */ : near(e.clientX, e.clientY); if (!p) return; dn = { x: e.clientX, y: e.clientY, p }; e.stopImmediatePropagation(); e.preventDefault(); }, true);
-    addEventListener('pointerup', (e) => { if (!dn) return; const d = dn; dn = null; e.stopImmediatePropagation(); if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) bbOn(d.p); }, true);
+    addEventListener('pointerdown', (e) => { if (bb && !bb.contains(e.target)) bbOff(); dn = null; if (!e.isPrimary || e.target !== canvas) return; const at = deck === 'lp' ? lpBtnAt : deck === 'cd' || deck === 'tape' ? cdBtnAt : null; if (!at) return;
+      /* 형 12/23 밤 최종 '확대됐을 땐 직접 누르는 맛, 작을 땐 누르기 힘들어서 창': 기본 화면(고정 아이콘 자리)보다 BIGK(1.35배) 이상 확대하면 단추를 바로 누르고, 그보다 작으면 큰 단추. 각도·메뉴 숨김과 상관없음 (전: 숨긴 동안엔 바로, 빗나가면 큰 단추 → 각도마다 뒤죽박죽). 납작한 각도도 되게 22px 빗나간 것까지 그 단추로 봄. 볼륨·전원·꺼냄은 늘 바로 */
+            let hb = at(e.clientX, e.clientY), zin = bbZoom() >= BIGK; const T5 = deck === 'tape' && (T2ON() || T3ON()), isT = (k) => T5 ? k >= 1 && k <= 3 || (k === 5 && (T2ON() || !!(now && now.state === 'playing'))) /* TAPE 3의 ■는 꺼냄 겸용: 재생 중엔 멈춤이라 큰 단추, 멈춰 있으면 바로 꺼냄 */ : k >= 0 && k <= 3;
+      if (zin && !bbSeen(e.clientX, e.clientY, at, deck === 'tape' && T2ON() ? [1, 2, 3, 5] : deck === 'tape' && T3ON() ? [1, 2, 3] : [0, 1, 2, 3])) zin = false;
+      if (hb < 0) { let k = -1, kr = 0; for (let r = 4; r <= 22 && k < 0; r += 3) for (let a = 0; a < 12 && k < 0; a++) { k = at(e.clientX + r * Math.cos(a * Math.PI / 6), e.clientY + r * Math.sin(a * Math.PI / 6)); kr = r; } const S0 = isT(k) ? spot() : null; if (isT(k) && !(S0 && S0.L.some(([p, t]) => t !== 'Buttons' && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < kr))) hb = k; if (zin) { if (!isT(hb)) return; dn = { x: e.clientX, y: e.clientY, k: T5 ? { 1: 'prev', 2: 'play', 3: 'next', 5: 'stop' }[hb] : ['prev', 'play', 'stop', 'next'][hb] }; e.stopImmediatePropagation(); e.preventDefault(); return; } } else if (zin) return;
+      const tr = isT(hb); if (hb >= 0 && !tr) return; const S1 = tr ? spot() : null, p = S1 ? S1.b : tr ? [e.clientX, e.clientY - 14] /* TAPE 2·3: 단추 묶음 자리가 따로 없어 누른 곳 위에 */ : near(e.clientX, e.clientY); if (!p) return; dn = { x: e.clientX, y: e.clientY, p }; e.stopImmediatePropagation(); e.preventDefault(); }, true);
+    addEventListener('pointerup', (e) => { if (!dn) return; const d = dn; dn = null; e.stopImmediatePropagation(); if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 14) { if (d.k) go(d.k); else bbOn(d.p); } }, true);
     addEventListener('apdeck', bbOff); window.__bbSpot = () => { const q = spot(); return q && q.b; }; }
   const drawP = () => { const W = innerWidth, H = innerHeight, out = []; tu.classList.remove('pk');
     const pv = ((DEMO && devOut()) || AM) && deck !== 'tv' && deck !== 'radio' && deck !== 'dab'; /* 아이폰 데모 소리: 웹은 볼륨을 못 바꿈 — 오해 없게 (형 2026-12-05) · Apple Music도 같음 (형 12/13) */
