@@ -75,6 +75,7 @@ const D = {
   'Vintage label · Red': ["빈티지 라벨 · 빨강", "ヴィンテージレーベル · 赤", "复古标签 · 红", "Etiqueta vintage · Rojo", "ملصق كلاسيكي · أحمر"],
   'Label': ['라벨', 'レーベル', '标签', 'Etiqueta', "الملصق"],
   'Record': ['판', 'レコード', '唱片', 'Disco', "الأسطوانة"], 'Player': ['기기', 'プレーヤー', '播放器', 'Reproductor', "المشغّل"],   /* 아이폰 꾸욱 판 창 탭 (형 12/16) */
+  'Square cover': ['네모 표지', '四角いジャケット', '方形封面', 'Portada cuadrada', "غلاف مربع"],
   'Album cover': ['앨범 표지', 'アルバムジャケット', '专辑封面', 'Portada', "غلاف الألبوم"],
   'Vintage labels': ["빈티지 라벨", "ヴィンテージレーベル", "复古标签", "Etiquetas vintage", "ملصقات كلاسيكية"],
   'Genre labels': ['장르 라벨', 'ジャンルレーベル', '流派标签', 'Etiquetas por género', "ملصقات الأنواع"],

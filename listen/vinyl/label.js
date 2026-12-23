@@ -5,6 +5,7 @@ let cover = null, vint = null, info = { title: '', artist: '' };
 const LOGO = new Image(); LOGO.src = new URL('../labels/ap-logo.png?v=1', import.meta.url).href;
 export function setCover(img) { cover = img || null; }
 /* 옛 LP 라벨 (형 2026-12-06): 아리가 그린 1950~60년대 라벨 그림 + 비워 둔 자리에 앨범 이름·연주자를 그 시절 인쇄처럼 */
+let square = false; export function setSquare(v) { square = !!v; }
 export function setVintage(v) { vint = v || null; }
 const SIDE_MARK = false; /* 형 2026-12-12 '라벨 A·B는 작고 돌아서 안 보임': 라벨엔 안 씀, 면은 곡 정보 줄에 'SIDE A' — 되살리려면 true */ let side = '', noSide = false; let sideT = []; export function setSide(v, t) { side = v || ''; sideT = t || []; } export function setNoSide(v) { noSide = !!v; }   /* 착시 판엔 A·B 표시 없음 (형 12/12) */   /* LP A·B면 (형 2026-12-09): 라벨에 면 글자 */
 function sideMark(x, out) { if (!side || noSide || !SIDE_MARK) return; const r = S * (out ? 0.05 : 0.043), cx = out ? C + C * 0.8 : C + C * 0.62, cy = out ? C : C + C * 0.47; /* 형 2026-12-09 'A·B는 보통 아래나 오른쪽': 앨범 표지 라벨 = 오른쪽 가장자리, AP·옛 라벨 = 오른쪽 아래 빈자리(P 다리 오른쪽) */ x.save(); x.fillStyle = 'rgba(0,0,0,.62)'; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
@@ -142,6 +143,8 @@ export function drawLabel() {
   }
   if (cover) {
     const w = cover.naturalWidth || cover.width, h = cover.naturalHeight || cover.height, k = Math.max(S / w, S / h);
+    if (square) { /* 네모 표지 라벨 (형 12/24 '1' 검정 → '크림으로해'): 동그란 크림 종이 가운데 표지를 자르지 않고 통째로. 네 귀가 원 안에 들게 지름의 0.95/√2 */
+      const a = C * Math.SQRT1_2 * 0.95 * 2, m = Math.min(a / w, a / h); x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip(); x.fillStyle = (typeof window !== 'undefined' && window.__sqC) || '#b8b19b' /* 화이트 라벨과 같은 종이: 조명에서 크림으로 보임 */; x.fillRect(0, 0, S, S); x.imageSmoothingQuality = 'high'; x.drawImage(cover, C - w * m / 2, C - h * m / 2, w * m, h * m); x.restore(); return c; }
     x.save(); x.beginPath(); x.arc(C, C, C, 0, Math.PI * 2); x.clip();
     x.drawImage(cover, C - w * k / 2, C - h * k / 2, w * k, h * k); x.restore();
   } else if (LOGO.complete && LOGO.naturalWidth) {
