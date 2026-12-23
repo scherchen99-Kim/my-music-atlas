@@ -1,3 +1,4 @@
+const apTap = (p) => (window.apTap ? window.apTap(p) : p * p);
 // 3D 감상실 데모 (형 2026-11-29): ?demo=1 이면 Roon·서버 없이 브라우저 안에서 무료 음원(CC0)을 재생.
 // 감상실 코드는 그대로 두고, 감상실이 묻는 주소(/rl/now, /rl/control, /api/play …)에 이 파일이 대신 답함.
 // 음원: The Open Goldberg Variations — Kimiko Ishizaka, CC0 1.0 (https://archive.org/details/OpenGoldbergVariations)
@@ -67,7 +68,7 @@ const Q = new URLSearchParams(location.search);
   A.cover = A.tracks[0].cover; const coverReady = Promise.resolve(); // 표지는 곡마다 자기 음반 것 (형 2026-11-29: 하나씩 자기 순서 오면)
   const TOUCH = Q.get('phone') === '1' || matchMedia('(pointer: coarse)').matches;
   const au = new Audio(); au.preload = 'auto'; window.__demoAu = au; if (!TOUCH) import('./eqviz.js?v=eq4').catch(() => {}); /* 형 12/22 포커스 왼쪽 아래 이퀄라이저 */
-  let idx = 0, stopped = true, want = false, vol = (() => { try { const v = localStorage.getItem('apVol'); return v != null && +v >= 0 && +v <= 100 ? +v : 60; } catch (e) { return 60; } })();   /* 형 2026-12-10 볼륨 기억 */ /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = vol / 100;
+  let idx = 0, stopped = true, want = false, vol = (() => { try { const v = localStorage.getItem('apVol'); return v != null && +v >= 0 && +v <= 100 ? +v : 60; } catch (e) { return 60; } })();   /* 형 2026-12-10 볼륨 기억 */ /* want: 형이 틀어 달라고 한 상태 — 이게 아니면 저절로 소리 내지 않음 (형 2026-11-30: 아무것도 안 했는데 2번 곡이 나옴) */ au.volume = apTap(vol / 100);
   /* 아이폰 관 음색 (형 12/22 '아이폰에서는 이퀄라이저 버튼으로 lp는 진공관 선택음향'): 소리 요소는 하나 그대로, 고른 관을 입힌 곡을 폰 안에서 만들어 같은 자리에서 바꿔 끼움. 만드는 1~3초 동안은 원음이 이어짐, 다음 곡도 미리 만들어 둠 (잠겨 있어도 이어지게) */
   const TB = {}, tKey = () => (TOUCH && window.__toneKey && window.__toneKey()) || ''; let tOn = '', tHold = null, tBusy = '', tBad = {};
   const toneSrc = (u) => { const k = tKey(), x = k && TB[u + '|' + k]; tHold = null; tOn = x ? k : ''; setTimeout(toneGo, 0); return x || u; };
@@ -163,7 +164,7 @@ const Q = new URLSearchParams(location.search);
       return J({ ok: true });
     }
     if (p === '/rl/seek') { const f = b.fraction || 0; if (f < 0.004) load(idx); else atFrac(f); /* 처음부터 = 곡을 새로 걸기: 위치 이동에 기대면 듣던 자리에서 나올 수 있음 (형 2026-12-04: LP 재생은 무조건 처음부터) */ return J({ ok: true }); }
-    if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); try { localStorage.setItem('apVol', String(Math.round(vol))); } catch (e) {} au.volume = vol / 100; if (window.__apNPon && window.__apNPon() && !ext) window.apSysVolSet(vol / 100); /* 앱: 손잡이 = 폰 소리 크기 (형 12/23) */ return J({ ok: true }); }
+    if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); try { localStorage.setItem('apVol', String(Math.round(vol))); } catch (e) {} au.volume = apTap(vol / 100); if (window.__apNPon && window.__apNPon() && !ext) window.apSysVolSet(vol / 100); /* 앱: 손잡이 = 폰 소리 크기 (형 12/23) */ return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 공개 주소: Analog Play Connect로 (형 2026-12-05) */
       const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind({ ask: 1 }); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }   /* 앨범 판의 Roon 칸 (형 2026-12-04): 진짜 Roon으로 — 집 연결이 없으면 실패해서 안내만 나옴 */

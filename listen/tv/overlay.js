@@ -64,11 +64,11 @@ export class TvOverlay {
   _fstop() { const v = this.v; try { v.pause(); } catch (e) {} if (v.getAttribute('src')) { v.removeAttribute('src'); v.load(); } if (this._url) { URL.revokeObjectURL(this._url); this._url = null; } }
   _fplay(k) { const n = this.files.length; this.wrap.classList.add('file'); if (!n) { this.pb.textContent = 'Choose videos'; this._fstop(); this.title = ''; this.playing = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); this.wrap.classList.add('pick'); return; }
     this.pb.textContent = 'Choose videos'; this.idx = ((k % n) + n) % n; const f = this.files[this.idx]; this._fstop(); this._url = URL.createObjectURL(f); this.title = f.name.replace(/\.[^.]+$/, ''); this.playing = false; this.paused = false; this.loadAt = Date.now(); this.wrap.classList.remove('play', 'pick', 'tap');
-    const v = this.v; v.src = this._url; v.volume = this.vol / 100; const pr = v.play(); if (pr && pr.catch) pr.catch((e) => { if (e && e.name === 'NotAllowedError') { this.needTap = true; this.pb.textContent = 'Play'; this.wrap.classList.add('pick'); } }); }
+    const v = this.v; v.src = this._url; v.volume = tap(this.vol / 100); const pr = v.play(); if (pr && pr.catch) pr.catch((e) => { if (e && e.name === 'NotAllowedError') { this.needTap = true; this.pb.textContent = 'Play'; this.wrap.classList.add('pick'); } }); }
   async _player() {
     if (this.p) return this.p; const YT = await loadApi();
     return (this.p = new Promise((res) => { const pl = new YT.Player('tvyt', { width: 928, height: 522, playerVars: { controls: 0, rel: 0, modestbranding: 1, iv_load_policy: 3, playsinline: 1, disablekb: 1, fs: 0, autoplay: 1, cc_load_policy: 0 },
-      events: { onReady: () => { this.ready = true; this._pl = pl; pl.setVolume(this.vol); res(pl); }, onStateChange: (e) => this._state(e), onError: () => this._skip() } }); }));
+      events: { onReady: () => { this.ready = true; this._pl = pl; pl.setVolume(Math.round(tap(this.vol / 100) * 100)); res(pl); }, onStateChange: (e) => this._state(e), onError: () => this._skip() } }); }));
   }
   // 영상은 하나씩 직접 불러 틂 (형 2026-11-30: 재생목록은 막힌 영상에서 조용히 멈추고 이전 채널 영상이 남아 나옴)
   _state(e) { const YT = window.YT; if (!YT) return; const pl = e.target; let vd = null; try { vd = pl.getVideoData(); } catch (x) {}
@@ -84,7 +84,7 @@ export class TvOverlay {
     if (c.file) { clearInterval(this._wt); try { if (this._pl) this._pl.stopVideo(); } catch (e) {} this._fplay(0); return; } /* 내 영상 칸: 유튜브는 멈추고 파일 재생 */
     this._fstop(); this.wrap.classList.remove('file', 'pick'); const r0 = Math.floor(Math.random() * (c.videos.length || 1)); /* 형 12/16 '매번 같은 영상 말고 랜덤으로': 채널마다 시작 영상 무작위 */ if (this._pl) { this._play(r0); return; } /* 준비돼 있으면 누른 그 순간에 바로 */ const pl = await this._player(); if (this.cur !== i) return; this._play(r0); }
   _play(k) { if (this._file()) { this._fplay(k); return; } const pl = this._pl, c = this.ch[this.cur]; if (!pl || !c) return; this.idx = ((k % c.videos.length) + c.videos.length) % c.videos.length; this.want = c.videos[this.idx].id; this.loadAt = Date.now();
-    this.title = ''; this.playing = false; this.paused = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(this.vol); this._watch(); }
+    this.title = ''; this.playing = false; this.paused = false; this.needTap = false; this.wrap.classList.remove('play', 'tap'); try { pl.stopVideo(); } catch (e) {} pl.loadVideoById(this.want); pl.setVolume(Math.round(tap(this.vol / 100) * 100)); this._watch(); }
   _skip() { const c = this.ch[this.cur]; this.errs = (this.errs || 0) + 1; if (!c || this.errs >= c.videos.length) { this.dead = true; clearInterval(this._wt); try { this._pl.stopVideo(); } catch (e) {} return; } this._play(this.idx + 1); }
   // 매초 확인: 막힌 영상(오류 코드·다른 영상이 남음)은 다음으로, 오류 없이 멈춰 있으면 자동 재생이 막힌 것 → 화면을 한 번 누르게
   _watch() { clearInterval(this._wt); this._wt = setInterval(() => { const pl = this._pl; if (!pl || !this.on || this.dead) { clearInterval(this._wt); return; } if (this.playing) return;
@@ -99,7 +99,7 @@ export class TvOverlay {
   async prev() { if (this._am()) { this._amGo(this.idx - 1); return; } if (this._file()) { this._fplay(this.idx - 1); return; } await this._player(); this._play(this.idx - 1); }
   async next() { if (this._am()) { this._amGo(this.idx + 1); return; } if (this._file()) { this._fplay(this.idx + 1); return; } await this._player(); this._play(this.idx + 1); }
   async power(on) { this.on = on; this.paused = false; if (!on) { this.needTap = false; clearTimeout(this._tt); clearInterval(this._wt); this.wrap.classList.remove('play', 'tap'); this.playing = false; this._fstop(); this.wrap.classList.remove('pick'); if (this._am()) this._amstop(); const pl = this.p && await this.p; if (pl) pl.stopVideo(); } }
-  async setVol(v) { this.vol = Math.round(Math.max(0, Math.min(1, v)) * 100); this.v.volume = this.vol / 100; if (this._am() && this._m && this.playing) this._m.volume = this.vol / 100; const pl = this.p && await this.p; if (pl) pl.setVolume(this.vol); }
+  async setVol(v) { this.vol = Math.round(Math.max(0, Math.min(1, v)) * 100); this.v.volume = tap(this.vol / 100); if (this._am() && this._m && this.playing) this._m.volume = window.__apNPon && window.__apNPon() ? this.vol / 100 : tap(this.vol / 100); const pl = this.p && await this.p; if (pl) pl.setVolume(Math.round(tap(this.vol / 100) * 100)); }
   // 매 장면: 화면 네 모서리(px)에 맞춰 붙이기, 뒤에서 보면 숨김
   place(q, show) {
     const s = this.wrap.style; if (!q || !show) { s.visibility = 'hidden'; return; }
@@ -109,3 +109,5 @@ export class TvOverlay {
   hide() { this.wrap.style.visibility = 'hidden'; }
   clip(c) { if (this._clip === c) return; this._clip = c; this.wrap.style.clipPath = c; this.wrap.style.borderRadius = '0'; } /* 유리와 같은 모양으로 오려냄 */
 }
+
+/* 볼륨 커짐새: 손잡이 자리 → 소리 크기 (형 12/23, am-shim.js apTap 과 같음) */ function tap(p) { return window.apTap ? window.apTap(p) : p * p; }
