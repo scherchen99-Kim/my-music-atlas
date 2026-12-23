@@ -1031,7 +1031,7 @@ const abU = (u) => (u && u.startsWith('/api/') ? AB() + u : u); /* Connect가 �
 /* 시험용 시간 기록 (형 2026-12-09 'Roon 3~4초 늦음'): 시험 앱(apLog 있을 때)에서만 기록, 웹·출시 앱에선 아무것도 안 함 */
 const apT = (m) => { try { const h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.apLog; if (h) h.postMessage('T ' + (Date.now() % 100000) + ' ' + m); } catch (e) {} };
 const getT = (u, ms = 8000) => { const c = new AbortController(), k = setTimeout(() => c.abort(), ms); return fetch(u, { cache: 'no-store', signal: c.signal }).then((r) => r.json()).finally(() => clearTimeout(k)); };   /* 답이 끝내 안 오면 끊음 — 버리기만 하면 쌓여서(한 곳에 6개까지) 다른 요청까지 막힘 (형 12/12 '범용적으로 해결책 강구') */
-const post = (u, b) => (apT('post> ' + u), fetch((u.startsWith('/rl/') ? RL + u.slice(3) : (u.startsWith('/api/') && !DEMO ? AB() : O) + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).then((j) => (apT('post< ' + u + ' ' + JSON.stringify(j).slice(0, 80)), j)).catch(() => ({})));
+let lastPz = 0; /* 마지막으로 멈춤을 보낸 때 (손님·화면 모두) */ const post = (u, b) => ((/control$/.test(u) && b && b.action !== 'play' ? lastPz = Date.now() : 0), apT('post> ' + u), fetch((u.startsWith('/rl/') ? RL + u.slice(3) : (u.startsWith('/api/') && !DEMO ? AB() : O) + u), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(b) }).then((r) => r.json()).then((j) => (apT('post< ' + u + ' ' + JSON.stringify(j).slice(0, 80)), j)).catch(() => ({})));
 
 const canvas = $('c');
 let renderer, warmBox = null, deckPg = null;
@@ -1402,10 +1402,13 @@ function devNote() { return; /* '이 기기/DAC' 단추를 없애서 안 씀 (�
   d.innerHTML = '<div>' + 'Streaming albums play only through Roon.' + '</div><div>' + (k.zone ? '<span>Plays on</span> <b></b>' : 'Choose where to play under DAC output.') + '</div>'; if (k.zone) d.querySelector('b').textContent = k.zone;
   d.classList.add('on'); clearTimeout(d.__t); d.__t = setTimeout(() => d.classList.remove('on'), 4500); }
 /* 고른 길로 연 새 앨범: 연결 프로그램의 '곡 번호로 틀기'는 이름으로 음반을 다시 찾아 남의 음반을 집을 수 있음 → 지금 나오는 대기열에서 앞뒤로 옮김 (멈추고 → 옮기고 → 그 곡이 됐는지 보고 → 위치 → 재생, 그 사이 소리 안 남) */
-let xjN = 0; async function xJump(from, to, frac, zone) { const me = ++xjN, a = album, act = (action) => post('/rl/control', { action, zone }); await act('pause'); if (to < from) await post('/rl/seek', { fraction: 0, zone });
-  for (let i = 0; i < Math.abs(to - from); i++) { await act(to > from ? 'next' : 'previous'); await new Promise((q) => setTimeout(q, 120)); if (me !== xjN) return; }
-  for (let i = 0; i < 16; i++) { let n = null; try { n = await getT(RL + '/now'); } catch (e) {} if (me !== xjN || album !== a) return; if (n && norm(n.line1) === a.xt[to]) break; await new Promise((q) => setTimeout(q, 250)); }
-  await act('pause'); if (frac > 0.01) await post('/rl/seek', { fraction: frac, zone }); if (me === xjN && album === a) await act('play'); }
+let xjN = 0; async function xJump(from, to, frac, zone) { const me = ++xjN, a = album, act = (action) => post('/rl/control', { action, zone }), up = () => me === xjN && album === a; if (now && now.state === 'playing') { await act('pause'); now.state = 'paused'; } if (to < from) await post('/rl/seek', { fraction: 0, zone });
+  for (let i = 0; i < Math.abs(to - from); i++) { await act(to > from ? 'next' : 'previous'); await new Promise((q) => setTimeout(q, 120)); if (!up()) return; }
+  /* 형 12/23 '뒤쪽으로 옮기니 0:04에서 소리가 안 남': 여기서 멈춤을 한 번 더 보냈는데, 불러오는 중인 Roon은 멈춤을 늦게 실행해 뒤에 보낸 재생을 덮음 → 멈춤은 처음 한 번만, 대신 재생 뒤에 정말 나오는지 지켜봄(keepPlay) */
+  for (let i = 0; i < 16; i++) { let n = null; try { n = await getT(RL + '/now'); } catch (e) {} if (!up()) return; if (n && norm(n.line1) === a.xt[to]) break; await new Promise((q) => setTimeout(q, 250)); }
+  if (frac > 0.01) await post('/rl/seek', { fraction: frac, zone }); if (!up()) return; await act('play'); keepPlay(zone); }
+/* 재생을 보낸 뒤 12초 동안: 손님이 멈추지 않았는데 Roon이 멈춰 있으면(늦게 먹힌 멈춤) 다시 재생, 최대 3번 */
+let kpN = 0; async function keepPlay(zone) { const me = ++kpN, a = album, t0 = Date.now(), p0 = lastPz; let k = 0, bad = 0; while (Date.now() - t0 < 12000 && k < 3) { await new Promise((q) => setTimeout(q, 700)); if (me !== kpN || album !== a || lastPz !== p0 || parked || !power) return; let n = null; try { n = await getT(RL + '/now'); } catch (e) {} if (me !== kpN || album !== a || lastPz !== p0 || parked || !power) return; if (n && n.ok && n.state === 'paused' && norm(n.line3) === norm(a.title)) { if (++bad >= 2) { bad = 0; k++; apT('keepPlay ' + k); await post('/rl/control', { action: 'play', zone }); } } else bad = 0; } }
 async function playIdx(idx, frac) { endSeen = 0; lastTry = () => playIdx(idx, frac); if (!rec || !album) return;
   const zone = (now && (now.selected || now.zone)) || '';
   if (!(now && now.ok && now.state === 'playing' && mine()) && Date.now() - checked > 3000) { const y = await whyNot(); if (y) { noPlay(y); return; } }   /* 형 12/12 'D10 DAC 추가했더니 앨범을 찾지 못했다고': 15초 기다려 엉뚱한 말 하지 말고 바로 진짜 이유 */
@@ -1417,7 +1420,7 @@ async function playIdx(idx, frac) { endSeen = 0; lastTry = () => playIdx(idx, fr
   if (!DEMO && !AM) { const k = idx + '|' + Math.round(frac * 20) + '|' + (album.title || ''); if (lastPI && lastPI.k === k && Date.now() - lastPI.t < 5000) return; lastPI = { k, t: Date.now() }; }   /* 형 2026-12-09 '돌다가 제자리 소리 안 남': Roon이 늦어 같은 자리를 또 누르면 명령이 두 번 겹쳐 꼬였음 → 5초 안 같은 자리는 한 번만 */
   const fn = flipNext; flipNext = false;
   if (fn && w && !now.local && w.idx === idx - 1 && !(frac > 0.01)) { if (DEMO || AM) { await post('/rl/control', { action: 'next', zone }); post('/rl/control', { action: 'play', zone }); } else post('/rl/control', { action: 'next', zone }); }   /* Apple Music·데모는 멈춘 채로 다음 곡에 가면 안 틀 수 있어 play도 */ /* 뒤집은 뒤: 멈춰 둔 A면 마지막 곡 → 다음 곡(B면 첫 곡) 바로 */
-  else if (w && w.idx === idx) { await post('/rl/seek', { fraction: frac, zone }); post('/rl/control', { action: 'play', zone }); }
+  else if (w && w.idx === idx) { await post('/rl/seek', { fraction: frac, zone }); post('/rl/control', { action: 'play', zone }); if (!DEMO && !AM && !PUB && !now.local && !now.dac) keepPlay(zone); }
   else if (PUB && w) { if (!(await pubJump(idx, frac))) { aliasWait = null; atlasStart(idx, frac); } }
   else if (RPEND && !w && album.pend) { aliasWait = { from: norm(now && now.line3), until: Date.now() + 20000 }; playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; pend = { idx, frac, until: Date.now() + 25000, nas: false }; post(album.pend.u, album.pend.b); } /* 올려 둔 Roon 앨범: 이제 Roon에서 틀고, 고른 곡·자리로 이어서 */
   else if (ATLAS && (!w || now.dac)) { aliasWait = w ? null : { from: norm(now && now.line3), until: Date.now() + 20000 }; if (!w) playWait = { from: norm(now && now.line3), until: Date.now() + 15000 }; atlasStart(idx, frac); } // Atlas: 부모 창의 재생(코부즈=Roon, NAS=파일 재생기) // 늘 재생 (바늘 들 때 멈췄을 수 있음)
