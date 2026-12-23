@@ -3886,7 +3886,7 @@ if (PHONE) { const st = document.createElement('style'); st.textContent = '#winb
   const rowOpen = () => { try { window.__ppClose && window.__ppClose(); } catch (x) {} document.querySelectorAll('.lbpop').forEach((x) => x.remove()); if (VBG.test(motK || '')) wG = inG(motK); row.hidden = false; rowDraw(true); };
   window.__winRow = rowOpen;
   b.addEventListener('click', (e) => { e.stopPropagation(); if (!row.hidden) { row.hidden = true; if (VBG.test(motK || '')) winSet(''); return; } rowOpen(); });   /* 형 12/23 '요 두 개만 왔다갔다 반복, 못 빠져나간다': 창이 열린 채 아이콘을 다시 누르면 원래 화면으로 (장면 그대로 두고 창만 닫기 = 바깥 누르기) */
-  row.addEventListener('click', (e) => { e.stopPropagation(); const g = e.target.closest('button[data-wg]'); if (g) { wG = +g.dataset.wg; rowDraw(true); return; } const x = e.target.closest('button[data-win]'); if (!x) return; winSet(x.dataset.win); rowDraw(); });
+  row.addEventListener('click', (e) => { e.stopPropagation(); const g = e.target.closest('button[data-wg]'); if (g) { wG = +g.dataset.wg; rowDraw(true); return; } const x = e.target.closest('button[data-win]'); if (!x) return; winSet(x.dataset.win); rowDraw(); if (!x.dataset.win) row.hidden = true; /* 형 12/23 '일반 모드로 왔는데 창문을 계속 누르게 될 소지': 원래 화면을 누르면 목록도 같이 닫힘 (장면은 여러 개 넘겨 보게 열어 둠) */ });
   addEventListener('pointerdown', (e) => { if (!row.hidden && !row.contains(e.target) && e.target !== b && !b.contains(e.target)) row.hidden = true; }, true);
   setInterval(() => { const H = document.documentElement, ok = innerHeight > innerWidth && deck !== 'tv' && !toon && !window.__apDay; H.classList.toggle('winok', ok); H.classList.toggle('winon', ok && VBG.test(motK || '')); if (!ok && !row.hidden) row.hidden = true; }, 300); }
 
