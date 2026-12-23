@@ -208,7 +208,7 @@ try { if ((localStorage.getItem(K) || '').includes('"apfile:')) import('./myfile
 
 /* ── 레코드 상자 (형 12/17 'A안': 한 줄 상자 넘기기, 장르는 상자 라벨 팝업, 누르면 꺼내 보고 한 번 더 누르면 뒷면 메모, 바탕은 우리 색, CD 모양 선택 없앰)
    아이폰 기본. 옛 선반으로 돌아가려면 localStorage apMyView = 'shelf' */
-const crOn = () => { try { return document.documentElement.classList.contains('phone') && localStorage.getItem('apMyView') !== 'shelf' && !['grid', 'list'].includes(localStorage.getItem('apPhView')) /* 아이폰 보기 고르기 (형 12/19) */; } catch (e) { return false; } };
+const crOn = () => { try { return document.documentElement.classList.contains('phone') && localStorage.getItem('apMyView') !== 'shelf' && !['grid', 'list', 'stack'].includes(localStorage.getItem('apPhView')) /* 아이폰 보기 고르기 (형 12/19) */; } catch (e) { return false; } };
 const crDk = () => !document.documentElement.classList.contains('phone'), crMyOn = () => crOn() || (crDk() && (() => { try { return localStorage.getItem('apMyViewPc') !== 'shelf'; } catch (e) { return true; } })()); /* 형 12/19 '여기 디자인 바꿔야 하지 않을까? 아이폰에서 했던 개념으로': 데스크탑 내 앨범도 선반 대신 레코드 상자. 되돌리려면 localStorage apMyViewPc = 'shelf' */ const crImg = (x) => (crDk() ? String(x.img || '').replace(/\/\d+x\d+bb\./, '/600x600bb.').replace(/([?&]s=)\d+/, '$1600') : x.img);
 const ALLG = 'All';
 let crMode = '', crBack = '';
