@@ -1,7 +1,7 @@
 // WebGL2 scene: a dark direct-drive style deck, the disc (drawn from the cut geometry) and the tonearm.
 // World = physics world: origin at the spindle, +x right, +y away from the viewer, +z up, metres.
 import { softSlot } from '../cd/mono.js?v=6'; import { drawLed, touchIcons } from '../cd/dots.js?v=2';
-import * as G from './gl-util.js?v=wn7'; import { armKit } from '../armkit.js?v=ak9'; /* LP 3 옛 톤암 (형 12/23) */
+import * as G from './gl-util.js?v=wn7'; import { armKit } from '../armkit.js?v=ak10'; /* LP 3 옛 톤암 (형 12/23) */ import { djKit } from '../djkit.js?v=dj3'; /* LP 2 톤암 (형 12/23) */
 const LUX = new URLSearchParams(location.search).get('lux') !== '0';   /* 형 12/19 새 낮 방: 몬스테라 그림자 + 호두나무 책상 ('LP 낮방에서 돌은 없애고, 돌은 테이프 책상 전체로'). 옛 낮 방은 ?lux=0 */
 import { STD_VS, STD_FS, REC_VS, REC_FS, DEPTH_FS, KEY } from './shaders.js?v=tb1';
 import { SolidAmp } from './amp-solid.js?v=7k'; import { ModernAmp } from './amp-modern.js?v=6';
@@ -210,7 +210,7 @@ export class Renderer {
     const [rxm, rym] = [PIVOT_X + REST_PT[0] * Math.cos(ALPHA_REST_M) - REST_PT[1] * Math.sin(ALPHA_REST_M), PIVOT_Y + REST_PT[0] * Math.sin(ALPHA_REST_M) + REST_PT[1] * Math.cos(ALPHA_REST_M)];
     const restZ = PIVOT_H + REST_PT[2] + 0.005 * REST_PT[0] / ARM_LE - 0.0042;
     const VR = VTUBE[20], [rxv, ryv] = [PIVOT_X + VR[0] * Math.cos(ALPHA_REST) - VR[1] * Math.sin(ALPHA_REST), PIVOT_Y + VR[0] * Math.sin(ALPHA_REST) + VR[1] * Math.cos(ALPHA_REST)], restZv = PIVOT_H + VR[2] + 0.005 * VR[0] / ARM_LE - 0.0040; /* 빈티지 거치대는 빈티지 관 아래 (형 2026-11-29: 판 위에 있던 것) */
-    this._vRest = [rxv, ryv, PIVOT_H + VR[2] + 0.005 * VR[0] / ARM_LE]; this._vPiv = [PIVOT_X, PIVOT_Y];
+    this._vRest = [rxv, ryv, PIVOT_H + VR[2] + 0.005 * VR[0] / ARM_LE]; this._vPiv = [PIVOT_X, PIVOT_Y]; { const k = 9, D9 = DJTUBE[k], a = ALPHA_REST_M; this._djRest = [PIVOT_X + D9[0] * Math.cos(a) - D9[1] * Math.sin(a), PIVOT_Y + D9[0] * Math.sin(a) + D9[1] * Math.cos(a), PIVOT_H + D9[2] + 0.005 * D9[0] / ARM_LE]; }
     this.m = {
       floor: m(G.box(-60, -60, FLOOR_Z - 0.02, 60, 60, FLOOR_Z)),
       feet: m(G.merge(at(foot, -0.150, -0.163), at(foot, 0.235, -0.163), at(foot, -0.150, 0.155), at(foot, 0.235, 0.155))),
@@ -1410,10 +1410,14 @@ void main() { ivec2 p = ivec2(gl_FragCoord.xy), sz = textureSize(uE, 0); if (tex
                 ...m.btnL.map((mb, k) => [mb, pr(k), BTN, 0.42, 0.3, 0, off]),
         ...m.bLed.map((mb, k) => [mb, pr(k), ICB, 0.3, 0, 0, glow(bOn[k] ? 1 : 0.25, BLU)]),   /* 꺼져 있어도 파란 아이콘, 켜지면 밝게 (형 2026-12-07) */   /* 버튼 아이콘 불도 파랑 (형 2026-12-07) */
         [m.strobe, D, [0.02, 0.02, 0.022], 0.4, 0.5, 0, off], [m.lens, G.chain(D, lensM), [0.01, 0.04, 0.15], 0.3, 0, 0, glow(2.4 * on, BLU)],   /* 형 12/20: 왼쪽 앞 파란 조명 */
-        [m.djKnob, KN, DK, 0.42, 0.3, 0, off], [m.djKnobCap, KN, [0.045, 0.045, 0.048], 0.30, 0.6, 0, off], [m.djFadLine, KN, [0.95, 0.95, 0.95], 0.4, 0, 0, off],   /* 볼륨 다이얼: st.dialV 0~1 → 왼쪽 아래(−135°)에서 시계 방향 270° */
+        [m.djKnob, KN, DK, 0.42, 0.3, 0, off], [m.djKnobCap, KN, [0.045, 0.045, 0.048], 0.30, 0.6, 0, off], [m.djFadLine, KN, [0.95, 0.95, 0.95], 0.4, 0, 0, off],   /* 볼륨 다이얼: st.dialV 0~1 → 왼쪽 아래(−135°)에서 시계 방향 270° */);
+      if (st.toon || window.__djArmOld) items.push(
         [m.djPost, I, DK, 0.38, 0.6, 0, off], [m.tower, I, DK, 0.38, 0.6, 0, off], [m.towerCap, I, CHROME, 0.16, 1, 0, off], [m.cueLever, cueM, CHROME, 0.16, 1, 0, off],
         [m.djTube, arm, ALU, 0.14, 1, 1, off], [m.rear, arm, ALU, 0.14, 1, 1, off], [m.weight, arm, DK, 0.42, 0.7, 0, off], [m.dial, arm, CHROME, 0.28, 1, 0, off],
-        [m.vCollar, head, CHROME, 0.18, 1, 1, off], [this.vPlate, head, DK, 0.30, 0.3, 0, off], [this.cant, head, CHROME, 0.2, 1, 0, off], ...cartItems(head), [m.vLift, head, CHROME, 0.2, 1, 0, off]);   /* 형 12/13 '주황색 팁인데 왜 파란색': 고른 카트리지 색 그대로 (전: 12/07 '팁도 블루'로 늘 파랑 덮어씀 — 파랑은 카트리지 목록의 Blue로) */
+        [m.vCollar, head, CHROME, 0.18, 1, 1, off], [this.vPlate, head, DK, 0.30, 0.3, 0, off], [this.cant, head, CHROME, 0.2, 1, 0, off], ...cartItems(head), [m.vLift, head, CHROME, 0.2, 1, 0, off]);
+      else { /* 형 12/23 'LP 1·2 암이랑 헤드셸이 거의 유사, LP 2를 테크닉스 모델과 비슷하게' (djkit.js). 옛 모양은 window.__djArmOld */
+        const K = this._djK = this._djK || djKit(gl, { px: this._vPiv[0], py: this._vPiv[1], H: PIVOT_H, deck: DECK_Z, path: DJTUBE, restPt: this._djRest }), P = (A, M) => { for (const [mm, c, ro, me] of A) items.push([mm, M, c, ro, me, 0, off]); };
+        P(K.W, I); P(K.L, G.chain(G.T(this._vPiv[0] + 0.0235, this._vPiv[1] - 0.0215, DECK_Z + 0.0168), G.Rz(-1.18), G.Ry(-0.38 * Math.max(0, Math.min(1, (st.zt || 0) / 5e-3))))); items.push([K.tube, arm, [0.60, 0.605, 0.62], 0.15, 1, 0, off]); P(K.A, arm); P(K.H, head); items.push([this.cant, head, CHROME, 0.2, 1, 0, off], ...cartItems(head)); }   /* 형 12/13 '주황색 팁인데 왜 파란색': 고른 카트리지 색 그대로 (전: 12/07 '팁도 블루'로 늘 파랑 덮어씀 — 파랑은 카트리지 목록의 Blue로) */
     }
     if (st.model === 'vintage') { // 빈티지 아이들러: 나무 받침대 · 크림(또는 고른 색) 상판 · 은색 플래터와 톤암 (형 2026-11-29)
       const WOODS = { oak: [0.22, 0.135, 0.065], honey: [0.27, 0.080, 0.010], walnut: [0.075, 0.034, 0.014], cherry: [0.17, 0.035, 0.020], black: [0.008, 0.0075, 0.0075], bubinga: [0.20, 0.06, 0.035] }, PLATES = { cream: [0.42, 0.39, 0.31], grey: [0.26, 0.27, 0.28] }; // 나무 3 · 상판 2 (형 2026-11-29)
