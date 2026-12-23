@@ -348,6 +348,8 @@ const D = {
   'All genres': ['모든 장르', 'すべてのジャンル', '全部流派', 'Todos los géneros', "كل الأنواع"],
   'Recently added': ["최근 추가", "最近追加した項目", "最近添加", "Añadidos recientemente", "أُضيف مؤخرًا"],
   'Recent searches': ['최근 검색', '最近の検索', '最近搜索', 'Búsquedas recientes', "عمليات بحث حديثة"],   /* 형 2026-12-10 */
+  'Award winners': ['수상 음반', '受賞作', '获奖专辑', 'Premiados', "حائزة على جوائز"], 'Essential albums': ['명반', '名盤', '经典专辑', 'Imprescindibles', "ألبومات أساسية"], 'Rising artists': ['신인', '新人', '新锐', 'Emergentes', "مواهب صاعدة"],
+  'Charts': ['차트', 'チャート', '排行榜', 'Listas', "القوائم"], 'Daily Top 20': ['오늘의 TOP 20', '今日のTOP 20', '今日 TOP 20', 'Top 20 de hoy', "أفضل 20 اليوم"],
   'New albums': ['새 앨범', '新作', '新专辑', 'Novedades', "ألبومات جديدة"], 'For you': ['추천', 'おすすめ', '为你推荐', 'Para ti', "لك"], 'Popular now': ['인기', '人気', '热门', 'Popular ahora', "الأكثر رواجًا"], 'My library': ['내 보관함', 'マイライブラリ', '我的资料库', 'Mi biblioteca', "مكتبتي"],
   'Recently played': ["최근 재생", "最近再生した項目", "最近播放", "Reproducidos recientemente", "شُغّل مؤخرًا"],
   'Recently Added': ["최근 추가", "最近追加した項目", "最近添加", "Añadidos recientemente", "أُضيف مؤخرًا"],
