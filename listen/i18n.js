@@ -254,6 +254,7 @@ const D = {
   'Snow over Seoul': ['눈 내리는 북촌', '雪のソウル', '首尔飘雪', 'Nieve sobre Seúl', "ثلوج على سيول"],
   'Snow over Prague': ['눈 내리는 프라하', '雪のプラハ', '布拉格飘雪', 'Nieve sobre Praga', "ثلوج على براغ"],
   'Moonlit garden': ['달밤의 정원', '月夜の庭園', '月夜园林', 'Jardín a la luz de la luna', "حديقة في ضوء القمر"],
+  'Amsterdam': ['암스테르담', 'アムステルダム', '阿姆斯特丹', 'Ámsterdam', "أمستردام"],
   'Venice at dusk': ['베네치아 저녁', 'ヴェネツィアの夕暮れ', '威尼斯黄昏', 'Venecia al anochecer', "البندقية عند الغسق"],
   'Santorini': ['산토리니', 'サントリーニ', '圣托里尼', 'Santorini', "سانتوريني"],
   'World patterns': ['나라별 패턴', '世界の文様', '各国图案', 'Motivos del mundo', "نقوش العالم"],
