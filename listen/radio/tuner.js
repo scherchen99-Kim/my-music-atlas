@@ -19,7 +19,7 @@ const SAFARI = /^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userA
 
 export class Tuner {
   constructor() {
-    this.f = 87.5; this.on = false; this.vol = 0.5; /* 형 12/11: 처음엔 바늘 맨 앞·볼륨 중간 */ this.cur = -1; this.ready = false; this.sig = 0;
+    this.f = 87.5; this.on = false; this.fade = /[?&]mut=1/.test(location.search) ? 0 : null; /* mut=1: 소리 없이 점검 */ this.vol = 0.5; /* 형 12/11: 처음엔 바늘 맨 앞·볼륨 중간 */ this.cur = -1; this.ready = false; this.sig = 0;
     this.list = STATIONS.filter((s) => !s.hls || canHls());                     // HLS를 못 트는 브라우저(파이어폭스)에선 그 방송 자리는 잡음만
   }
   // 소리 장치는 사용자가 누른 순간에 만듦 (브라우저 규칙)
@@ -61,7 +61,7 @@ export class Tuner {
       else { this.au.pause(); if (!this.on) { this.au.removeAttribute('src'); this.au.dataset.u = ''; this.au.load(); this.ready = false; } }
     }
     const sharp = d < 0.15 ? 1 : Math.max(0, 1 - ((d - 0.15) / 0.30) ** 1.5), /* 형 2026-11-30: 찾기 어려움 → ±0.15MHz는 깨끗, 0.45까지 서서히 잡음 */ sig = want >= 0 && this.ready ? sharp : 0; this.sig = sig;
-    const v = this.on && !this.hold ? this.vol * this.vol : 0;
+    const sys = !!(window.__apNPon && window.__apNPon()), v = this.on && !this.hold ? (sys ? 0.64 * (this.fade == null ? 1 : this.fade * this.fade) : this.vol * this.vol) : 0; /* 앱: 밀대 = 폰 소리 크기라 여기선 늘 같은 크기 (형 12/23 '아이폰 볼륨 조절하면 우리 볼륨도 자동으로'), fade = 기상 라디오가 서서히 커지는 것 */
     this.master.gain.setTargetAtTime(v, t, 0.03);
     this.sg.gain.setTargetAtTime(sig, t, 0.04);
     this.ng.gain.setTargetAtTime(this.on && !this.hold ? 0.012 * (1 - sig) : 0, t, 0.04); /* 형 2026-12-01: 귀에 거슬림 → 0.05에서 아주 작게 (방송 잡히기 전 기다리는 동안에도 나는 소리) */ /* 휠로 돌릴 땐 방송 사이 작은 잡음 (형 2026-11-30) */
