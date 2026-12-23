@@ -81,7 +81,7 @@ export const sfxLevel = () => { const v = +localStorage.getItem('apSfx'); return
 function phoneSfx() {
   const els = {}; let wait = null, ok = false; /* ok: 손짓 한 번으로 소리 허락을 받음 */
   const el = (k) => { const id = k + sfxLevel(); return els[id] || (els[id] = (() => { const a = new Audio(); a.preload = 'auto'; a.src = wavUrl(renderPiece(k), SR, Math.min(0.9, 0.26 * LV[sfxLevel()])); return a; })()); }; /* 아이폰은 볼륨을 못 바꿔서 크기를 파일에 넣음 */
-  const fire = (k, auto) => { const a = el(k); try { if (a.currentTime > 0) a.currentTime = 0; } catch (e) {} const p = a.play(); if (p) p.then(() => { ok = true; api.n++; api.last = k; if (wait && wait.k === k) wait = null; }).catch(() => { if (!auto) wait = { k, t: Date.now() }; }); };
+  const fire = (k, auto) => { const a = el(k); try { if (a.currentTime > 0) a.currentTime = 0; } catch (e) {} window.__sfxAt = Date.now(); const p = a.play(); if (p) p.then(() => { ok = true; api.n++; api.last = k; if (wait && wait.k === k) wait = null; }).catch(() => { if (!auto) wait = { k, t: Date.now() }; }); };
   /* 손가락이 닿는 순간엔 허락이 안 날 수 있음 → 그때는 손을 뗄 때 냄 */
   const up = () => { const w = wait; if (!w) return; wait = null; if (Date.now() - w.t < 900) fire(w.k, true); };
   for (const t of ['touchend', 'click']) addEventListener(t, up, { capture: true, passive: true });

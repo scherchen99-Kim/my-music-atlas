@@ -2,7 +2,7 @@
 // The record's grooves are laid out from the album's track list (one band per track, a wider gap between),
 // the needle follows Roon's playback, and dropping the needle plays from that spot.
 import './conn.js?v=4'; /* Analog Play Connect 찾기 (형 2026-12-05) */
-import './am-shim.js?v=np2'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=mf16'; import './myalbums.js?v=114'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
+import './am-shim.js?v=np3'; /* Apple Music (형 2026-12-07): ?am=1 이면 MusicKit으로 재생 — 데모보다 먼저: 마지막이 Apple Music이면 주소를 그 앨범으로 바꿔 둠 */ import './demo-shim.js?v=mf16'; import './myalbums.js?v=114'; /* 내 앨범 (형 2026-12-11) */ /* ?demo=1: 서버 없이 무료 음원으로 재생 (형 2026-11-29) — 다른 import보다 먼저 */
 const LDG = '<span class="ldg" role="status"><i></i>Loading</span>';   /* 불러오는 중 = 도는 아이콘 + 작은 영어 글자 (형 12/13 '로딩 아이콘이랑 로딩중 글자 적게 영어로') */
 import { Renderer, glOf, shOf, DJF, CPF, SLIM } from './vinyl/render.js?v=rb18'; import { slowGL, warm, need } from './vinyl/gl-util.js?v=wn7'; import { dispText } from './cd/dots.js?v=2';
 import { setCover as setCover0, paperLP, paperKey, setVintage, setLabelInfo, setSide, setNoSide, shortWork } from './vinyl/label.js?v=vl36' /* render.js와 같은 v 필수: 다르면 모듈이 둘로 갈려 라벨이 빔 */;
@@ -20,7 +20,7 @@ import { DabRenderer, DAB, DAB_FS } from './cd/render-digital.js?v=wn2s2c21d';
 import { TvRenderer, TV, TV_FS } from './cd/render-tv.js?v=wn2s2c';
 import { Tv2Renderer, TV2 } from './cd/render-tv2.js?v=v99pcdefrwbLstuvwyap5s2';
 import { TvOverlay } from './tv/overlay.js?v=t22';
-import { createSfx, sfxLevel } from './sfx.js?v=11t';
+import { createSfx, sfxLevel } from './sfx.js?v=12';
 import { genCrackle, CRACKLE_SOFT, CRACKLE_CLASSIC } from './crackle.js?v=4';
 import './wake.js?v=1'; /* 라디오 자동 켜기 (형 2026-12-20) — settings보다 먼저 */ import './settings.js?v=105'; /* 설정 창 (형 2026-12-04) */
 import './i18n.js?v=zp7'; /* 화면 글자 번역 — 설정 창 Language를 따라감 (형 2026-12-04) */
@@ -836,7 +836,7 @@ const VBH = window.__vbh = { lpslim: [-0.0378 /* 형 12/23 '이 제품도 중앙
 const vbKey = () => deck + (deck === 'lp' ? model : deck === 'cd' ? cdModel : deck === 'tape' ? tapeModel : ''), vbHome = () => { if (!vbOn()) return null; const h = VBH[vbKey()] || VBH[deck]; return h ? [h[0], h[1], h[2] * (window.__vbk || 0.82), ...h.slice(3)] : null; };
 const VBB = window.__vbb = { lp: 0.2, cd1: 0.18, cd2: 0.15, cd3: 0.1, cd4: 0.18, tape1: 0.15, tape2: 0.18, tape3: 0.1, radio: 0.12, dab: 0.1 }; /* 형 12/21 '제품이랑 창 사이가 너무 멂, 절반 정도 당기기': 기기 뒤끝(VBB)과 창 사이 거리를 절반으로 */ const vbY = () => { const k = vbKey(), y = (VBH[k] || [])[6] || VBE.y, bk = VBB[k] != null ? VBB[k] : /^lp/.test(k) ? VBB.lp : 0.15; return bk + (y - bk) * (window.__vbgap != null ? window.__vbgap : 0.06 /* 형 12/23 '창가로 가까이 가도록 해서 이런 뷰가 안 나오게' (전 0.25) */ /* 형 12/21 '창과 기기 사이 더 가깝게' (전 0.5) */); }, vbZ = () => (deck === 'lp' && model === 'vintage' ? -0.1125 : deck === 'lp' && model === 'compact' ? -0.110 : window.__vbz != null ? window.__vbz : -0.08);
 /* 탁자 뒤 끝이 화면에서 어디쯤인지 (위에서부터 0~1) */
-function vbHor() { const R = renderer; if (!R || !R.cam || !R.cam.vp) return 0.55; const m = R.cam.vp, y = vbY(), z = vbZ(), w = m[7] * y + m[11] * z + m[15]; return w > 0.01 ? Math.max(0.2, Math.min(1, 0.5 - 0.5 * (m[5] * y + m[9] * z + m[13]) / w)) : 0.55; } window.__vbHor = vbHor; window.__cts = (p) => cdToScreen(p); window.__vbBody = () => { let [a, b] = [0, 0]; const m = VBS.m; VBS.m = 0; try { [a, b] = vbX(); } finally { VBS.m = m; } return [a, b]; }; /* 점검용: 3D 자리 → 화면 */ window.__vbSolve = (t) => { const m = renderer.cam.vp, z = vbZ(), q = 1 - 2 * t; return (q * (m[11] * z + m[15]) - m[9] * z - m[13]) / (m[5] - q * m[7]); };   /* 점검용: 창 아래 턱 화면 높이 */
+function vbHor() { const R = renderer; if (!R || !R.cam || !R.cam.vp) return 0.55; const m = R.cam.vp, y = vbY(), z = vbZ(), w = m[7] * y + m[11] * z + m[15]; return w > 0.01 ? Math.max(0.2, Math.min(1, 0.5 - 0.5 * (m[5] * y + m[9] * z + m[13]) / w)) : 0.55; } window.__vbHor = vbHor; window.__cts = (p) => cdToScreen(p); window.__cb = (x, y) => cdBtnAt(x, y); window.__vbBody = () => { let [a, b] = [0, 0]; const m = VBS.m; VBS.m = 0; try { [a, b] = vbX(); } finally { VBS.m = m; } return [a, b]; }; /* 점검용: 3D 자리 → 화면 */ window.__vbSolve = (t) => { const m = renderer.cam.vp, z = vbZ(), q = 1 - 2 * t; return (q * (m[11] * z + m[15]) - m[9] * z - m[13]) / (m[5] - q * m[7]); };   /* 점검용: 창 아래 턱 화면 높이 */
 /* 흰 커튼 (방 안쪽, 형 12/22 '이런 여름 영상에선 연한 흰 커튼이 살랑살랑' → '커튼은 창문에 달아, 앞쪽에 가니까 LP 위를 왔다갔다, 길이도 긴 건지 짧은 건지 어색'): 창문에 달린 얇은 천 한 폭. 기기보다 먼저 그려서 늘 뒤에 있고, 길이는 창턱까지 */
 const CUR = /^pt(sea|santo|alley)$/, IN_ROOM = /^pt(jazz|record|listen|music|piano|fire)$/;   /* 실내 장면(형 12/22 '오늘 배경은 실내'): 창틀·벽·스탠드 없이 그림이 곧 방 */ let curP = null; function vbCurt(gl) { if (!curP || curP.gl !== gl) { const mk = (ty, x) => { const q = gl.createShader(ty); gl.shaderSource(q, x); gl.compileShader(q); return q; }, p = gl.createProgram(); gl.attachShader(p, mk(gl.VERTEX_SHADER, `#version 300 es
 out vec2 v; void main() { v = vec2(gl_VertexID & 1, gl_VertexID >> 1) * vec2(0.62, 0.86); gl_Position = vec4(v.x * 2.0 - 1.0, 1.0 - v.y * 2.0, 0.0, 1.0); }`)); gl.attachShader(p, mk(gl.FRAGMENT_SHADER, `#version 300 es
@@ -3906,6 +3906,12 @@ if (PHONE) { const st = document.createElement('style'); st.textContent = '#winb
   row.addEventListener('click', (e) => { e.stopPropagation(); const g = e.target.closest('button[data-wg]'); if (g) { wG = +g.dataset.wg; rowDraw(true); return; } const x = e.target.closest('button[data-win]'); if (!x) return; winSet(x.dataset.win); rowDraw(); if (!x.dataset.win) row.hidden = true; /* 형 12/23 '일반 모드로 왔는데 창문을 계속 누르게 될 소지': 원래 화면을 누르면 목록도 같이 닫힘 (장면은 여러 개 넘겨 보게 열어 둠) */ });
   addEventListener('pointerdown', (e) => { if (!row.hidden && !row.contains(e.target) && e.target !== b && !b.contains(e.target)) row.hidden = true; }, true);
   setInterval(() => { const H = document.documentElement, ok = innerHeight > innerWidth && deck !== 'tv' && !toon && !window.__apDay; H.classList.toggle('winok', ok); H.classList.toggle('winon', ok && VBG.test(motK || '')); if (!ok && !row.hidden) row.hidden = true; }, 300); }
+
+/* 형 12/23 '누르면 터치하기 전까진 계속 떠 있는데 10초 지나면 자동 사라지게': 아이폰 꾸욱 메뉴·창가 목록 — 아무 데나 누를 때마다 10초를 다시 셈 */
+if (PHONE) { let at = 0, was = null, out = false; const M = () => { const p = document.querySelector('.lbpop.rowpop,.lbpop.grp'); if (p) return p; const r = document.getElementById('pp-row'); if (r && r.innerHTML) return r; const n = document.getElementById('winrow'); return n && !n.hidden ? n : null; };
+  for (const t of ['pointerdown', 'pointerup', 'scroll']) addEventListener(t, () => { at = Date.now(); }, { capture: true, passive: true });
+  setInterval(() => { const m = M(); if (m !== was) { was = m; at = Math.max(at, Date.now() - 400); } if (!m || out || Date.now() - at < (window.__menuMs || 10000)) return; out = true; const t0 = at; m.style.transition = 'opacity .3s'; m.style.opacity = '0';
+    setTimeout(() => { out = false; m.style.transition = ''; m.style.opacity = ''; if (at !== t0) return;   /* 사라지는 사이에 누르면 그대로 둠 */ if (m.classList.contains('lbpop')) m.remove(); else if (m.id === 'pp-row') { if (window.__ppClose) window.__ppClose(); } else m.hidden = true; }, 300); }, 400); }
 
 /* 형 12/21 'Download 누르면 깃허브 페이지가 뜸, 일반인은 프로그램 받기 창이 떠야': 설정 창의 받기 칸을 엶 (설정이 없을 때만 깃허브) */ addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a.ap-dl'); if (!a || !window.__stOpen) return; e.preventDefault(); window.__stOpen(); }, true);
 
