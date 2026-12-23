@@ -233,7 +233,7 @@ const D = {
   'Cities': ['도시', '都市', '城市', 'Ciudades', "مدن"],
   'Indoor': ['실내', '室内', '室内', 'Interiores', "داخلي"],
   'Plum blossoms in snow': ['눈 속의 홍매화', '雪の紅梅', '雪中红梅', 'Ciruelo en la nieve', "أزهار البرقوق في الثلج"],
-  'Mount Fuji in blossom': ['벚꽃과 후지산', '桜と富士山', '樱花与富士山', 'El Fuji entre cerezos', "جبل فوجي وأزهار الكرز"], 'Northern lights': ['오로라 밤하늘', 'オーロラの夜空', '极光夜空', 'Aurora boreal', "الشفق القطبي"], 'Fireflies': ['반딧불이', '蛍', '萤火虫', 'Luciérnagas', "يراعات مضيئة"],
+  'Mount Fuji in blossom': ['벚꽃과 후지산', '桜と富士山', '樱花与富士山', 'El Fuji entre cerezos', "جبل فوجي وأزهار الكرز"], 'Tuscan morning': ['토스카나 아침', 'トスカーナの朝', '托斯卡纳的清晨', 'Mañana en la Toscana', "صباح توسكانا"], 'Northern lights': ['오로라 밤하늘', 'オーロラの夜空', '极光夜空', 'Aurora boreal', "الشفق القطبي"], 'Fireflies': ['반딧불이', '蛍', '萤火虫', 'Luciérnagas', "يراعات مضيئة"],
   'New York at dusk': ['뉴욕의 저녁', '夕暮れのニューヨーク', '暮色纽约', 'Nueva York al atardecer', "نيويورك عند الغروب"],
   'Tokyo at dusk': ['도쿄의 저녁', '夕暮れの東京', '暮色东京', 'Tokio al atardecer', "طوكيو عند الغروب"],
   'Jazz club': ['재즈 클럽', 'ジャズクラブ', '爵士俱乐部', 'Club de jazz', "نادي الجاز"],
