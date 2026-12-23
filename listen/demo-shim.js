@@ -119,6 +119,7 @@ const Q = new URLSearchParams(location.search);
   const now = () => ({ ok: true, zone: 'demo', selected: 'demo', state: state(), line1: A.tracks[idx].title, line2: A.tracks[idx].artist || A.artist, line3: A.title, trackAlbum: A.tracks[idx].album || '', /* 형 12/14 '데모 잘 나오다 톤암이 돌아감': 묶음(Mix)에서 곡마다 원래 앨범명을 line3로 보내 화면이 '다른 음반'으로 보고 톤암을 거치대로 보내던 것 → line3는 화면에 올린 앨범명, 곡의 원래 앨범은 trackAlbum */ format: fmtOf(),
     seek: tHold != null ? tHold : au.currentTime || 0, length: au.duration || A.tracks[idx].secs, volume: { type: 'number', value: vol, min: 0, max: 100, muted: false },
     can: { prev: true, next: true, pause: true, play: true } });
+  if (window.__apNPon && window.__apNPon()) { addEventListener('apsysvol', (e) => { vol = Math.round(e.detail * 100); }); setTimeout(() => window.apSysVolQ(), 0); document.addEventListener('visibilitychange', () => { if (!document.hidden) window.apSysVolQ(); }); }   /* 폰 볼륨 → 손잡이 자리 */
   const J = (o) => Promise.resolve(new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } }));
   const real = window.fetch.bind(window); window.apRealFetch = real; /* 데모 중에도 진짜 Roon 상태를 볼 수 있게 (형 2026-12-05) */
   /* 데모 곡도 DAC로 (형 2026-12-06): 출력이 'DAC · Roon'이고 재생할 곳이 이 컴퓨터 출력(Mac · …)이면 Analog Play Connect의 재생기로 보냄.
@@ -162,7 +163,7 @@ const Q = new URLSearchParams(location.search);
       return J({ ok: true });
     }
     if (p === '/rl/seek') { const f = b.fraction || 0; if (f < 0.004) load(idx); else atFrac(f); /* 처음부터 = 곡을 새로 걸기: 위치 이동에 기대면 듣던 자리에서 나올 수 있음 (형 2026-12-04: LP 재생은 무조건 처음부터) */ return J({ ok: true }); }
-    if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); try { localStorage.setItem('apVol', String(Math.round(vol))); } catch (e) {} au.volume = vol / 100; return J({ ok: true }); }
+    if (p === '/rl/volume') { vol = Math.max(0, Math.min(100, Number(b.value) || 0)); try { localStorage.setItem('apVol', String(Math.round(vol))); } catch (e) {} au.volume = vol / 100; if (window.__apNPon && window.__apNPon() && !ext) window.apSysVolSet(vol / 100); /* 앱: 손잡이 = 폰 소리 크기 (형 12/23) */ return J({ ok: true }); }
     if (p === '/api/play' || p === '/rl/tracks/play') return start(b.index || 0, b.fraction || 0).then(() => J({ ok: true }));
     if (p.startsWith('/rl/library/') || p === '/rl/search' || p === '/rl/play' || p === '/rl/status' || p === '/rl/zone') { if (window.apHome) return real(u, opt); /* 공개 주소: Analog Play Connect로 (형 2026-12-05) */
       const q = String(u).includes('?') ? String(u).slice(String(u).indexOf('?')) : ''; return (async () => { const c = window.apConnBase() || await window.apConnFind({ ask: 1 }); if (!c) throw new Error('no connect'); return real(c + p.slice(3) + q, opt); })(); }   /* 앨범 판의 Roon 칸 (형 2026-12-04): 진짜 Roon으로 — 집 연결이 없으면 실패해서 안내만 나옴 */

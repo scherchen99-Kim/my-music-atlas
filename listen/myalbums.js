@@ -159,7 +159,7 @@ document.addEventListener('mouseup', () => { if (pend && pend.m) pend = null; dg
 document.addEventListener('click', (e) => { if (Date.now() - noClick < 400 && e.target.closest && e.target.closest('.my-shelf')) { e.stopPropagation(); e.preventDefault(); } }, true);
 document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.my-it')) e.preventDefault(); });
 
-window.apMy = { body, tap, has, paint, FLOORS };
+window.apMy = { body, tap, has, paint, FLOORS, flOf: (x) => fl0({ g: x.g, comp: x.comp || '', title: x.title, artist: x.artist }), stk: (f) => stkS(f) };   /* flOf·stk: 옆면 보기 책갈피 (형 12/23) */
 { const miss = new Set(); let busy = false, pAt = 0; const tell = () => dispatchEvent(new CustomEvent('apmysync')), keep = () => { try { localStorage.setItem('apMyArt', JSON.stringify(artG())); } catch (e) {} };
   const like = (x, y) => { const a = nt(x.title), b = nt(y.title); if (!a || !b) return false; if (a !== b && !(Math.min(a.length, b.length) > 12 && (a.startsWith(b) || b.startsWith(a)))) return false; const A = toks(x.artist), B = toks(y.artist); if (!A.size || !B.size) return a === b; for (const w of A) if (B.has(w)) return true; return false; };
   const fill = async (slow) => { if (busy || !window.apAM || !window.apAM.arts) return; busy = true; try { const need = load().filter((x) => isRn(x.imf || x.img) && !artG()[x.key] && !miss.has(x.key)); if (!need.length) return;
