@@ -3,7 +3,7 @@
    - 앨범 창 맨 앞 '내 앨범' 칸 = 3층 선반(장르별, 선반 앞 종이 스티커), 표지는 아랫변이 선반에 붙고 윗변만 안쪽으로 낮아지는 투시 + 두께.
    - 표지 한 번 누르면 정면으로 나오고 아래 카드에 정보·메모, 한 번 더 누르면 재생. 메모는 카드에서 쓰고 고침.
    - 저장되는 건 목록·메모 글자뿐 (음악 파일 아님). 되돌리려면 listen.js 의 apMy 줄들과 이 파일, index.html #my-css 지우기 */
-import { sync } from './sync.js?v=6';
+import { sync } from './sync.js?v=7';
 const K = 'apMyAlbums';
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -12,11 +12,16 @@ const NT = new Map(); const nt = (t) => { t = String(t || ''); let v = NT.get(t)
 const nt0 = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[\(\[][^\)\]]*[\)\]]/g, ' ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 const toks = (t) => new Set(nt(t).split(' ').filter((w) => w.length > 3 && !['orchestra', 'various', 'artists', 'with'].includes(w)));
 const srcs = (x) => [x].concat(x.also || []);
-const same = (a, b) => { const K1 = srcs(a).map((y) => y.key); if (srcs(b).some((y) => K1.includes(y.key))) return true; const t = nt(a.title); if (!t || t !== nt(b.title)) return false; const A = toks(a.artist), B = toks(b.artist); if (!A.size || !B.size) return true; for (const w of A) if (B.has(w)) return true; return false; };
+const same = (a, b) => { const K1 = srcs(a).map((y) => y.key); if (srcs(b).some((y) => K1.includes(y.key))) return true; if ((a.mf || b.mf) && srcs(a).some((y) => y.s === 'demo') && srcs(b).some((y) => y.s === 'demo')) return false; /* 내 파일끼리는 이름이 같아도 따로 (CD 1·CD 2) */ const t = nt(a.title); if (!t || t !== nt(b.title)) return false; const A = toks(a.artist), B = toks(b.artist); if (!A.size || !B.size) return true; for (const w of A) if (B.has(w)) return true; return false; };
 const merge = (d, x) => { srcs(x).forEach((y) => { if (!srcs(d).some((z) => z.key === y.key)) (d.also = d.also || []).push({ key: y.key, s: y.s, id: y.id || '', u: y.u || '', b: y.b || null }); });
   if (x.memo && x.memo !== d.memo) d.memo = d.memo ? d.memo + '\n' + x.memo : x.memo; d.g = d.g || x.g; d.f = d.f || x.f; d.comp = d.comp || x.comp; d.year = d.year || x.year; };
 /* 형 12/11 '수백 장이면 어떤 오류?': 매번 전체 비교(수백×수백)하면 1.5초마다 화면이 멈칫 → 저장 글자가 그대로면 지난 결과 재사용, 합치기도 제목별로 묶어 한 번에 */
 let cRaw = null, cVal = [];
+/* 내 파일 표지 (형 12/23 '한 번에 다 옮기기'): 그림을 목록에 복사하면 수백 장에 저장 공간이 꽉 참 → 'apfile:번호'로 가리키기만 하고, 그릴 때 내 파일 저장소의 표지를 씀 */
+/* Roon 표지는 집 컴퓨터를 거쳐 와서 밖(5G)에선 안 뜸 (형 12/23 '표지가 안 뜨는 현상, 외부라서') → 집에 못 닿으면 같은 음반의 Apple Music 표지로. 찾은 주소는 기억(apMyArt), 집에 오면 다시 Roon 표지 */
+let FAR = false, ART = null; const BAD = new Set(), isRn = (u) => /\/img\?key=/.test(u || ''), artG = () => { if (!ART) { try { ART = JSON.parse(localStorage.getItem('apMyArt') || '{}') || {}; } catch (e) { ART = {}; } } return ART; };
+const FU = new Map(); const fuFill = (L) => { for (const x of L || []) if (x && x.cover && !FU.has(x.id)) try { FU.set(x.id, URL.createObjectURL(x.cover)); } catch (e) {} };
+const raw = (L) => L.map((x) => { if (!x.imf) return x; const y = Object.assign({}, x, { img: x.imf }); delete y.imf; return y; });
 const load = () => { let raw; try { raw = localStorage.getItem(K) || '[]'; } catch (e) { return []; }
   if (raw !== cRaw) { cRaw = raw; let v = []; try { v = JSON.parse(raw); if (!Array.isArray(v)) v = []; } catch (e) { v = []; }
     const out = [], byT = new Map(), byK = new Map(); let ch = false;
@@ -25,10 +30,10 @@ const load = () => { let raw; try { raw = localStorage.getItem(K) || '[]'; } cat
       if (d) { merge(d, x); ch = true; } else { out.push(x); if (t) { if (!byT.has(t)) byT.set(t, []); byT.get(t).push(x); } }
       srcs(d || x).forEach((y) => byK.set(y.key, d || x)); });
     cVal = out; if (ch) try { const s2 = JSON.stringify(out); localStorage.setItem(K, s2); cRaw = s2; } catch (e) {} }
-  return JSON.parse(JSON.stringify(cVal)); };
+  const o = JSON.parse(JSON.stringify(cVal)); for (const x of o) if (x.img && x.img.startsWith('apfile:')) { x.imf = x.img; x.img = FU.get(x.img.slice(7)) || ''; } else if ((FAR || BAD.has(x.key)) && isRn(x.img) && artG()[x.key]) { x.imf = x.img; x.img = artG()[x.key]; } return o; };
 const findE = (x) => (x ? load().find((y) => same(y, x)) : null);
 const SRCN = { apple: 'Apple Music', roon: 'Roon', demo: 'Demo' };
-const save = (L) => { try { localStorage.setItem(K, JSON.stringify(L)); } catch (e) {} dispatchEvent(new CustomEvent('apmysave')); /* 다른 기기와 맞추기 (sync.js) */ };
+const save = (L) => { try { localStorage.setItem(K, JSON.stringify(raw(L))); } catch (e) {} dispatchEvent(new CustomEvent('apmysave')); /* 다른 기기와 맞추기 (sync.js) */ };
 const FLOORS = ['Classical', 'Jazz', 'Pop & Rock', 'K-Pop', 'R&B & Soul', 'Hip-Hop', 'Electronic', 'Latin', 'Country & Folk', 'World', 'Soundtrack', 'Other']; /* 형 12/11 '장르 10개 남짓, 설정에서 보이는 것 고르기' — 끈 장르는 기타 층으로 (앨범은 안 사라짐), 기타는 늘 켜짐 */
 const offF = () => { try { return (localStorage.getItem('apMyFloorsOff') || '').split(',').filter((f) => f && f !== 'Other'); } catch (e) { return []; } };
 const VIS = () => { const o = offF(); return FLOORS.filter((f) => !o.includes(f)); };
@@ -155,6 +160,27 @@ document.addEventListener('click', (e) => { if (Date.now() - noClick < 400 && e.
 document.addEventListener('contextmenu', (e) => { if (e.target.closest && e.target.closest('.my-it')) e.preventDefault(); });
 
 window.apMy = { body, tap, has, paint, FLOORS };
+{ const miss = new Set(); let busy = false, pAt = 0; const tell = () => dispatchEvent(new CustomEvent('apmysync')), keep = () => { try { localStorage.setItem('apMyArt', JSON.stringify(artG())); } catch (e) {} };
+  const like = (x, y) => { const a = nt(x.title), b = nt(y.title); if (!a || !b) return false; if (a !== b && !(Math.min(a.length, b.length) > 12 && (a.startsWith(b) || b.startsWith(a)))) return false; const A = toks(x.artist), B = toks(y.artist); if (!A.size || !B.size) return a === b; for (const w of A) if (B.has(w)) return true; return false; };
+  const fill = async (slow) => { if (busy || !window.apAM || !window.apAM.arts) return; busy = true; try { const need = load().filter((x) => isRn(x.imf || x.img) && !artG()[x.key] && !miss.has(x.key)); if (!need.length) return;
+      const idOf = (x) => (srcs(x).find((y) => y.s === 'apple' && /^\d+$/.test(String(y.id || ''))) || {}).id, W = need.filter(idOf); if (W.length) { const o = await window.apAM.arts([...new Set(W.map((x) => String(idOf(x))))]); W.forEach((x) => { const u = o[idOf(x)]; if (u) artG()[x.key] = u; }); keep(); if (FAR || BAD.size) tell(); }
+      let n = 0; for (const x of need) { if (artG()[x.key]) continue; let L = null; try { L = await window.apAM.search((x.title + ' ' + String(x.artist || '').split(/[,/&]/)[0]).slice(0, 120)); } catch (e) { break; } const h = L.find((y) => y.img && like(x, y)); if (h) { artG()[x.key] = h.img; n++; } else miss.add(x.key);
+        if (n && n % 9 === 0) { keep(); if (FAR || BAD.size) tell(); } await new Promise((k) => setTimeout(k, slow ? 700 : 120)); } keep(); if (n && (FAR || BAD.size)) tell(); } catch (e) {} finally { busy = false; } };
+  /* 집에 닿는지: 내 앨범의 Roon 표지 하나를 실제로 받아 봄 (1분에 한 번까지) */
+  const probe = () => { if (Date.now() - pAt < 60000) return; const x = load().find((y) => isRn(y.imf || y.img)); if (!x) return; pAt = Date.now(); const im = new Image(); let d = false; const end = (far) => { if (d) return; d = true; if (far !== FAR) { FAR = far; tell(); } if (far) fill(); }; im.onload = () => end(false); im.onerror = () => end(true); setTimeout(() => end(true), 7000); im.src = (x.imf || x.img) + '&p=' + pAt; };
+  window.apMy.probe = probe; const again = () => { pAt = 0; if (!document.hidden) probe(); }; for (const t of ['online', 'offline']) addEventListener(t, again); document.addEventListener('visibilitychange', () => { if (!document.hidden) probe(); }); try { navigator.connection && navigator.connection.addEventListener('change', again); } catch (e) {}
+  setTimeout(probe, 4000); setTimeout(() => { let ok = false; try { ok = localStorage.getItem('apAmIn') === '1'; } catch (e) {} if (ok && !FAR) fill(true); }, 25000);   /* 집에 있을 때 미리 찾아 둠 → 밖에 나가도 바로 */
+  /* 표지 하나만 못 받은 경우: 그 자리에서 바꿔 끼움 */
+  addEventListener('error', (e) => { const im = e.target; if (!im || im.tagName !== 'IMG' || !isRn(im.src)) return; const k = (im.src.match(/key=([^&]+)/) || [])[1]; if (!k) return; const x = load().find((y) => (y.imf || y.img || '').includes('key=' + k)); if (!x) return; BAD.add(x.key); const u = artG()[x.key]; if (u) { e.stopImmediatePropagation(); im.src = u; } else fill(); }, true); }
+/* 내 파일 앨범을 한 번에 내 앨범으로 / 한 번에 빼기 (형 12/23, 설정 → 내 파일). 한 번에 넣은 것만 mf 표시 — 하트로 담은 것·메모 쓴 것은 빼기에서 남음 */
+const fKeys = () => { const S = new Set(); load().forEach((x) => srcs(x).forEach((y) => { if (y.s === 'demo') S.add(y.key); })); return S; };
+window.apMy.files = {
+  count: (A) => { const S = fKeys(); return { n: A.filter((a) => S.has('demo:' + a.id)).length, all: A.length, mf: load().filter((x) => x.mf && !x.memo).length }; },
+  add: (A) => { fuFill(A); const S = fKeys(), old = localStorage.getItem(K), N = A.filter((a) => !S.has('demo:' + a.id)).map((a) => ({ key: 'demo:' + a.id, s: 'demo', id: a.id, u: '', b: null, title: a.title || '', artist: a.artist || '', comp: '', year: a.year || '', img: 'apfile:' + a.id, g: a.genre || '', memo: '', at: a.at || Date.now(), mf: 1 })); if (!N.length) return 0;
+    try { localStorage.setItem(K, JSON.stringify(raw(load()).concat(N))); } catch (e) { try { if (old != null) localStorage.setItem(K, old); } catch (x) {} return -1; } load(); dispatchEvent(new CustomEvent('apmysave')); return N.length; },
+  remove: () => { const L = load(), M = L.filter((x) => !x.mf || x.memo); save(M); return L.length - M.length; },
+  /* 폴더를 빼거나 다시 읽은 뒤: 없어진 앨범은 내 앨범에서도 정리 (한 번에 넣은 것만) */ tidy: (A) => { fuFill(A); const I = new Set(A.map((a) => 'demo:' + a.id)), L = load(), M = L.filter((x) => !x.mf || x.memo || I.has(x.key)); if (M.length !== L.length) save(M); } };
+try { if ((localStorage.getItem(K) || '').includes('"apfile:')) import('./myfiles.js?v=mf5').then((M) => M.list()).then((A) => { fuFill(A); dispatchEvent(new CustomEvent('apsrc')); }).catch(() => {}); } catch (e) {}
 
 
 

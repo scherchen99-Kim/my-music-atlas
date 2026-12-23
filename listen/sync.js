@@ -44,8 +44,8 @@ const run1 = async (force) => { const d = await der(); if (!d) return false; let
     if (q.s === 200 || (q.s === 409 && q.j.d)) { v = q.j.v; R = JSON.parse(await unlock(d.key, q.j.d)); } else if (q.s === 404 || (q.s === 409 && q.j.v === 0)) { if (mine.v > 0) { localStorage.removeItem(SK); localStorage.removeItem(BK); st.joined = false; st.err = 'gone'; return false; } } else throw new Error('net');
     if (!Array.isArray(R)) throw new Error('bad'); const cur0 = get(SK); if (!cur0 || cur0.k !== mine.k) return false; /* 그사이 껐음 */
     if (mine.v > 0 && v > mine.v) st.joined = true;
-    const raw = localStorage.getItem(K) || '[]'; let L = []; try { L = JSON.parse(raw); if (!Array.isArray(L)) L = []; } catch (e) {} L = L.filter((x) => x && x.key);
-    const M = merge3(L, R, get(BK)), ms = JSON.stringify(M); if (canon(M) !== canon(L)) { localStorage.setItem(K, ms); dispatchEvent(new CustomEvent('apmysync')); }
+    const raw = localStorage.getItem(K) || '[]'; let L = []; try { L = JSON.parse(raw); if (!Array.isArray(L)) L = []; } catch (e) {} L = L.filter((x) => x && x.key); const LO = L.filter((x) => x.mf); L = L.filter((x) => !x.mf); /* 한 번에 넣은 내 파일은 이 기기에만 (다른 기기엔 그 파일이 없음) */
+    const M = merge3(L, R, get(BK)), ms = JSON.stringify(M); if (canon(M) !== canon(L)) { localStorage.setItem(K, LO.length ? JSON.stringify(M.concat(LO)) : ms); dispatchEvent(new CustomEvent('apmysync')); }
     if (!force && q.s === 200 && canon(M) === canon(R)) { put(BK, base(M)); put(SK, Object.assign(mine, { v })); return true; }
     const w = await call('/s/' + d.id, 'PUT', { v, d: await lock(d.key, ms) }); if (!get(SK)) return false;
     if (w.s === 200) { put(BK, base(M)); mine.v = w.j.v; put(SK, mine); return true; } if (w.s !== 409) throw new Error(w.s === 413 ? 'big' : 'net'); q = w; }

@@ -7,6 +7,7 @@ const D = {
   /* 내 앨범 상자 (형 12/17) */
   'Swipe for the previous or next album': ['좌우로 밀면 이전·다음 앨범', '左右にスワイプで前後のアルバム', '左右滑动切换专辑', 'Desliza para ver el álbum anterior o siguiente', 'مرّر للألبوم السابق أو التالي'],
   'Menu': ['메뉴', 'メニュー', '菜单', 'Menú', 'القائمة'],
+  'Hide': ['숨기기', '隠す', '隐藏', 'Ocultar', 'إخفاء'],
   'Show only the picture': ['화면만 보기', '画面だけを表示', '只看画面', 'Ver solo la imagen', 'عرض الصورة فقط'],
   'Picture only': ['화면만 보기', '画面だけ', '只看画面', 'Solo la imagen', 'الصورة فقط'],
   'Hide everything but the picture. Press this button again to bring it back': ['글자와 단추를 모두 숨깁니다. 이 단추를 다시 누르면 나옵니다', '文字とボタンをすべて隠します。このボタンをもう一度押すと戻ります', '隐藏所有文字和按钮，再按一次此按钮即可恢复', 'Oculta todo menos la imagen. Pulsa este botón otra vez para recuperarlo', 'إخفاء كل شيء ما عدا الصورة. اضغط هذا الزر مرة أخرى لإعادته'],
